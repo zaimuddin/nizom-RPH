@@ -20,6 +20,7 @@ const AI_GESAAN_CFG_CACHE_KEY = 'AI_GESAAN_CFG_V1';
 const AI_CONFIG_CACHE_TTL_SECONDS = 21600;
 
 const DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/perakam-nizomRPH/';
+const DEFAULT_URL_WEBMCP_BRIDGE = 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
 
 const AI_DEFAULT_MODELS_CONFIG = {
   modelRphTeks: 'gemini-flash-lite-latest',
@@ -331,6 +332,57 @@ function normalizeGeminiModelId_(modelName) {
   return raw.replace(/^models\//i, '').trim();
 }
 
+function getDefaultTetapanTambahanNizom_() {
+  return {
+    url_perakam_suara: DEFAULT_URL_PERAKAM_SUARA,
+    semak_mikrofon_dalaman: true,
+    url_webmcp_bridge: DEFAULT_URL_WEBMCP_BRIDGE,
+    aktifkan_webmcp: false,
+  };
+}
+
+function parseTetapanTambahanNizom_(rawValue) {
+  const defaults = getDefaultTetapanTambahanNizom_();
+  let obj = {};
+  if (rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)) {
+    obj = rawValue;
+  } else if (typeof rawValue === 'string' && rawValue.trim()) {
+    try {
+      const parsed = JSON.parse(rawValue.trim());
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        obj = parsed;
+      }
+    } catch (e) {}
+  }
+
+  const rawUrlPerakam = String(obj.url_perakam_suara || '').trim();
+  const urlPerakam = /^https:\/\/[^\s]+$/i.test(rawUrlPerakam)
+    ? rawUrlPerakam
+    : defaults.url_perakam_suara;
+
+  const rawUrlWebMcp = String(obj.url_webmcp_bridge || '').trim();
+  const urlWebMcp = /^https:\/\/[^\s]+$/i.test(rawUrlWebMcp)
+    ? rawUrlWebMcp
+    : defaults.url_webmcp_bridge;
+
+  const semakMikrofon =
+    obj.semak_mikrofon_dalaman !== undefined
+      ? Boolean(obj.semak_mikrofon_dalaman)
+      : defaults.semak_mikrofon_dalaman;
+
+  const aktifkanWebMcp =
+    obj.aktifkan_webmcp !== undefined
+      ? Boolean(obj.aktifkan_webmcp)
+      : defaults.aktifkan_webmcp;
+
+  return {
+    url_perakam_suara: urlPerakam,
+    semak_mikrofon_dalaman: semakMikrofon,
+    url_webmcp_bridge: urlWebMcp,
+    aktifkan_webmcp: aktifkanWebMcp,
+  };
+}
+
 function getDefaultUrlPerakamSuara_() {
   return DEFAULT_URL_PERAKAM_SUARA;
 }
@@ -339,15 +391,19 @@ function getUrlPerakamSuara_() {
   try {
     if (typeof getSystemInfo === 'function') {
       const sysInfo = getSystemInfo(false);
-      if (sysInfo?.url_perakam_suara) {
-        return String(sysInfo.url_perakam_suara).trim();
+      const extra = parseTetapanTambahanNizom_(sysInfo?.tetapan_tambahan_nizom);
+      if (extra.url_perakam_suara) {
+        return extra.url_perakam_suara;
       }
     }
   } catch (e) {}
 
   try {
-    const propUrl = String(PropertiesService.getScriptProperties().getProperty('UrlPerakamSuara') || '').trim();
-    if (propUrl) return propUrl;
+    const rawProp = PropertiesService.getScriptProperties().getProperty('TETAPAN_TAMBAHAN_NIZOM');
+    if (rawProp) {
+      const extra = parseTetapanTambahanNizom_(rawProp);
+      if (extra.url_perakam_suara) return extra.url_perakam_suara;
+    }
   } catch (pErr) {}
 
   return DEFAULT_URL_PERAKAM_SUARA;

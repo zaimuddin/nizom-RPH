@@ -18,7 +18,8 @@ function doGet(e) {
   template.sessionId = String(params.sessionId || params.session_id || '').trim();
   template.callbackUrl = String(params.callbackUrl || params.callback_url || params.targetUrl || '').trim();
   template.initialMode = String(params.mode || 'voice').trim().toLowerCase();
-  template.temaWarna = String(params.theme || params.temaWarna || 'cerah').trim().toLowerCase();
+  var rawTheme = String(params.theme || params.temaWarna || 'cerah').trim().toLowerCase();
+  template.temaWarna = rawTheme === 'gelap' || rawTheme === 'dark' ? 'gelap' : 'cerah';
   template.language = String(params.lang || params.language || 'BM').trim();
   template.namaGuru = String(params.namaGuru || params.nama_guru || '').trim();
   template.panggilan = String(params.panggilan || 'Cikgu').trim();

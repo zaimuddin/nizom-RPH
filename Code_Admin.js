@@ -1355,6 +1355,15 @@ function validateOwnerRelayAccess_(userInfo, operation) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan menetapkan rekod muktamad kehadiran.');
       }
       break;
+    case 'REKOD_MURID_GET_BOOTSTRAP':
+    case 'REKOD_MURID_GET_KEHADIRAN':
+    case 'REKOD_MURID_GET_PBD':
+    case 'REKOD_MURID_GET_PELAPORAN':
+    case 'REKOD_MURID_GET_EMEL_PREVIEW':
+      if (!userInfo.aktif || userInfo.ia_pelawat) {
+        throw new Error('Akses Ditolak. Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul nizom Rekod Murid.');
+      }
+      break;
     case 'PANITIA_RENAME_SUBJECT':
     case 'PANITIA_DELETE_SUBJECT':
     case 'PANITIA_SET_SUBJECT_ACTIVE_STATUS':
@@ -3031,11 +3040,15 @@ function getSchoolSettingsAsOwner_() {
     versi_sistem: sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
     github_repo: sysInfo.github_repo || (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
     script_id: String(ScriptApp.getScriptId() || '').trim(),
-    url_perakam_suara:
-      sysInfo.url_perakam_suara ||
-      (typeof getUrlPerakamSuara_ === 'function'
-        ? getUrlPerakamSuara_()
-        : 'https://zaimuddin.github.io/perakam-nizomRPH/'),
+    tetapan_tambahan_nizom:
+      typeof parseTetapanTambahanNizom_ === 'function'
+        ? parseTetapanTambahanNizom_(sysInfo.tetapan_tambahan_nizom)
+        : {
+            url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+            semak_mikrofon_dalaman: true,
+            url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+            aktifkan_webmcp: false,
+          },
     logo_data_url: logoDataUrl,
   };
 }
@@ -3911,6 +3924,16 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: getEmelLaporanHistoryAsOwner_(p, tokenPayload.user), error: null };
     case 'EMEL_LAPORAN_ENQUEUE':
       return { success: true, data: enqueueEmelLaporanAsOwner_(p, tokenPayload.user), error: null };
+    case 'REKOD_MURID_GET_BOOTSTRAP':
+      return { success: true, data: getRekodMuridBootstrapAsOwner_(p, tokenPayload.user), error: null };
+    case 'REKOD_MURID_GET_KEHADIRAN':
+      return { success: true, data: getRekodMuridKehadiranAsOwner_(p, tokenPayload.user), error: null };
+    case 'REKOD_MURID_GET_PBD':
+      return { success: true, data: getRekodMuridPbdAsOwner_(p, tokenPayload.user), error: null };
+    case 'REKOD_MURID_GET_PELAPORAN':
+      return { success: true, data: getRekodMuridPelaporanAsOwner_(p, tokenPayload.user), error: null };
+    case 'REKOD_MURID_GET_EMEL_PREVIEW':
+      return { success: true, data: getRekodMuridEmelPreviewAsOwner_(p, tokenPayload.user), error: null };
     case 'SAVE_ARAS_KELAS':
       return { success: true, data: saveArasKelasAsOwner_(p), error: null };
     case 'VALIDATE_SESSION_MURID_SHEET':

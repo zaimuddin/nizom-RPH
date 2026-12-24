@@ -37,8 +37,14 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body.theme-gelap {
+    body.theme-gelap,
+    html[data-nizom-theme='gelap'] body {
       background: radial-gradient(circle at 50% 20%, #1e293b 0%, #090d16 100%);
+      color: #f1f5f9;
+    }
+
+    .voice-record-modal {
+      transition: all 0.2s ease;
     }
 
     .font-arabic { font-family: 'Calibri', 'Noto Naskh Arabic', sans-serif; }
@@ -52,71 +58,339 @@
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* Sokongan Tema Gelap Dinamik */
-    body.theme-gelap .voice-record-modal {
-      background-color: #101014 !important;
-      border-color: #27272a !important;
+    body.theme-gelap .custom-scrollbar::-webkit-scrollbar-track,
+    [data-nizom-theme='gelap'] .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.65);
     }
-    body.theme-gelap .voice-modal-header {
+    body.theme-gelap .custom-scrollbar::-webkit-scrollbar-thumb,
+    [data-nizom-theme='gelap'] .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    body.theme-gelap .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+    [data-nizom-theme='gelap'] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Sokongan Tema Gelap Dinamik (Selari dengan SharedVoiceLiveModal.html) */
+    body.theme-gelap .voice-record-modal,
+    [data-nizom-theme='gelap'] .voice-record-modal {
+      background-color: #101014 !important;
+      border: 1px solid #27272a !important;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95) !important;
+    }
+    body.theme-gelap .voice-modal-header,
+    [data-nizom-theme='gelap'] .voice-modal-header {
       background: linear-gradient(135deg, #0f766e 0%, #047857 100%) !important;
       border-bottom: 1px solid rgba(45, 212, 191, 0.35) !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+    }
+    body.theme-gelap .voice-modal-header h3,
+    [data-nizom-theme='gelap'] .voice-modal-header h3 {
+      color: #ffffff !important;
+    }
+    body.theme-gelap .voice-modal-header p,
+    [data-nizom-theme='gelap'] .voice-modal-header p {
+      color: #ccfbf1 !important;
+    }
+    body.theme-gelap .voice-modal-body,
+    [data-nizom-theme='gelap'] .voice-modal-body {
+      background-color: #0b1120 !important;
     }
     body.theme-gelap .voice-modal-left,
-    body.theme-gelap .voice-left-collapsed-strip {
+    [data-nizom-theme='gelap'] .voice-modal-left {
       background-color: #0f172a !important;
       border-right-color: #334155 !important;
       color: #cbd5e1 !important;
     }
-    body.theme-gelap .voice-modal-right {
+    body.theme-gelap .voice-left-collapsed-strip,
+    [data-nizom-theme='gelap'] .voice-left-collapsed-strip {
+      background-color: #0f172a !important;
+      border-right-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+    body.theme-gelap .voice-collapse-btn,
+    [data-nizom-theme='gelap'] .voice-collapse-btn {
+      background-color: #1e293b !important;
+      border-color: rgba(45, 212, 191, 0.4) !important;
+      color: #5eead4 !important;
+    }
+    body.theme-gelap .voice-collapse-btn:hover,
+    [data-nizom-theme='gelap'] .voice-collapse-btn:hover {
+      background-color: rgba(13, 148, 136, 0.25) !important;
+    }
+    body.theme-gelap .voice-collapsed-label,
+    [data-nizom-theme='gelap'] .voice-collapsed-label {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .voice-modal-right,
+    [data-nizom-theme='gelap'] .voice-modal-right {
       background-color: #0b1120 !important;
     }
-    body.theme-gelap .voice-context-chips-box {
+    body.theme-gelap .voice-context-chips-box,
+    [data-nizom-theme='gelap'] .voice-context-chips-box {
       background-color: rgba(13, 148, 136, 0.14) !important;
       border-color: rgba(45, 212, 191, 0.35) !important;
     }
-    body.theme-gelap .voice-context-chip {
+    body.theme-gelap .voice-context-chip,
+    [data-nizom-theme='gelap'] .voice-context-chip {
       background-color: #1e293b !important;
       border-color: #334155 !important;
       color: #e2e8f0 !important;
     }
-    body.theme-gelap .voice-context-chip-label { color: #5eead4 !important; }
-    body.theme-gelap .voice-questions-box {
+    body.theme-gelap .voice-context-chip-label,
+    [data-nizom-theme='gelap'] .voice-context-chip-label {
+      color: #5eead4 !important;
+    }
+    body.theme-gelap .voice-context-chip-value,
+    [data-nizom-theme='gelap'] .voice-context-chip-value {
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap .voice-questions-box,
+    [data-nizom-theme='gelap'] .voice-questions-box {
       background-color: #1e293b !important;
       border-color: #334155 !important;
     }
-    body.theme-gelap .voice-questions-header { border-bottom-color: #334155 !important; }
-    body.theme-gelap .voice-questions-title { color: #94a3b8 !important; }
-    body.theme-gelap .voice-question-item {
+    body.theme-gelap .voice-questions-header,
+    [data-nizom-theme='gelap'] .voice-questions-header {
+      border-bottom-color: #334155 !important;
+    }
+    body.theme-gelap .voice-questions-title,
+    [data-nizom-theme='gelap'] .voice-questions-title {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .voice-lang-btn,
+    [data-nizom-theme='gelap'] .voice-lang-btn {
+      background-color: #334155 !important;
+      color: #e2e8f0 !important;
+      border: 1px solid #475569 !important;
+    }
+    body.theme-gelap .voice-lang-btn:hover,
+    [data-nizom-theme='gelap'] .voice-lang-btn:hover {
+      background-color: #475569 !important;
+    }
+    body.theme-gelap .voice-lang-btn.is-active,
+    [data-nizom-theme='gelap'] .voice-lang-btn.is-active {
+      background-color: #0d9488 !important;
+      color: #ffffff !important;
+      border-color: #2dd4bf !important;
+    }
+    body.theme-gelap .voice-question-item,
+    [data-nizom-theme='gelap'] .voice-question-item {
       background-color: #0f172a !important;
       border-color: #334155 !important;
       color: #f1f5f9 !important;
     }
-    body.theme-gelap .voice-live-card {
+    body.theme-gelap .voice-question-item:hover,
+    [data-nizom-theme='gelap'] .voice-question-item:hover {
+      background-color: #1e293b !important;
+      border-color: #14b8a6 !important;
+    }
+    body.theme-gelap .voice-question-number,
+    [data-nizom-theme='gelap'] .voice-question-number {
+      background-color: #0d9488 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 8px rgba(13, 148, 136, 0.5) !important;
+    }
+    body.theme-gelap .voice-question-text,
+    [data-nizom-theme='gelap'] .voice-question-text {
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap .voice-tip-text,
+    [data-nizom-theme='gelap'] .voice-tip-text,
+    body.theme-gelap .voice-helper-text,
+    [data-nizom-theme='gelap'] .voice-helper-text {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .voice-error-box,
+    [data-nizom-theme='gelap'] .voice-error-box {
+      background-color: rgba(159, 18, 57, 0.25) !important;
+      border-color: rgba(251, 113, 133, 0.45) !important;
+      color: #fecdd3 !important;
+    }
+    body.theme-gelap .voice-empty-text,
+    [data-nizom-theme='gelap'] .voice-empty-text {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .voice-closed-banner,
+    [data-nizom-theme='gelap'] .voice-closed-banner {
+      background-color: rgba(6, 78, 59, 0.4) !important;
+      border-color: rgba(52, 211, 153, 0.45) !important;
+      color: #a7f3d0 !important;
+    }
+    body.theme-gelap .voice-live-card,
+    [data-nizom-theme='gelap'] .voice-live-card {
       background-color: #111827 !important;
       border-color: #312e81 !important;
     }
-    body.theme-gelap .voice-live-transcript-box {
+    body.theme-gelap .voice-live-badge,
+    [data-nizom-theme='gelap'] .voice-live-badge {
+      background-color: rgba(79, 70, 229, 0.25) !important;
+      color: #a5b4fc !important;
+      border: 1px solid rgba(129, 140, 248, 0.35) !important;
+    }
+    body.theme-gelap .voice-live-mode-badge,
+    [data-nizom-theme='gelap'] .voice-live-mode-badge {
+      background-color: rgba(192, 38, 211, 0.22) !important;
+      color: #f0abfc !important;
+      border: 1px solid rgba(232, 121, 249, 0.35) !important;
+    }
+    body.theme-gelap .voice-live-done-badge,
+    [data-nizom-theme='gelap'] .voice-live-done-badge {
+      background-color: rgba(16, 185, 129, 0.2) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(52, 211, 153, 0.35) !important;
+    }
+    body.theme-gelap .voice-live-header,
+    [data-nizom-theme='gelap'] .voice-live-header {
+      border-bottom-color: #334155 !important;
+    }
+    body.theme-gelap .voice-live-status-title,
+    [data-nizom-theme='gelap'] .voice-live-status-title {
+      color: #a5b4fc !important;
+    }
+    body.theme-gelap .voice-live-review-title,
+    [data-nizom-theme='gelap'] .voice-live-review-title {
+      color: #f1f5f9 !important;
+    }
+    body.theme-gelap .voice-live-subtitle,
+    [data-nizom-theme='gelap'] .voice-live-subtitle {
+      color: #94a3b8 !important;
+    }
+    body.theme-gelap .voice-live-mute-btn,
+    [data-nizom-theme='gelap'] .voice-live-mute-btn {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap .voice-live-mute-btn:hover,
+    [data-nizom-theme='gelap'] .voice-live-mute-btn:hover {
+      background-color: #334155 !important;
+    }
+    body.theme-gelap .voice-live-mute-btn.is-muted,
+    [data-nizom-theme='gelap'] .voice-live-mute-btn.is-muted {
+      background-color: rgba(190, 18, 60, 0.28) !important;
+      border-color: rgba(251, 113, 133, 0.5) !important;
+      color: #fecdd3 !important;
+    }
+    body.theme-gelap .voice-live-notice,
+    [data-nizom-theme='gelap'] .voice-live-notice {
+      background-color: rgba(180, 83, 9, 0.28) !important;
+      border-color: rgba(245, 158, 11, 0.45) !important;
+      color: #fde68a !important;
+    }
+    body.theme-gelap .voice-live-transcript-box,
+    [data-nizom-theme='gelap'] .voice-live-transcript-box {
       background-color: #0f172a !important;
       border-color: #334155 !important;
       color: #f1f5f9 !important;
     }
-    body.theme-gelap .voice-live-bubble-ai {
+    body.theme-gelap .voice-live-transcript-box::placeholder,
+    [data-nizom-theme='gelap'] .voice-live-transcript-box::placeholder {
+      color: #64748b !important;
+    }
+    body.theme-gelap .voice-live-bubble-ai,
+    [data-nizom-theme='gelap'] .voice-live-bubble-ai {
       background-color: #1e293b !important;
       border-color: #334155 !important;
       color: #f1f5f9 !important;
     }
-    body.theme-gelap .voice-live-bubble-user {
+    body.theme-gelap .voice-live-bubble-user,
+    [data-nizom-theme='gelap'] .voice-live-bubble-user {
       background-color: #064e3b !important;
       border-color: #059669 !important;
       color: #ecfdf5 !important;
     }
-    body.theme-gelap .voice-recorder-card {
+    body.theme-gelap .voice-live-cancel-btn,
+    [data-nizom-theme='gelap'] .voice-live-cancel-btn {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      color: #e2e8f0 !important;
+    }
+    body.theme-gelap .voice-live-cancel-btn:hover,
+    [data-nizom-theme='gelap'] .voice-live-cancel-btn:hover {
+      background-color: #334155 !important;
+    }
+    body.theme-gelap .voice-recorder-card,
+    [data-nizom-theme='gelap'] .voice-recorder-card {
       background-color: #0f172a !important;
       border-color: #1e293b !important;
     }
-    body.theme-gelap .voice-timer-digits:not(.text-red-600) { color: #f8fafc !important; }
-    body.theme-gelap .voice-helper-text,
-    body.theme-gelap .voice-tip-text { color: #94a3b8 !important; }
+    body.theme-gelap .voice-duration-badge,
+    [data-nizom-theme='gelap'] .voice-duration-badge {
+      background-color: rgba(245, 158, 11, 0.15) !important;
+      border-color: rgba(245, 158, 11, 0.4) !important;
+      color: #fcd34d !important;
+    }
+    body.theme-gelap .voice-timer-digits:not(.text-red-600),
+    [data-nizom-theme='gelap'] .voice-timer-digits:not(.text-red-600) {
+      color: #f8fafc !important;
+    }
+    body.theme-gelap .voice-timer-digits.text-red-600,
+    [data-nizom-theme='gelap'] .voice-timer-digits.text-red-600 {
+      color: #f87171 !important;
+      text-shadow: 0 0 16px rgba(239, 68, 68, 0.6) !important;
+    }
+    body.theme-gelap .voice-state-idle,
+    [data-nizom-theme='gelap'] .voice-state-idle { color: #94a3b8 !important; }
+    body.theme-gelap .voice-state-stopped,
+    [data-nizom-theme='gelap'] .voice-state-stopped { color: #34d399 !important; }
+    body.theme-gelap .voice-state-paused,
+    [data-nizom-theme='gelap'] .voice-state-paused { color: #fbbf24 !important; }
+    body.theme-gelap .voice-state-recording,
+    [data-nizom-theme='gelap'] .voice-state-recording { color: #f87171 !important; }
+
+    body.theme-gelap .voice-btn-pause,
+    [data-nizom-theme='gelap'] .voice-btn-pause {
+      background-color: #d97706 !important; border: 1px solid #f59e0b !important; color: #ffffff !important;
+    }
+    body.theme-gelap .voice-btn-record,
+    [data-nizom-theme='gelap'] .voice-btn-record {
+      background-color: #dc2626 !important; border: 1px solid #ef4444 !important; color: #ffffff !important;
+    }
+    body.theme-gelap .voice-btn-record.is-recording,
+    [data-nizom-theme='gelap'] .voice-btn-record.is-recording {
+      --tw-ring-color: rgba(248, 113, 113, 0.45) !important;
+    }
+    body.theme-gelap .voice-btn-reset,
+    [data-nizom-theme='gelap'] .voice-btn-reset {
+      background-color: #e11d48 !important; border: 1px solid #fb7185 !important; color: #ffffff !important;
+    }
+    body.theme-gelap .voice-btn-stop,
+    [data-nizom-theme='gelap'] .voice-btn-stop {
+      background-color: #334155 !important; border: 1px solid #64748b !important; color: #f8fafc !important;
+    }
+    body.theme-gelap .voice-btn-play,
+    [data-nizom-theme='gelap'] .voice-btn-play {
+      background-color: #059669 !important; border: 1px solid #34d399 !important; color: #ffffff !important;
+    }
+    body.theme-gelap .voice-btn-play.is-playing,
+    [data-nizom-theme='gelap'] .voice-btn-play.is-playing {
+      background-color: #4f46e5 !important; border-color: #818cf8 !important;
+      --tw-ring-color: rgba(129, 140, 248, 0.45) !important;
+    }
+    body.theme-gelap .voice-btn-send,
+    [data-nizom-theme='gelap'] .voice-btn-send {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%) !important;
+      border: 1px solid #2dd4bf !important; color: #ffffff !important;
+    }
+
+    /* SweetAlert2 Tema Gelap */
+    body.theme-gelap .swal2-popup,
+    [data-nizom-theme='gelap'] .swal2-popup {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #334155 !important;
+    }
+    body.theme-gelap .swal2-title,
+    [data-nizom-theme='gelap'] .swal2-title { color: #f8fafc !important; }
+    body.theme-gelap .swal2-html-container,
+    [data-nizom-theme='gelap'] .swal2-html-container { color: #cbd5e1 !important; }
+    body.theme-gelap .swal2-input,
+    [data-nizom-theme='gelap'] .swal2-input {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+      color: #f8fafc !important;
+    }
   </style>
 </head>
 
@@ -478,9 +752,10 @@
       const liveTurnsRef = useRef([]);
       const transcriptEndRef = useRef(null);
 
-      // Terapkan tema secara dinamik
+      // Terapkan tema secara dinamik (elak FOUC & sokong nilai 'gelap' / 'dark')
       useEffect(() => {
-        const isDark = String(temaWarna || '').toLowerCase() === 'gelap';
+        const raw = String(temaWarna || '').trim().toLowerCase();
+        const isDark = raw === 'gelap' || raw === 'dark';
         document.documentElement.setAttribute('data-nizom-theme', isDark ? 'gelap' : 'cerah');
         document.body.classList.toggle('theme-gelap', isDark);
       }, [temaWarna]);
@@ -1070,7 +1345,7 @@
           </div>
 
           <!-- Badan Modal -->
-          <div className="flex-1 min-h-0 overflow-hidden flex flex-row bg-gray-50">
+          <div className="voice-modal-body flex-1 min-h-0 overflow-hidden flex flex-row bg-gray-50">
             <!-- Bahagian Kiri: Soalan Panduan Konteks (Boleh Dilipat ke Kiri) -->
             ${isLeftCollapsed
               ? html`
@@ -1078,13 +1353,13 @@
                     <button
                       type="button"
                       onClick=${() => setIsLeftCollapsed(false)}
-                      className="w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center transition-colors"
+                      className="voice-collapse-btn w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center transition-colors"
                       title="Buka Panel Soalan Panduan"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
                     <div
-                      className="text-[10px] font-bold uppercase tracking-widest text-slate-500 select-none cursor-pointer"
+                      className="voice-collapsed-label text-[10px] font-bold uppercase tracking-widest text-slate-500 select-none cursor-pointer"
                       style=${{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       onClick=${() => setIsLeftCollapsed(false)}
                     >
@@ -1099,25 +1374,25 @@
                       <div className=${`grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 min-w-0 ${fontClass}`} dir=${textDir}>
                         <div className="voice-context-chip bg-white border border-teal-200/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs truncate">
                           <span className="voice-context-chip-label font-bold text-teal-700 mr-1">${labels.guru}:</span>
-                          <span className="font-semibold text-slate-800">${guruDisplay}</span>
+                          <span className="voice-context-chip-value font-semibold text-slate-800">${guruDisplay}</span>
                         </div>
                         <div className="voice-context-chip bg-white border border-teal-200/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs truncate">
                           <span className="voice-context-chip-label font-bold text-teal-700 mr-1">${labels.subjek}:</span>
-                          <span className="font-semibold text-slate-800">${mataPelajaran || '-'}</span>
+                          <span className="voice-context-chip-value font-semibold text-slate-800">${mataPelajaran || '-'}</span>
                         </div>
                         <div className="voice-context-chip bg-white border border-teal-200/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs truncate">
                           <span className="voice-context-chip-label font-bold text-teal-700 mr-1">${labels.kelas}:</span>
-                          <span className="font-semibold text-slate-800">${kelas || '-'}</span>
+                          <span className="voice-context-chip-value font-semibold text-slate-800">${kelas || '-'}</span>
                         </div>
                         <div className="voice-context-chip bg-white border border-teal-200/80 rounded-lg px-2 py-1 text-[10px] sm:text-xs truncate">
                           <span className="voice-context-chip-label font-bold text-teal-700 mr-1">${labels.bahasa}:</span>
-                          <span className="font-semibold text-slate-800">${language}</span>
+                          <span className="voice-context-chip-value font-semibold text-slate-800">${language}</span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick=${() => setIsLeftCollapsed(true)}
-                        className="w-7 h-7 rounded-lg bg-white hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center flex-shrink-0 shadow-xs transition-colors"
+                        className="voice-collapse-btn w-7 h-7 rounded-lg bg-white hover:bg-teal-100 text-teal-700 border border-teal-200 flex items-center justify-center flex-shrink-0 shadow-xs transition-colors"
                         title="Lipat Panel ke Kiri"
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -1137,7 +1412,7 @@
                                 key=${l}
                                 type="button"
                                 onClick=${() => setLanguage(l)}
-                                className=${`text-[9px] sm:text-[10px] px-1.5 py-0.5 font-bold rounded-md transition-all ${activeGuideKey === l ? 'bg-teal-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
+                                className=${`voice-lang-btn text-[9px] sm:text-[10px] px-1.5 py-0.5 font-bold rounded-md transition-all ${activeGuideKey === l ? 'is-active bg-teal-600 text-white shadow-xs' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}`}
                               >
                                 ${l}
                               </button>
@@ -1147,13 +1422,13 @@
                       </div>
 
                       ${contextLoading && html`
-                        <div className="py-8 text-center text-xs text-slate-400 animate-pulse">
+                        <div className="voice-empty-text py-8 text-center text-xs text-slate-400 animate-pulse">
                           Memuat turun Soalan Panduan Konteks & konfigurasi sesi daripada nizom RPH...
                         </div>
                       `}
 
                       ${!contextLoading && contextError && html`
-                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-2">
+                        <div className="voice-error-box p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-2">
                           <div className="font-bold">Gagal memuatkan konteks sesi:</div>
                           <div>${contextError}</div>
                           <button
@@ -1167,7 +1442,7 @@
                       `}
 
                       ${!contextLoading && !contextError && !guideData && html`
-                        <div className="p-4 text-center text-xs text-slate-500">
+                        <div className="voice-empty-text p-4 text-center text-xs text-slate-500">
                           Buka tetingkap ini daripada modul <strong>Penulisan RPH</strong> untuk memuatkan Soalan Panduan Konteks & Gemini 4 Live secara automatik.
                         </div>
                       `}
@@ -1175,11 +1450,11 @@
                       ${!contextLoading && guideData && Array.isArray(guideData.questions) && html`
                         <ul className=${`space-y-1.5 sm:space-y-2 text-[10px] sm:text-xs text-slate-700 leading-snug sm:leading-relaxed ${fontClass}`} dir=${textDir}>
                           ${guideData.questions.map((q, qIdx) => html`
-                            <li key=${qIdx} className="voice-question-item flex items-start gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 bg-white rounded-lg border border-slate-200/60 shadow-xs">
+                            <li key=${qIdx} className="voice-question-item flex items-start gap-1.5 sm:gap-2.5 p-1.5 sm:p-2 bg-white rounded-lg border border-slate-200/60 shadow-xs hover:border-teal-300 transition-colors">
                               <span className="voice-question-number flex-shrink-0 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[9px] sm:text-[10px] font-bold mt-0.5 shadow-xs">
                                 ${qIdx + 1}
                               </span>
-                              <span className="flex-1 font-medium">${q}</span>
+                              <span className="voice-question-text flex-1 font-medium">${q}</span>
                             </li>
                           `)}
                         </ul>
@@ -1199,11 +1474,11 @@
                 ${livePhase === 'idle' && html`
                   <div className="flex flex-col items-center text-center gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap justify-center">
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider">
+                      <span className="voice-live-badge px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider">
                         Gemini 4 Live
                       </span>
                       ${recommendedLive && html`
-                        <span className="px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-700 text-[9px] font-bold">
+                        <span className="voice-live-mode-badge px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-700 text-[9px] font-bold">
                           Mod Dipilih
                         </span>
                       `}
@@ -1217,7 +1492,7 @@
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                       <span>Mula Perbualan Gemini Live</span>
                     </button>
-                    <p className="text-[9px] sm:text-[10px] text-slate-500 leading-tight">
+                    <p className="voice-live-subtitle text-[9px] sm:text-[10px] text-slate-500 leading-tight">
                       Perbualan suara dua hala masa nyata dengan transkripsi automatik.
                     </p>
                   </div>
@@ -1225,17 +1500,17 @@
 
                 ${(livePhase === 'connecting' || livePhase === 'active') && html`
                   <div className="flex flex-col h-full min-h-0 gap-2.5">
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 flex-shrink-0">
+                    <div className="voice-live-header flex items-center justify-between gap-2 pb-2 border-b border-slate-200 flex-shrink-0">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="flex h-2.5 w-2.5 relative flex-shrink-0">
                           <span className=${`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${livePhase === 'connecting' ? 'bg-amber-400' : 'bg-indigo-400'}`}></span>
                           <span className=${`relative inline-flex rounded-full h-2.5 w-2.5 ${livePhase === 'connecting' ? 'bg-amber-500' : 'bg-indigo-600'}`}></span>
                         </span>
                         <div className="min-w-0">
-                          <div className="text-[11px] sm:text-xs font-extrabold text-indigo-700 truncate">
+                          <div className="voice-live-status-title text-[11px] sm:text-xs font-extrabold text-indigo-700 truncate">
                             ${livePhase === 'connecting' ? 'Menyambung Gemini Live...' : (liveAiSpeaking ? 'Gemini Live sedang bercakap...' : 'Mendengar suara anda...')}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">${formatTime(liveSeconds)}</div>
+                          <div className="voice-live-subtitle text-[10px] font-mono text-slate-500">${formatTime(liveSeconds)}</div>
                         </div>
                       </div>
 
@@ -1243,9 +1518,9 @@
                         type="button"
                         onClick=${handleToggleLiveMute}
                         disabled=${livePhase !== 'active'}
-                        className=${`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                        className=${`voice-live-mute-btn px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                           liveMuted
-                            ? 'bg-rose-50 border-rose-300 text-rose-700'
+                            ? 'is-muted bg-rose-50 border-rose-300 text-rose-700'
                             : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
@@ -1254,21 +1529,21 @@
                     </div>
 
                     ${liveNotice && html`
-                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold flex-shrink-0">
+                      <div className="voice-live-notice px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold flex-shrink-0">
                         ${liveNotice}
                       </div>
                     `}
 
                     <div className="voice-live-transcript-box flex-1 min-h-0 overflow-y-auto custom-scrollbar rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
                       ${liveTurns.length === 0
-                        ? html`<div className="h-full flex items-center justify-center text-center text-[11px] text-slate-400 italic px-2">
+                        ? html`<div className="voice-empty-text h-full flex items-center justify-center text-center text-[11px] text-slate-400 italic px-2">
                             ${livePhase === 'connecting' ? 'Menyediakan sesi Gemini 4 Live...' : 'Menunggu sapaan Gemini 4 Live...'}
                           </div>`
                         : liveTurns.map((t) => {
                             const isUser = t.role === 'user';
                             return html`
                               <div key=${t.id} className=${`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
-                                <span className="text-[9px] font-bold text-slate-400 mb-0.5 px-1">
+                                <span className="voice-live-subtitle text-[9px] font-bold text-slate-400 mb-0.5 px-1">
                                   ${isUser ? 'Guru' : 'Gemini 4 Live'}
                                 </span>
                                 <div
@@ -1300,18 +1575,18 @@
 
                 ${livePhase === 'review' && html`
                   <div className="flex flex-col h-full min-h-0 gap-2.5">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-2 flex-shrink-0">
+                    <div className="voice-live-header flex items-center justify-between border-b border-slate-200 pb-2 flex-shrink-0">
                       <div>
-                        <div className="text-xs font-extrabold text-slate-800">Ringkasan Transkripsi Perbualan</div>
-                        <div className="text-[10px] text-slate-500">Hantar transkripsi untuk janaan RPH di nizom RPH</div>
+                        <div className="voice-live-review-title text-xs font-extrabold text-slate-800">Ringkasan Transkripsi Perbualan</div>
+                        <div className="voice-live-subtitle text-[10px] text-slate-500">Hantar transkripsi untuk janaan RPH di nizom RPH</div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                      <span className="voice-live-done-badge px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
                         Selesai
                       </span>
                     </div>
 
                     ${liveNotice && html`
-                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold flex-shrink-0">
+                      <div className="voice-live-notice px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold flex-shrink-0">
                         ${liveNotice}
                       </div>
                     `}
@@ -1329,7 +1604,7 @@
                         type="button"
                         onClick=${handleCancelLiveReview}
                         disabled=${isSending}
-                        className="py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40"
+                        className="voice-live-cancel-btn py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40"
                       >
                         Batal / Ulang
                       </button>
@@ -1337,7 +1612,7 @@
                         type="button"
                         onClick=${handleSendLiveTranscriptToNizom}
                         disabled=${isSending || !reviewTranscript.trim()}
-                        className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-extrabold shadow-md disabled:opacity-40 flex items-center justify-center gap-1.5"
+                        className="voice-btn-send py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-extrabold shadow-md disabled:opacity-40 flex items-center justify-center gap-1.5"
                       >
                         <span>📤 Jana RPH</span>
                       </button>
@@ -1350,7 +1625,7 @@
               ${!isLiveExpanded && html`
                 <div className="voice-recorder-card flex-1 min-h-0 rounded-2xl border border-slate-200 bg-white/90 p-2.5 sm:p-4 flex flex-col justify-evenly items-center text-center overflow-y-auto custom-scrollbar">
                   <div className="w-full">
-                    <div className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-800 text-[9px] sm:text-[11px] font-bold rounded-full shadow-xs">
+                    <div className="voice-duration-badge inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-800 text-[9px] sm:text-[11px] font-bold rounded-full shadow-xs">
                       <span>⏱️</span>
                       <span className="hidden sm:inline">Tempoh rakaman: </span>
                       <span>3 minit</span>
@@ -1367,64 +1642,69 @@
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-600"></span>
                         </span>
-                        <span className="text-[9px] sm:text-[11px] font-bold text-red-600 uppercase tracking-wider">Sedang Merakam...</span>
+                        <span className="voice-state-recording text-[9px] sm:text-[11px] font-bold text-red-600 uppercase tracking-wider">Sedang Merakam...</span>
                       `}
                       ${recordState === 'paused' && html`
                         <span className="inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
-                        <span className="text-[9px] sm:text-[11px] font-bold text-amber-600 uppercase tracking-wider">Rakaman Dijeda</span>
+                        <span className="voice-state-paused text-[9px] sm:text-[11px] font-bold text-amber-600 uppercase tracking-wider">Rakaman Dijeda</span>
                       `}
                       ${recordState === 'stopped' && html`
                         <span className="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                        <span className="text-[9px] sm:text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Rakaman Selesai</span>
+                        <span className="voice-state-stopped text-[9px] sm:text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Rakaman Selesai</span>
                       `}
                       ${recordState === 'idle' && html`
                         <span className="inline-flex rounded-full h-2.5 w-2.5 bg-slate-400"></span>
-                        <span className="text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">Sedia untuk Mula</span>
+                        <span className="voice-state-idle text-[9px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider">Sedia untuk Mula</span>
                       `}
                     </div>
                   </div>
 
                   <div className="w-full max-w-[120px] sm:max-w-[220px] grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2.5 my-1 justify-items-center">
                     <button
+                      type="button"
                       onClick=${handlePause}
                       disabled=${recordState !== 'recording' || isSending}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      className="voice-btn-pause w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-amber-500 hover:bg-amber-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                       title="Jeda Rakaman"
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
                     </button>
 
                     <button
+                      type="button"
                       onClick=${handleStartOrResume}
                       disabled=${recordState === 'recording' || recordState === 'stopped' || isSending}
-                      className=${`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${recordState === 'recording' ? 'bg-red-600 ring-4 ring-red-200' : 'bg-red-600 hover:bg-red-700'}`}
+                      className=${`voice-btn-record w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${recordState === 'recording' ? 'is-recording bg-red-600 ring-4 ring-red-200' : 'bg-red-600 hover:bg-red-700'}`}
                       title=${recordState === 'paused' ? 'Sambung Rakaman' : 'Mula Rakam'}
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg>
                     </button>
 
                     <button
+                      type="button"
                       onClick=${handleReset}
                       disabled=${recordState === 'idle' || isSending}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      className="voice-btn-reset w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                       title="Batal / Set Semula Rakaman"
                     >
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 18 12"/></svg>
                     </button>
 
                     <button
+                      type="button"
                       onClick=${handleStop}
                       disabled=${(recordState !== 'recording' && recordState !== 'paused') || isSending}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-slate-700 hover:bg-slate-800 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      className="voice-btn-stop w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-slate-700 hover:bg-slate-800 text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                       title="Hentikan Rakaman"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
                     </button>
 
                     <button
+                      type="button"
                       onClick=${handlePlayPreview}
                       disabled=${!audioBlob || isSending}
-                      className=${`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${isPlayingPreview ? 'bg-indigo-600 ring-4 ring-indigo-200' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+                      className=${`voice-btn-play w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all ${isPlayingPreview ? 'is-playing bg-indigo-600 ring-4 ring-indigo-200' : 'bg-emerald-600 hover:bg-emerald-700'}`}
                       title=${isPlayingPreview ? 'Henti Main' : 'Dengar Semula Rakaman'}
                     >
                       ${isPlayingPreview
@@ -1433,9 +1713,10 @@
                     </button>
 
                     <button
+                      type="button"
                       onClick=${handleSendAudioToNizom}
                       disabled=${!audioBlob || isSending}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-gradient-to-tr from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-lg active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                      className="voice-btn-send w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center bg-gradient-to-tr from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-lg active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                       title="Hantar Audio ke nizom RPH"
                     >
                       ${isSending
@@ -1453,7 +1734,7 @@
                   </div>
 
                   ${isClosedManually && html`
-                    <div className="mt-2 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-800 text-xs font-bold">
+                    <div className="voice-closed-banner mt-2 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-800 text-xs font-bold">
                       Berjaya dihantar! Anda boleh menutup tetingkap ini.
                       <button onClick=${handleCloseWindow} className="block mt-1 mx-auto px-3 py-1 bg-emerald-600 text-white rounded text-[11px]">Tutup Sekarang</button>
                     </div>

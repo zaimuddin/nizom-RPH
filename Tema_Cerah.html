@@ -127,10 +127,12 @@ Purple/Indigo ── */ --color-logo-jadual-from: #9333ea; /* purple-600 */
 --color-logo-entri-from: #65a30d; /* lime-600 */ --color-logo-entri-to: #047857;
 /* emerald-700 */ --color-accent-entri: #4d7c0f; /* text-lime-700 */ /* ── Modul Pentaksiran — Amber/Gold ── */
 --color-logo-pentaksiran-from: #f59e0b; --color-logo-pentaksiran-to: #ca8a04;
---color-accent-pentaksiran: #d97706; /* ── Modul
-Rekod — Fuchsia/Purple ── */ --color-logo-rekod-from: #a21caf; /* fuchsia-700 */
+--color-accent-pentaksiran: #d97706; /* ── Modul Rekod — Fuchsia/Purple ── */ --color-logo-rekod-from: #a21caf; /* fuchsia-700 */
 --color-logo-rekod-to: #581c87; /* purple-900 */ --color-accent-rekod: #a21caf;
-/* text-fuchsia-700 */ /* Rekod juga mempunyai tema gradient tersendiri dalam
+/* text-fuchsia-700 */ /* ── Modul Rekod Murid — Indigo Diraja ── */
+--color-logo-rekodmurid-from: #4f46e5; /* indigo-600 */
+--color-logo-rekodmurid-to: #3730a3; /* indigo-800 */
+--color-accent-rekodmurid: #4338ca; /* text-indigo-700 */ /* Rekod juga mempunyai tema gradient tersendiri dalam
 CSS-nya */ --color-theme-rekod-from: #cb60b3; --color-theme-rekod-mid: #ad1283;
 --color-theme-rekod-to: #de47ac; /* ── Modul Pemantauan/Pantau — Orange/Red ──
 */ --color-logo-pantau-from: #ea580c; /* orange-600 */ --color-logo-pantau-to:
@@ -4826,6 +4828,73 @@ body.theme-cerah.page-panitia.nizom-theme-scope .panitia-kelompok-btn-cancel {
 :root[data-nizom-theme='cerah'] body.page-panitia.nizom-theme-scope .panitia-kelompok-btn-cancel:hover,
 body.theme-cerah.page-panitia.nizom-theme-scope .panitia-kelompok-btn-cancel:hover {
   background-color: #e2e8f0 !important;
+}
+
+/* ============================================================
+   MODUL NIZOM REKOD MURID (RPH_RekodMurid.html) — TEMA CERAH
+   Palet Indigo Diraja (#4f46e5 -> #3730a3) berkontras WCAG AA/AAA
+   ============================================================ */
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope,
+body.theme-cerah.page-rekodmurid.nizom-theme-scope {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+body.page-rekodmurid .rm-tp-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-width: 1px;
+  border-style: solid;
+}
+body.page-rekodmurid .rm-tp-6 { background-color: #dcfce7; color: #14532d; border-color: #86efac; }
+body.page-rekodmurid .rm-tp-5 { background-color: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+body.page-rekodmurid .rm-tp-4 { background-color: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+body.page-rekodmurid .rm-tp-3 { background-color: #eef2ff; color: #3730a3; border-color: #a5b4fc; }
+body.page-rekodmurid .rm-tp-2 { background-color: #fef3c7; color: #92400e; border-color: #fcd34d; }
+body.page-rekodmurid .rm-tp-1 { background-color: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+body.page-rekodmurid .rm-tp-td { background-color: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+body.page-rekodmurid .rm-rep-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-width: 1px;
+  border-style: solid;
+}
+body.page-rekodmurid .rm-rep-dihantar { background-color: #dcfce7; color: #166534; border-color: #86efac; }
+body.page-rekodmurid .rm-rep-menunggu { background-color: #fef3c7; color: #92400e; border-color: #fcd34d; }
+body.page-rekodmurid .rm-rep-gagal { background-color: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope .rm-table thead.rm-thead,
+body.theme-cerah.page-rekodmurid.nizom-theme-scope .rm-table thead.rm-thead {
+  background-color: #eef2ff !important;
+  color: #312e81 !important;
+  border-bottom: 1.5px solid #c7d2fe !important;
+}
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope .rm-table tbody tr:nth-child(even),
+body.theme-cerah.page-rekodmurid.nizom-theme-scope .rm-table tbody tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope .rm-table tbody tr:hover,
+body.theme-cerah.page-rekodmurid.nizom-theme-scope .rm-table tbody tr:hover {
+  background-color: #eef2ff !important;
+}
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope .rm-table tbody tr.rm-row-anomali,
+body.theme-cerah.page-rekodmurid.nizom-theme-scope .rm-table tbody tr.rm-row-anomali {
+  background-color: #fffbeb !important;
+}
+:root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope .rm-table tbody tr.rm-row-anomali:hover,
+body.theme-cerah.page-rekodmurid.nizom-theme-scope .rm-table tbody tr.rm-row-anomali:hover {
+  background-color: #fef3c7 !important;
 }
 
 /* ============================================================ SEKSYEN 7: WARNA

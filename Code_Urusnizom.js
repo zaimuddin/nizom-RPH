@@ -142,14 +142,69 @@ function saveSchoolInfoAsOwner_(p) {
     arasKelasVal = 'Tingkatan';
   }
 
+  const currentExtra =
+    typeof parseTetapanTambahanNizom_ === 'function'
+      ? parseTetapanTambahanNizom_(currentKv.tetapan_tambahan_nizom)
+      : {
+          url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          semak_mikrofon_dalaman: true,
+          url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+          aktifkan_webmcp: false,
+        };
+
+  let incomingExtra = {};
+  if (payload.tetapan_tambahan_nizom && typeof payload.tetapan_tambahan_nizom === 'object') {
+    incomingExtra = payload.tetapan_tambahan_nizom;
+  } else if (typeof payload.tetapan_tambahan_nizom === 'string' && payload.tetapan_tambahan_nizom.trim()) {
+    try {
+      const parsedExtra = JSON.parse(payload.tetapan_tambahan_nizom.trim());
+      if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+        incomingExtra = parsedExtra;
+      }
+    } catch (extraErr) {}
+  }
+
   const rawUrlPerakam = String(
-    payload.url_perakam_suara !== undefined ? payload.url_perakam_suara : (currentKv.url_perakam_suara || ''),
+    incomingExtra.url_perakam_suara !== undefined
+      ? incomingExtra.url_perakam_suara
+      : currentExtra.url_perakam_suara || '',
   ).trim();
   const urlPerakamVal =
-    rawUrlPerakam || (typeof getDefaultUrlPerakamSuara_ === 'function' ? getDefaultUrlPerakamSuara_() : 'https://zaimuddin.github.io/perakam-nizomRPH/');
+    rawUrlPerakam ||
+    (typeof getDefaultUrlPerakamSuara_ === 'function'
+      ? getDefaultUrlPerakamSuara_()
+      : 'https://zaimuddin.github.io/perakam-nizomRPH/');
   if (!/^https:\/\/[^\s]+$/i.test(urlPerakamVal)) {
     throw new Error('URL Perakam Suara mestilah URL HTTPS yang sah.');
   }
+
+  const rawUrlWebMcp = String(
+    incomingExtra.url_webmcp_bridge !== undefined
+      ? incomingExtra.url_webmcp_bridge
+      : currentExtra.url_webmcp_bridge || '',
+  ).trim();
+  const urlWebMcpVal = rawUrlWebMcp || 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
+  if (!/^https:\/\/[^\s]+$/i.test(urlWebMcpVal)) {
+    throw new Error('URL WebMCP Bridge mestilah URL HTTPS yang sah.');
+  }
+
+  const semakMikrofonVal =
+    incomingExtra.semak_mikrofon_dalaman !== undefined
+      ? Boolean(incomingExtra.semak_mikrofon_dalaman)
+      : currentExtra.semak_mikrofon_dalaman;
+
+  const aktifkanWebMcpVal =
+    incomingExtra.aktifkan_webmcp !== undefined
+      ? Boolean(incomingExtra.aktifkan_webmcp)
+      : currentExtra.aktifkan_webmcp;
+
+  const tetapanTambahanObj = {
+    url_perakam_suara: urlPerakamVal,
+    semak_mikrofon_dalaman: semakMikrofonVal,
+    url_webmcp_bridge: urlWebMcpVal,
+    aktifkan_webmcp: aktifkanWebMcpVal,
+  };
+  const tetapanTambahanStr = JSON.stringify(tetapanTambahanObj);
 
   const updates = {
     nama_sekolah: String(payload.nama_sekolah || '').trim(),
@@ -159,11 +214,11 @@ function saveSchoolInfoAsOwner_(p) {
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
     id_folder_foto_guru: fotoFolderId,
-    url_perakam_suara: urlPerakamVal,
+    tetapan_tambahan_nizom: tetapanTambahanStr,
   };
   writeKeyValueSheet_(sheet, updates);
   try {
-    PropertiesService.getScriptProperties().setProperty('UrlPerakamSuara', urlPerakamVal);
+    PropertiesService.getScriptProperties().setProperty('TETAPAN_TAMBAHAN_NIZOM', tetapanTambahanStr);
   } catch (urlPropErr) { /* noop */ }
 
   const freshSys = loadSystemInfoFromSheet_();
@@ -175,7 +230,7 @@ function saveSchoolInfoAsOwner_(p) {
     id_gdoc_templat_rph: templateId,
     id_folder_perkara_rph: perkaraFolderId,
     id_folder_foto_guru: fotoFolderId,
-    url_perakam_suara: urlPerakamVal,
+    tetapan_tambahan_nizom: tetapanTambahanObj,
     systemInfo: freshSys,
   };
 }

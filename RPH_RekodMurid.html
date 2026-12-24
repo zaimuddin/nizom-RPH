@@ -1,0 +1,2840 @@
+<!DOCTYPE html>
+<html lang="ms">
+
+<head>
+  <base target="_top" />
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes" />
+  <title>nizom Rekod Murid</title>
+
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react.production.min.js" as="script" crossorigin />
+  <link rel="preload" href="https://unpkg.com/umd-react/dist/react-dom.production.min.js" as="script" crossorigin />
+
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react.production.min.js"></script>
+  <script defer crossorigin src="https://unpkg.com/umd-react/dist/react-dom.production.min.js"></script>
+  <script defer src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-inter-header {
+      font-family: 'Inter', sans-serif;
+    }
+
+    @keyframes rmSpin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes rmPulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.45;
+      }
+    }
+
+    .rm-spin {
+      animation: rmSpin 0.85s linear infinite;
+    }
+
+    .rm-skeleton {
+      background-color: #e2e8f0;
+      border-radius: 0.5rem;
+      animation: rmPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Static Shell — Corak Standard Pemuatan Awal nizom RPH */
+    #static-shell {
+      min-height: 100vh;
+      background-color: #f8fafc;
+    }
+
+    #static-shell .header {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    #static-shell .header-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 0.75rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    #static-shell .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    #static-shell .logo {
+      width: 3rem;
+      height: 2.25rem;
+      background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.14);
+      flex-shrink: 0;
+    }
+
+    #static-shell .logo-text {
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    #static-shell .brand {
+      min-width: 0;
+    }
+
+    #static-shell .brand h1 {
+      font-size: 1.0625rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #1e293b;
+      line-height: 1;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #static-shell .brand .highlight {
+      color: #4f46e5;
+    }
+
+    #static-shell .brand p {
+      font-size: 0.625rem;
+      color: #64748b;
+      font-weight: 500;
+      margin: 2px 0 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #static-shell .user-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 0.25rem;
+      border-radius: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .user-info {
+        padding-left: 0.75rem;
+      }
+    }
+
+    #static-shell .user-details {
+      text-align: right;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      #static-shell .user-details {
+        display: block;
+      }
+    }
+
+    #static-shell .user-name {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1;
+      margin: 0;
+    }
+
+    #static-shell .user-role {
+      font-size: 0.625rem;
+      color: #64748b;
+      font-weight: 500;
+      line-height: 1;
+      margin-top: 0.125rem;
+    }
+
+    #static-shell .user-avatar {
+      height: 2.25rem;
+      width: 2.25rem;
+      background-color: #ffffff;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #cbd5e1;
+      color: #64748b;
+      overflow: hidden;
+    }
+
+    #static-shell .user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #static-shell.hidden {
+      display: none;
+    }
+
+    #root:empty {
+      display: none;
+    }
+
+    /* Gaya Teras Modul nizom Rekod Murid (Indigo Diraja — disokong Tema_Cerah & Tema_Gelap) */
+    .rm-select-murid {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+    }
+
+    .rm-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .rm-sort-btn:hover {
+      color: #4338ca;
+    }
+
+    .rm-sort-btn.is-active {
+      color: #3730a3;
+    }
+
+    .rm-table tbody tr {
+      transition: background-color 0.14s ease;
+    }
+
+    .rm-table tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .rm-table tbody tr:hover {
+      background-color: #eef2ff;
+    }
+
+    .rm-table tbody tr.rm-row-anomali {
+      background-color: #fffbeb;
+    }
+
+    .rm-table tbody tr.rm-row-anomali:hover {
+      background-color: #fef3c7;
+    }
+
+    .rm-table tbody tr.rm-row-clickable {
+      cursor: pointer;
+    }
+
+    /* Lencana Status H & TH — Berbeza jelas & kontras WCAG AA/AAA */
+    .rm-status-h {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.25rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .rm-status-th {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.25rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background-color: #ffe4e6;
+      color: #9f1239;
+      border: 1px solid #fda4af;
+    }
+
+    .rm-tab-btn {
+      position: relative;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .rm-tab-btn.is-active {
+      background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+      color: #ffffff;
+      border-color: #4338ca;
+      box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.35);
+    }
+
+    .rm-period-btn {
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .rm-period-btn.is-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
+    }
+  </style>
+</head>
+
+<body class="page-rph page-rekodmurid nizom-theme-scope min-h-screen flex flex-col bg-slate-50 text-slate-900"
+  data-nizom-page="rekodmurid">
+  <div id="app-config" data-app-url="<?!= appUrl ?>" data-nama-sekolah="<?= namaSekolah ?>"
+    data-id-logo-sekolah="<?= typeof idLogoSekolah !== 'undefined' ? idLogoSekolah : '' ?>"
+    data-aras-kelas="<?= typeof arasKelas !== 'undefined' ? arasKelas : 'Tingkatan' ?>"
+    data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
+    data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
+    data-senarai-sesi="<?= encodeURIComponent(typeof senaraiSesiJson !== 'undefined' ? senaraiSesiJson : '[]') ?>"
+    data-sesi-meta-map="<?= encodeURIComponent(typeof sesiMetaMapJson !== 'undefined' ? sesiMetaMapJson : '{}') ?>"
+    data-id-foto="<?= typeof idFoto !== 'undefined' ? idFoto : '' ?>"
+    data-calculated-week="<?= typeof calculatedCurrentWeek !== 'undefined' ? calculatedCurrentWeek : '' ?>"
+    data-route-params="<?= encodeURIComponent(typeof routeParams !== 'undefined' ? routeParams : '{}') ?>"
+    style="display:none;"></div>
+
+  <?!= include('SharedThemeRuntime'); ?>
+  <?!= include('SharedErrorHandler'); ?>
+  <?!= include('SharedSwal'); ?>
+  <?!= include('SharedModuleMenu'); ?>
+  <?!= include('SharedWeeksCacheHelper'); ?>
+  <?!= include('SharedSessionSwitcher'); ?>
+
+  <!-- Static Shell — Pemuatan Awal Segera -->
+  <div id="static-shell">
+    <header class="header">
+      <div class="header-content">
+        <div class="logo-section">
+          <div class="logo">
+            <span class="logo-text">nRPH</span>
+          </div>
+          <div class="brand">
+            <h1>nizom <span class="highlight">Rekod Murid</span></h1>
+            <p><?= typeof namaSekolah !== 'undefined' ? namaSekolah : '' ?></p>
+          </div>
+        </div>
+        <div class="user-info">
+          <div class="user-details">
+            <p class="user-name"><?= typeof namaGuru !== 'undefined' ? namaGuru : '' ?></p>
+            <p class="user-role"><?= typeof jawatanGuru !== 'undefined' ? jawatanGuru : '' ?></p>
+          </div>
+          <div class="user-avatar">
+            <? if (typeof idFoto !== 'undefined' && idFoto && (idFoto.indexOf('https://') === 0 || idFoto.indexOf('data:image/') === 0)) { ?>
+            <img src="<?= idFoto ?>" alt="User" />
+            <? } else { ?>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <? } ?>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main style="max-width: 1280px; margin: 2rem auto; padding: 0 1rem;"></main>
+  </div>
+
+  <!-- React Root -->
+  <div id="root" class="nizom-theme-root flex-1 flex flex-col"></div>
+
+  <script>
+    (() => {
+      const showReactApp = () => {
+        const staticShell = document.getElementById('static-shell');
+        const reactRoot = document.getElementById('root');
+        if (staticShell && reactRoot && reactRoot.children.length > 0) {
+          staticShell.classList.add('hidden');
+          reactRoot.style.display = 'flex';
+        }
+      };
+
+      const observer = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          if (mutations[i].addedNodes.length > 0) {
+            showReactApp();
+            observer.disconnect();
+            return;
+          }
+        }
+      });
+
+      const rootElement = document.getElementById('root');
+      if (rootElement) {
+        observer.observe(rootElement, { childList: true });
+      }
+
+      setTimeout(() => {
+        if (rootElement && rootElement.children.length > 0) {
+          showReactApp();
+        }
+      }, 5000);
+    })();
+  </script>
+
+  <script>
+    window.__NIZOM_BOOTSTRAP_USER__ = <?!= typeof jsonUserData !== 'undefined' ? jsonUserData : 'null' ?>;
+  </script>
+
+  <script type="module">
+    const { useReducer, useEffect, useMemo, useRef, useState, useCallback } = React;
+    const html = htm.bind(React.createElement);
+
+    const appConfig = document.getElementById('app-config');
+    const APP_URL = (appConfig && appConfig.getAttribute('data-app-url')) || '#';
+    const NAMA_SEKOLAH_INIT = (appConfig && appConfig.getAttribute('data-nama-sekolah')) || '';
+    const ID_LOGO_INIT = (appConfig && String(appConfig.getAttribute('data-id-logo-sekolah') || '').trim()) || '';
+    const ACTIVE_SESI_INIT = (appConfig && String(appConfig.getAttribute('data-active-sesi') || '').trim()) || '';
+    const SESI_SEMASA_INIT = (appConfig && String(appConfig.getAttribute('data-sesi-semasa') || '').trim()) || '';
+    const CALC_WEEK_INIT = (appConfig && String(appConfig.getAttribute('data-calculated-week') || '').trim()) || '';
+    const URL_PROFIL = `${APP_URL}?page=profil`;
+
+    const SESSION_UTILS = window.nRphSessionSwitcher || {};
+    const SessionSwitcher = SESSION_UTILS.SessionSwitcher || (() => null);
+    const SessionReadOnlyBanner = SESSION_UTILS.SessionReadOnlyBanner || (() => null);
+
+    let SENARAI_SESI_INIT = [];
+    let SESI_META_MAP_INIT = {};
+    let ROUTE_PARAMS = {};
+    try {
+      const rawS = appConfig ? appConfig.getAttribute('data-senarai-sesi') : '';
+      if (rawS) SENARAI_SESI_INIT = JSON.parse(decodeURIComponent(rawS)) || [];
+    } catch (e) { }
+    try {
+      const rawM = appConfig ? appConfig.getAttribute('data-sesi-meta-map') : '';
+      if (rawM) SESI_META_MAP_INIT = JSON.parse(decodeURIComponent(rawM)) || {};
+    } catch (e) { }
+    try {
+      const rawR = appConfig ? appConfig.getAttribute('data-route-params') : '';
+      if (rawR) ROUTE_PARAMS = JSON.parse(decodeURIComponent(rawR)) || {};
+    } catch (e) { }
+
+    const ALL_INACTIVE_CLASS_KEY = '__SEMUA_TIDAK_AKTIF__';
+
+    const TAB_META = [
+      { key: 'kehadiran_sekolah', label: 'Kehadiran Sekolah', shortLabel: 'Sekolah' },
+      { key: 'kehadiran_pdp', label: 'Kehadiran Kelas PdP', shortLabel: 'Kelas PdP' },
+      { key: 'pbd', label: 'Pentaksiran Bilik Darjah', shortLabel: 'PBD' },
+      { key: 'pelaporan', label: 'Pelaporan', shortLabel: 'Pelaporan' },
+    ];
+
+    const callGasFunction = (fnName, ...args) =>
+      new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          reject(new Error('Persekitaran Google Apps Script tidak tersedia.'));
+          return;
+        }
+        window.google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler((err) => reject(err || new Error(`Panggilan ${fnName} gagal.`)))[fnName](...args);
+      });
+
+    const fireSwal = (opts) => {
+      if (typeof window.fireOverlaySafeSwal === 'function') {
+        return window.fireOverlaySafeSwal(opts);
+      }
+      if (window.Swal && typeof window.Swal.fire === 'function') {
+        return window.Swal.fire(opts);
+      }
+      return Promise.resolve({ isConfirmed: false });
+    };
+
+    const escapeHtml = (str) =>
+      String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const formatMykadOfficial = (val) => {
+      const raw = String(val ?? '').trim();
+      if (!raw) return '-';
+      const digits = raw.replace(/\D+/g, '');
+      if (digits.length === 12) {
+        return `${digits.slice(0, 6)}-${digits.slice(6, 8)}-${digits.slice(8, 12)}`;
+      }
+      return raw;
+    };
+
+    const formatDisplayDate = (ymd) => {
+      const s = String(ymd || '').trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return s || '-';
+      return `${m[3]}/${m[2]}/${m[1]}`;
+    };
+
+    const formatDisplayDateTime = (ts) => {
+      const s = String(ts || '').trim();
+      if (!s) return '-';
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+      if (!m) return s;
+      return m[4] ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : `${m[3]}/${m[2]}/${m[1]}`;
+    };
+
+    const getTodayYmdMY = () => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kuching',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(new Date());
+        const map = {};
+        parts.forEach((p) => { map[p.type] = p.value; });
+        return `${map.year}-${map.month}-${map.day}`;
+      } catch (e) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    };
+
+    const pickDefaultMonth = (senaraiBulan) => {
+      if (!Array.isArray(senaraiBulan) || senaraiBulan.length === 0) return '';
+      const todayYm = getTodayYmdMY().slice(0, 7);
+      const exact = senaraiBulan.find((b) => b.value === todayYm);
+      if (exact) return exact.value;
+      if (todayYm > senaraiBulan[senaraiBulan.length - 1].value) {
+        return senaraiBulan[senaraiBulan.length - 1].value;
+      }
+      return senaraiBulan[0].value;
+    };
+
+    const pickDefaultWeek = (senaraiMinggu) => {
+      if (!Array.isArray(senaraiMinggu) || senaraiMinggu.length === 0) return '';
+      if (CALC_WEEK_INIT) {
+        const matchCalc = senaraiMinggu.find((w) => w.value === CALC_WEEK_INIT);
+        if (matchCalc) return matchCalc.value;
+      }
+      const today = getTodayYmdMY();
+      const inside = senaraiMinggu.find((w) => w.weekStart && w.weekEnd && today >= w.weekStart && today <= w.weekEnd);
+      if (inside) return inside.value;
+      const lastW = senaraiMinggu[senaraiMinggu.length - 1];
+      if (lastW && lastW.weekEnd && today > lastW.weekEnd) {
+        return lastW.value;
+      }
+      return senaraiMinggu[0].value;
+    };
+
+    const matchDateByPeriod = (ymd, periodMode, selectedMonth, selectedWeekObj) => {
+      const cleanYmd = String(ymd || '').slice(0, 10);
+      if (periodMode === 'keseluruhan') return true;
+      if (!cleanYmd) return false;
+      if (periodMode === 'bulanan') {
+        if (!selectedMonth) return true;
+        return cleanYmd.startsWith(selectedMonth);
+      }
+      if (periodMode === 'mingguan') {
+        if (!selectedWeekObj || !selectedWeekObj.weekStart || !selectedWeekObj.weekEnd) return true;
+        return cleanYmd >= selectedWeekObj.weekStart && cleanYmd <= selectedWeekObj.weekEnd;
+      }
+      return true;
+    };
+
+    const compareValues = (aVal, bVal, dir) => {
+      const mult = dir === 'asc' ? 1 : -1;
+      const aNum = typeof aVal === 'number' && Number.isFinite(aVal);
+      const bNum = typeof bVal === 'number' && Number.isFinite(bVal);
+      if (aNum && bNum) {
+        return (aVal - bVal) * mult;
+      }
+      return String(aVal ?? '').localeCompare(String(bVal ?? ''), 'ms', { numeric: true, sensitivity: 'base' }) * mult;
+    };
+
+    const getInitials = (nama) => {
+      const parts = String(nama || '').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return '?';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    };
+
+    const getTpBadgeClass = (tp) => {
+      switch (String(tp || '').toUpperCase()) {
+        case 'TP6': return 'rm-tp-badge rm-tp-6';
+        case 'TP5': return 'rm-tp-badge rm-tp-5';
+        case 'TP4': return 'rm-tp-badge rm-tp-4';
+        case 'TP3': return 'rm-tp-badge rm-tp-3';
+        case 'TP2': return 'rm-tp-badge rm-tp-2';
+        case 'TP1': return 'rm-tp-badge rm-tp-1';
+        default: return 'rm-tp-badge rm-tp-td';
+      }
+    };
+
+    const getReportStatusMeta = (status) => {
+      const st = String(status || '').toUpperCase();
+      if (st === 'DIHANTAR') {
+        return { label: 'Dihantar', cls: 'rm-rep-status rm-rep-dihantar' };
+      }
+      if (st === 'GAGAL') {
+        return { label: 'Gagal', cls: 'rm-rep-status rm-rep-gagal' };
+      }
+      return { label: 'Menunggu', cls: 'rm-rep-status rm-rep-menunggu' };
+    };
+
+    const getReportJenisLabel = (jenis) => {
+      const j = String(jenis || '').toUpperCase();
+      if (j === 'PBD') return 'Laporan PBD';
+      if (j === 'KEHADIRAN') return 'Laporan Kehadiran';
+      return j || '-';
+    };
+
+    const sanitizeCsvCell = (val) => {
+      const s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+      const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+
+    // Ikon SVG Ringkas & Tajam
+    const IconUser = ({ size = 18, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+      </svg>
+    `;
+    const IconSearch = ({ size = 16, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+      </svg>
+    `;
+    const IconRefresh = ({ size = 15, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" />
+      </svg>
+    `;
+    const IconPrinter = ({ size = 15, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect width="12" height="8" x="6" y="14" />
+      </svg>
+    `;
+    const IconDownload = ({ size = 15, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />
+      </svg>
+    `;
+    const IconAlert = ({ size = 15, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
+      </svg>
+    `;
+    const IconEye = ({ size = 14, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
+      </svg>
+    `;
+    const IconX = ({ size = 18, className = '' }) => html`
+      <svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className=${className}>
+        <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+      </svg>
+    `;
+
+    // ==========================================
+    // REDUCER DOMAIN UTAMA
+    // ==========================================
+    const initialUser = window.__NIZOM_BOOTSTRAP_USER__ || null;
+    const initialSesi = (initialUser && initialUser.active_sesi) || ACTIVE_SESI_INIT || SESI_SEMASA_INIT || '';
+
+    const initialState = {
+      userData: initialUser,
+      displayPhotoUrl: '',
+      schoolLogoUrl: '',
+      activeSesi: initialSesi,
+      sesiSemasa: (initialUser && initialUser.sesi_semasa) || SESI_SEMASA_INIT || initialSesi,
+      senaraiSesi: (initialUser && initialUser.senarai_sesi) || SENARAI_SESI_INIT || [],
+      sesiMetaMap: (initialUser && initialUser.sesi_meta_map) || SESI_META_MAP_INIT || {},
+      sesiSwitching: false,
+
+      bootLoading: true,
+      bootError: '',
+      hasMuridSheet: true,
+      isArchived: false,
+      senaraiKelas: [],
+      muridTidakAktifGlobal: [],
+      senaraiBulan: [],
+      senaraiMinggu: [],
+
+      includeInactive: false,
+      selectedKelas: '',
+      selectedMuridKey: '',
+      periodMode: 'keseluruhan', // 'keseluruhan' | 'bulanan' | 'mingguan'
+      selectedMonth: '',
+      selectedWeek: '',
+      activeTab: 'kehadiran_sekolah',
+
+      // Data murid per sumber (dimuat secara selari di latar belakang)
+      kehadiranLoading: false,
+      kehadiranError: '',
+      kehadiranSekolah: [],
+      kehadiranPdp: [],
+
+      pbdLoading: false,
+      pbdError: '',
+      rekodPbd: [],
+
+      pelaporanLoading: false,
+      pelaporanError: '',
+      rekodPelaporan: [],
+
+      // Carian & tapisan kontekstual per tab
+      searchByTab: {
+        kehadiran_sekolah: '',
+        kehadiran_pdp: '',
+        pbd: '',
+        pelaporan: '',
+      },
+      quickFilterByTab: {
+        kehadiran_sekolah: 'SEMUA', // SEMUA | H | TH | MANUAL
+        kehadiran_pdp: 'SEMUA', // SEMUA | H | TH | ANOMALI
+        pbd: 'SEMUA', // SEMUA | TP1..TP6 | TD
+        pelaporan: 'SEMUA', // SEMUA | KEHADIRAN | PBD | DIHANTAR | MENUNGGU | GAGAL
+      },
+      subjectFilterByTab: {
+        kehadiran_pdp: '',
+        pbd: '',
+      },
+      sortByTab: {
+        kehadiran_sekolah: { key: 'tarikh_pdp', dir: 'desc' },
+        kehadiran_pdp: { key: 'tarikh_pdp', dir: 'desc' },
+        pbd: { key: 'tarikh', dir: 'desc' },
+        pelaporan: { key: 'tarikh_rujukan', dir: 'desc' },
+      },
+    };
+
+    function reducer(state, action) {
+      switch (action.type) {
+        case 'SET_DISPLAY_PHOTO':
+          return { ...state, displayPhotoUrl: action.payload || '' };
+        case 'SET_SCHOOL_LOGO':
+          return { ...state, schoolLogoUrl: action.payload || '' };
+        case 'SET_SESI_SWITCHING':
+          return { ...state, sesiSwitching: Boolean(action.payload) };
+        case 'CHANGE_SESSION':
+          return {
+            ...state,
+            activeSesi: action.payload.sesi,
+            sesiSwitching: false,
+            bootLoading: true,
+            bootError: '',
+            selectedKelas: '',
+            selectedMuridKey: '',
+            kehadiranLoading: false,
+            kehadiranError: '',
+            kehadiranSekolah: [],
+            kehadiranPdp: [],
+            pbdLoading: false,
+            pbdError: '',
+            rekodPbd: [],
+            pelaporanLoading: false,
+            pelaporanError: '',
+            rekodPelaporan: [],
+          };
+        case 'BOOT_START':
+          return { ...state, bootLoading: true, bootError: '' };
+        case 'BOOT_SUCCESS': {
+          const d = action.payload || {};
+          const senaraiBulan = Array.isArray(d.senaraiBulan) ? d.senaraiBulan : [];
+          const senaraiMinggu = Array.isArray(d.senaraiMinggu) ? d.senaraiMinggu : [];
+          return {
+            ...state,
+            bootLoading: false,
+            bootError: '',
+            hasMuridSheet: d.hasMuridSheet !== false,
+            isArchived: Boolean(d.isArchived),
+            senaraiKelas: Array.isArray(d.senaraiKelas) ? d.senaraiKelas : [],
+            muridTidakAktifGlobal: Array.isArray(d.muridTidakAktifGlobal) ? d.muridTidakAktifGlobal : [],
+            senaraiBulan,
+            senaraiMinggu,
+            selectedMonth: state.selectedMonth && senaraiBulan.some((b) => b.value === state.selectedMonth)
+              ? state.selectedMonth
+              : pickDefaultMonth(senaraiBulan),
+            selectedWeek: state.selectedWeek && senaraiMinggu.some((w) => w.value === state.selectedWeek)
+              ? state.selectedWeek
+              : pickDefaultWeek(senaraiMinggu),
+          };
+        }
+        case 'BOOT_ERROR':
+          return { ...state, bootLoading: false, bootError: action.payload || 'Gagal memuatkan data sesi.' };
+        case 'SET_INCLUDE_INACTIVE': {
+          const nextInc = Boolean(action.payload);
+          const resetClass = !nextInc && state.selectedKelas === ALL_INACTIVE_CLASS_KEY;
+          return {
+            ...state,
+            includeInactive: nextInc,
+            selectedKelas: resetClass ? '' : state.selectedKelas,
+            selectedMuridKey: resetClass ? '' : state.selectedMuridKey,
+          };
+        }
+        case 'SELECT_KELAS':
+          return {
+            ...state,
+            selectedKelas: action.payload || '',
+            selectedMuridKey: '',
+            kehadiranLoading: false,
+            kehadiranError: '',
+            kehadiranSekolah: [],
+            kehadiranPdp: [],
+            pbdLoading: false,
+            pbdError: '',
+            rekodPbd: [],
+            pelaporanLoading: false,
+            pelaporanError: '',
+            rekodPelaporan: [],
+          };
+        case 'SELECT_MURID':
+          return {
+            ...state,
+            selectedMuridKey: action.payload || '',
+            searchByTab: { kehadiran_sekolah: '', kehadiran_pdp: '', pbd: '', pelaporan: '' },
+            quickFilterByTab: { kehadiran_sekolah: 'SEMUA', kehadiran_pdp: 'SEMUA', pbd: 'SEMUA', pelaporan: 'SEMUA' },
+            subjectFilterByTab: { kehadiran_pdp: '', pbd: '' },
+            ...(action.payload
+              ? {}
+              : {
+                  kehadiranLoading: false,
+                  kehadiranError: '',
+                  kehadiranSekolah: [],
+                  kehadiranPdp: [],
+                  pbdLoading: false,
+                  pbdError: '',
+                  rekodPbd: [],
+                  pelaporanLoading: false,
+                  pelaporanError: '',
+                  rekodPelaporan: [],
+                }),
+          };
+        case 'STUDENT_LOAD_START':
+          return {
+            ...state,
+            kehadiranLoading: true,
+            kehadiranError: '',
+            pbdLoading: true,
+            pbdError: '',
+            pelaporanLoading: true,
+            pelaporanError: '',
+          };
+        case 'STUDENT_CACHE_HIT':
+          return {
+            ...state,
+            kehadiranLoading: false,
+            kehadiranError: '',
+            kehadiranSekolah: action.payload.kehadiranSekolah || [],
+            kehadiranPdp: action.payload.kehadiranPdp || [],
+            pbdLoading: false,
+            pbdError: '',
+            rekodPbd: action.payload.rekodPbd || [],
+            pelaporanLoading: false,
+            pelaporanError: '',
+            rekodPelaporan: action.payload.rekodPelaporan || [],
+          };
+        case 'KEHADIRAN_LOADED':
+          return {
+            ...state,
+            kehadiranLoading: false,
+            kehadiranError: '',
+            kehadiranSekolah: action.payload.kehadiranSekolah || [],
+            kehadiranPdp: action.payload.kehadiranPdp || [],
+          };
+        case 'KEHADIRAN_ERROR':
+          return { ...state, kehadiranLoading: false, kehadiranError: action.payload || 'Gagal memuatkan data kehadiran.' };
+        case 'PBD_LOADED':
+          return {
+            ...state,
+            pbdLoading: false,
+            pbdError: '',
+            rekodPbd: action.payload.rekodPbd || [],
+          };
+        case 'PBD_ERROR':
+          return { ...state, pbdLoading: false, pbdError: action.payload || 'Gagal memuatkan data PBD.' };
+        case 'PELAPORAN_LOADED':
+          return {
+            ...state,
+            pelaporanLoading: false,
+            pelaporanError: '',
+            rekodPelaporan: action.payload.rekodPelaporan || [],
+          };
+        case 'PELAPORAN_ERROR':
+          return { ...state, pelaporanLoading: false, pelaporanError: action.payload || 'Gagal memuatkan data pelaporan.' };
+        case 'SET_PERIOD_MODE':
+          return { ...state, periodMode: action.payload };
+        case 'SET_SELECTED_MONTH':
+          return { ...state, selectedMonth: action.payload || '' };
+        case 'SET_SELECTED_WEEK':
+          return { ...state, selectedWeek: action.payload || '' };
+        case 'SET_ACTIVE_TAB':
+          return { ...state, activeTab: action.payload };
+        case 'SET_TAB_SEARCH':
+          return {
+            ...state,
+            searchByTab: { ...state.searchByTab, [action.tab]: action.value },
+          };
+        case 'SET_TAB_QUICK_FILTER':
+          return {
+            ...state,
+            quickFilterByTab: { ...state.quickFilterByTab, [action.tab]: action.value },
+          };
+        case 'SET_TAB_SUBJECT_FILTER':
+          return {
+            ...state,
+            subjectFilterByTab: { ...state.subjectFilterByTab, [action.tab]: action.value },
+          };
+        case 'TOGGLE_TAB_SORT': {
+          const cur = state.sortByTab[action.tab] || { key: action.colKey, dir: 'asc' };
+          const nextDir = cur.key === action.colKey ? (cur.dir === 'asc' ? 'desc' : 'asc') : (action.defaultDir || 'asc');
+          return {
+            ...state,
+            sortByTab: {
+              ...state.sortByTab,
+              [action.tab]: { key: action.colKey, dir: nextDir },
+            },
+          };
+        }
+        default:
+          return state;
+      }
+    }
+
+    function RekodMuridApp() {
+      const [state, dispatch] = useReducer(reducer, initialState);
+      const [menuOpen, setMenuOpen] = useState(false);
+      const [previewModal, setPreviewModal] = useState({ open: false, loading: false, error: '', item: null, data: null });
+
+      const menuRef = useRef(null);
+      const isMountedRef = useRef(true);
+      const requestSeqRef = useRef(0);
+      const studentCacheRef = useRef({}); // `${sesi}|${kunci}` -> { kehadiranSekolah, kehadiranPdp, rekodPbd, rekodPelaporan }
+      const emailPreviewCacheRef = useRef({}); // `${sesi}|${id_queue}` -> data
+
+      useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+          isMountedRef.current = false;
+        };
+      }, []);
+
+      // Tutup menu modul apabila klik di luar
+      useEffect(() => {
+        const handleOutside = (ev) => {
+          if (menuRef.current && !menuRef.current.contains(ev.target)) {
+            setMenuOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+      }, []);
+
+      // Muatkan foto profil guru
+      useEffect(() => {
+        const photoRef = String(state.userData?.id_foto || '').trim();
+        if (!photoRef) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: '' });
+          return;
+        }
+        if (/^(https?:\/\/|data:image\/)/i.test(photoRef)) {
+          dispatch({ type: 'SET_DISPLAY_PHOTO', payload: photoRef });
+          return;
+        }
+        let cancelled = false;
+        callGasFunction('apiGetProfilePhotoDataUrl', photoRef)
+          .then((res) => {
+            if (!cancelled && isMountedRef.current && res?.success && res.dataUrl) {
+              dispatch({ type: 'SET_DISPLAY_PHOTO', payload: res.dataUrl });
+            }
+          })
+          .catch(() => { });
+        return () => { cancelled = true; };
+      }, [state.userData?.id_foto]);
+
+      // Muatkan logo sekolah untuk cetakan rasmi
+      useEffect(() => {
+        if (!ID_LOGO_INIT) return;
+        let cancelled = false;
+        callGasFunction('apiGetSchoolLogoDataUrl', ID_LOGO_INIT)
+          .then((res) => {
+            const logoUrl = res?.data?.dataUrl || res?.dataUrl || '';
+            if (!cancelled && isMountedRef.current && res?.success && logoUrl) {
+              dispatch({ type: 'SET_SCHOOL_LOGO', payload: logoUrl });
+            }
+          })
+          .catch(() => { });
+        return () => { cancelled = true; };
+      }, []);
+
+      // Muatkan bootstrap sesi (kelas, murid, minggu, bulan)
+      const loadBootstrap = useCallback((targetSesi, forceRefresh = false) => {
+        dispatch({ type: 'BOOT_START' });
+        callGasFunction('apiGetRekodMuridBootstrap', targetSesi, Boolean(forceRefresh))
+          .then((res) => {
+            if (!isMountedRef.current) return;
+            if (res?.success && res.data) {
+              dispatch({ type: 'BOOT_SUCCESS', payload: res.data });
+            } else {
+              dispatch({ type: 'BOOT_ERROR', payload: res?.message || 'Gagal memuatkan data sesi.' });
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current) return;
+            dispatch({ type: 'BOOT_ERROR', payload: err?.message || String(err) });
+          });
+      }, []);
+
+      useEffect(() => {
+        if (!state.userData?.authorized || !state.userData?.aktif || state.userData?.ia_pelawat) return;
+        loadBootstrap(state.activeSesi, false);
+      }, [state.activeSesi, loadBootstrap]);
+
+      // Senarai murid bagi kelas dipilih
+      const selectedKelasObj = useMemo(() => {
+        if (!state.selectedKelas || state.selectedKelas === ALL_INACTIVE_CLASS_KEY) return null;
+        return state.senaraiKelas.find((k) => k.nama_kelas === state.selectedKelas) || null;
+      }, [state.senaraiKelas, state.selectedKelas]);
+
+      const availableStudents = useMemo(() => {
+        if (!state.selectedKelas) return [];
+        if (state.selectedKelas === ALL_INACTIVE_CLASS_KEY) {
+          return state.muridTidakAktifGlobal || [];
+        }
+        if (!selectedKelasObj) return [];
+        const aktifList = selectedKelasObj.murid_aktif || [];
+        if (!state.includeInactive) return aktifList;
+        const tidakAktifList = selectedKelasObj.murid_tidak_aktif || [];
+        return [...aktifList, ...tidakAktifList];
+      }, [state.selectedKelas, selectedKelasObj, state.includeInactive, state.muridTidakAktifGlobal]);
+
+      const selectedStudent = useMemo(() => {
+        if (!state.selectedMuridKey) return null;
+        return availableStudents.find((s) => s.kunci === state.selectedMuridKey) || null;
+      }, [availableStudents, state.selectedMuridKey]);
+
+      const selectedGuruKelas = useMemo(() => {
+        if (!selectedStudent) return '';
+        if (selectedKelasObj && selectedKelasObj.nama_guru_kelas) return selectedKelasObj.nama_guru_kelas;
+        const matchCls = state.senaraiKelas.find(
+          (k) => String(k.nama_kelas || '').toUpperCase() === String(selectedStudent.kelas || '').toUpperCase(),
+        );
+        return matchCls?.nama_guru_kelas || '';
+      }, [selectedStudent, selectedKelasObj, state.senaraiKelas]);
+
+      // Pemuatan data murid secara selari di latar belakang (non-blocking)
+      const loadStudentData = useCallback((student, targetSesi, forceRefresh = false) => {
+        if (!student) return;
+        const cacheKey = `${targetSesi}|${student.kunci}`;
+        if (!forceRefresh && studentCacheRef.current[cacheKey]) {
+          dispatch({ type: 'STUDENT_CACHE_HIT', payload: studentCacheRef.current[cacheKey] });
+          return;
+        }
+
+        const seq = ++requestSeqRef.current;
+        dispatch({ type: 'STUDENT_LOAD_START' });
+
+        const payloadStr = JSON.stringify({
+          sesi: targetSesi,
+          mykad_hash: student.mykad_hash || '',
+          nama_murid: student.nama || '',
+        });
+
+        const partialBucket = {
+          kehadiranSekolah: null,
+          kehadiranPdp: null,
+          rekodPbd: null,
+          rekodPelaporan: null,
+        };
+
+        const commitCacheIfReady = () => {
+          if (
+            partialBucket.kehadiranSekolah !== null &&
+            partialBucket.rekodPbd !== null &&
+            partialBucket.rekodPelaporan !== null
+          ) {
+            studentCacheRef.current[cacheKey] = {
+              kehadiranSekolah: partialBucket.kehadiranSekolah,
+              kehadiranPdp: partialBucket.kehadiranPdp || [],
+              rekodPbd: partialBucket.rekodPbd,
+              rekodPelaporan: partialBucket.rekodPelaporan,
+            };
+          }
+        };
+
+        // 1. Pemuatan Kehadiran Sekolah & Kelas PdP (selari)
+        callGasFunction('apiGetRekodMuridKehadiran', payloadStr, targetSesi)
+          .then((res) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            if (res?.success && res.data) {
+              partialBucket.kehadiranSekolah = res.data.kehadiranSekolah || [];
+              partialBucket.kehadiranPdp = res.data.kehadiranPdp || [];
+              commitCacheIfReady();
+              dispatch({ type: 'KEHADIRAN_LOADED', payload: res.data });
+            } else {
+              dispatch({ type: 'KEHADIRAN_ERROR', payload: res?.message || 'Gagal memuatkan kehadiran murid.' });
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            dispatch({ type: 'KEHADIRAN_ERROR', payload: err?.message || String(err) });
+          });
+
+        // 2. Pemuatan Pentaksiran Bilik Darjah (selari)
+        callGasFunction('apiGetRekodMuridPbd', payloadStr, targetSesi)
+          .then((res) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            if (res?.success && res.data) {
+              partialBucket.rekodPbd = res.data.rekodPbd || [];
+              commitCacheIfReady();
+              dispatch({ type: 'PBD_LOADED', payload: res.data });
+            } else {
+              dispatch({ type: 'PBD_ERROR', payload: res?.message || 'Gagal memuatkan rekod PBD.' });
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            dispatch({ type: 'PBD_ERROR', payload: err?.message || String(err) });
+          });
+
+        // 3. Pemuatan Pelaporan Emel (selari)
+        callGasFunction('apiGetRekodMuridPelaporan', payloadStr, targetSesi)
+          .then((res) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            if (res?.success && res.data) {
+              partialBucket.rekodPelaporan = res.data.rekodPelaporan || [];
+              commitCacheIfReady();
+              dispatch({ type: 'PELAPORAN_LOADED', payload: res.data });
+            } else {
+              dispatch({ type: 'PELAPORAN_ERROR', payload: res?.message || 'Gagal memuatkan rekod pelaporan.' });
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current || requestSeqRef.current !== seq) return;
+            dispatch({ type: 'PELAPORAN_ERROR', payload: err?.message || String(err) });
+          });
+      }, []);
+
+      // Tukar sesi persekolahan
+      const handleSwitchSession = useCallback((targetSesi) => {
+        const clean = String(targetSesi || '').trim();
+        if (!clean || clean === state.activeSesi) return;
+        dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+        callGasFunction('apiSwitchSession', clean, 'rekodmurid')
+          .then((res) => {
+            if (!isMountedRef.current) return;
+            if (res?.success) {
+              window.__nRphActiveSesi = clean;
+              if (SESSION_UTILS.updateUrlSesiParam) {
+                SESSION_UTILS.updateUrlSesiParam(clean);
+              }
+              dispatch({ type: 'CHANGE_SESSION', payload: { sesi: clean } });
+            } else {
+              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+              fireSwal({
+                title: 'Pertukaran Sesi Gagal',
+                text: res?.message || 'Tidak dapat bertukar ke sesi yang dipilih.',
+                icon: 'warning',
+              });
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current) return;
+            dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            fireSwal({
+              title: 'Ralat Sesi',
+              text: err?.message || String(err),
+              icon: 'error',
+            });
+          });
+      }, [state.activeSesi]);
+
+      const handleSelectStudent = (muridKey) => {
+        dispatch({ type: 'SELECT_MURID', payload: muridKey });
+        if (!muridKey) return;
+        const stu = availableStudents.find((s) => s.kunci === muridKey);
+        if (stu) {
+          loadStudentData(stu, state.activeSesi, false);
+        }
+      };
+
+      const handleForceRefreshAll = () => {
+        studentCacheRef.current = {};
+        emailPreviewCacheRef.current = {};
+        loadBootstrap(state.activeSesi, true);
+        if (selectedStudent) {
+          loadStudentData(selectedStudent, state.activeSesi, true);
+        }
+      };
+
+      // ==========================================
+      // PENAPISAN TEMPOH (KESELURUHAN / BULANAN / MINGGUAN)
+      // ==========================================
+      const selectedWeekObj = useMemo(
+        () => state.senaraiMinggu.find((w) => w.value === state.selectedWeek) || null,
+        [state.senaraiMinggu, state.selectedWeek],
+      );
+
+      const selectedMonthObj = useMemo(
+        () => state.senaraiBulan.find((b) => b.value === state.selectedMonth) || null,
+        [state.senaraiBulan, state.selectedMonth],
+      );
+
+      const periodLabelText = useMemo(() => {
+        if (state.periodMode === 'bulanan') {
+          return selectedMonthObj ? `Bulan ${selectedMonthObj.label}` : 'Bulanan';
+        }
+        if (state.periodMode === 'mingguan') {
+          return selectedWeekObj ? selectedWeekObj.label : 'Mingguan';
+        }
+        return `Keseluruhan Sesi ${state.activeSesi}`;
+      }, [state.periodMode, selectedMonthObj, selectedWeekObj, state.activeSesi]);
+
+      const periodSekolah = useMemo(
+        () =>
+          state.kehadiranSekolah.filter((r) =>
+            matchDateByPeriod(r.tarikh_pdp, state.periodMode, state.selectedMonth, selectedWeekObj),
+          ),
+        [state.kehadiranSekolah, state.periodMode, state.selectedMonth, selectedWeekObj],
+      );
+
+      const periodPdp = useMemo(
+        () =>
+          state.kehadiranPdp.filter((r) =>
+            matchDateByPeriod(r.tarikh_pdp, state.periodMode, state.selectedMonth, selectedWeekObj),
+          ),
+        [state.kehadiranPdp, state.periodMode, state.selectedMonth, selectedWeekObj],
+      );
+
+      const periodPbd = useMemo(
+        () =>
+          state.rekodPbd.filter((r) =>
+            matchDateByPeriod(r.tarikh, state.periodMode, state.selectedMonth, selectedWeekObj),
+          ),
+        [state.rekodPbd, state.periodMode, state.selectedMonth, selectedWeekObj],
+      );
+
+      const periodPelaporan = useMemo(
+        () =>
+          state.rekodPelaporan.filter((r) =>
+            matchDateByPeriod(r.tarikh_ymd || r.tarikh_rujukan, state.periodMode, state.selectedMonth, selectedWeekObj),
+          ),
+        [state.rekodPelaporan, state.periodMode, state.selectedMonth, selectedWeekObj],
+      );
+
+      // ==========================================
+      // ANALISIS & KPI LINTAS-TAB + PER-TAB
+      // ==========================================
+      const statsSekolah = useMemo(() => {
+        const total = periodSekolah.length;
+        let h = 0;
+        let th = 0;
+        let manual = 0;
+        const thByDay = {};
+        periodSekolah.forEach((r) => {
+          if (r.status === 'H') h++;
+          else if (r.status === 'TH') {
+            th++;
+            if (r.hari) thByDay[r.hari] = (thByDay[r.hari] || 0) + 1;
+          }
+          if (r.kaedah_muktamad === 'Manual') manual++;
+        });
+        const pct = total > 0 ? Math.round((h / total) * 1000) / 10 : null;
+        const topThDays = Object.entries(thByDay).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        return { total, h, th, manual, auto: total - manual, pct, topThDays };
+      }, [periodSekolah]);
+
+      const statsPdp = useMemo(() => {
+        const total = periodPdp.length;
+        let h = 0;
+        let th = 0;
+        let anomali = 0;
+        const thBySubject = {};
+        const subjectsSet = new Set();
+        periodPdp.forEach((r) => {
+          if (r.mata_pelajaran) subjectsSet.add(r.mata_pelajaran);
+          if (r.status === 'H') h++;
+          else if (r.status === 'TH') {
+            th++;
+            const subj = r.mata_pelajaran || 'Lain-lain';
+            thBySubject[subj] = (thBySubject[subj] || 0) + 1;
+          }
+          if (r.is_anomali) anomali++;
+        });
+        const pct = total > 0 ? Math.round((h / total) * 1000) / 10 : null;
+        const topThSubjects = Object.entries(thBySubject).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const subjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ms'));
+        return { total, h, th, anomali, pct, topThSubjects, subjects };
+      }, [periodPdp]);
+
+      const statsPbd = useMemo(() => {
+        const total = periodPbd.length;
+        const counts = { TP1: 0, TP2: 0, TP3: 0, TP4: 0, TP5: 0, TP6: 0, TD: 0 };
+        let sumTp = 0;
+        let gradedCount = 0;
+        const bySubject = {};
+        const subjectsSet = new Set();
+
+        periodPbd.forEach((r) => {
+          const tpKey = String(r.tp || 'TD').toUpperCase();
+          if (counts[tpKey] !== undefined) counts[tpKey]++;
+          if (r.mata_pelajaran) subjectsSet.add(r.mata_pelajaran);
+          if (r.tp_num >= 1 && r.tp_num <= 6) {
+            sumTp += r.tp_num;
+            gradedCount++;
+            const subj = r.mata_pelajaran || 'Lain-lain';
+            if (!bySubject[subj]) bySubject[subj] = { sum: 0, count: 0 };
+            bySubject[subj].sum += r.tp_num;
+            bySubject[subj].count++;
+          }
+        });
+
+        const avgTp = gradedCount > 0 ? Math.round((sumTp / gradedCount) * 100) / 100 : null;
+        const subjectAvgs = Object.entries(bySubject)
+          .map(([subj, info]) => ({ subj, avg: info.sum / info.count, count: info.count }))
+          .sort((a, b) => b.avg - a.avg);
+        const bestSubject = subjectAvgs.length > 0 ? subjectAvgs[0] : null;
+        const attentionSubject =
+          subjectAvgs.length > 1
+            ? subjectAvgs[subjectAvgs.length - 1]
+            : subjectAvgs.length === 1 && subjectAvgs[0].avg < 3
+              ? subjectAvgs[0]
+              : null;
+        const subjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ms'));
+
+        return { total, counts, gradedCount, avgTp, bestSubject, attentionSubject, subjects };
+      }, [periodPbd]);
+
+      const statsPelaporan = useMemo(() => {
+        const total = periodPelaporan.length;
+        let kehadiran = 0;
+        let pbd = 0;
+        let dihantar = 0;
+        let menunggu = 0;
+        let gagal = 0;
+        let latestSent = '';
+        periodPelaporan.forEach((r) => {
+          if (r.jenis_laporan === 'KEHADIRAN') kehadiran++;
+          else if (r.jenis_laporan === 'PBD') pbd++;
+          if (r.status === 'DIHANTAR') {
+            dihantar++;
+            if (r.tarikh_hantar && (!latestSent || r.tarikh_hantar > latestSent)) {
+              latestSent = r.tarikh_hantar;
+            }
+          } else if (r.status === 'GAGAL') gagal++;
+          else menunggu++;
+        });
+        return { total, kehadiran, pbd, dihantar, menunggu, gagal, latestSent };
+      }, [periodPelaporan]);
+
+      // ==========================================
+      // CARIAN, TAPISAN KONTEKSTUAL & SUSUNAN PER TAB
+      // ==========================================
+      const filteredSekolah = useMemo(() => {
+        const q = String(state.searchByTab.kehadiran_sekolah || '').trim().toLowerCase();
+        const qf = state.quickFilterByTab.kehadiran_sekolah || 'SEMUA';
+        const sort = state.sortByTab.kehadiran_sekolah || { key: 'tarikh_pdp', dir: 'desc' };
+
+        const list = periodSekolah.filter((r) => {
+          if (qf === 'H' && r.status !== 'H') return false;
+          if (qf === 'TH' && r.status !== 'TH') return false;
+          if (qf === 'MANUAL' && r.kaedah_muktamad !== 'Manual') return false;
+          if (!q) return true;
+          const hay = `${r.hari} ${r.tarikh_pdp} ${formatDisplayDate(r.tarikh_pdp)} ${r.kelas} ${r.status} ${r.status === 'H' ? 'hadir' : 'tidak hadir'} ${r.kaedah_muktamad}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        return list.slice().sort((a, b) => {
+          const cmp = compareValues(a[sort.key], b[sort.key], sort.dir);
+          if (cmp !== 0) return cmp;
+          return compareValues(a.tarikh_pdp, b.tarikh_pdp, 'desc');
+        });
+      }, [periodSekolah, state.searchByTab.kehadiran_sekolah, state.quickFilterByTab.kehadiran_sekolah, state.sortByTab.kehadiran_sekolah]);
+
+      const filteredPdp = useMemo(() => {
+        const q = String(state.searchByTab.kehadiran_pdp || '').trim().toLowerCase();
+        const qf = state.quickFilterByTab.kehadiran_pdp || 'SEMUA';
+        const sf = state.subjectFilterByTab.kehadiran_pdp || '';
+        const sort = state.sortByTab.kehadiran_pdp || { key: 'tarikh_pdp', dir: 'desc' };
+
+        const list = periodPdp.filter((r) => {
+          if (qf === 'H' && r.status !== 'H') return false;
+          if (qf === 'TH' && r.status !== 'TH') return false;
+          if (qf === 'ANOMALI' && !r.is_anomali) return false;
+          if (sf && r.mata_pelajaran !== sf) return false;
+          if (!q) return true;
+          const hay = `${r.hari} ${r.tarikh_pdp} ${formatDisplayDate(r.tarikh_pdp)} ${r.mata_pelajaran} ${r.masa} ${r.guru_nama} ${r.kelas} ${r.status} ${r.status === 'H' ? 'hadir' : 'tidak hadir'} ${r.is_anomali ? 'anomali ponteng' : ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        return list.slice().sort((a, b) => {
+          const cmp = compareValues(a[sort.key], b[sort.key], sort.dir);
+          if (cmp !== 0) return cmp;
+          return compareValues(a.tarikh_pdp, b.tarikh_pdp, 'desc');
+        });
+      }, [periodPdp, state.searchByTab.kehadiran_pdp, state.quickFilterByTab.kehadiran_pdp, state.subjectFilterByTab.kehadiran_pdp, state.sortByTab.kehadiran_pdp]);
+
+      const filteredPbd = useMemo(() => {
+        const q = String(state.searchByTab.pbd || '').trim().toLowerCase();
+        const qf = state.quickFilterByTab.pbd || 'SEMUA';
+        const sf = state.subjectFilterByTab.pbd || '';
+        const sort = state.sortByTab.pbd || { key: 'tarikh', dir: 'desc' };
+
+        const list = periodPbd.filter((r) => {
+          if (qf !== 'SEMUA' && String(r.tp || '').toUpperCase() !== qf) return false;
+          if (sf && r.mata_pelajaran !== sf) return false;
+          if (!q) return true;
+          const hay = `${r.tarikh} ${formatDisplayDate(r.tarikh)} ${r.mata_pelajaran} ${r.tp} ${r.standard_prestasi} ${r.guru_nama} ${r.kelas}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        return list.slice().sort((a, b) => {
+          const aVal = sort.key === 'tp' ? a.tp_num : a[sort.key];
+          const bVal = sort.key === 'tp' ? b.tp_num : b[sort.key];
+          const cmp = compareValues(aVal, bVal, sort.dir);
+          if (cmp !== 0) return cmp;
+          return compareValues(a.tarikh, b.tarikh, 'desc');
+        });
+      }, [periodPbd, state.searchByTab.pbd, state.quickFilterByTab.pbd, state.subjectFilterByTab.pbd, state.sortByTab.pbd]);
+
+      const filteredPelaporan = useMemo(() => {
+        const q = String(state.searchByTab.pelaporan || '').trim().toLowerCase();
+        const qf = state.quickFilterByTab.pelaporan || 'SEMUA';
+        const sort = state.sortByTab.pelaporan || { key: 'tarikh_rujukan', dir: 'desc' };
+
+        const list = periodPelaporan.filter((r) => {
+          if (qf === 'KEHADIRAN' && r.jenis_laporan !== 'KEHADIRAN') return false;
+          if (qf === 'PBD' && r.jenis_laporan !== 'PBD') return false;
+          if (qf === 'DIHANTAR' && r.status !== 'DIHANTAR') return false;
+          if (qf === 'MENUNGGU' && r.status !== 'MENUNGGU') return false;
+          if (qf === 'GAGAL' && r.status !== 'GAGAL') return false;
+          if (!q) return true;
+          const hay = `${getReportJenisLabel(r.jenis_laporan)} ${r.nama_guru} ${r.mata_pelajaran} ${r.subjek_emel} ${r.status} ${r.tarikh_hantar} ${r.tarikh_cipta}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        return list.slice().sort((a, b) => {
+          const cmp = compareValues(a[sort.key], b[sort.key], sort.dir);
+          if (cmp !== 0) return cmp;
+          return compareValues(a.tarikh_rujukan, b.tarikh_rujukan, 'desc');
+        });
+      }, [periodPelaporan, state.searchByTab.pelaporan, state.quickFilterByTab.pelaporan, state.sortByTab.pelaporan]);
+
+      // ==========================================
+      // PRATONTON EMEL LAPORAN (ON-DEMAND)
+      // ==========================================
+      const handleOpenEmailPreview = (item) => {
+        if (!item || !item.id_queue) return;
+        const cKey = `${state.activeSesi}|${item.id_queue}`;
+        const cached = emailPreviewCacheRef.current[cKey];
+        if (cached) {
+          setPreviewModal({ open: true, loading: false, error: '', item, data: cached });
+          return;
+        }
+        setPreviewModal({ open: true, loading: true, error: '', item, data: null });
+        callGasFunction(
+          'apiGetRekodMuridEmelPreview',
+          JSON.stringify({ sesi: state.activeSesi, id_queue: item.id_queue }),
+          state.activeSesi,
+        )
+          .then((res) => {
+            if (!isMountedRef.current) return;
+            if (res?.success && res.data) {
+              emailPreviewCacheRef.current[cKey] = res.data;
+              setPreviewModal((prev) =>
+                prev.open && prev.item?.id_queue === item.id_queue
+                  ? { ...prev, loading: false, error: '', data: res.data }
+                  : prev,
+              );
+            } else {
+              setPreviewModal((prev) =>
+                prev.open && prev.item?.id_queue === item.id_queue
+                  ? { ...prev, loading: false, error: res?.message || 'Gagal memuatkan kandungan emel.' }
+                  : prev,
+              );
+            }
+          })
+          .catch((err) => {
+            if (!isMountedRef.current) return;
+            setPreviewModal((prev) =>
+              prev.open && prev.item?.id_queue === item.id_queue
+                ? { ...prev, loading: false, error: err?.message || String(err) }
+                : prev,
+            );
+          });
+      };
+
+      // ==========================================
+      // EKSPORT CSV TAB AKTIF
+      // ==========================================
+      const handleExportCsv = () => {
+        if (!selectedStudent) return;
+        let headers = [];
+        let rows = [];
+        let slug = state.activeTab;
+
+        if (state.activeTab === 'kehadiran_sekolah') {
+          headers = ['Bil', 'Hari', 'Tarikh', 'Status', 'Kaedah Muktamad', 'Kelas'];
+          rows = filteredSekolah.map((r, idx) => [
+            idx + 1,
+            r.hari,
+            formatDisplayDate(r.tarikh_pdp),
+            r.status,
+            r.kaedah_muktamad,
+            r.kelas,
+          ]);
+        } else if (state.activeTab === 'kehadiran_pdp') {
+          headers = ['Bil', 'Hari', 'Tarikh', 'Mata Pelajaran', 'Masa', 'Guru Mata Pelajaran', 'Status', 'Anomali Ponteng Slot', 'Kelas'];
+          rows = filteredPdp.map((r, idx) => [
+            idx + 1,
+            r.hari,
+            formatDisplayDate(r.tarikh_pdp),
+            r.mata_pelajaran,
+            r.masa,
+            r.guru_nama,
+            r.status,
+            r.is_anomali ? 'Ya' : 'Tidak',
+            r.kelas,
+          ]);
+        } else if (state.activeTab === 'pbd') {
+          headers = ['Bil', 'Tarikh', 'Mata Pelajaran', 'TP', 'Standard Prestasi', 'Guru Mata Pelajaran', 'Kelas'];
+          rows = filteredPbd.map((r, idx) => [
+            idx + 1,
+            formatDisplayDate(r.tarikh),
+            r.mata_pelajaran,
+            r.tp,
+            r.standard_prestasi,
+            r.guru_nama,
+            r.kelas,
+          ]);
+        } else {
+          headers = ['Bil', 'Jenis Laporan', 'Guru Pelapor', 'Mata Pelajaran', 'Status', 'Tarikh Hantar', 'Subjek Emel'];
+          rows = filteredPelaporan.map((r, idx) => [
+            idx + 1,
+            getReportJenisLabel(r.jenis_laporan),
+            r.nama_guru,
+            r.mata_pelajaran,
+            r.status,
+            r.tarikh_hantar ? formatDisplayDateTime(r.tarikh_hantar) : '-',
+            r.subjek_emel,
+          ]);
+        }
+
+        const csvLines = [
+          headers.map(sanitizeCsvCell).join(','),
+          ...rows.map((row) => row.map(sanitizeCsvCell).join(',')),
+        ];
+        const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = String(selectedStudent.nama || 'murid').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 40);
+        a.href = url;
+        a.download = `RekodMurid_${safeName}_${slug}_${state.activeSesi}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      // ==========================================
+      // CETAK / SIMPAN PDF RASMI (IFRAME SELAMAT GAS)
+      // ==========================================
+      const handlePrintProfile = () => {
+        if (!selectedStudent) return;
+        const todayDisplay = formatDisplayDate(getTodayYmdMY());
+        const logoHtml = state.schoolLogoUrl
+          ? `<img src="${state.schoolLogoUrl}" alt="Logo Sekolah" style="height:44px;width:auto;max-width:72px;object-fit:contain;flex-shrink:0;" />`
+          : '';
+
+        const renderSimpleTable = (title, cols, rowsHtml, emptyText) => `
+          <div class="sec">
+            <h3>${escapeHtml(title)}</h3>
+            ${
+              rowsHtml
+                ? `<table><thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>`
+                : `<p class="empty">${escapeHtml(emptyText)}</p>`
+            }
+          </div>
+        `;
+
+        const sekRowsHtml = periodSekolah
+          .map(
+            (r, i) => `<tr>
+              <td class="c">${i + 1}</td>
+              <td>${escapeHtml(r.hari)}</td>
+              <td class="c">${escapeHtml(formatDisplayDate(r.tarikh_pdp))}</td>
+              <td class="c"><span class="badge ${r.status === 'H' ? 'bh' : 'bth'}">${escapeHtml(r.status)}</span></td>
+              <td>${escapeHtml(r.kelas)}</td>
+            </tr>`,
+          )
+          .join('');
+
+        const pdpRowsHtml = periodPdp
+          .map(
+            (r, i) => `<tr>
+              <td class="c">${i + 1}</td>
+              <td>${escapeHtml(r.hari)}</td>
+              <td class="c">${escapeHtml(formatDisplayDate(r.tarikh_pdp))}</td>
+              <td>${escapeHtml(r.mata_pelajaran)}</td>
+              <td class="c">${escapeHtml(r.masa)}</td>
+              <td>${escapeHtml(r.guru_nama)}</td>
+              <td class="c"><span class="badge ${r.status === 'H' ? 'bh' : 'bth'}">${escapeHtml(r.status)}</span>${r.is_anomali ? ' <span class="banom">Anomali</span>' : ''}</td>
+              <td>${escapeHtml(r.kelas)}</td>
+            </tr>`,
+          )
+          .join('');
+
+        const pbdRowsHtml = periodPbd
+          .map(
+            (r, i) => `<tr>
+              <td class="c">${i + 1}</td>
+              <td class="c">${escapeHtml(formatDisplayDate(r.tarikh))}</td>
+              <td>${escapeHtml(r.mata_pelajaran)}</td>
+              <td class="c"><strong>${escapeHtml(r.tp)}</strong></td>
+              <td>${escapeHtml(r.standard_prestasi)}</td>
+              <td>${escapeHtml(r.guru_nama)}</td>
+              <td>${escapeHtml(r.kelas)}</td>
+            </tr>`,
+          )
+          .join('');
+
+        const pelRowsHtml = periodPelaporan
+          .map(
+            (r, i) => `<tr>
+              <td class="c">${i + 1}</td>
+              <td>${escapeHtml(getReportJenisLabel(r.jenis_laporan))}</td>
+              <td>${escapeHtml(r.nama_guru)}</td>
+              <td>${escapeHtml(r.mata_pelajaran)}</td>
+              <td class="c">${escapeHtml(r.status)}</td>
+              <td class="c">${escapeHtml(r.tarikh_hantar ? formatDisplayDateTime(r.tarikh_hantar) : '-')}</td>
+            </tr>`,
+          )
+          .join('');
+
+        const printHtml = `<!DOCTYPE html>
+          <html lang="ms"><head><meta charset="UTF-8"><title>Rekod Profil Murid - ${escapeHtml(selectedStudent.nama)}</title>
+          <style>
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: 'Segoe UI', Inter, Arial, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.4; margin: 0; }
+            .hdr { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #3730a3; padding-bottom: 10px; margin-bottom: 12px; }
+            .hdr h1 { margin: 0; font-size: 16px; color: #1e1b4b; text-transform: uppercase; letter-spacing: 0.02em; }
+            .hdr p { margin: 2px 0 0; font-size: 11px; color: #475569; }
+            .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+            .meta .span2 { grid-column: span 2; }
+            .meta div strong { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; }
+            .meta div span { font-size: 11.5px; font-weight: 700; color: #0f172a; }
+            .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+            .kpi { border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 6px; padding: 8px 10px; }
+            .kpi .lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #3730a3; }
+            .kpi .val { font-size: 16px; font-weight: 800; color: #1e1b4b; margin-top: 2px; }
+            .kpi .sub { font-size: 9.5px; color: #475569; }
+            .sec { margin-bottom: 14px; page-break-inside: auto; }
+            .sec h3 { margin: 0 0 6px; font-size: 12px; color: #312e81; border-left: 3px solid #4f46e5; padding-left: 7px; }
+            table { width: 100%; border-collapse: collapse; font-size: 10px; }
+            th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; }
+            th { background: #e0e7ff; color: #1e1b4b; font-weight: 700; }
+            tbody tr:nth-child(even) { background: #f8fafc; }
+            .c { text-align: center; white-space: nowrap; }
+            .badge { display: inline-block; padding: 1px 6px; border-radius: 99px; font-weight: 800; font-size: 9.5px; }
+            .bh { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+            .bth { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
+            .banom { display: inline-block; padding: 1px 4px; border-radius: 4px; background: #fef3c7; color: #92400e; font-size: 8.5px; font-weight: 700; }
+            .empty { color: #64748b; font-style: italic; margin: 4px 0; }
+            .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 26px; page-break-inside: avoid; }
+            .sign-box { border-top: 1px solid #475569; padding-top: 6px; font-size: 10px; color: #334155; }
+          </style></head><body>
+            <div class="hdr">
+              ${logoHtml}
+              <div>
+                <h1>${escapeHtml(NAMA_SEKOLAH_INIT || 'nizom RPH')}</h1>
+                <p><strong>LAPORAN RUMUSAN REKOD MURID</strong> · Sesi ${escapeHtml(state.activeSesi)} · ${escapeHtml(periodLabelText)}</p>
+              </div>
+            </div>
+            <div class="meta">
+              <div class="span2"><strong>Nama Murid</strong><span>${escapeHtml(selectedStudent.nama)}</span></div>
+              <div><strong>No. MyKad</strong><span>${escapeHtml(formatMykadOfficial(selectedStudent.mykad))}</span></div>
+              <div><strong>Status</strong><span>${selectedStudent.aktif ? 'Aktif' : 'Tidak Aktif'}</span></div>
+              <div><strong>Kelas Semasa</strong><span>${escapeHtml(selectedStudent.kelas || '-')}</span></div>
+              <div><strong>Guru Kelas</strong><span>${escapeHtml(selectedGuruKelas || '-')}</span></div>
+              <div><strong>Jantina</strong><span>${escapeHtml(selectedStudent.jantina || '-')}</span></div>
+              <div><strong>Tarikh Cetak</strong><span>${escapeHtml(todayDisplay)}</span></div>
+            </div>
+            <div class="kpis">
+              <div class="kpi"><div class="lbl">Kehadiran Sekolah</div><div class="val">${statsSekolah.pct !== null ? `${statsSekolah.pct}%` : '—'}</div><div class="sub">H: ${statsSekolah.h} · TH: ${statsSekolah.th} (${statsSekolah.total} hari)</div></div>
+              <div class="kpi"><div class="lbl">Kehadiran Kelas PdP</div><div class="val">${statsPdp.pct !== null ? `${statsPdp.pct}%` : '—'}</div><div class="sub">H: ${statsPdp.h} · TH: ${statsPdp.th}${statsPdp.anomali > 0 ? ` · Anomali: ${statsPdp.anomali}` : ''}</div></div>
+              <div class="kpi"><div class="lbl">Purata TP (PBD)</div><div class="val">${statsPbd.avgTp !== null ? `TP ${statsPbd.avgTp}` : '—'}</div><div class="sub">${statsPbd.total} rekod (${statsPbd.counts.TD} TD)</div></div>
+              <div class="kpi"><div class="lbl">Pelaporan Emel</div><div class="val">${statsPelaporan.dihantar}</div><div class="sub">Dihantar daripada ${statsPelaporan.total} rekod</div></div>
+            </div>
+            ${renderSimpleTable('1. Kehadiran Sekolah (Muktamad Harian)', ['Bil', 'Hari', 'Tarikh', 'Status', 'Kelas'], sekRowsHtml, 'Tiada rekod kehadiran sekolah dalam tempoh dipilih.')}
+            ${renderSimpleTable('2. Kehadiran Kelas PdP', ['Bil', 'Hari', 'Tarikh', 'Mata Pelajaran', 'Masa', 'Guru', 'Status', 'Kelas'], pdpRowsHtml, 'Tiada rekod kehadiran kelas PdP dalam tempoh dipilih.')}
+            ${renderSimpleTable('3. Pentaksiran Bilik Darjah (PBD)', ['Bil', 'Tarikh', 'Mata Pelajaran', 'TP', 'Standard Prestasi', 'Guru', 'Kelas'], pbdRowsHtml, 'Tiada rekod PBD dalam tempoh dipilih.')}
+            ${renderSimpleTable('4. Sejarah Pelaporan Emel', ['Bil', 'Jenis Laporan', 'Guru Pelapor', 'Mata Pelajaran', 'Status', 'Tarikh Hantar'], pelRowsHtml, 'Tiada rekod pelaporan dalam tempoh dipilih.')}
+            <div class="sign">
+              <div class="sign-box">Disediakan oleh:<br/><strong>${escapeHtml(state.userData?.nama_guru || '')}</strong><br/>${escapeHtml(state.userData?.jawatan || 'Guru')}</div>
+              <div class="sign-box">Disahkan / Tandatangan Ibu Bapa / Penjaga:<br/><br/>Tarikh: _______________________</div>
+            </div>
+          </body></html>`;
+
+        try {
+          const iframe = document.createElement('iframe');
+          iframe.style.position = 'fixed';
+          iframe.style.right = '0';
+          iframe.style.bottom = '0';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          document.body.appendChild(iframe);
+          const doc = iframe.contentWindow.document;
+          doc.open();
+          doc.write(printHtml);
+          doc.close();
+          setTimeout(() => {
+            try {
+              iframe.contentWindow.focus();
+              iframe.contentWindow.print();
+            } finally {
+              setTimeout(() => {
+                if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+              }, 1500);
+            }
+          }, 300);
+        } catch (err) {
+          fireSwal({
+            title: 'Cetakan Tergendala',
+            text: 'Pelayar menyekat fungsi cetakan pantas. Sila cuba lagi atau gunakan Eksport CSV.',
+            icon: 'warning',
+          });
+        }
+      };
+
+      // Pembantu pengepala jadual boleh klik (susun menaik / menurun)
+      const renderSortableTh = (tabKey, colKey, label, alignClass = 'text-left', widthClass = '', defaultDir = 'asc') => {
+        const cur = state.sortByTab[tabKey] || {};
+        const isActive = cur.key === colKey;
+        const arrow = isActive ? (cur.dir === 'asc' ? '▲' : '▼') : '⇅';
+        const justClass = alignClass === 'text-center' ? 'justify-center' : alignClass === 'text-right' ? 'justify-end' : 'justify-start';
+        return html`
+          <th
+            className=${`py-3 px-3.5 text-[11px] font-extrabold uppercase tracking-wider select-none ${alignClass} ${widthClass}`}
+            aria-sort=${isActive ? (cur.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+          >
+            <button
+              type="button"
+              onClick=${() => dispatch({ type: 'TOGGLE_TAB_SORT', tab: tabKey, colKey, defaultDir })}
+              className=${`rm-sort-btn ${justClass} ${isActive ? 'is-active' : ''}`}
+              title=${`Susun mengikut ${label}`}
+            >
+              <span>${label}</span>
+              <span className=${`text-[10px] leading-none ${isActive ? 'opacity-100' : 'opacity-45'}`}>${arrow}</span>
+            </button>
+          </th>
+        `;
+      };
+
+      const renderTableSkeleton = (colsCount) => html`
+        <div className="p-4 space-y-2.5">
+          ${[1, 2, 3, 4, 5].map(
+            (r) => html`
+              <div key=${r} className="grid gap-3" style=${{ gridTemplateColumns: `repeat(${Math.min(colsCount, 6)}, minmax(0, 1fr))` }}>
+                ${Array.from({ length: Math.min(colsCount, 6) }).map((_, ci) => html`<div key=${ci} className="rm-skeleton h-5"></div>`)}
+              </div>
+            `,
+          )}
+        </div>
+      `;
+
+      // Semakan akses di klien (pelapis kepada sekatan doGet pelayan)
+      if (!state.userData || !state.userData.authorized || !state.userData.aktif || state.userData.ia_pelawat) {
+        return html`
+          <div className="min-h-screen flex items-center justify-center p-6">
+            <div className="max-w-md w-full bg-white rounded-2xl border border-rose-200 p-6 text-center shadow-sm">
+              <h2 className="text-lg font-extrabold text-rose-700 mb-2">Akses Ditolak</h2>
+              <p className="text-sm text-slate-600 mb-4">
+                Modul <strong>nizom Rekod Murid</strong> hanya dibuka kepada guru aktif sahaja (akaun pelawat tidak dibenarkan).
+              </p>
+              <a href=${APP_URL} className="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">
+                Kembali ke Papan Pemuka
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      const tabBadgeCount = {
+        kehadiran_sekolah: periodSekolah.length,
+        kehadiran_pdp: periodPdp.length,
+        pbd: periodPbd.length,
+        pelaporan: periodPelaporan.length,
+      };
+      const tabIsLoading = {
+        kehadiran_sekolah: state.kehadiranLoading,
+        kehadiran_pdp: state.kehadiranLoading,
+        pbd: state.pbdLoading,
+        pelaporan: state.pelaporanLoading,
+      };
+
+      return html`
+        <div className="min-h-screen flex flex-col">
+          <!-- Pengepala Modul Seragam -->
+          <header className="rm-header bg-white border-b border-slate-200 sticky top-0 z-50">
+            <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+              ${window.nRphModuleMenu && window.nRphModuleMenu.renderBrandMenu
+                ? window.nRphModuleMenu.renderBrandMenu({
+                    html,
+                    APP_URL,
+                    schoolName: NAMA_SEKOLAH_INIT,
+                    currentPage: 'rekodmurid',
+                    userData: state.userData,
+                    activeSesi: state.activeSesi,
+                    menuOpen,
+                    setMenuOpen,
+                    menuRef,
+                  })
+                : html`<div className="font-extrabold text-indigo-700">nizom Rekod Murid</div>`}
+
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
+                <${SessionSwitcher}
+                  activeSesi=${state.activeSesi}
+                  sesiSemasa=${state.sesiSemasa}
+                  senaraiSesi=${state.senaraiSesi}
+                  sesiMetaMap=${state.sesiMetaMap}
+                  loading=${state.sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
+                <a
+                  href=${URL_PROFIL}
+                  title="Buka Profil Guru"
+                  className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none no-underline"
+                >
+                  <div className="text-right">
+                    <p className="profile-user-name text-xs font-bold leading-none">${state.userData?.nama_guru || '...'}</p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${state.userData?.jawatan || 'Guru'}</p>
+                  </div>
+                  <div className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                    ${state.displayPhotoUrl
+                      ? html`<img src=${state.displayPhotoUrl} alt="Profil" className="w-full h-full object-cover" />`
+                      : html`<${IconUser} size=${18} />`}
+                  </div>
+                </a>
+              </div>
+            </div>
+            <${SessionReadOnlyBanner}
+              activeSesi=${state.activeSesi}
+              isArchived=${state.isArchived}
+              sesiSemasa=${state.sesiSemasa}
+              onSwitchToCurrent=${handleSwitchSession}
+            />
+          </header>
+          <!-- Baris Kedua Mudah Alih (Sesi & Profil penuh, tidak melekat) -->
+          <div className="sm:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+            <${SessionSwitcher}
+              activeSesi=${state.activeSesi}
+              sesiSemasa=${state.sesiSemasa}
+              senaraiSesi=${state.senaraiSesi}
+              sesiMetaMap=${state.sesiMetaMap}
+              loading=${state.sesiSwitching}
+              onSelectSession=${handleSwitchSession}
+            />
+
+            <a
+              href=${URL_PROFIL}
+              title="Buka Profil Guru"
+              className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none no-underline min-w-0"
+            >
+              <div className="text-right min-w-0">
+                <p className="profile-user-name text-xs font-bold leading-none truncate">${state.userData?.nama_guru || '...'}</p>
+                <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">${state.userData?.jawatan || 'Guru'}</p>
+              </div>
+              <div className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
+                ${state.displayPhotoUrl
+                  ? html`<img src=${state.displayPhotoUrl} alt="Profil" className="w-full h-full object-cover" />`
+                  : html`<${IconUser} size=${18} />`}
+              </div>
+            </a>
+          </div>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5 space-y-5">
+            <!-- Panel Penapis Utama (Kelas -> Murid + Tempoh Kandungan) -->
+            <section className="rm-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-end gap-3.5">
+                <!-- Penapis Kelas -->
+                <div className="w-full sm:w-64 lg:w-60 shrink-0">
+                  <label htmlFor="rm-select-kelas" className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Kelas
+                  </label>
+                  <select
+                    id="rm-select-kelas"
+                    value=${state.selectedKelas}
+                    disabled=${state.bootLoading}
+                    onChange=${(e) => dispatch({ type: 'SELECT_KELAS', payload: e.target.value })}
+                    className="rm-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60"
+                  >
+                    <option value="">--- Pilih kelas ---</option>
+                    ${state.senaraiKelas.map(
+                      (k) => html`
+                        <option key=${k.nama_kelas} value=${k.nama_kelas}>
+                          ${k.nama_kelas} (${k.bil_aktif}${state.includeInactive && k.bil_tidak_aktif > 0 ? ` + ${k.bil_tidak_aktif} t/a` : ''})
+                        </option>
+                      `,
+                    )}
+                    ${state.includeInactive && state.muridTidakAktifGlobal.length > 0 && html`
+                      <option value=${ALL_INACTIVE_CLASS_KEY}>
+                        Semua Murid Tidak Aktif (${state.muridTidakAktifGlobal.length})
+                      </option>
+                    `}
+                  </select>
+                </div>
+
+                <!-- Penapis Murid (Lebar & Tulisan Jelas — Nama Murid Sahaja) -->
+                <div className="flex-1 min-w-0 sm:min-w-[340px]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label htmlFor="rm-select-murid" className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                      Murid ${state.selectedKelas ? `(${availableStudents.length} orang)` : ''}
+                    </label>
+                    ${(state.kehadiranLoading || state.pbdLoading || state.pelaporanLoading) && html`
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 rm-loading-pill">
+                        <span className="inline-block w-3 h-3 border-2 border-indigo-600 border-t-transparent rounded-full rm-spin"></span>
+                        Memuatkan data...
+                      </span>
+                    `}
+                  </div>
+                  <select
+                    id="rm-select-murid"
+                    value=${state.selectedMuridKey}
+                    disabled=${state.bootLoading || !state.selectedKelas}
+                    onChange=${(e) => handleSelectStudent(e.target.value)}
+                    className="rm-input rm-select-murid w-full rounded-xl border-2 border-indigo-200 bg-white px-4 py-2.5 text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-60 disabled:bg-slate-100"
+                  >
+                    <option value="">--- Pilih murid ---</option>
+                    ${availableStudents.map(
+                      (s) => html`
+                        <option key=${s.kunci} value=${s.kunci}>
+                          ${s.nama}${!s.aktif ? (state.selectedKelas === ALL_INACTIVE_CLASS_KEY && s.kelas ? ` (${s.kelas} · Tidak Aktif)` : ' (Tidak Aktif)') : ''}
+                        </option>
+                      `,
+                    )}
+                  </select>
+                </div>
+
+                <!-- Togol Murid Tidak Aktif & Butang Segar Semula -->
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 pb-0.5">
+                  <label className="rm-toggle-chip inline-flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none text-xs font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked=${state.includeInactive}
+                      onChange=${(e) => dispatch({ type: 'SET_INCLUDE_INACTIVE', payload: e.target.checked })}
+                      className="w-4 h-4 rounded accent-indigo-600 cursor-pointer"
+                    />
+                    <span>Sertakan murid tidak aktif</span>
+                    ${state.muridTidakAktifGlobal.length > 0 && html`
+                      <span className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800 rm-inactive-count">
+                        ${state.muridTidakAktifGlobal.length}
+                      </span>
+                    `}
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick=${handleForceRefreshAll}
+                    disabled=${state.bootLoading}
+                    title="Segar semula data kelas, murid & rekod sesi"
+                    className="rm-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <${IconRefresh} size=${14} className=${state.bootLoading ? 'rm-spin' : ''} />
+                    <span>Segar Semula</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris 2: Penapis Tempoh Kandungan (Suis Keseluruhan / Bulanan / Mingguan) -->
+              <div className="pt-3 border-t border-slate-100 rm-divider flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    Tempoh Kandungan:
+                  </span>
+                  <div className="rm-period-group inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="tablist" aria-label="Penapis tempoh kandungan">
+                    ${[
+                      { key: 'keseluruhan', label: 'Keseluruhan' },
+                      { key: 'bulanan', label: 'Bulanan' },
+                      { key: 'mingguan', label: 'Mingguan' },
+                    ].map(
+                      (pm) => html`
+                        <button
+                          key=${pm.key}
+                          type="button"
+                          role="tab"
+                          aria-selected=${state.periodMode === pm.key}
+                          onClick=${() => dispatch({ type: 'SET_PERIOD_MODE', payload: pm.key })}
+                          className=${`rm-period-btn px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.periodMode === pm.key ? 'is-active' : 'text-slate-700 hover:text-indigo-700'}`}
+                        >
+                          ${pm.label}
+                        </button>
+                      `,
+                    )}
+                  </div>
+
+                  ${state.periodMode === 'bulanan' && html`
+                    <select
+                      aria-label="Pilih bulan"
+                      value=${state.selectedMonth}
+                      onChange=${(e) => dispatch({ type: 'SET_SELECTED_MONTH', payload: e.target.value })}
+                      className="rm-input rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-indigo-600 focus:outline-none"
+                    >
+                      ${state.senaraiBulan.map((b) => html`<option key=${b.value} value=${b.value}>${b.label}</option>`)}
+                    </select>
+                  `}
+
+                  ${state.periodMode === 'mingguan' && html`
+                    <select
+                      aria-label="Pilih minggu"
+                      value=${state.selectedWeek}
+                      onChange=${(e) => dispatch({ type: 'SET_SELECTED_WEEK', payload: e.target.value })}
+                      className="rm-input rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-indigo-600 focus:outline-none max-w-xs"
+                    >
+                      ${state.senaraiMinggu.length === 0
+                        ? html`<option value="">Tiada data minggu sesi</option>`
+                        : state.senaraiMinggu.map((w) => html`<option key=${w.value} value=${w.value}>${w.label}</option>`)}
+                    </select>
+                  `}
+                </div>
+
+                <div className="text-[11px] font-semibold text-slate-500">
+                  Sumber: <span className="font-bold text-indigo-700 rm-accent-text">Sheet Sesi RPH-${state.activeSesi}</span>
+                </div>
+              </div>
+
+              ${state.bootError && html`
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                  ${state.bootError}
+                </div>
+              `}
+
+              ${!state.bootLoading && !state.hasMuridSheet && html`
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                  Sheet Murid bagi sesi <strong>${state.activeSesi}</strong> belum dipautkan. Sila hubungi Pengurus nizom atau tetapkan melalui modul Kehadiran / Pentaksiran.
+                </div>
+              `}
+            </section>
+
+            <!-- Keadaan Kosong (Belum Pilih Murid) -->
+            ${!selectedStudent
+              ? html`
+                  <section className="rm-panel bg-white rounded-2xl border border-dashed border-indigo-200 p-10 text-center space-y-3">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 rm-empty-icon flex items-center justify-center">
+                      <${IconUser} size=${30} />
+                    </div>
+                    <h2 className="text-lg font-extrabold text-slate-800">Pilih Kelas dan Murid untuk Memulakan Semakan</h2>
+                    <p className="text-sm text-slate-500 max-w-lg mx-auto leading-relaxed">
+                      Sebaik sahaja nama murid dipilih, rekod <strong>Kehadiran Sekolah</strong>, <strong>Kehadiran Kelas PdP</strong>, <strong>Pentaksiran Bilik Darjah (PBD)</strong>, dan <strong>Pelaporan Emel</strong> daripada Sheet Sesi akan dimuatkan secara selari di latar belakang.
+                    </p>
+                  </section>
+                `
+              : html`
+                  <!-- Kad Profil Ringkas Murid + 4 KPI Lintas-Tab -->
+                  <section className="rm-profile-card bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+                    <div className="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-indigo-700 to-blue-700"></div>
+                    <div className="p-4 sm:p-5 space-y-4">
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div className="flex items-start gap-3.5 min-w-0">
+                          <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+                            ${getInitials(selectedStudent.nama)}
+                          </div>
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight break-words">
+                                ${selectedStudent.nama}
+                              </h2>
+                              <span
+                                className=${`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${selectedStudent.aktif
+                                  ? 'rm-chip-aktif bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'rm-chip-tidak-aktif bg-amber-50 text-amber-800 border-amber-300'}`}
+                              >
+                                ${selectedStudent.aktif ? 'Murid Aktif' : 'Tidak Aktif / Berpindah'}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                              <span><strong className="text-slate-800">MyKad:</strong>${' '}<span className="font-mono font-bold text-slate-800">${formatMykadOfficial(selectedStudent.mykad)}</span></span>
+                              <span><strong className="text-slate-800">Jantina:</strong>${' '}${selectedStudent.jantina || '-'}</span>
+                              <span><strong className="text-slate-800">Kelas:</strong>${' '}${selectedStudent.kelas || '-'}</span>
+                              <span>
+                                <strong className="text-slate-800">Emel:</strong>${' '}
+                                ${selectedStudent.emel_murid
+                                  ? html`<span className="font-mono text-[11.5px] text-indigo-700 rm-accent-text">${selectedStudent.emel_murid}</span>`
+                                  : html`<span className="text-slate-400 italic">Tiada emel direkod</span>`}
+                              </span>
+                              <span><strong className="text-slate-800">Guru Kelas:</strong>${' '}${selectedGuruKelas || '-'}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Butang Cetak & Eksport CSV -->
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick=${handlePrintProfile}
+                            title="Cetak / Simpan PDF"
+                            aria-label="Cetak / Simpan PDF"
+                            className="rm-btn-primary inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+                          >
+                            <${IconPrinter} size=${15} />
+                            <span className="hidden sm:inline">Cetak / Simpan PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick=${handleExportCsv}
+                            title="Eksport CSV"
+                            aria-label="Eksport CSV"
+                            className="rm-btn-secondary inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                          >
+                            <${IconDownload} size=${15} />
+                            <span className="hidden sm:inline">Eksport CSV</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- 4 Kad KPI Lintas-Tab -->
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'kehadiran_sekolah' })}
+                          className=${`rm-kpi-card text-left p-3.5 rounded-xl border transition-all cursor-pointer ${state.activeTab === 'kehadiran_sekolah' ? 'is-selected border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300'}`}
+                        >
+                          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Kehadiran Sekolah</p>
+                          ${state.kehadiranLoading
+                            ? html`<div className="rm-skeleton h-6 w-20 mt-1.5"></div><div className="rm-skeleton h-3 w-28 mt-1.5"></div>`
+                            : html`
+                                <p className="text-xl font-black text-slate-900 mt-1 tabular-nums">
+                                  ${statsSekolah.pct !== null ? `${statsSekolah.pct.toFixed(1)}%` : '—'}
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 tabular-nums">
+                                  <span className="text-emerald-700 font-bold rm-text-h">H: ${statsSekolah.h}</span> ·${' '}
+                                  <span className="text-rose-700 font-bold rm-text-th">TH: ${statsSekolah.th}</span> (${statsSekolah.total} hari)
+                                </p>
+                              `}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'kehadiran_pdp' })}
+                          className=${`rm-kpi-card text-left p-3.5 rounded-xl border transition-all cursor-pointer ${state.activeTab === 'kehadiran_pdp' ? 'is-selected border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300'}`}
+                        >
+                          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Kehadiran Kelas PdP</p>
+                          ${state.kehadiranLoading
+                            ? html`<div className="rm-skeleton h-6 w-20 mt-1.5"></div><div className="rm-skeleton h-3 w-28 mt-1.5"></div>`
+                            : html`
+                                <p className="text-xl font-black text-slate-900 mt-1 tabular-nums">
+                                  ${statsPdp.pct !== null ? `${statsPdp.pct.toFixed(1)}%` : '—'}
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 tabular-nums">
+                                  <span className="text-emerald-700 font-bold rm-text-h">H: ${statsPdp.h}</span> ·${' '}
+                                  <span className="text-rose-700 font-bold rm-text-th">TH: ${statsPdp.th}</span>
+                                  ${statsPdp.anomali > 0 && html` · <span className="text-amber-700 font-extrabold rm-text-anomali">${statsPdp.anomali} anomali</span>`}
+                                </p>
+                              `}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'pbd' })}
+                          className=${`rm-kpi-card text-left p-3.5 rounded-xl border transition-all cursor-pointer ${state.activeTab === 'pbd' ? 'is-selected border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300'}`}
+                        >
+                          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Purata TP (PBD)</p>
+                          ${state.pbdLoading
+                            ? html`<div className="rm-skeleton h-6 w-20 mt-1.5"></div><div className="rm-skeleton h-3 w-28 mt-1.5"></div>`
+                            : html`
+                                <p className="text-xl font-black text-slate-900 mt-1 tabular-nums">
+                                  ${statsPbd.avgTp !== null ? `TP ${statsPbd.avgTp.toFixed(2)}` : '—'}
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 tabular-nums">
+                                  ${statsPbd.total} rekod (${statsPbd.gradedCount} ditaksir · ${statsPbd.counts.TD} TD)
+                                </p>
+                              `}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'pelaporan' })}
+                          className=${`rm-kpi-card text-left p-3.5 rounded-xl border transition-all cursor-pointer ${state.activeTab === 'pelaporan' ? 'is-selected border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/60 hover:border-indigo-300'}`}
+                        >
+                          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Pelaporan Emel</p>
+                          ${state.pelaporanLoading
+                            ? html`<div className="rm-skeleton h-6 w-16 mt-1.5"></div><div className="rm-skeleton h-3 w-28 mt-1.5"></div>`
+                            : html`
+                                <p className="text-xl font-black text-slate-900 mt-1 tabular-nums">
+                                  ${statsPelaporan.dihantar} <span className="text-xs font-bold text-slate-500">dihantar</span>
+                                </p>
+                                <p className="text-[11px] font-semibold text-slate-600 mt-0.5 tabular-nums">
+                                  Jumlah ${statsPelaporan.total}${statsPelaporan.menunggu > 0 ? ` · ${statsPelaporan.menunggu} menunggu` : ''}${statsPelaporan.gagal > 0 ? ` · ${statsPelaporan.gagal} gagal` : ''}
+                                </p>
+                              `}
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- Navigasi 4 Tab Utama (Sentiasa Boleh Diklik Tanpa Sekatan) -->
+                  <section className="space-y-4">
+                    <!-- Amaran Pintar Anomali Ponteng Slot PdP (di ruangan paling atas jadual utama) -->
+                    ${!state.kehadiranLoading && statsPdp.anomali > 0 && html`
+                      <div
+                        onClick=${() => {
+                          dispatch({ type: 'SET_ACTIVE_TAB', payload: 'kehadiran_pdp' });
+                          dispatch({ type: 'SET_TAB_QUICK_FILTER', tab: 'kehadiran_pdp', value: 'ANOMALI' });
+                        }}
+                        className="rm-anomaly-banner flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 cursor-pointer hover:bg-amber-100/80 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 text-xs font-semibold">
+                          <${IconAlert} size=${16} className="text-amber-600 shrink-0" />
+                          <span>
+                            <strong>Amaran Ketidakhadiran Slot PdP:</strong> Dikesan <strong>${statsPdp.anomali} slot PdP</strong> berstatus <strong>TH</strong> walaupun murid direkodkan <strong>Hadir (H)</strong> ke sekolah pada hari berkenaan (${periodLabelText}).
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-extrabold underline shrink-0">Semak Slot</span>
+                      </div>
+                    `}
+
+                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tab Rekod Murid">
+                      ${TAB_META.map((t) => {
+                        const isAct = state.activeTab === t.key;
+                        const isBusy = tabIsLoading[t.key];
+                        const count = tabBadgeCount[t.key];
+                        return html`
+                          <button
+                            key=${t.key}
+                            type="button"
+                            role="tab"
+                            aria-selected=${isAct}
+                            onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: t.key })}
+                            className=${`rm-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer ${isAct ? 'is-active' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700'}`}
+                          >
+                            <span>${t.label}</span>
+                            ${isBusy
+                              ? html`<span className=${`inline-block w-3.5 h-3.5 border-2 rounded-full rm-spin ${isAct ? 'border-white border-t-transparent' : 'border-indigo-600 border-t-transparent'}`}></span>`
+                              : html`
+                                  <span className=${`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${isAct ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700 rm-tab-count'}`}>
+                                    ${count}
+                                  </span>
+                                `}
+                          </button>
+                        `;
+                      })}
+                    </div>
+
+                    <!-- ==================== TAB 1: KEHADIRAN SEKOLAH ==================== -->
+                    ${state.activeTab === 'kehadiran_sekolah' && html`
+                      <div className="rm-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="p-4 border-b border-slate-200 rm-divider flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            ${[
+                              { key: 'SEMUA', label: `Semua (${statsSekolah.total})` },
+                              { key: 'H', label: `H (${statsSekolah.h})` },
+                              { key: 'TH', label: `TH (${statsSekolah.th})` },
+                              { key: 'MANUAL', label: `Muktamad Manual (${statsSekolah.manual})` },
+                            ].map(
+                              (pill) => html`
+                                <button
+                                  key=${pill.key}
+                                  type="button"
+                                  onClick=${() => dispatch({ type: 'SET_TAB_QUICK_FILTER', tab: 'kehadiran_sekolah', value: pill.key })}
+                                  className=${`rm-pill-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${state.quickFilterByTab.kehadiran_sekolah === pill.key ? 'is-active bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}`}
+                                >
+                                  ${pill.label}
+                                </button>
+                              `,
+                            )}
+                          </div>
+                          <div className="relative w-full md:w-72">
+                            <${IconSearch} size=${15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            <input
+                              type="search"
+                              value=${state.searchByTab.kehadiran_sekolah}
+                              onInput=${(e) => dispatch({ type: 'SET_TAB_SEARCH', tab: 'kehadiran_sekolah', value: e.target.value })}
+                              placeholder="Cari hari, tarikh, kelas..."
+                              className="rm-input w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        ${state.kehadiranLoading
+                          ? renderTableSkeleton(5)
+                          : state.kehadiranError
+                            ? html`<div className="p-6 text-center text-sm font-semibold text-rose-600">${state.kehadiranError}</div>`
+                            : filteredSekolah.length === 0
+                              ? html`<div className="p-10 text-center text-sm text-slate-500">Tiada rekod kehadiran sekolah ditemui bagi tapisan semasa (${periodLabelText}).</div>`
+                              : html`
+                                  <div className="overflow-x-auto">
+                                    <table className="rm-table w-full text-left border-collapse">
+                                      <thead className="rm-thead bg-slate-50 border-b border-slate-200 text-slate-600">
+                                        <tr>
+                                          <th className="py-3 px-3.5 text-[11px] font-extrabold uppercase tracking-wider text-center w-14">Bil</th>
+                                          ${renderSortableTh('kehadiran_sekolah', 'hari', 'Hari', 'text-left', 'w-32')}
+                                          ${renderSortableTh('kehadiran_sekolah', 'tarikh_pdp', 'Tarikh', 'text-center', 'w-36', 'desc')}
+                                          ${renderSortableTh('kehadiran_sekolah', 'status', 'Status', 'text-center', 'w-40')}
+                                          ${renderSortableTh('kehadiran_sekolah', 'kelas', 'Kelas', 'text-left')}
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100 text-sm">
+                                        ${filteredSekolah.map(
+                                          (r, idx) => html`
+                                            <tr key=${`${r.id}-${r.tarikh_pdp}`}>
+                                              <td className="py-2.5 px-3.5 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
+                                              <td className="py-2.5 px-3.5 font-semibold text-slate-800">${r.hari || '-'}</td>
+                                              <td className="py-2.5 px-3.5 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">${formatDisplayDate(r.tarikh_pdp)}</td>
+                                              <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                  <span
+                                                    className=${r.status === 'H' ? 'rm-status-h' : 'rm-status-th'}
+                                                    title=${r.status === 'H' ? 'Hadir' : 'Tidak Hadir'}
+                                                    aria-label=${r.status === 'H' ? 'Hadir' : 'Tidak Hadir'}
+                                                  >
+                                                    ${r.status}
+                                                  </span>
+                                                  <span
+                                                    className=${`rm-kaedah-badge px-1.5 py-0.5 rounded text-[10px] font-bold border ${r.kaedah_muktamad === 'Manual' ? 'is-manual bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}
+                                                    title=${r.kaedah_muktamad === 'Manual' ? `Dimuktamadkan oleh ${r.muktamad_nama || r.muktamad}` : `Laporan terkini hari berkenaan (${r.mata_pelajaran_sumber || '-'})`}
+                                                  >
+                                                    ${r.kaedah_muktamad}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="py-2.5 px-3.5 font-semibold text-slate-800">${r.kelas || '-'}</td>
+                                            </tr>
+                                          `,
+                                        )}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                `}
+
+                        <!-- Bar Statistik Kaki Jadual & Panel Analisis Padat -->
+                        <div className="rm-table-footer px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-600">
+                            Memaparkan <strong className="text-slate-900">${filteredSekolah.length}</strong> daripada <strong className="text-slate-900">${statsSekolah.total}</strong> hari berekod (${periodLabelText})
+                          </span>
+                          <div className="flex flex-wrap items-center gap-3 font-bold tabular-nums">
+                            <span className="text-emerald-700 rm-text-h">Hadir (H): ${statsSekolah.h}</span>
+                            <span className="text-rose-700 rm-text-th">Tidak Hadir (TH): ${statsSekolah.th}</span>
+                            <span className="text-indigo-700 rm-accent-text">Kadar: ${statsSekolah.pct !== null ? `${statsSekolah.pct.toFixed(1)}%` : '—'}</span>
+                          </div>
+                        </div>
+                        ${!state.kehadiranLoading && statsSekolah.total > 0 && html`
+                          <div className="rm-insight-strip px-4 py-3 border-t border-slate-200 bg-indigo-50/40 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-700">
+                            <span className="font-extrabold text-indigo-800 rm-accent-text">Ringkasan Analisis:</span>
+                            <span>Muktamad Manual: <strong>${statsSekolah.manual}</strong> · Automatik: <strong>${statsSekolah.auto}</strong></span>
+                            ${statsSekolah.topThDays.length > 0
+                              ? html`
+                                  <span>
+                                    Hari kerap TH:${' '}
+                                    ${statsSekolah.topThDays.map(([hari, bil], i) => html`
+                                      <span key=${hari} className="font-bold text-rose-700 rm-text-th">${i > 0 ? ', ' : ''}${hari} (${bil}x)</span>
+                                    `)}
+                                  </span>
+                                `
+                              : html`<span className="font-semibold text-emerald-700 rm-text-h">Rekod kehadiran sekolah penuh (tiada ketidakhadiran dalam tempoh ini).</span>`}
+                          </div>
+                        `}
+                      </div>
+                    `}
+
+                    <!-- ==================== TAB 2: KEHADIRAN KELAS PDP ==================== -->
+                    ${state.activeTab === 'kehadiran_pdp' && html`
+                      <div className="rm-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="p-4 border-b border-slate-200 rm-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            ${[
+                              { key: 'SEMUA', label: `Semua (${statsPdp.total})` },
+                              { key: 'H', label: `H (${statsPdp.h})` },
+                              { key: 'TH', label: `TH (${statsPdp.th})` },
+                              ...(statsPdp.anomali > 0 ? [{ key: 'ANOMALI', label: `Anomali Ponteng (${statsPdp.anomali})` }] : []),
+                            ].map(
+                              (pill) => html`
+                                <button
+                                  key=${pill.key}
+                                  type="button"
+                                  onClick=${() => dispatch({ type: 'SET_TAB_QUICK_FILTER', tab: 'kehadiran_pdp', value: pill.key })}
+                                  className=${`rm-pill-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${state.quickFilterByTab.kehadiran_pdp === pill.key ? 'is-active bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}`}
+                                >
+                                  ${pill.label}
+                                </button>
+                              `,
+                            )}
+                            ${statsPdp.subjects.length > 1 && html`
+                              <select
+                                aria-label="Tapis mata pelajaran PdP"
+                                value=${state.subjectFilterByTab.kehadiran_pdp}
+                                onChange=${(e) => dispatch({ type: 'SET_TAB_SUBJECT_FILTER', tab: 'kehadiran_pdp', value: e.target.value })}
+                                className="rm-input rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                              >
+                                <option value="">Semua Mata Pelajaran</option>
+                                ${statsPdp.subjects.map((sub) => html`<option key=${sub} value=${sub}>${sub}</option>`)}
+                              </select>
+                            `}
+                          </div>
+                          <div className="relative w-full lg:w-72">
+                            <${IconSearch} size=${15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            <input
+                              type="search"
+                              value=${state.searchByTab.kehadiran_pdp}
+                              onInput=${(e) => dispatch({ type: 'SET_TAB_SEARCH', tab: 'kehadiran_pdp', value: e.target.value })}
+                              placeholder="Cari tarikh, mata pelajaran, masa, guru..."
+                              className="rm-input w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        ${state.kehadiranLoading
+                          ? renderTableSkeleton(8)
+                          : state.kehadiranError
+                            ? html`<div className="p-6 text-center text-sm font-semibold text-rose-600">${state.kehadiranError}</div>`
+                            : filteredPdp.length === 0
+                              ? html`<div className="p-10 text-center text-sm text-slate-500">Tiada rekod kehadiran kelas PdP ditemui bagi tapisan semasa (${periodLabelText}).</div>`
+                              : html`
+                                  <div className="overflow-x-auto">
+                                    <table className="rm-table w-full text-left border-collapse">
+                                      <thead className="rm-thead bg-slate-50 border-b border-slate-200 text-slate-600">
+                                        <tr>
+                                          <th className="py-3 px-3 text-[11px] font-extrabold uppercase tracking-wider text-center w-12">Bil</th>
+                                          ${renderSortableTh('kehadiran_pdp', 'hari', 'Hari', 'text-left', 'w-24')}
+                                          ${renderSortableTh('kehadiran_pdp', 'tarikh_pdp', 'Tarikh', 'text-center', 'w-28', 'desc')}
+                                          ${renderSortableTh('kehadiran_pdp', 'mata_pelajaran', 'Mata Pelajaran', 'text-left')}
+                                          ${renderSortableTh('kehadiran_pdp', 'masa', 'Masa', 'text-center', 'w-32')}
+                                          ${renderSortableTh('kehadiran_pdp', 'guru_nama', 'Guru Mata Pelajaran', 'text-left')}
+                                          ${renderSortableTh('kehadiran_pdp', 'status', 'Status', 'text-center', 'w-32')}
+                                          ${renderSortableTh('kehadiran_pdp', 'kelas', 'Kelas', 'text-left', 'w-28')}
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100 text-sm">
+                                        ${filteredPdp.map(
+                                          (r, idx) => html`
+                                            <tr key=${`${r.id}-${idx}`} className=${r.is_anomali ? 'rm-row-anomali' : ''}>
+                                              <td className="py-2.5 px-3 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
+                                              <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.hari || '-'}</td>
+                                              <td className="py-2.5 px-3 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">${formatDisplayDate(r.tarikh_pdp)}</td>
+                                              <td className="py-2.5 px-3 font-bold text-slate-900">${r.mata_pelajaran || '-'}</td>
+                                              <td className="py-2.5 px-3 text-center text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">${r.masa || '-'}</td>
+                                              <td className="py-2.5 px-3 text-xs sm:text-sm text-slate-700">${r.guru_nama || '-'}</td>
+                                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                  <span
+                                                    className=${r.status === 'H' ? 'rm-status-h' : 'rm-status-th'}
+                                                    title=${r.status === 'H' ? 'Hadir' : 'Tidak Hadir'}
+                                                    aria-label=${r.status === 'H' ? 'Hadir' : 'Tidak Hadir'}
+                                                  >
+                                                    ${r.status}
+                                                  </span>
+                                                  ${r.is_anomali && html`
+                                                    <span
+                                                      className="rm-anomali-pill px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"
+                                                      title="Murid direkodkan Hadir (H) ke sekolah pada tarikh ini, tetapi Tidak Hadir (TH) bagi slot PdP ini."
+                                                    >
+                                                      Anomali
+                                                    </span>
+                                                  `}
+                                                </div>
+                                              </td>
+                                              <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.kelas || '-'}</td>
+                                            </tr>
+                                          `,
+                                        )}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                `}
+
+                        <div className="rm-table-footer px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-600">
+                            Memaparkan <strong className="text-slate-900">${filteredPdp.length}</strong> daripada <strong className="text-slate-900">${statsPdp.total}</strong> slot PdP (${periodLabelText})
+                          </span>
+                          <div className="flex flex-wrap items-center gap-3 font-bold tabular-nums">
+                            <span className="text-emerald-700 rm-text-h">Hadir (H): ${statsPdp.h}</span>
+                            <span className="text-rose-700 rm-text-th">Tidak Hadir (TH): ${statsPdp.th}</span>
+                            <span className="text-indigo-700 rm-accent-text">Kadar: ${statsPdp.pct !== null ? `${statsPdp.pct.toFixed(1)}%` : '—'}</span>
+                          </div>
+                        </div>
+                        ${!state.kehadiranLoading && statsPdp.total > 0 && html`
+                          <div className="rm-insight-strip px-4 py-3 border-t border-slate-200 bg-indigo-50/40 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-700">
+                            <span className="font-extrabold text-indigo-800 rm-accent-text">Ringkasan Analisis:</span>
+                            <span>
+                              Anomali Ponteng Slot:${' '}
+                              <strong className=${statsPdp.anomali > 0 ? 'text-amber-700 rm-text-anomali' : 'text-emerald-700 rm-text-h'}>
+                                ${statsPdp.anomali} slot
+                              </strong>
+                            </span>
+                            ${statsPdp.topThSubjects.length > 0
+                              ? html`
+                                  <span>
+                                    Mata pelajaran paling kerap TH:${' '}
+                                    ${statsPdp.topThSubjects.map(([sub, bil], i) => html`
+                                      <span key=${sub} className="font-bold text-rose-700 rm-text-th">${i > 0 ? ', ' : ''}${sub} (${bil}x)</span>
+                                    `)}
+                                  </span>
+                                `
+                              : html`<span className="font-semibold text-emerald-700 rm-text-h">Tiada ketidakhadiran slot PdP direkodkan dalam tempoh ini.</span>`}
+                          </div>
+                        `}
+                      </div>
+                    `}
+
+                    <!-- ==================== TAB 3: PENTAKSIRAN BILIK DARJAH (PBD) ==================== -->
+                    ${state.activeTab === 'pbd' && html`
+                      <div className="rm-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="p-4 border-b border-slate-200 rm-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            ${['SEMUA', 'TP6', 'TP5', 'TP4', 'TP3', 'TP2', 'TP1', 'TD'].map((tpKey) => {
+                              const cnt = tpKey === 'SEMUA' ? statsPbd.total : statsPbd.counts[tpKey] || 0;
+                              if (tpKey !== 'SEMUA' && cnt === 0) return null;
+                              return html`
+                                <button
+                                  key=${tpKey}
+                                  type="button"
+                                  onClick=${() => dispatch({ type: 'SET_TAB_QUICK_FILTER', tab: 'pbd', value: tpKey })}
+                                  className=${`rm-pill-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${state.quickFilterByTab.pbd === tpKey ? 'is-active bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}`}
+                                >
+                                  ${tpKey === 'SEMUA' ? `Semua (${cnt})` : `${tpKey} (${cnt})`}
+                                </button>
+                              `;
+                            })}
+                            ${statsPbd.subjects.length > 1 && html`
+                              <select
+                                aria-label="Tapis mata pelajaran PBD"
+                                value=${state.subjectFilterByTab.pbd}
+                                onChange=${(e) => dispatch({ type: 'SET_TAB_SUBJECT_FILTER', tab: 'pbd', value: e.target.value })}
+                                className="rm-input rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                              >
+                                <option value="">Semua Mata Pelajaran</option>
+                                ${statsPbd.subjects.map((sub) => html`<option key=${sub} value=${sub}>${sub}</option>`)}
+                              </select>
+                            `}
+                          </div>
+                          <div className="relative w-full lg:w-72">
+                            <${IconSearch} size=${15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            <input
+                              type="search"
+                              value=${state.searchByTab.pbd}
+                              onInput=${(e) => dispatch({ type: 'SET_TAB_SEARCH', tab: 'pbd', value: e.target.value })}
+                              placeholder="Cari mata pelajaran, TP, SPr, guru..."
+                              className="rm-input w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        ${state.pbdLoading
+                          ? renderTableSkeleton(7)
+                          : state.pbdError
+                            ? html`<div className="p-6 text-center text-sm font-semibold text-rose-600">${state.pbdError}</div>`
+                            : filteredPbd.length === 0
+                              ? html`<div className="p-10 text-center text-sm text-slate-500">Tiada rekod Pentaksiran Bilik Darjah (PBD) ditemui bagi tapisan semasa (${periodLabelText}).</div>`
+                              : html`
+                                  <div className="overflow-x-auto">
+                                    <table className="rm-table w-full text-left border-collapse">
+                                      <thead className="rm-thead bg-slate-50 border-b border-slate-200 text-slate-600">
+                                        <tr>
+                                          <th className="py-3 px-3 text-[11px] font-extrabold uppercase tracking-wider text-center w-12">Bil</th>
+                                          ${renderSortableTh('pbd', 'tarikh', 'Tarikh', 'text-center', 'w-28', 'desc')}
+                                          ${renderSortableTh('pbd', 'mata_pelajaran', 'Mata Pelajaran', 'text-left', 'w-44')}
+                                          ${renderSortableTh('pbd', 'tp', 'TP', 'text-center', 'w-20', 'desc')}
+                                          ${renderSortableTh('pbd', 'standard_prestasi', 'Standard Prestasi', 'text-left')}
+                                          ${renderSortableTh('pbd', 'guru_nama', 'Guru Mata Pelajaran', 'text-left', 'w-44')}
+                                          ${renderSortableTh('pbd', 'kelas', 'Kelas', 'text-left', 'w-28')}
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100 text-sm">
+                                        ${filteredPbd.map(
+                                          (r, idx) => html`
+                                            <tr key=${`${r.id}-${idx}`}>
+                                              <td className="py-2.5 px-3 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
+                                              <td className="py-2.5 px-3 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">${formatDisplayDate(r.tarikh)}</td>
+                                              <td className="py-2.5 px-3 font-bold text-slate-900">${r.mata_pelajaran || '-'}</td>
+                                              <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                                <span className=${getTpBadgeClass(r.tp)}>${r.tp}</span>
+                                              </td>
+                                              <td className=${`py-2.5 px-3 text-xs sm:text-sm leading-relaxed ${r.tp === 'TD' ? 'italic text-slate-500 font-semibold rm-td-text' : 'text-slate-700'}`}>
+                                                ${r.tp === 'TD' ? 'Tidak Ditaksir' : r.standard_prestasi || '-'}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-xs sm:text-sm text-slate-700">${r.guru_nama || '-'}</td>
+                                              <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.kelas || '-'}</td>
+                                            </tr>
+                                          `,
+                                        )}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                `}
+
+                        <div className="rm-table-footer px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-600">
+                            Memaparkan <strong className="text-slate-900">${filteredPbd.length}</strong> daripada <strong className="text-slate-900">${statsPbd.total}</strong> rekod PBD (${periodLabelText})
+                          </span>
+                          <span className="font-bold text-indigo-700 rm-accent-text tabular-nums">
+                            Purata TP: ${statsPbd.avgTp !== null ? `TP ${statsPbd.avgTp.toFixed(2)}` : '—'}
+                          </span>
+                        </div>
+                        ${!state.pbdLoading && statsPbd.total > 0 && html`
+                          <div className="rm-insight-strip px-4 py-3.5 border-t border-slate-200 bg-indigo-50/40 space-y-2.5 text-xs text-slate-700">
+                            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
+                              <span className="font-extrabold text-indigo-800 rm-accent-text">Taburan TP:</span>
+                              ${['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TD'].map((k) => {
+                                const c = statsPbd.counts[k] || 0;
+                                const pct = statsPbd.total > 0 ? Math.round((c / statsPbd.total) * 100) : 0;
+                                return html`
+                                  <span key=${k} className="inline-flex items-center gap-1.5 tabular-nums">
+                                    <span className=${getTpBadgeClass(k)}>${k}</span>
+                                    <strong className="text-slate-800">${c}</strong>
+                                    <span className="text-slate-500">(${pct}%)</span>
+                                  </span>
+                                `;
+                              })}
+                            </div>
+                            ${(statsPbd.bestSubject || statsPbd.attentionSubject) && html`
+                              <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                                ${statsPbd.bestSubject && html`
+                                  <span>
+                                    Pencapaian tertinggi: <strong className="text-emerald-700 rm-text-h">${statsPbd.bestSubject.subj}</strong> (Purata TP ${statsPbd.bestSubject.avg.toFixed(2)})
+                                  </span>
+                                `}
+                                ${statsPbd.attentionSubject && html`
+                                  <span>
+                                    Perlu perhatian: <strong className="text-amber-700 rm-text-anomali">${statsPbd.attentionSubject.subj}</strong> (Purata TP ${statsPbd.attentionSubject.avg.toFixed(2)})
+                                  </span>
+                                `}
+                              </div>
+                            `}
+                          </div>
+                        `}
+                      </div>
+                    `}
+
+                    <!-- ==================== TAB 4: PELAPORAN ==================== -->
+                    ${state.activeTab === 'pelaporan' && html`
+                      <div className="rm-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="p-4 border-b border-slate-200 rm-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            ${[
+                              { key: 'SEMUA', label: `Semua (${statsPelaporan.total})` },
+                              { key: 'KEHADIRAN', label: `Kehadiran (${statsPelaporan.kehadiran})` },
+                              { key: 'PBD', label: `PBD (${statsPelaporan.pbd})` },
+                              { key: 'DIHANTAR', label: `Dihantar (${statsPelaporan.dihantar})` },
+                              ...(statsPelaporan.menunggu > 0 ? [{ key: 'MENUNGGU', label: `Menunggu (${statsPelaporan.menunggu})` }] : []),
+                              ...(statsPelaporan.gagal > 0 ? [{ key: 'GAGAL', label: `Gagal (${statsPelaporan.gagal})` }] : []),
+                            ].map(
+                              (pill) => html`
+                                <button
+                                  key=${pill.key}
+                                  type="button"
+                                  onClick=${() => dispatch({ type: 'SET_TAB_QUICK_FILTER', tab: 'pelaporan', value: pill.key })}
+                                  className=${`rm-pill-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${state.quickFilterByTab.pelaporan === pill.key ? 'is-active bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'}`}
+                                >
+                                  ${pill.label}
+                                </button>
+                              `,
+                            )}
+                          </div>
+                          <div className="relative w-full lg:w-72">
+                            <${IconSearch} size=${15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            <input
+                              type="search"
+                              value=${state.searchByTab.pelaporan}
+                              onInput=${(e) => dispatch({ type: 'SET_TAB_SEARCH', tab: 'pelaporan', value: e.target.value })}
+                              placeholder="Cari jenis, guru, mata pelajaran, tarikh..."
+                              className="rm-input w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        ${state.pelaporanLoading
+                          ? renderTableSkeleton(6)
+                          : state.pelaporanError
+                            ? html`<div className="p-6 text-center text-sm font-semibold text-rose-600">${state.pelaporanError}</div>`
+                            : filteredPelaporan.length === 0
+                              ? html`<div className="p-10 text-center text-sm text-slate-500">Tiada rekod pelaporan emel ditemui bagi tapisan semasa (${periodLabelText}).</div>`
+                              : html`
+                                  <div className="overflow-x-auto">
+                                    <table className="rm-table w-full text-left border-collapse">
+                                      <thead className="rm-thead bg-slate-50 border-b border-slate-200 text-slate-600">
+                                        <tr>
+                                          <th className="py-3 px-3.5 text-[11px] font-extrabold uppercase tracking-wider text-center w-14">Bil</th>
+                                          ${renderSortableTh('pelaporan', 'jenis_laporan', 'Jenis Laporan', 'text-left', 'w-44')}
+                                          ${renderSortableTh('pelaporan', 'nama_guru', 'Guru Pelapor', 'text-left')}
+                                          ${renderSortableTh('pelaporan', 'mata_pelajaran', 'Mata Pelajaran', 'text-left')}
+                                          ${renderSortableTh('pelaporan', 'status', 'Status', 'text-center', 'w-28')}
+                                          ${renderSortableTh('pelaporan', 'tarikh_rujukan', 'Tarikh Hantar', 'text-center', 'w-44', 'desc')}
+                                          <th className="py-3 px-3 text-[11px] font-extrabold uppercase tracking-wider text-center w-24">Pratonton</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100 text-sm">
+                                        ${filteredPelaporan.map((r, idx) => {
+                                          const stMeta = getReportStatusMeta(r.status);
+                                          return html`
+                                            <tr key=${r.id_queue}>
+                                              <td className="py-2.5 px-3.5 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
+                                              <td className="py-2.5 px-3.5">
+                                                <span className=${`rm-jenis-badge inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${r.jenis_laporan === 'PBD' ? 'is-pbd bg-amber-50 text-amber-800 border-amber-200' : 'is-kehad bg-rose-50 text-rose-700 border-rose-200'}`}>
+                                                  ${getReportJenisLabel(r.jenis_laporan)}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3.5 font-semibold text-slate-800">${r.nama_guru}</td>
+                                              <td className="py-2.5 px-3.5 text-slate-700">${r.mata_pelajaran || '-'}</td>
+                                              <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
+                                                <span className=${stMeta.cls} title=${r.nota_ralat || stMeta.label}>${stMeta.label}</span>
+                                              </td>
+                                              <td className="py-2.5 px-3.5 text-center text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+                                                ${r.tarikh_hantar
+                                                  ? formatDisplayDateTime(r.tarikh_hantar)
+                                                  : html`<span className="text-slate-400 italic">Belum dihantar</span>`}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                <button
+                                                  type="button"
+                                                  onClick=${(ev) => {
+                                                    ev.stopPropagation();
+                                                    handleOpenEmailPreview(r);
+                                                  }}
+                                                  className="rm-preview-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 cursor-pointer"
+                                                >
+                                                  <${IconEye} size=${13} />
+                                                  <span>Lihat</span>
+                                                </button>
+                                              </td>
+                                            </tr>
+                                          `;
+                                        })}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                `}
+
+                        <div className="rm-table-footer px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-600">
+                            Memaparkan <strong className="text-slate-900">${filteredPelaporan.length}</strong> daripada <strong className="text-slate-900">${statsPelaporan.total}</strong> rekod pelaporan (${periodLabelText})
+                          </span>
+                          <span className="font-semibold text-slate-500">
+                            Klik butang 'Lihat' untuk melihat pratonton emel laporan.
+                          </span>
+                        </div>
+                        ${!state.pelaporanLoading && statsPelaporan.total > 0 && html`
+                          <div className="rm-insight-strip px-4 py-3 border-t border-slate-200 bg-indigo-50/40 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-700">
+                            <span className="font-extrabold text-indigo-800 rm-accent-text">Ringkasan Pelaporan:</span>
+                            <span>Kehadiran: <strong>${statsPelaporan.kehadiran}</strong> · PBD: <strong>${statsPelaporan.pbd}</strong></span>
+                            <span>
+                              Dihantar: <strong className="text-emerald-700 rm-text-h">${statsPelaporan.dihantar}</strong> ·
+                              Menunggu: <strong className="text-amber-700 rm-text-anomali">${statsPelaporan.menunggu}</strong> ·
+                              Gagal: <strong className="text-rose-700 rm-text-th">${statsPelaporan.gagal}</strong>
+                            </span>
+                            ${statsPelaporan.latestSent && html`
+                              <span>Hantaran terakhir: <strong>${formatDisplayDateTime(statsPelaporan.latestSent)}</strong></span>
+                            `}
+                          </div>
+                        `}
+                      </div>
+                    `}
+                  </section>
+                `}
+          </main>
+
+          <!-- Modal Pratonton Kandungan Emel Laporan -->
+          ${previewModal.open && html`
+            <div
+              className="fixed inset-0 z-[1200] bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
+            >
+              <div
+                className="rm-modal bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden"
+              >
+                <div className="rm-modal-header px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                      ${previewModal.data?.subjek_emel || previewModal.item?.subjek_emel || 'Pratonton Emel Laporan'}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                      Pelapor: <strong>${previewModal.item?.nama_guru || '-'}</strong> · Penerima: ${previewModal.item?.emel_penerima || '-'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick=${() => setPreviewModal({ open: false, loading: false, error: '', item: null, data: null })}
+                    className="rm-modal-close p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                    aria-label="Tutup pratonton"
+                  >
+                    <${IconX} size=${18} />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 bg-slate-50 rm-modal-body">
+                  ${previewModal.loading
+                    ? html`
+                        <div className="py-14 flex flex-col items-center justify-center gap-3">
+                          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full rm-spin"></div>
+                          <p className="text-xs font-semibold text-slate-500">Memuatkan kandungan laporan emel...</p>
+                        </div>
+                      `
+                    : previewModal.error
+                      ? html`<div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">${previewModal.error}</div>`
+                      : html`
+                          <div className="space-y-3">
+                            ${previewModal.data?.nota_ralat && html`
+                              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                                Nota Ralat: ${previewModal.data.nota_ralat}
+                              </div>
+                            `}
+                            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                              <iframe
+                                title="Pratonton Kandungan HTML Emel"
+                                sandbox=""
+                                srcDoc=${previewModal.data?.html_body || '<p style="font-family:sans-serif;padding:16px;color:#64748b;">Tiada kandungan HTML.</p>'}
+                                className="w-full h-[54vh] border-0 bg-white"
+                              ></iframe>
+                            </div>
+                          </div>
+                        `}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(html`<${RekodMuridApp} />`);
+  </script>
+</body>
+
+</html>

@@ -488,9 +488,14 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       nota: 'Aras kelas sekolah: "Tingkatan" (menengah) atau "Tahun" (rendah)',
     },
     {
-      key: 'url_perakam_suara',
-      nilai: String(existingMap.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
-      nota: 'URL Perakam Suara & Gemini 4 Live luaran',
+      key: 'tetapan_tambahan_nizom',
+      nilai: String(existingMap.tetapan_tambahan_nizom || '').trim() || JSON.stringify({
+        url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+        semak_mikrofon_dalaman: true,
+        url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+        aktifkan_webmcp: false,
+      }),
+      nota: 'JSON tetapan tambahan peringkat sistem (perakam suara luaran, semakan mikrofon dalaman, dan WebMCP Bridge)',
     },
     {
       key: 'tetapan_model_ai',

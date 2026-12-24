@@ -530,6 +530,266 @@
         border-top: 1px solid #e2e8f0;
       }
 
+      /* Butang ikon papan keratan & Combo button salin RPT ke InputItem */
+      .rpt-guide-icon-btn {
+        background-color: #ffffff;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+      }
+      .rpt-guide-icon-btn:hover:not(:disabled) {
+        border-color: #0d9488;
+        color: #0f766e;
+        background-color: #f0fdfa;
+      }
+      .rpt-guide-icon-btn.is-copied {
+        background-color: #059669;
+        border-color: #059669;
+        color: #ffffff;
+      }
+      .rpt-guide-combo-group {
+        display: inline-flex;
+        align-items: stretch;
+        border-radius: 0.375rem;
+        border: 1px solid #99f6e4;
+        background-color: #f0fdfa;
+        color: #0f766e;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .rpt-guide-combo-group.is-copied {
+        background-color: #059669;
+        border-color: #059669;
+        color: #ffffff;
+      }
+      .rpt-guide-combo-group.is-unmatched {
+        border-color: #fcd34d;
+        background-color: #fffbeb;
+        color: #b45309;
+      }
+      .rpt-guide-combo-primary {
+        padding: 0.125rem 0.45rem;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.25;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease;
+        white-space: nowrap;
+      }
+      .rpt-guide-combo-toggle {
+        padding: 0.125rem 0.3rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-inline-start: 1px solid rgba(15, 118, 110, 0.22);
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+      .rpt-guide-combo-group.is-copied .rpt-guide-combo-toggle {
+        border-inline-start-color: rgba(255, 255, 255, 0.3);
+      }
+      .rpt-guide-combo-group.is-unmatched .rpt-guide-combo-toggle {
+        border-inline-start-color: rgba(180, 83, 9, 0.25);
+      }
+      .rpt-guide-combo-primary:hover:not(:disabled),
+      .rpt-guide-combo-toggle:hover:not(:disabled),
+      .rpt-guide-combo-toggle[aria-expanded='true'] {
+        background-color: rgba(13, 148, 136, 0.14);
+      }
+      .rpt-guide-combo-group.is-copied .rpt-guide-combo-primary:hover:not(:disabled),
+      .rpt-guide-combo-group.is-copied .rpt-guide-combo-toggle:hover:not(:disabled) {
+        background-color: #047857;
+      }
+      .rpt-guide-combo-group.is-unmatched .rpt-guide-combo-primary:hover:not(:disabled),
+      .rpt-guide-combo-group.is-unmatched .rpt-guide-combo-toggle:hover:not(:disabled) {
+        background-color: rgba(217, 119, 6, 0.14);
+      }
+      .rpt-guide-combo-primary:disabled,
+      .rpt-guide-combo-toggle:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      /* Popup menu Popover + CSS Anchor Positioning (dengan fallback viewport-clamping) */
+      .rpt-guide-combo-popover {
+        min-width: 11rem;
+        max-width: min(18rem, calc(100vw - 16px));
+        max-height: min(18rem, calc(100vh - 24px));
+        overflow-y: auto;
+        padding: 0.3rem;
+        border-radius: 0.65rem;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(13, 148, 136, 0.1);
+        z-index: 1250;
+      }
+      @supports (position-area: block-end) {
+        .rpt-guide-combo-popover {
+          inset: auto;
+          margin: 0;
+          position-area: block-end span-inline-start;
+          position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        }
+      }
+      @supports not (position-area: block-end) {
+        .rpt-guide-combo-popover {
+          position: fixed;
+          inset: auto;
+          margin: 0;
+        }
+      }
+      @supports not selector(:popover-open) {
+        .rpt-guide-combo-popover[popover]:not(.\:popover-open) {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .rpt-guide-combo-popover {
+          opacity: 0;
+          transition: opacity, translate, display, overlay;
+          transition-duration: 0.14s;
+          transition-behavior: allow-discrete;
+        }
+        @supports selector(:popover-open) {
+          .rpt-guide-combo-popover {
+            translate: 0 -0.2rem;
+          }
+        }
+        .rpt-guide-combo-popover:is(:popover-open, .\:popover-open) {
+          opacity: 1;
+          translate: 0 0;
+          transition-duration: 0.1s;
+        }
+        @starting-style {
+          .rpt-guide-combo-popover:popover-open {
+            opacity: 0;
+            translate: 0 -0.2rem;
+          }
+        }
+      }
+      .rpt-guide-combo-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+      }
+      .rpt-guide-combo-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.4rem 0.55rem;
+        border-radius: 0.4rem;
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        background: transparent;
+        border: 0;
+        text-align: start;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+      .rpt-guide-combo-item:hover:not(:disabled),
+      .rpt-guide-combo-item:focus-visible:not(:disabled) {
+        background-color: #ccfbf1;
+        color: #0f766e;
+        outline: none;
+      }
+      .rpt-guide-combo-item:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .rpt-guide-combo-item .hint {
+        margin-inline-start: auto;
+        font-size: 9.5px;
+        font-weight: 600;
+        color: #64748b;
+        white-space: nowrap;
+      }
+      .rpt-guide-combo-menu hr {
+        border: 0;
+        border-top: 1px solid #e2e8f0;
+        margin: 0.2rem 0.25rem;
+      }
+      .rpt-guide-combo-meta {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: #64748b;
+        padding: 0.25rem 0.55rem 0.15rem;
+      }
+
+      /* Kawalan pelancar WebMCP Bridge (popup GitHub Pages + postMessage) */
+      .webmcp-bridge-pill {
+        display: inline-flex;
+        align-items: stretch;
+        border-radius: 9999px;
+        overflow: hidden;
+        background-color: #f8fafc;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        user-select: none;
+        flex-shrink: 0;
+      }
+      .webmcp-bridge-pill.is-connecting {
+        background-color: #fffbeb;
+        border-color: #fcd34d;
+        color: #92400e;
+      }
+      .webmcp-bridge-pill.is-connected {
+        background-color: #ecfdf5;
+        border-color: #6ee7b7;
+        color: #047857;
+      }
+      .webmcp-bridge-main-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.28rem 0.55rem 0.28rem 0.6rem;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.015em;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+      .webmcp-bridge-main-btn:hover {
+        background-color: rgba(15, 118, 110, 0.08);
+      }
+      .webmcp-bridge-cfg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 0.45rem;
+        border-inline-start: 1px solid rgba(100, 116, 139, 0.22);
+        cursor: pointer;
+        opacity: 0.78;
+        transition: background-color 140ms ease, opacity 140ms ease;
+      }
+      .webmcp-bridge-cfg-btn:hover {
+        opacity: 1;
+        background-color: rgba(15, 118, 110, 0.1);
+      }
+      .webmcp-status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background-color: #94a3b8;
+        flex-shrink: 0;
+      }
+      .webmcp-bridge-pill.is-connecting .webmcp-status-dot {
+        background-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+        animation: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      .webmcp-bridge-pill.is-connected .webmcp-status-dot {
+        background-color: #10b981;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+      }
+
       body.theme-gelap .rpt-guide-modal,
       [data-nizom-theme='gelap'] .rpt-guide-modal {
         background-color: #0f172a !important;
@@ -563,6 +823,85 @@
       [data-nizom-theme='gelap'] .rpt-guide-footer {
         background-color: #0c1424 !important;
         border-top-color: #334155 !important;
+      }
+      body.theme-gelap .rpt-guide-icon-btn,
+      [data-nizom-theme='gelap'] .rpt-guide-icon-btn {
+        background-color: #1e293b !important;
+        border-color: #475569 !important;
+        color: #cbd5e1 !important;
+      }
+      body.theme-gelap .rpt-guide-icon-btn:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .rpt-guide-icon-btn:hover:not(:disabled) {
+        background-color: #0f3a3c !important;
+        border-color: #2dd4bf !important;
+        color: #5eead4 !important;
+      }
+      body.theme-gelap .rpt-guide-icon-btn.is-copied,
+      [data-nizom-theme='gelap'] .rpt-guide-icon-btn.is-copied {
+        background-color: #059669 !important;
+        border-color: #10b981 !important;
+        color: #ffffff !important;
+      }
+      body.theme-gelap .rpt-guide-combo-group,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-group {
+        background-color: rgba(13, 148, 136, 0.2) !important;
+        border-color: rgba(45, 212, 191, 0.45) !important;
+        color: #5eead4 !important;
+      }
+      body.theme-gelap .rpt-guide-combo-group.is-copied,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-group.is-copied {
+        background-color: #059669 !important;
+        border-color: #10b981 !important;
+        color: #ffffff !important;
+      }
+      body.theme-gelap .rpt-guide-combo-group.is-unmatched,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-group.is-unmatched {
+        background-color: rgba(180, 83, 9, 0.25) !important;
+        border-color: rgba(245, 158, 11, 0.5) !important;
+        color: #fcd34d !important;
+      }
+      body.theme-gelap .rpt-guide-combo-popover,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-popover {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(45, 212, 191, 0.22) !important;
+      }
+      body.theme-gelap .rpt-guide-combo-item,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-item {
+        color: #e2e8f0 !important;
+      }
+      body.theme-gelap .rpt-guide-combo-item:hover:not(:disabled),
+      body.theme-gelap .rpt-guide-combo-item:focus-visible:not(:disabled),
+      [data-nizom-theme='gelap'] .rpt-guide-combo-item:hover:not(:disabled),
+      [data-nizom-theme='gelap'] .rpt-guide-combo-item:focus-visible:not(:disabled) {
+        background-color: rgba(13, 148, 136, 0.28) !important;
+        color: #5eead4 !important;
+      }
+      body.theme-gelap .rpt-guide-combo-item .hint,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-item .hint {
+        color: #94a3b8 !important;
+      }
+      body.theme-gelap .rpt-guide-combo-menu hr,
+      [data-nizom-theme='gelap'] .rpt-guide-combo-menu hr {
+        border-top-color: #334155 !important;
+      }
+      body.theme-gelap .webmcp-bridge-pill,
+      [data-nizom-theme='gelap'] .webmcp-bridge-pill {
+        background-color: #1e293b !important;
+        border-color: #475569 !important;
+        color: #e2e8f0 !important;
+      }
+      body.theme-gelap .webmcp-bridge-pill.is-connecting,
+      [data-nizom-theme='gelap'] .webmcp-bridge-pill.is-connecting {
+        background-color: rgba(180, 83, 9, 0.3) !important;
+        border-color: rgba(245, 158, 11, 0.5) !important;
+        color: #fde68a !important;
+      }
+      body.theme-gelap .webmcp-bridge-pill.is-connected,
+      [data-nizom-theme='gelap'] .webmcp-bridge-pill.is-connected {
+        background-color: rgba(6, 78, 59, 0.45) !important;
+        border-color: rgba(52, 211, 153, 0.45) !important;
+        color: #6ee7b7 !important;
       }
 
       body.theme-gelap .header-ctrl-btn,
@@ -3315,6 +3654,7 @@
     <?!= include('SharedModuleMenu'); ?> <?!= include('SharedWeeksCacheHelper'); ?> <?!=
     include('SharedSessionSwitcher'); ?>
     <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
+    <script>window.__NRPH_TETAPAN_TAMBAHAN__ = <?!= typeof tetapanTambahanNizomJson !== 'undefined' ? tetapanTambahanNizomJson : 'null' ?>;</script>
     <?!= include('SharedLanguageRegistry'); ?> <?!=
     include('SharedPbdModal'); ?> <?!= include('SharedKehadiranModal'); ?> <?!= include('SharedCellEditor'); ?> <?!=
     include('SharedWaktuPdp'); ?> <?!= include('SharedVoiceLiveModal'); ?>
@@ -7664,6 +8004,333 @@
 
       // --- KOMPONEN MODAL TERAPUNG PANDUAN RPT (UNTUK GURU MENULIS RPH) ---
       const RPT_GUIDE_CACHE_PREFIX = 'nRPH_rpt_table_v3_';
+      const RPT_GUIDE_POS_STORAGE_KEY = 'nRPH_rpt_guide_modal_pos';
+
+      const RPH_SUPPORTS_POPOVER =
+        typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+      const RPH_SUPPORTS_INVOKER_COMMANDS =
+        typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
+      const RPH_SUPPORTS_ANCHOR_POS =
+        typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('position-area: block-end');
+      const RPH_SUPPORTS_FOCUSGROUP =
+        typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype;
+
+      function stripPbdTagsSafe(label) {
+        if (window.nRphPbdUtils && typeof window.nRphPbdUtils.stripPbdRoleTags === 'function') {
+          return window.nRphPbdUtils.stripPbdRoleTags(String(label || ''));
+        }
+        return String(label || '').replace(/\s*\[(SPr|SP|PBD)\]\s*$/i, '').trim();
+      }
+
+      function normalizePerkaraLabelKey(label, soft = false) {
+        let s = stripPbdTagsSafe(label)
+          .normalize('NFKC')
+          // Buang harakat Arab/Jawi, tatweel & tanda penggabung
+          .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, '')
+          // Buang tanda baca & simbol umum
+          .replace(/[\u200B-\u200F\uFEFF:：;؛,،.()\[\]{}"'«»\-–—•*·/\\]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+        if (soft) {
+          s = s
+            .replace(/[أإآٱ]/g, 'ا')
+            .replace(/[ىيی]/g, 'ي')
+            .replace(/[كک]/g, 'ك')
+            .replace(/ة/g, 'ه');
+        }
+        return s;
+      }
+
+      function findMatchingSidebarRow(sectionTitle, sidebarRows) {
+        const list = Array.isArray(sidebarRows) ? sidebarRows : [];
+        if (!sectionTitle || list.length === 0) return null;
+        const cleanTitle = stripPbdTagsSafe(sectionTitle).trim().toLowerCase();
+        // Lapisan 1: padanan tepat (tanpa sensitif huruf besar)
+        let hit = list.find(r => r && stripPbdTagsSafe(r.label).trim().toLowerCase() === cleanTitle);
+        if (hit) return hit;
+        // Lapisan 2: padanan normalisasi (buang tanda baca, harakat, ruang berlebihan)
+        const normStrict = normalizePerkaraLabelKey(sectionTitle, false);
+        if (normStrict) {
+          hit = list.find(r => r && normalizePerkaraLabelKey(r.label, false) === normStrict);
+          if (hit) return hit;
+        }
+        // Lapisan 3: padanan lembut varian aksara Arab/Jawi
+        const normSoft = normalizePerkaraLabelKey(sectionTitle, true);
+        if (normSoft) {
+          hit = list.find(r => r && normalizePerkaraLabelKey(r.label, true) === normSoft);
+          if (hit) return hit;
+        }
+        return null;
+      }
+
+      function isRefleksiCategoryLabel(label) {
+        const norm = normalizePerkaraLabelKey(label, true);
+        if (!norm) return false;
+        return [
+          'refleksi',
+          'reflection',
+          'التامل الذاتي',
+          'تامل ذاتي',
+          'تامل',
+          'ريفليكسي',
+          'ملاحظه',
+          'ملاحظات',
+          'الانعكاس',
+        ].some(key => norm === key || norm.startsWith(`${key} `));
+      }
+
+      function extractDriveFileIdFromMarkdownSrc(rawSrc) {
+        const src = String(rawSrc || '').trim();
+        if (!src) return '';
+        if (!/^https?:\/\//i.test(src) && !/^data:/i.test(src)) {
+          return src;
+        }
+        const mLh3 = src.match(/googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+        if (mLh3) return mLh3[1];
+        const mDriveFile = src.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+        if (mDriveFile) return mDriveFile[1];
+        const mDriveId = src.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+        if (mDriveId && /drive\.google\.com/i.test(src)) return mDriveId[1];
+        return '';
+      }
+
+      function parseRptItemToRphItem(rawItem, idPrefix = 'item-rpt') {
+        const str = String(rawItem || '').trim();
+        if (!str) return null;
+        const imgM = str.match(/^!\[[^\]]*\]\(([^)]+)\)$/);
+        const uniqueId = `${idPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        if (imgM) {
+          const src = String(imgM[1] || '').trim();
+          const fileId = extractDriveFileIdFromMarkdownSrc(src);
+          if (fileId) {
+            return {
+              id: uniqueId,
+              type: 'image',
+              image_file_id: fileId,
+              value: makeImageItemToken(fileId),
+              checked: false,
+            };
+          }
+          // URL luar / data URI tanpa ID Drive disalin sebagai teks selamat
+          return {
+            id: uniqueId,
+            type: 'text',
+            image_file_id: '',
+            value: src,
+            checked: false,
+          };
+        }
+        return {
+          id: uniqueId,
+          type: 'text',
+          image_file_id: '',
+          value: str,
+          checked: false,
+        };
+      }
+
+      function applyRphItemsToColumns({
+        cols,
+        targetIndices,
+        sidebarRows,
+        itemsByRowId,
+        mode = 'merge',
+        allowOverwriteReflection = false,
+        includeImages = true,
+        idPrefix = 'item-rpt',
+      }) {
+        const sourceCols = Array.isArray(cols) ? cols : [];
+        const rows = Array.isArray(sidebarRows) ? sidebarRows : [];
+        const safeMode = ['merge', 'append', 'replace'].includes(mode) ? mode : 'merge';
+        const rowMap = new Map(rows.map(r => [r.id, r]));
+        const nextCols = sourceCols.map(c => ({ ...c, items: { ...(c.items || {}) } }));
+        const changedColIndices = [];
+        const skippedNoRph = [];
+        const protectedReflections = [];
+        let totalAdded = 0;
+        let totalReplaced = 0;
+        let totalSkippedDupes = 0;
+
+        const uniqueTargets = [...new Set((targetIndices || []).filter(i => i >= 0 && i < sourceCols.length))];
+        uniqueTargets.forEach(colIndex => {
+          const col = nextCols[colIndex];
+          if (!col) return;
+          if (hasNoRphNote(col)) {
+            skippedNoRph.push({ colIndex, day: col.day || '', fullDate: col.fullDate || '' });
+            return;
+          }
+
+          let colMutated = false;
+          Object.keys(itemsByRowId || {}).forEach(rowId => {
+            const rawList = itemsByRowId[rowId];
+            if (!Array.isArray(rawList) || rawList.length === 0) return;
+            const rowObj = rowMap.get(rowId);
+            if (!rowObj) return;
+
+            const isRefleksi = isRefleksiCategoryLabel(rowObj.label);
+            if (safeMode === 'replace' && isRefleksi && !allowOverwriteReflection) {
+              protectedReflections.push({ colIndex, label: rowObj.label });
+              return;
+            }
+
+            const converted = rawList
+              .map(entry => {
+                if (entry && typeof entry === 'object' && ('type' in entry || 'value' in entry)) {
+                  const isImg = isImageItem(entry);
+                  if (isImg && !includeImages) return null;
+                  const fid = isImg ? String(entry.image_file_id || extractImageFileIdFromToken(entry.value) || '').trim() : '';
+                  const val = isImg && fid ? makeImageItemToken(fid) : String(entry.value || '').trim();
+                  if (!val && !fid) return null;
+                  return {
+                    id: `${idPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+                    type: isImg && fid ? 'image' : 'text',
+                    image_file_id: fid,
+                    value: val,
+                    checked: false,
+                  };
+                }
+                const parsed = parseRptItemToRphItem(entry, idPrefix);
+                if (!parsed) return null;
+                if (parsed.type === 'image' && !includeImages) return null;
+                return parsed;
+              })
+              .filter(Boolean);
+
+            if (converted.length === 0 && safeMode !== 'replace') return;
+
+            const prevList = Array.isArray(col.items[rowId]) ? col.items[rowId] : [];
+            const prevImages = prevList.filter(it => isImageItem(it));
+            const prevNonEmpty = prevList.filter(it => {
+              if (isImageItem(it)) return true;
+              return String(it && it.value ? it.value : '').trim() !== '';
+            });
+
+            if (safeMode === 'replace') {
+              const keepImages = !includeImages ? prevImages : [];
+              const nextList = [...keepImages, ...converted];
+              col.items[rowId] = nextList.length > 0
+                ? nextList
+                : [{ id: `${idPrefix}-empty-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, type: 'text', image_file_id: '', value: '', checked: false }];
+              totalReplaced += prevNonEmpty.length;
+              totalAdded += converted.length;
+              colMutated = true;
+              return;
+            }
+
+            if (safeMode === 'append') {
+              if (converted.length === 0) return;
+              col.items[rowId] = [...prevNonEmpty, ...converted];
+              totalAdded += converted.length;
+              colMutated = true;
+              return;
+            }
+
+            // Mod 'merge' (lalai): ganti placeholder kosong, kekal teks sedia ada, elak pendua
+            const existingTextKeys = new Set(
+              prevNonEmpty
+                .filter(it => !isImageItem(it))
+                .map(it => String(it.value || '').trim().toLowerCase()),
+            );
+            const existingImageIds = new Set(
+              prevNonEmpty
+                .filter(it => isImageItem(it))
+                .map(it => String(it.image_file_id || extractImageFileIdFromToken(it.value) || '').trim())
+                .filter(Boolean),
+            );
+            const toAdd = [];
+            converted.forEach(item => {
+              if (item.type === 'image') {
+                const fid = String(item.image_file_id || '').trim();
+                if (fid && existingImageIds.has(fid)) {
+                  totalSkippedDupes += 1;
+                  return;
+                }
+                if (fid) existingImageIds.add(fid);
+                toAdd.push(item);
+              } else {
+                const key = String(item.value || '').trim().toLowerCase();
+                if (!key || existingTextKeys.has(key)) {
+                  if (key) totalSkippedDupes += 1;
+                  return;
+                }
+                existingTextKeys.add(key);
+                toAdd.push(item);
+              }
+            });
+
+            if (toAdd.length > 0) {
+              col.items[rowId] = [...prevNonEmpty, ...toAdd];
+              totalAdded += toAdd.length;
+              colMutated = true;
+            }
+          });
+
+          if (colMutated) {
+            changedColIndices.push(colIndex);
+          }
+        });
+
+        return {
+          nextCols,
+          changedColIndices,
+          report: {
+            mode: safeMode,
+            changedColIndices,
+            totalAdded,
+            totalReplaced,
+            totalSkippedDupes,
+            skippedNoRph,
+            protectedReflections,
+          },
+        };
+      }
+
+      function buildDayMenuEntries(dayColumns) {
+        const cols = Array.isArray(dayColumns) ? dayColumns : [];
+        const dayCounts = {};
+        cols.forEach(c => {
+          const k = String((c && c.day) || '').trim().toLowerCase();
+          if (k) dayCounts[k] = (dayCounts[k] || 0) + 1;
+        });
+        return cols.map((col, idx) => {
+          const baseName = String((col && col.day) || `Hari ${idx + 1}`).trim();
+          const hasDup = (dayCounts[baseName.toLowerCase()] || 0) > 1;
+          const shortDate = col && col.date ? String(col.date).trim() : '';
+          const timeStr = col && col.times ? String(col.times).trim() : '';
+          const hintParts = [];
+          if (hasDup && shortDate) hintParts.push(shortDate);
+          if (hasDup && timeStr) hintParts.push(timeStr);
+          const noRph = hasNoRphNote(col);
+          if (noRph) hintParts.push('Tiada RPH');
+          return {
+            colIndex: idx,
+            label: baseName,
+            hint: hintParts.join(' · '),
+            disabled: noRph,
+          };
+        });
+      }
+
+      function clampRptGuidePosition(rawPos, wide, minimized) {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const targetW = wide ? 600 : 440;
+        const effectiveW = Math.min(targetW, Math.max(240, vw - 16));
+        const minX = 8;
+        const maxX = Math.max(minX, vw - effectiveW - 8);
+        const minY = 8;
+        const minVisibleH = minimized ? 56 : Math.min(180, Math.max(96, vh - 16));
+        const maxY = Math.max(minY, vh - minVisibleH - 8);
+        const xNum = Number(rawPos && rawPos.x);
+        const yNum = Number(rawPos && rawPos.y);
+        const safeX = Number.isFinite(xNum) ? xNum : maxX;
+        const safeY = Number.isFinite(yNum) ? yNum : 92;
+        return {
+          x: Math.round(Math.max(minX, Math.min(maxX, safeX))),
+          y: Math.round(Math.max(minY, Math.min(maxY, safeY))),
+        };
+      }
 
       function getRptGuideCacheKey(subject, formKey, sesi) {
         const cleanSesi = String(sesi || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
@@ -7715,6 +8382,332 @@
         return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
       }
 
+      function RptCopyComboButton({
+        idBase,
+        primaryLabel,
+        primaryTitle,
+        toggleTitle,
+        isCopied,
+        isUnmatched,
+        disabled,
+        dayEntries,
+        onCopyAll,
+        onCopyDay,
+      }) {
+        const triggerRef = useRef(null);
+        const popoverRef = useRef(null);
+        const menuRef = useRef(null);
+        const enterOnOpenRef = useRef(false);
+        const pointerTriggerRef = useRef(false);
+        const [isExpanded, setIsExpanded] = useState(false);
+        const [legacyOpen, setLegacyOpen] = useState(false);
+        const [legacyPos, setLegacyPos] = useState({ left: 8, top: 8 });
+        const menuId = `${idBase}-menu`;
+        const triggerId = `${idBase}-trigger`;
+
+        const positionMenuFallback = useCallback(menuEl => {
+          const trig = triggerRef.current;
+          if (!trig || !menuEl) return;
+          const tRect = trig.getBoundingClientRect();
+          const mRect = menuEl.getBoundingClientRect();
+          const mw = mRect.width || 190;
+          const mh = mRect.height || 160;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          let left = tRect.right - mw;
+          if (left < 8) left = tRect.left;
+          if (left + mw > vw - 8) left = Math.max(8, vw - mw - 8);
+          let top = tRect.bottom + 4;
+          if (top + mh > vh - 8) {
+            const aboveTop = tRect.top - mh - 4;
+            top = aboveTop >= 8 ? aboveTop : Math.max(8, vh - mh - 8);
+          }
+          menuEl.style.left = `${Math.round(left)}px`;
+          menuEl.style.top = `${Math.round(top)}px`;
+          setLegacyPos({ left: Math.round(left), top: Math.round(top) });
+        }, []);
+
+        const closeMenu = useCallback((restoreFocus = false) => {
+          const pop = popoverRef.current;
+          if (RPH_SUPPORTS_POPOVER && pop && typeof pop.hidePopover === 'function') {
+            try {
+              if (pop.matches(':popover-open')) {
+                if (restoreFocus && triggerRef.current) triggerRef.current.focus({ preventScroll: true });
+                pop.hidePopover();
+              }
+            } catch (_) {}
+          } else {
+            setLegacyOpen(false);
+            setIsExpanded(false);
+            if (restoreFocus && triggerRef.current) triggerRef.current.focus({ preventScroll: true });
+          }
+        }, []);
+
+        useEffect(() => {
+          const pop = popoverRef.current;
+          const grp = menuRef.current;
+          const trig = triggerRef.current;
+          if (!pop || !grp || !RPH_SUPPORTS_POPOVER) return;
+
+          if (!RPH_SUPPORTS_FOCUSGROUP) {
+            grp.setAttribute('role', 'menu');
+            grp.querySelectorAll('button:not([role])').forEach(btn => {
+              btn.setAttribute('role', 'menuitem');
+            });
+          }
+
+          const handleToggle = e => {
+            const open = e.newState === 'open';
+            setIsExpanded(open);
+            if (open) {
+              if (!RPH_SUPPORTS_ANCHOR_POS) {
+                requestAnimationFrame(() => positionMenuFallback(pop));
+              }
+              if (enterOnOpenRef.current) {
+                enterOnOpenRef.current = false;
+                requestAnimationFrame(() => {
+                  const first = grp.querySelector('button:not(:disabled)');
+                  if (first) first.focus({ preventScroll: true });
+                });
+              } else if (pointerTriggerRef.current && trig) {
+                pointerTriggerRef.current = false;
+                trig.focus({ preventScroll: true });
+              }
+            } else {
+              enterOnOpenRef.current = false;
+            }
+          };
+
+          const handleKeyDown = e => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              closeMenu(true);
+              return;
+            }
+            if (e.key === 'Tab') {
+              closeMenu(false);
+              return;
+            }
+            if (!RPH_SUPPORTS_FOCUSGROUP && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+              const items = [...grp.querySelectorAll('button')].filter(btn => !btn.disabled);
+              if (items.length === 0) return;
+              const current = items.indexOf(document.activeElement);
+              if (current < 0 && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              const next =
+                e.key === 'Home' ? 0
+                : e.key === 'End' ? items.length - 1
+                : current < 0 ? 0
+                : (current + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+              items[next].focus({ preventScroll: true });
+            }
+          };
+
+          const handlePointerMove = e => {
+            const btn = e.target && e.target.closest ? e.target.closest('button:not(:disabled)') : null;
+            if (btn && grp.contains(btn) && document.activeElement !== btn) {
+              btn.focus({ preventScroll: true });
+            }
+          };
+
+          pop.addEventListener('toggle', handleToggle);
+          grp.addEventListener('keydown', handleKeyDown, true);
+          grp.addEventListener('pointermove', handlePointerMove);
+          return () => {
+            pop.removeEventListener('toggle', handleToggle);
+            grp.removeEventListener('keydown', handleKeyDown, true);
+            grp.removeEventListener('pointermove', handlePointerMove);
+          };
+        }, [closeMenu, positionMenuFallback, dayEntries.length]);
+
+        // Fallback untuk pelayar tanpa Popover API
+        useEffect(() => {
+          if (RPH_SUPPORTS_POPOVER || !legacyOpen) return;
+          const onDocClick = e => {
+            if (
+              popoverRef.current &&
+              !popoverRef.current.contains(e.target) &&
+              triggerRef.current &&
+              !triggerRef.current.contains(e.target)
+            ) {
+              setLegacyOpen(false);
+              setIsExpanded(false);
+            }
+          };
+          const onKey = e => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              closeMenu(true);
+            }
+          };
+          const onResize = () => {
+            if (popoverRef.current) positionMenuFallback(popoverRef.current);
+          };
+          document.addEventListener('mousedown', onDocClick);
+          document.addEventListener('keydown', onKey);
+          window.addEventListener('resize', onResize);
+          return () => {
+            document.removeEventListener('mousedown', onDocClick);
+            document.removeEventListener('keydown', onKey);
+            window.removeEventListener('resize', onResize);
+          };
+        }, [legacyOpen, closeMenu, positionMenuFallback]);
+
+        const triggerPopoverProps = RPH_SUPPORTS_POPOVER
+          ? RPH_SUPPORTS_INVOKER_COMMANDS
+            ? { commandfor: menuId, command: 'toggle-popover' }
+            : { popovertarget: menuId }
+          : {
+              onClick: () => {
+                const next = !legacyOpen;
+                setLegacyOpen(next);
+                setIsExpanded(next);
+                if (next) {
+                  requestAnimationFrame(() => {
+                    if (popoverRef.current) positionMenuFallback(popoverRef.current);
+                  });
+                }
+              },
+            };
+
+        const handleTriggerKeyDown = e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            enterOnOpenRef.current = true;
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            enterOnOpenRef.current = true;
+            if (RPH_SUPPORTS_POPOVER && popoverRef.current && triggerRef.current) {
+              if (!popoverRef.current.matches(':popover-open')) {
+                triggerRef.current.click();
+              } else {
+                const first = menuRef.current && menuRef.current.querySelector('button:not(:disabled)');
+                if (first) first.focus({ preventScroll: true });
+              }
+            } else if (!legacyOpen) {
+              setLegacyOpen(true);
+              setIsExpanded(true);
+            }
+          }
+        };
+
+        const hasEligibleDay = dayEntries.some(d => !d.disabled);
+
+        return html`
+          <div
+            dir="ltr"
+            className=${`rpt-guide-combo-group ${isCopied ? 'is-copied' : isUnmatched ? 'is-unmatched' : ''}`}
+          >
+            <button
+              type="button"
+              className="rpt-guide-combo-primary"
+              disabled=${disabled || !hasEligibleDay}
+              title=${primaryTitle}
+              onClick=${() => {
+                closeMenu(false);
+                if (onCopyAll) onCopyAll();
+              }}
+            >
+              ${isCopied
+                ? html`<${IconCheck} size=${11} /><span>Disalin</span>`
+                : html`<span>${primaryLabel}</span>`}
+            </button>
+            <button
+              ref=${triggerRef}
+              id=${triggerId}
+              type="button"
+              className="rpt-guide-combo-toggle"
+              aria-haspopup="menu"
+              aria-expanded=${isExpanded ? 'true' : 'false'}
+              aria-label=${toggleTitle}
+              title=${toggleTitle}
+              disabled=${disabled || dayEntries.length === 0}
+              onPointerDown=${() => {
+                pointerTriggerRef.current = true;
+              }}
+              onKeyDown=${handleTriggerKeyDown}
+              ...${triggerPopoverProps}
+            >
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            ${RPH_SUPPORTS_POPOVER
+              ? html`
+                  <div
+                    ref=${popoverRef}
+                    id=${menuId}
+                    popover="auto"
+                    className="rpt-guide-combo-popover"
+                  >
+                    <div
+                      ref=${menuRef}
+                      focusgroup="menu nomemory"
+                      aria-labelledby=${triggerId}
+                      className="rpt-guide-combo-menu"
+                    >
+                      <div className="rpt-guide-combo-meta">SALIN KE HARI PILIHAN</div>
+                      <hr aria-hidden="true" />
+                      ${dayEntries.length === 0
+                        ? html`<div className="px-2 py-1.5 text-[10px] text-slate-400">Tiada kolum hari tersedia</div>`
+                        : dayEntries.map(d => html`
+                            <button
+                              key=${`dayopt-${idBase}-${d.colIndex}`}
+                              type="button"
+                              className="rpt-guide-combo-item"
+                              disabled=${disabled || d.disabled}
+                              onClick=${() => {
+                                closeMenu(true);
+                                if (onCopyDay) onCopyDay(d.colIndex);
+                              }}
+                            >
+                              <span>${d.label}</span>
+                              ${d.hint ? html`<span className="hint">${d.hint}</span>` : null}
+                            </button>
+                          `)}
+                    </div>
+                  </div>
+                `
+              : legacyOpen
+                ? html`
+                    <div
+                      ref=${popoverRef}
+                      id=${menuId}
+                      className="rpt-guide-combo-popover"
+                      style=${{ position: 'fixed', left: `${legacyPos.left}px`, top: `${legacyPos.top}px` }}
+                    >
+                      <div
+                        ref=${menuRef}
+                        role="menu"
+                        aria-labelledby=${triggerId}
+                        className="rpt-guide-combo-menu"
+                      >
+                        <div className="rpt-guide-combo-meta">SALIN KE HARI PILIHAN</div>
+                        <hr aria-hidden="true" />
+                        ${dayEntries.map(d => html`
+                          <button
+                            key=${`dayopt-${idBase}-${d.colIndex}`}
+                            type="button"
+                            role="menuitem"
+                            className="rpt-guide-combo-item"
+                            disabled=${disabled || d.disabled}
+                            onClick=${() => {
+                              closeMenu(true);
+                              if (onCopyDay) onCopyDay(d.colIndex);
+                            }}
+                          >
+                            <span>${d.label}</span>
+                            ${d.hint ? html`<span className="hint">${d.hint}</span>` : null}
+                          </button>
+                        `)}
+                      </div>
+                    </div>
+                  `
+                : null}
+          </div>
+        `;
+      }
+
       function RptQuickGuideModal({
         isOpen,
         onClose,
@@ -7725,6 +8718,10 @@
         language,
         appUrl,
         arasKelas,
+        sidebarRows,
+        dayColumns,
+        isArchived,
+        onCopyRptItems,
       }) {
         const [rptPayload, setRptPayload] = useState(null);
         const [isLoading, setIsLoading] = useState(false);
@@ -7733,18 +8730,49 @@
         const [isMinimized, setIsMinimized] = useState(false);
         const [isWide, setIsWide] = useState(false);
         const [copiedSectionIdx, setCopiedSectionIdx] = useState(-1);
-        const [pos, setPos] = useState(() => ({
-          x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 460) : 24,
-          y: 92,
-        }));
+        const [copiedToRphKey, setCopiedToRphKey] = useState('');
+        const [pos, setPos] = useState(() => {
+          let stored = null;
+          try {
+            const raw = window.localStorage.getItem(RPT_GUIDE_POS_STORAGE_KEY);
+            if (raw) stored = JSON.parse(raw);
+          } catch (_) {}
+          return clampRptGuidePosition(
+            stored || { x: typeof window !== 'undefined' ? window.innerWidth - 460 : 24, y: 92 },
+            false,
+            false,
+          );
+        });
+        const [viewportH, setViewportH] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
         const dragStateRef = useRef(null);
+        const posRef = useRef(pos);
         const requestSeqRef = useRef(0);
+
+        useEffect(() => {
+          posRef.current = pos;
+        }, [pos]);
 
         useEffect(() => {
           if (weekNumber && weekNumber > 0) {
             setViewWeekNum(weekNumber);
           }
         }, [weekNumber, isOpen]);
+
+        // Clamp semula kedudukan modal setiap kali saiz viewport, isWide, atau isMinimized berubah
+        useEffect(() => {
+          const syncClamp = () => {
+            if (typeof window === 'undefined') return;
+            setViewportH(window.innerHeight);
+            setPos(prev => {
+              const next = clampRptGuidePosition(prev, isWide, isMinimized);
+              if (next.x === prev.x && next.y === prev.y) return prev;
+              return next;
+            });
+          };
+          syncClamp();
+          window.addEventListener('resize', syncClamp);
+          return () => window.removeEventListener('resize', syncClamp);
+        }, [isWide, isMinimized, isOpen]);
 
         const fetchRptGuide = useCallback(
           (forceRefresh = false) => {
@@ -7816,18 +8844,24 @@
           }
         }, [isOpen, fetchRptGuide]);
 
-        // Sokongan seret modal terapung melalui bar tajuk
+        // Sokongan seret modal terapung melalui bar tajuk + simpan kedudukan terakhir
         useEffect(() => {
           const handleMouseMove = e => {
             if (!dragStateRef.current) return;
             const { startX, startY, origX, origY } = dragStateRef.current;
-            const modalW = isWide ? 600 : 440;
-            const nextX = Math.max(8, Math.min(window.innerWidth - Math.min(modalW, window.innerWidth - 16) - 8, origX + (e.clientX - startX)));
-            const nextY = Math.max(8, Math.min(window.innerHeight - 64, origY + (e.clientY - startY)));
-            setPos({ x: nextX, y: nextY });
+            const clamped = clampRptGuidePosition(
+              { x: origX + (e.clientX - startX), y: origY + (e.clientY - startY) },
+              isWide,
+              isMinimized,
+            );
+            setPos(clamped);
           };
           const handleMouseUp = () => {
+            if (!dragStateRef.current) return;
             dragStateRef.current = null;
+            try {
+              window.localStorage.setItem(RPT_GUIDE_POS_STORAGE_KEY, JSON.stringify(posRef.current));
+            } catch (_) {}
           };
           window.addEventListener('mousemove', handleMouseMove);
           window.addEventListener('mouseup', handleMouseUp);
@@ -7835,7 +8869,7 @@
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
           };
-        }, [isWide]);
+        }, [isWide, isMinimized]);
 
         if (!isOpen || !createPortal) return null;
 
@@ -7857,6 +8891,7 @@
         const catatanVal = (rowData && rowData.catatan_panitia) || '';
         const sections = parseRptGuideMarkdownSections(rowData && rowData.rpt);
         const isRTL = typeof getGlobalTextDir === 'function' ? getGlobalTextDir(language) === 'rtl' : false;
+        const dayEntries = buildDayMenuEntries(dayColumns);
 
         const statusBadgeMap = {
           PdP: 'bg-emerald-100 text-emerald-800 border-emerald-300',
@@ -7879,24 +8914,92 @@
           }
         };
 
+        const flashCopiedToRph = key => {
+          setCopiedToRphKey(key);
+          setTimeout(() => setCopiedToRphKey(prev => (prev === key ? '' : prev)), 1600);
+        };
+
+        const handleCopySectionToRph = async (sec, idx, targetColIndex = null) => {
+          if (isArchived || !onCopyRptItems || !sec || !Array.isArray(sec.items) || sec.items.length === 0) return;
+          let matchedRow = findMatchingSidebarRow(sec.title, sidebarRows);
+          if (!matchedRow) {
+            const rowsArr = Array.isArray(sidebarRows) ? sidebarRows : [];
+            if (rowsArr.length === 0) {
+              fireOverlaySafeSwal({
+                icon: 'info',
+                title: 'Tiada Perkara RPH',
+                text: 'Tiada baris Perkara RPH pada sidebar untuk disalin.',
+              });
+              return;
+            }
+            const inputOptions = {};
+            rowsArr.forEach(r => {
+              inputOptions[r.id] = stripPbdTagsSafe(r.label) || r.label;
+            });
+            const pick = await fireOverlaySafeSwal({
+              title: 'Pilih Perkara RPH Sasaran',
+              html: `<div class="text-xs text-slate-600 mb-2">Tajuk <strong>${String(sec.title || '').replace(/</g, '&lt;')}</strong> tiada padanan tepat pada sidebar. Sila pilih baris sasaran:</div>`,
+              input: 'select',
+              inputOptions,
+              inputPlaceholder: '-- Pilih Perkara RPH --',
+              showCancelButton: true,
+              confirmButtonText: 'Salin Sekarang',
+              cancelButtonText: 'Batal',
+              inputValidator: val => (!val ? 'Sila pilih satu baris Perkara RPH.' : undefined),
+            });
+            if (!pick.isConfirmed || !pick.value) return;
+            matchedRow = rowsArr.find(r => r.id === pick.value) || null;
+            if (!matchedRow) return;
+          }
+          const ok = onCopyRptItems([{ rowId: matchedRow.id, label: matchedRow.label, items: sec.items }], targetColIndex);
+          if (ok) flashCopiedToRph(`sec-${idx}`);
+        };
+
+        const handleCopyAllSectionsToRph = (targetColIndex = null) => {
+          if (isArchived || !onCopyRptItems || sections.length === 0) return;
+          const payload = [];
+          const unmatchedTitles = [];
+          sections.forEach(sec => {
+            if (!sec || !Array.isArray(sec.items) || sec.items.length === 0) return;
+            const matchedRow = findMatchingSidebarRow(sec.title, sidebarRows);
+            if (matchedRow) {
+              payload.push({ rowId: matchedRow.id, label: matchedRow.label, items: sec.items });
+            } else {
+              unmatchedTitles.push(sec.title);
+            }
+          });
+          if (payload.length === 0) {
+            fireOverlaySafeSwal({
+              icon: 'info',
+              title: 'Tiada Padanan Automatik',
+              text: 'Tiada tajuk bahagian RPT yang sepadan dengan Perkara RPH pada sidebar. Anda boleh menyalin setiap bahagian secara manual melalui butang pada kad berkenaan.',
+            });
+            return;
+          }
+          const ok = onCopyRptItems(payload, targetColIndex, { unmatchedTitles });
+          if (ok) flashCopiedToRph('all');
+        };
+
         const modalWidthPx = isWide ? 600 : 440;
+        const clampedPos = clampRptGuidePosition(pos, isWide, isMinimized);
+        const maxAvailableH = Math.max(120, viewportH - clampedPos.y - 12);
 
         return createPortal(
           html`
             <div
               className="rpt-guide-modal fixed z-[1150] rounded-2xl overflow-hidden flex flex-col font-inter-header transition-[width] duration-200"
               style=${{
-                left: `${Math.max(8, Math.min(pos.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - Math.min(modalWidthPx, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 16) - 8))}px`,
-                top: `${Math.max(8, pos.y)}px`,
+                left: `${clampedPos.x}px`,
+                top: `${clampedPos.y}px`,
                 width: `min(${modalWidthPx}px, calc(100vw - 16px))`,
-                maxHeight: isMinimized ? 'auto' : 'calc(100vh - 110px)',
+                maxHeight: isMinimized ? 'auto' : `${maxAvailableH}px`,
               }}
             >
               <!-- Bar Tajuk Boleh Seret (Emerald -> Teal sepadan Tab RPT) -->
               <div
                 onMouseDown=${e => {
                   if (e.target.closest('button, a')) return;
-                  dragStateRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
+                  dragStateRef.current = { startX: e.clientX, startY: e.clientY, origX: clampedPos.x, origY: clampedPos.y };
                 }}
                 className="bg-gradient-to-r from-emerald-800 via-teal-700 to-cyan-800 text-white px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-move select-none shrink-0"
               >
@@ -7947,8 +9050,8 @@
               </div>
 
               ${!isMinimized ? html`
-                <!-- Bar Navigasi Minggu & Status -->
-                <div className="rpt-guide-subbar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+                <!-- Bar Navigasi Minggu, Status & Combo Button Salin Semua -->
+                <div className="rpt-guide-subbar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <button
                       type="button"
@@ -7981,15 +9084,31 @@
                     </button>
                   </div>
 
-                  ${weekNumber && clampedWeek !== weekNumber ? html`
-                    <button
-                      type="button"
-                      onClick=${() => setViewWeekNum(weekNumber)}
-                      className="px-2 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-300 hover:bg-teal-600 hover:text-white text-[10px] font-extrabold transition-colors cursor-pointer shrink-0"
-                    >
-                      Kembali M${weekNumber}
-                    </button>
-                  ` : null}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    ${sections.length > 0 && !isLoading ? html`
+                      <${RptCopyComboButton}
+                        idBase="rpt-copy-all"
+                        primaryLabel="Salin Semua"
+                        primaryTitle=${isArchived ? 'Sesi arkib (baca sahaja)' : 'Salin semua bahagian RPT yang sepadan ke semua kolum Hari'}
+                        toggleTitle="Pilih kolum Hari untuk salin semua bahagian RPT"
+                        isCopied=${copiedToRphKey === 'all'}
+                        isUnmatched=${false}
+                        disabled=${Boolean(isArchived)}
+                        dayEntries=${dayEntries}
+                        onCopyAll=${() => handleCopyAllSectionsToRph(null)}
+                        onCopyDay=${colIdx => handleCopyAllSectionsToRph(colIdx)}
+                      />
+                    ` : null}
+                    ${weekNumber && clampedWeek !== weekNumber ? html`
+                      <button
+                        type="button"
+                        onClick=${() => setViewWeekNum(weekNumber)}
+                        className="px-2 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-300 hover:bg-teal-600 hover:text-white text-[10px] font-extrabold transition-colors cursor-pointer shrink-0"
+                      >
+                        Kembali M${weekNumber}
+                      </button>
+                    ` : null}
+                  </div>
                 </div>
 
                 <!-- Kandungan Utama RPT Minggu Berkenaan -->
@@ -8013,43 +9132,71 @@
 
                     ${sections.length > 0 ? html`
                       <div className="space-y-2">
-                        ${sections.map((sec, idx) => html`
-                          <div key=${`${sec.title}_${idx}`} className="rpt-guide-section-card rounded-xl p-2.5">
-                            <div dir=${isRTL ? 'rtl' : 'ltr'} className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-slate-200/80">
-                              <span className="text-[11px] font-black text-teal-700 tracking-tight">
-                                ${sec.title}
-                              </span>
-                              <button
-                                type="button"
-                                onClick=${() => handleCopySection(sec, idx)}
-                                className=${`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-all cursor-pointer ${
-                                  copiedSectionIdx === idx
-                                    ? 'bg-emerald-600 text-white border-emerald-600'
-                                    : 'bg-white text-slate-600 border-slate-300 hover:border-teal-400 hover:text-teal-700'
-                                }`}
-                                title="Salin teks bahagian ini ke papan keratan"
-                              >
-                                ${copiedSectionIdx === idx ? '✓ Disalin' : 'Salin'}
-                              </button>
+                        ${sections.map((sec, idx) => {
+                          const matchedRow = findMatchingSidebarRow(sec.title, sidebarRows);
+                          const isSecUnmatched = !matchedRow;
+                          const matchedLabelSafe = matchedRow ? stripPbdTagsSafe(matchedRow.label) : '';
+                          return html`
+                            <div key=${`${sec.title}_${idx}`} className="rpt-guide-section-card rounded-xl p-2.5">
+                              <div dir=${isRTL ? 'rtl' : 'ltr'} className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-slate-200/80">
+                                <span className="text-[11px] font-black text-teal-700 tracking-tight truncate">
+                                  ${sec.title}
+                                </span>
+                                <div dir="ltr" className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick=${() => handleCopySection(sec, idx)}
+                                    className=${`rpt-guide-icon-btn h-6 w-6 rounded-md flex items-center justify-center transition-all cursor-pointer ${
+                                      copiedSectionIdx === idx ? 'is-copied' : ''
+                                    }`}
+                                    title="Salin teks bahagian ini ke papan keratan"
+                                    aria-label="Salin teks bahagian ini ke papan keratan"
+                                  >
+                                    ${copiedSectionIdx === idx
+                                      ? html`<${IconCheck} size=${12} />`
+                                      : html`<${IconPaste} size=${12} />`}
+                                  </button>
+                                  <${RptCopyComboButton}
+                                    idBase=${`rpt-copy-sec-${idx}`}
+                                    primaryLabel="Ke RPH"
+                                    primaryTitle=${
+                                      isArchived ? 'Sesi arkib (baca sahaja)'
+                                      : isSecUnmatched ? `Tiada padanan automatik untuk "${sec.title}". Klik untuk pilih Perkara RPH sasaran secara manual.`
+                                      : `Salin ke "${matchedLabelSafe}" bagi semua kolum Hari`
+                                    }
+                                    toggleTitle=${
+                                      isSecUnmatched
+                                        ? `Pilih kolum Hari & Perkara RPH sasaran untuk "${sec.title}"`
+                                        : `Pilih kolum Hari untuk salin ke "${matchedLabelSafe}"`
+                                    }
+                                    isCopied=${copiedToRphKey === `sec-${idx}`}
+                                    isUnmatched=${isSecUnmatched}
+                                    disabled=${Boolean(isArchived || !sec.items || sec.items.length === 0)}
+                                    dayEntries=${dayEntries}
+                                    onCopyAll=${() => handleCopySectionToRph(sec, idx, null)}
+                                    onCopyDay=${colIdx => handleCopySectionToRph(sec, idx, colIdx)}
+                                  />
+                                </div>
+                              </div>
+                              <ul className="space-y-1 text-xs leading-relaxed" dir=${isRTL ? 'rtl' : 'ltr'}>
+                                ${sec.items.map((it, i) => {
+                                  const imgM = String(it).match(/^!\[[^\]]*\]\(([^)]+)\)$/);
+                                  if (imgM) {
+                                    const fid = imgM[1].trim();
+                                    const imgSrc = (fid.startsWith('http') || fid.startsWith('data:')) ? fid : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w500`;
+                                    return html`<li key=${i}><img src=${imgSrc} alt="Imej RPT" className="max-h-36 rounded-lg border border-slate-200 object-contain" /></li>`;
+                                  }
+                                  return html`
+                                    <li key=${i} className="flex items-start gap-1.5">
+                                      <span className="text-teal-600 font-bold select-none">•</span>
+                                      <span className="flex-1 break-words">${it}</span>
+                                    </li>
+                                  `;
+                                })}
+                              </ul>
                             </div>
-                            <ul className="space-y-1 text-xs leading-relaxed" dir=${isRTL ? 'rtl' : 'ltr'}>
-                              ${sec.items.map((it, i) => {
-                                const imgM = String(it).match(/^!\[[^\]]*\]\(([^)]+)\)$/);
-                                if (imgM) {
-                                  const fid = imgM[1].trim();
-                                  const imgSrc = (fid.startsWith('http') || fid.startsWith('data:')) ? fid : `https://lh3.googleusercontent.com/d/${encodeURIComponent(fid)}=w500`;
-                                  return html`<li key=${i}><img src=${imgSrc} alt="Imej RPT" className="max-h-36 rounded-lg border border-slate-200 object-contain" /></li>`;
-                                }
-                                return html`
-                                  <li key=${i} className="flex items-start gap-1.5">
-                                    <span className="text-teal-600 font-bold select-none">•</span>
-                                    <span className="flex-1 break-words">${it}</span>
-                                  </li>
-                                `;
-                              })}
-                            </ul>
-                          </div>
-                        `)}
+                          `;
+                        })}
                       </div>
                     ` : (!catatanVal ? html`
                       <div className="py-8 px-4 text-center space-y-2.5">
@@ -8096,6 +9243,95 @@
         );
       }
 
+      // --- JAMBATAN WebMCP LUARAN (GitHub Pages ./webmcp/index.html melalui postMessage) ---
+      const TETAPAN_TAMBAHAN_NIZOM = (() => {
+        const defaults = {
+          url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          semak_mikrofon_dalaman: true,
+          url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+          aktifkan_webmcp: false,
+        };
+        const raw = window.__NRPH_TETAPAN_TAMBAHAN__;
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return defaults;
+        return {
+          url_perakam_suara: String(raw.url_perakam_suara || '').trim() || defaults.url_perakam_suara,
+          semak_mikrofon_dalaman: raw.semak_mikrofon_dalaman !== undefined ? Boolean(raw.semak_mikrofon_dalaman) : defaults.semak_mikrofon_dalaman,
+          url_webmcp_bridge: String(raw.url_webmcp_bridge || '').trim() || defaults.url_webmcp_bridge,
+          aktifkan_webmcp: raw.aktifkan_webmcp !== undefined ? Boolean(raw.aktifkan_webmcp) : defaults.aktifkan_webmcp,
+        };
+      })();
+      const WEBMCP_ENABLED = TETAPAN_TAMBAHAN_NIZOM.aktifkan_webmcp === true;
+      const SEMAK_MIKROFON_DALAMAN = TETAPAN_TAMBAHAN_NIZOM.semak_mikrofon_dalaman !== false;
+      const WEBMCP_BRIDGE_URL_DEFAULT = TETAPAN_TAMBAHAN_NIZOM.url_webmcp_bridge || 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
+      const WEBMCP_BRIDGE_URL_STORAGE_KEY = 'nRPH_webmcp_bridge_url';
+      const WEBMCP_WRITE_MODES = ['merge', 'append', 'replace'];
+
+      function validateWebMcpBridgeUrl(rawUrl) {
+        const cleaned = String(rawUrl || '').trim();
+        if (!cleaned) return '';
+        try {
+          const u = new URL(cleaned);
+          if (u.protocol === 'https:') return u.toString();
+          if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return u.toString();
+        } catch (_) {}
+        return '';
+      }
+
+      function getSavedWebMcpBridgeUrl() {
+        try {
+          const stored = window.localStorage.getItem(WEBMCP_BRIDGE_URL_STORAGE_KEY);
+          const valid = validateWebMcpBridgeUrl(stored);
+          if (valid) return valid;
+        } catch (_) {}
+        return WEBMCP_BRIDGE_URL_DEFAULT;
+      }
+
+      function generateWebMcpNonce() {
+        try {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+          if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (_) {}
+        return 'wmcp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 12);
+      }
+
+      function getCurrentNizomThemeForBridge() {
+        if (typeof document === 'undefined') return 'cerah';
+        const attr = String(document.documentElement.getAttribute('data-nizom-theme') || '').trim().toLowerCase();
+        if (attr === 'gelap' || attr === 'dark') return 'gelap';
+        return document.body && document.body.classList.contains('theme-gelap') ? 'gelap' : 'cerah';
+      }
+
+      function resolveTargetColIndicesForBridge(cols, spec) {
+        if (!spec || typeof spec !== 'object') return [];
+        if (typeof spec.colIndex === 'number' && Number.isInteger(spec.colIndex)) {
+          return spec.colIndex >= 0 && spec.colIndex < cols.length ? [spec.colIndex] : [];
+        }
+        if (spec.fullDate) {
+          const targetDate = String(spec.fullDate).trim();
+          return cols
+            .map((c, i) => (c && String(c.fullDate || '').trim() === targetDate ? i : -1))
+            .filter(i => i >= 0);
+        }
+        if (spec.day) {
+          const targetDay = normalizePerkaraLabelKey(spec.day, true);
+          return cols
+            .map((c, i) => {
+              if (!c) return -1;
+              const matchDisp = normalizePerkaraLabelKey(c.day, true) === targetDay;
+              const matchDb = normalizePerkaraLabelKey(c.dbDay, true) === targetDay;
+              return matchDisp || matchDb ? i : -1;
+            })
+            .filter(i => i >= 0);
+        }
+        return [];
+      }
+
       // --- 5. KOMPONEN UTAMA: RPH_Entri ---
       function RPH_Entri() {
         // Phase 3.1: useReducer for Complex State Management (replaces 25+ useState)
@@ -8106,6 +9342,15 @@
         const [displayPhotoUrl, setDisplayPhotoUrl] = useState('');
         const [schoolLogoUrl, setSchoolLogoUrl] = useState('');
         const [showRptGuideModal, setShowRptGuideModal] = useState(false);
+        const [webmcpBridgeState, setWebmcpBridgeState] = useState(() => ({
+          status: 'idle', // 'idle' | 'connecting' | 'connected'
+          url: getSavedWebMcpBridgeUrl(),
+        }));
+        const webMcpBridgeRef = useRef(null);
+        const webMcpPopupRef = useRef(null);
+        const webMcpNonceRef = useRef('');
+        const webMcpExpectedOriginRef = useRef('');
+        const webMcpPollTimerRef = useRef(null);
 
         // Destructure state for easier access
         const {
@@ -14605,6 +15850,803 @@
           `;
         };
 
+        // Pembantu salin item panduan RPT (<ul>) terus ke baris InputItem yang sepadan
+        const handleCopyRptItemsToColumns = useCallback(
+          (sectionEntries, targetColIndex = null, options = {}) => {
+            if (isArchived) {
+              fireOverlaySafeSwal({
+                icon: 'info',
+                title: 'Sesi Arkib',
+                text: 'Sesi ini adalah arkib (baca sahaja). Salinan ke RPH tidak dibenarkan.',
+              });
+              return false;
+            }
+            const cols = dayColumnsRef.current || dayColumns;
+            if (!Array.isArray(cols) || cols.length === 0) {
+              fireOverlaySafeSwal({
+                icon: 'info',
+                title: 'Tiada Kolum Hari',
+                text: 'Tiada kolum hari tersedia untuk menerima salinan RPT.',
+              });
+              return false;
+            }
+            const itemsByRowId = {};
+            (sectionEntries || []).forEach(entry => {
+              if (entry && entry.rowId && Array.isArray(entry.items) && entry.items.length > 0) {
+                if (!itemsByRowId[entry.rowId]) itemsByRowId[entry.rowId] = [];
+                itemsByRowId[entry.rowId].push(...entry.items);
+              }
+            });
+            const targetIndices =
+              typeof targetColIndex === 'number' && targetColIndex >= 0
+                ? [targetColIndex]
+                : cols.map((_, idx) => idx);
+
+            const { nextCols, changedColIndices, report } = applyRphItemsToColumns({
+              cols,
+              targetIndices,
+              sidebarRows: sidebarRowsRef.current || sidebarRows,
+              itemsByRowId,
+              mode: 'merge',
+              allowOverwriteReflection: false,
+              includeImages: true,
+              idPrefix: 'item-rpt',
+            });
+
+            if (changedColIndices.length > 0) {
+              dayColumnsRef.current = nextCols;
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: nextCols });
+              const unsavedPatch = {};
+              changedColIndices.forEach(idx => {
+                unsavedPatch[idx] = true;
+              });
+              dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: unsavedPatch });
+            }
+
+            const unmatchedNote =
+              options && Array.isArray(options.unmatchedTitles) && options.unmatchedTitles.length > 0
+                ? ` (${options.unmatchedTitles.length} bahagian tiada padanan dilangkau)`
+                : '';
+
+            if (report.totalAdded > 0) {
+              Swal.fire({
+                icon: 'success',
+                title: 'Disalin ke RPH!',
+                text: `${report.totalAdded} item ditambah ke ${changedColIndices.length} kolum hari${report.totalSkippedDupes > 0 ? ` (${report.totalSkippedDupes} pendua dielakkan)` : ''}${unmatchedNote}.`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2600,
+              });
+              return true;
+            }
+            if (report.totalSkippedDupes > 0) {
+              Swal.fire({
+                icon: 'info',
+                title: 'Sudah Wujud',
+                text: `Semua ${report.totalSkippedDupes} item RPT sudah wujud dalam kolum hari sasaran.`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2400,
+              });
+              return true;
+            }
+            if (report.skippedNoRph.length > 0) {
+              Swal.fire({
+                icon: 'info',
+                title: 'Dilangkau',
+                text: 'Kolum hari sasaran mempunyai catatan Tiada RPH / Penangguhan.',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2400,
+              });
+            }
+            return false;
+          },
+          [dayColumns, sidebarRows, isArchived],
+        );
+
+        // Jambatan segar untuk alat WebMCP (mengelakkan stale closure dalam React)
+        webMcpBridgeRef.current = {
+          getDayColumns: () => dayColumnsRef.current || dayColumns || [],
+          getContextSnapshot: () => {
+            const cols = dayColumnsRef.current || dayColumns || [];
+            const rows = sidebarRowsRef.current || sidebarRows || [];
+            const unsavedMap = unsavedChangesRef.current || unsavedChanges || {};
+            return {
+              activeSesi: String(activeSesiRef.current || activeSesi || ''),
+              isArchived: Boolean(isArchived),
+              language: String(language || 'BM'),
+              textDirection: String(textDirection || 'ltr'),
+              selectedWeek: String(selectedWeek || ''),
+              selectedClassId: String(selectedClassId || ''),
+              currentClass: currentClassOption
+                ? {
+                    id: currentClassOption.id,
+                    subject: currentClassOption.subject || '',
+                    class: currentClassOption.class || '',
+                    formKey: extractFormFromClassName(currentClassOption.class || '') || '',
+                  }
+                : null,
+              classOptions: (classOptions || []).map(c => ({
+                id: c.id,
+                subject: c.subject || '',
+                class: c.class || '',
+                formKey: extractFormFromClassName(c.class || '') || '',
+              })),
+              weeks: (weeks || []).map((w, i) => ({
+                value: w.value,
+                label: w.label || w.value,
+                weekNumber: Number(w.weekNumber) || i + 1,
+                startDate: w.weekStart || w.startDate || '',
+                endDate: w.weekEnd || w.endDate || '',
+              })),
+              sidebarRows: rows.map(r => ({
+                id: r.id,
+                label: r.label,
+                pbdRole: r.pbdRole || '',
+                isReflection: isRefleksiCategoryLabel(r.label),
+              })),
+              dayColumns: cols.map((col, idx) => {
+                const itemsByLabel = {};
+                rows.forEach(r => {
+                  const arr = (col.items && col.items[r.id]) || [];
+                  itemsByLabel[r.label] = arr
+                    .map(it => (it ? String(it.value || '').trim() : ''))
+                    .filter(Boolean);
+                });
+                return {
+                  colIndex: idx,
+                  day: col.day || '',
+                  dbDay: col.dbDay || '',
+                  fullDate: col.fullDate || '',
+                  times: col.times || '',
+                  hasNoRphNote: hasNoRphNote(col),
+                  unsaved: Boolean(unsavedMap[idx]),
+                  rphId: col.rphId || '',
+                  itemsByLabel,
+                };
+              }),
+              hasUnsavedChanges: Object.keys(unsavedMap).length > 0,
+            };
+          },
+          getPerkaraRphJson: async (params = {}, signal) => {
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (!currentClassOption) {
+              return { error: 'Tiada kelas atau mata pelajaran dipilih.' };
+            }
+            const subject = String(currentClassOption.subject || '').trim();
+            const className = String(currentClassOption.class || '').trim();
+            const formKey = extractFormFromClassName(className) || className;
+            let bundle = activePerkaraBundle;
+
+            if (!bundle || !isValidPerkaraBundle(bundle)) {
+              const cacheKey = getPerkaraJsonCacheKey(subject, formKey);
+              const cached = getWithExpiry(cacheKey);
+              if (cached && cached.bundle && isValidPerkaraBundle(cached.bundle)) {
+                bundle = cached.bundle;
+              } else {
+                const res = await runGASPromise('apiPanitiaLoadPerkaraJson', [JSON.stringify({ subject, formKey })]);
+                if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+                let unwrapped = res;
+                if (res && res.data && res.data.data) unwrapped = res.data.data;
+                else if (res && res.data) unwrapped = res.data;
+                if (unwrapped && unwrapped.found && isValidPerkaraBundle(unwrapped.bundle)) {
+                  bundle = unwrapped.bundle;
+                  dispatch({
+                    type: 'MERGE_PERKARA_JSON_BUNDLE_MAP',
+                    payload: { [`${subject}|${formKey}`]: bundle },
+                  });
+                } else {
+                  return { error: `Fail JSON Perkara RPH belum ditemui untuk ${subject} (${formKey}).` };
+                }
+              }
+            }
+
+            let optionsMap = resolvePerkaraOptionsMap(bundle);
+            if (!optionsMap || typeof optionsMap !== 'object') {
+              optionsMap = bundle;
+            }
+            const allKeys = Object.keys(optionsMap || {});
+            let filtered = {};
+
+            if (params.category) {
+              const catNorm = normalizePerkaraLabelKey(params.category, true);
+              allKeys.forEach(k => {
+                if (normalizePerkaraLabelKey(k, true) === catNorm || k.toLowerCase().includes(String(params.category).trim().toLowerCase())) {
+                  filtered[k] = optionsMap[k];
+                }
+              });
+              if (Object.keys(filtered).length === 0) {
+                return { error: `Kategori "${params.category}" tidak ditemui.`, categories: allKeys };
+              }
+            } else {
+              filtered = { ...optionsMap };
+            }
+
+            if (params.query) {
+              const q = String(params.query).trim().toLowerCase();
+              const nextFiltered = {};
+              Object.keys(filtered).forEach(k => {
+                const val = filtered[k];
+                if (Array.isArray(val)) {
+                  const hits = val.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+                  if (hits.length > 0) nextFiltered[k] = hits;
+                } else if (JSON.stringify(val).toLowerCase().includes(q)) {
+                  nextFiltered[k] = val;
+                }
+              });
+              filtered = nextFiltered;
+            }
+
+            const serialized = JSON.stringify(filtered, null, 2);
+            const maxChars = Math.min(100000, Math.max(1000, Number(params.maxChars) || 40000));
+            const offset = Math.max(0, Number(params.offset) || 0);
+            const chunk = serialized.slice(offset, offset + maxChars);
+            const hasMore = offset + maxChars < serialized.length;
+
+            return {
+              subject,
+              formKey,
+              categories: allKeys,
+              totalChars: serialized.length,
+              offset,
+              hasMore,
+              nextOffset: hasMore ? offset + maxChars : null,
+              dataChunk: chunk,
+            };
+          },
+          getRptGuide: async (params = {}, signal) => {
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            const subject = String(params.subject || (currentClassOption && currentClassOption.subject) || '').trim();
+            const rawClass = String((currentClassOption && currentClassOption.class) || '').trim();
+            const formKey = String(params.formKey || extractFormFromClassName(rawClass) || rawClass).trim();
+            const cleanSesi = String(activeSesiRef.current || activeSesi || '').trim();
+            if (!subject || !formKey) {
+              return { error: 'Mata pelajaran atau tingkatan/tahun belum ditetapkan.' };
+            }
+            const matchedWeekIdx = Array.isArray(weeks)
+              ? weeks.findIndex(w => w && String(w.value) === String(selectedWeek))
+              : -1;
+            const matchedWeekObj = matchedWeekIdx >= 0 ? weeks[matchedWeekIdx] : null;
+            const defaultWeekNum =
+              (matchedWeekObj && Number(matchedWeekObj.weekNumber)) ||
+              (matchedWeekIdx >= 0 ? matchedWeekIdx + 1 : 1);
+            const targetWeekNum = Math.max(1, Number(params.weekNumber) || defaultWeekNum);
+
+            const cacheKey = getRptGuideCacheKey(subject, formKey, cleanSesi);
+            let rptData = null;
+            if (!params.forceRefresh) {
+              const cached = getWithExpiry(cacheKey);
+              if (cached && cached.data && cached.data.rptByWeek) {
+                rptData = cached.data;
+              }
+            }
+            if (!rptData) {
+              const res = await runGASPromise('apiPanitiaGetRPT', [
+                JSON.stringify({ subject, formKey, sesi: cleanSesi, forceRefresh: Boolean(params.forceRefresh) }),
+                cleanSesi,
+              ]);
+              if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+              let domainRes = res;
+              if (typeof res === 'string') {
+                try { domainRes = JSON.parse(res); } catch (_) {}
+              }
+              if (domainRes && domainRes.data && domainRes.data.success !== undefined) domainRes = domainRes.data;
+              if (!domainRes || !domainRes.success || !domainRes.data) {
+                return { error: (domainRes && domainRes.error) || `Tiada rekod RPT ditemui bagi ${subject} (${formKey}).` };
+              }
+              rptData = domainRes.data;
+              setWithExpiry(cacheKey, { data: rptData });
+            }
+
+            const rowData = (rptData.rptByWeek && rptData.rptByWeek[targetWeekNum]) || null;
+            const sections = parseRptGuideMarkdownSections(rowData && rowData.rpt);
+            return {
+              subject,
+              formKey,
+              weekNumber: targetWeekNum,
+              statusMinggu: (rowData && rowData.status_minggu) || 'PdP',
+              catatanPanitia: (rowData && rowData.catatan_panitia) || '',
+              sections,
+            };
+          },
+          switchContext: async (params = {}, signal) => {
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            const hasUnsaved = Object.keys(unsavedChangesRef.current || unsavedChanges || {}).length > 0;
+            if (hasUnsaved) {
+              const confirmRes = await fireOverlaySafeSwal({
+                icon: 'warning',
+                title: 'Perubahan Belum Disimpan',
+                text: 'Ejen AI meminta pertukaran kelas/minggu. Perubahan draf semasa yang belum disimpan mungkin hilang. Teruskan?',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Tukar',
+                cancelButtonText: 'Batal',
+              });
+              if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+              if (!confirmRes.isConfirmed) {
+                return { success: false, cancelled: true, message: 'Guru membatalkan pertukaran konteks.' };
+              }
+            }
+
+            let switchedWeek = null;
+            let switchedClass = null;
+
+            if (params.weekValue || params.weekNumber) {
+              const wk = (weeks || []).find((w, i) => {
+                if (params.weekValue && String(w.value) === String(params.weekValue)) return true;
+                if (params.weekNumber && (Number(w.weekNumber) || i + 1) === Number(params.weekNumber)) return true;
+                return false;
+              });
+              if (!wk) return { error: 'Minggu yang diminta tidak ditemui dalam senarai minggu aktif.' };
+              handleWeekChange(wk.value);
+              switchedWeek = wk.value;
+            }
+
+            if (params.classId || (params.subject && params.className)) {
+              const cls = (classOptions || []).find(c => {
+                if (params.classId && String(c.id) === String(params.classId)) return true;
+                if (
+                  params.subject &&
+                  params.className &&
+                  normalizePerkaraLabelKey(c.subject, true) === normalizePerkaraLabelKey(params.subject, true) &&
+                  normalizePerkaraLabelKey(c.class, true) === normalizePerkaraLabelKey(params.className, true)
+                ) {
+                  return true;
+                }
+                return false;
+              });
+              if (!cls) return { error: 'Kelas/mata pelajaran yang diminta tidak ditemui dalam minggu semasa.' };
+              handleClassChange(cls.id);
+              switchedClass = { id: cls.id, subject: cls.subject, class: cls.class };
+            }
+
+            if (!switchedWeek && !switchedClass) {
+              return { error: 'Sila nyatakan classId, subject + className, weekValue, atau weekNumber.' };
+            }
+            return { success: true, switchedWeek, switchedClass };
+          },
+          writeDraftItems: ({ targetIndices, itemsByLabel, mode, allowOverwriteReflection, includeImages }) => {
+            if (isArchived) {
+              return { error: 'Sesi ini berstatus arkib (baca sahaja). Perubahan tidak dibenarkan.' };
+            }
+            const rows = sidebarRowsRef.current || sidebarRows || [];
+            const cols = dayColumnsRef.current || dayColumns || [];
+            const itemsByRowId = {};
+            const unmatchedLabels = [];
+
+            Object.keys(itemsByLabel || {}).forEach(rawLabel => {
+              const valList = itemsByLabel[rawLabel];
+              if (!Array.isArray(valList)) return;
+              const matched = findMatchingSidebarRow(rawLabel, rows);
+              if (!matched) {
+                unmatchedLabels.push(rawLabel);
+                return;
+              }
+              if (!itemsByRowId[matched.id]) itemsByRowId[matched.id] = [];
+              itemsByRowId[matched.id].push(...valList);
+            });
+
+            if (Object.keys(itemsByRowId).length === 0) {
+              return {
+                error: 'Tiada label perkara RPH yang sepadan dengan sidebar.',
+                unmatchedLabels,
+                availableLabels: rows.map(r => r.label),
+              };
+            }
+
+            const { nextCols, changedColIndices, report } = applyRphItemsToColumns({
+              cols,
+              targetIndices,
+              sidebarRows: rows,
+              itemsByRowId,
+              mode,
+              allowOverwriteReflection,
+              includeImages,
+              idPrefix: 'item-mcp',
+            });
+
+            if (changedColIndices.length > 0) {
+              dayColumnsRef.current = nextCols;
+              dispatch({ type: 'SET_DAY_COLUMNS', payload: nextCols });
+              const unsavedPatch = {};
+              changedColIndices.forEach(idx => {
+                unsavedPatch[idx] = true;
+              });
+              dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: unsavedPatch });
+              Swal.fire({
+                icon: 'success',
+                title: 'Draf AI Dikemas Kini',
+                text: `${report.totalAdded} item ditulis ke ${changedColIndices.length} kolum hari (belum disimpan).`,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2600,
+              });
+            }
+
+            return {
+              success: true,
+              report,
+              unmatchedLabels,
+            };
+          },
+          triggerBuiltinAiGenerate: async (params = {}, signal) => {
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (isArchived) return { error: 'Sesi ini berstatus arkib (baca sahaja).' };
+            if (isProcessingAnyRef.current) return { error: 'Proses AI atau simpanan lain sedang berjalan.' };
+            const scope = params.scope === 'all' ? 'all' : 'day';
+            if (scope === 'all') {
+              await handleGenerateAIAll();
+              return { success: true, scope: 'all' };
+            }
+            const colIdx = Number(params.colIndex);
+            const cols = dayColumnsRef.current || dayColumns || [];
+            if (!Number.isInteger(colIdx) || colIdx < 0 || colIdx >= cols.length) {
+              return { error: 'Indeks kolum hari (colIndex) tidak sah.' };
+            }
+            await handleGenerateAI(colIdx);
+            return { success: true, scope: 'day', colIndex: colIdx };
+          },
+          saveWithUserConfirmation: async (forceAll, signal) => {
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (isArchived) return { error: 'Sesi ini berstatus arkib (baca sahaja).' };
+            const cols = dayColumnsRef.current || dayColumns || [];
+            const unsavedMap = unsavedChangesRef.current || unsavedChanges || {};
+            const targetIdxs = forceAll
+              ? cols.map((_, i) => i)
+              : Object.keys(unsavedMap).map(k => parseInt(k, 10)).filter(n => !isNaN(n) && cols[n]);
+            if (targetIdxs.length === 0) {
+              return { success: false, message: 'Tiada perubahan belum disimpan.' };
+            }
+            const daySummaryList = targetIdxs
+              .map(i => `${cols[i].day || `Hari ${i + 1}`} (${cols[i].fullDate || '-'})`)
+              .join(', ');
+            const confirmRes = await fireOverlaySafeSwal({
+              icon: 'question',
+              title: 'Sahkan Simpanan RPH (WebMCP)',
+              html: `<div class="text-sm text-slate-700">Ejen AI meminta untuk menyimpan perubahan draf bagi hari berikut ke Google Sheets:<div class="mt-2 p-2 rounded-lg bg-slate-100 text-xs font-bold">${daySummaryList.replace(/</g, '&lt;')}</div></div>`,
+              showCancelButton: true,
+              confirmButtonText: 'Ya, Simpan Sekarang',
+              cancelButtonText: 'Batal',
+              confirmButtonColor: '#0f766e',
+            });
+            if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (!confirmRes.isConfirmed) {
+              return { success: false, cancelled: true, message: 'Guru membatalkan simpanan.' };
+            }
+            const res = await handleSaveAll({ forceAll: Boolean(forceAll) });
+            return res || { success: true };
+          },
+        };
+
+        // Pelanggan WebMCP Bridge (popup GitHub Pages ./webmcp/index.html melalui HTML5 postMessage)
+        const dispatchWebMcpRpc = useCallback(async (toolName, args = {}) => {
+          const bridge = webMcpBridgeRef.current;
+          if (!bridge) return { error: 'Konteks RPH belum sedia.' };
+          const params = args && typeof args === 'object' ? args : {};
+
+          switch (toolName) {
+            case 'get_rph_context':
+              return bridge.getContextSnapshot();
+            case 'get_perkara_rph_json':
+              return await bridge.getPerkaraRphJson(params);
+            case 'get_rpt_guide':
+              return await bridge.getRptGuide(params);
+            case 'switch_rph_context':
+              return await bridge.switchContext(params);
+            case 'set_rph_day': {
+              if (!params.itemsByLabel || typeof params.itemsByLabel !== 'object' || Array.isArray(params.itemsByLabel)) {
+                return { error: 'Sila bekalkan objek itemsByLabel yang sah.' };
+              }
+              const cols = bridge.getDayColumns();
+              const targets = resolveTargetColIndicesForBridge(cols, params);
+              if (targets.length === 0) {
+                return {
+                  error: 'Kolum hari sasaran tidak ditemui.',
+                  availableDays: cols.map((c, idx) => ({ colIndex: idx, day: c.day, fullDate: c.fullDate })),
+                };
+              }
+              const mode = WEBMCP_WRITE_MODES.includes(params.mode) ? params.mode : 'merge';
+              return bridge.writeDraftItems({
+                targetIndices: [targets[0]],
+                itemsByLabel: params.itemsByLabel,
+                mode,
+                allowOverwriteReflection: Boolean(params.allowOverwriteReflection),
+                includeImages: params.includeImages !== false,
+              });
+            }
+            case 'set_rph_all_days': {
+              const mode = WEBMCP_WRITE_MODES.includes(params.mode) ? params.mode : 'merge';
+              const cols = bridge.getDayColumns();
+              if (Array.isArray(params.days) && params.days.length > 0) {
+                const results = [];
+                params.days.forEach(entry => {
+                  const targets = resolveTargetColIndicesForBridge(cols, entry);
+                  if (targets.length === 0) {
+                    results.push({ success: false, error: 'Kolum hari tidak ditemui.', target: entry });
+                    return;
+                  }
+                  results.push(
+                    bridge.writeDraftItems({
+                      targetIndices: targets,
+                      itemsByLabel: entry.itemsByLabel,
+                      mode,
+                      allowOverwriteReflection: Boolean(params.allowOverwriteReflection),
+                      includeImages: params.includeImages !== false,
+                    }),
+                  );
+                });
+                return { success: results.some(r => r && r.success), results };
+              }
+              if (params.itemsByLabel && typeof params.itemsByLabel === 'object' && !Array.isArray(params.itemsByLabel)) {
+                const res = bridge.writeDraftItems({
+                  targetIndices: cols.map((_, idx) => idx),
+                  itemsByLabel: params.itemsByLabel,
+                  mode,
+                  allowOverwriteReflection: Boolean(params.allowOverwriteReflection),
+                  includeImages: params.includeImages !== false,
+                });
+                return { success: Boolean(res && res.success), results: [res] };
+              }
+              return { error: 'Sila bekalkan sama ada tatasusunan days atau objek itemsByLabel.' };
+            }
+            case 'trigger_builtin_ai_generate':
+              return await bridge.triggerBuiltinAiGenerate(params);
+            case 'save_rph_changes':
+              return await bridge.saveWithUserConfirmation(Boolean(params.forceAll));
+            default:
+              return { error: 'Alat WebMCP "' + toolName + '" tidak dikenali.' };
+          }
+        }, []);
+
+        const stopWebMcpClosedPoll = useCallback(() => {
+          if (webMcpPollTimerRef.current) {
+            clearInterval(webMcpPollTimerRef.current);
+            webMcpPollTimerRef.current = null;
+          }
+        }, []);
+
+        const sendWebMcpInitToPopup = useCallback(() => {
+          const popup = webMcpPopupRef.current;
+          const targetOrigin = webMcpExpectedOriginRef.current;
+          const nonce = webMcpNonceRef.current;
+          if (!popup || popup.closed || !targetOrigin || !nonce) return false;
+          try {
+            const ctx = webMcpBridgeRef.current ? webMcpBridgeRef.current.getContextSnapshot() : null;
+            popup.postMessage(
+              {
+                type: 'WEBMCP_INIT',
+                nonce,
+                theme: getCurrentNizomThemeForBridge(),
+                context: ctx,
+              },
+              targetOrigin,
+            );
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }, []);
+
+        const handleOpenWebMcpBridge = useCallback(() => {
+          const bridgeUrl = validateWebMcpBridgeUrl(webmcpBridgeState.url || getSavedWebMcpBridgeUrl()) || WEBMCP_BRIDGE_URL_DEFAULT;
+          let targetOrigin = '';
+          try {
+            targetOrigin = new URL(bridgeUrl).origin;
+          } catch (_) {
+            fireOverlaySafeSwal({
+              icon: 'error',
+              title: 'URL WebMCP Tidak Sah',
+              text: 'Sila tetapkan URL HTTPS GitHub Pages yang sah melalui ikon tetapan.',
+            });
+            return;
+          }
+
+          if (webMcpPopupRef.current && !webMcpPopupRef.current.closed && webMcpExpectedOriginRef.current === targetOrigin) {
+            try { webMcpPopupRef.current.focus(); } catch (_) {}
+            sendWebMcpInitToPopup();
+            return;
+          }
+
+          const nonce = generateWebMcpNonce();
+          webMcpNonceRef.current = nonce;
+          webMcpExpectedOriginRef.current = targetOrigin;
+
+          const urlObj = new URL(bridgeUrl);
+          urlObj.searchParams.set('nonce', nonce);
+          urlObj.searchParams.set('theme', getCurrentNizomThemeForBridge());
+          if (window.location && window.location.origin && window.location.origin !== 'null') {
+            urlObj.searchParams.set('openerOrigin', window.location.origin);
+          }
+
+          const popup = window.open(
+            urlObj.toString(),
+            'NizomWebMcpBridge',
+            'width=500,height=740,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes',
+          );
+
+          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+            setWebmcpBridgeState(prev => ({ ...prev, status: 'idle', url: bridgeUrl }));
+            fireOverlaySafeSwal({
+              icon: 'warning',
+              title: 'Popup Dihalang Pelayar',
+              text: 'Sila benarkan tetingkap popup untuk laman ini supaya WebMCP Bridge boleh dibuka dan berhubung melalui postMessage.',
+              confirmButtonColor: '#0f766e',
+            });
+            return;
+          }
+
+          webMcpPopupRef.current = popup;
+          setWebmcpBridgeState(prev => ({ ...prev, status: 'connecting', url: bridgeUrl }));
+
+          stopWebMcpClosedPoll();
+          webMcpPollTimerRef.current = setInterval(() => {
+            if (!webMcpPopupRef.current || webMcpPopupRef.current.closed) {
+              stopWebMcpClosedPoll();
+              webMcpPopupRef.current = null;
+              webMcpNonceRef.current = '';
+              setWebmcpBridgeState(prev => ({ ...prev, status: 'idle' }));
+            }
+          }, 2000);
+        }, [webmcpBridgeState.url, sendWebMcpInitToPopup, stopWebMcpClosedPoll]);
+
+        const handleConfigureWebMcpBridgeUrl = useCallback(async () => {
+          const currentUrl = webmcpBridgeState.url || getSavedWebMcpBridgeUrl();
+          const res = await fireOverlaySafeSwal({
+            title: 'Tetapan URL WebMCP Bridge',
+            html: '<div class="text-left text-xs text-slate-600 mb-2">Masukkan URL halaman <strong>./webmcp/index.html</strong> pada GitHub Pages (mesti bermula dengan <code>https://</code>):</div>',
+            input: 'url',
+            inputValue: currentUrl,
+            inputPlaceholder: WEBMCP_BRIDGE_URL_DEFAULT,
+            showCancelButton: true,
+            showDenyButton: true,
+            confirmButtonText: 'Simpan URL',
+            denyButtonText: 'Reset Lalai',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#0f766e',
+            inputValidator: val => {
+              if (!validateWebMcpBridgeUrl(val)) {
+                return 'Sila masukkan URL HTTPS (atau localhost) yang sah.';
+              }
+              return undefined;
+            },
+          });
+
+          if (res.isDenied) {
+            try { window.localStorage.removeItem(WEBMCP_BRIDGE_URL_STORAGE_KEY); } catch (_) {}
+            setWebmcpBridgeState(prev => ({ ...prev, url: WEBMCP_BRIDGE_URL_DEFAULT, status: 'idle' }));
+            fireOverlaySafeSwal({
+              icon: 'success',
+              title: 'URL Ditetapkan Semula',
+              text: WEBMCP_BRIDGE_URL_DEFAULT,
+              toast: true,
+              position: 'top-end',
+              showConfirmButton: false,
+              timer: 2000,
+            });
+            return;
+          }
+
+          if (res.isConfirmed && res.value) {
+            const validUrl = validateWebMcpBridgeUrl(res.value);
+            try { window.localStorage.setItem(WEBMCP_BRIDGE_URL_STORAGE_KEY, validUrl); } catch (_) {}
+            if (webMcpPopupRef.current && !webMcpPopupRef.current.closed) {
+              try { webMcpPopupRef.current.close(); } catch (_) {}
+              webMcpPopupRef.current = null;
+            }
+            stopWebMcpClosedPoll();
+            setWebmcpBridgeState({ status: 'idle', url: validUrl });
+            fireOverlaySafeSwal({
+              icon: 'success',
+              title: 'URL Disimpan',
+              text: 'Klik butang WebMCP untuk menyambung ke URL baharu.',
+              toast: true,
+              position: 'top-end',
+              showConfirmButton: false,
+              timer: 2000,
+            });
+          }
+        }, [webmcpBridgeState.url, stopWebMcpClosedPoll]);
+
+        // Pendengar mesej postMessage ketat (semak event.source, event.origin & nonce)
+        useEffect(() => {
+          const handleBridgeMessage = async event => {
+            const data = event.data;
+            if (!data || typeof data !== 'object' || !data.type) return;
+            const popup = webMcpPopupRef.current;
+            const expectedOrigin = webMcpExpectedOriginRef.current;
+            const activeNonce = webMcpNonceRef.current;
+            if (!popup || event.source !== popup) return;
+            if (!expectedOrigin || event.origin !== expectedOrigin) return;
+            if (!activeNonce || data.nonce !== activeNonce) return;
+
+            if (data.type === 'WEBMCP_READY') {
+              sendWebMcpInitToPopup();
+              setWebmcpBridgeState(prev => ({ ...prev, status: 'connected' }));
+              return;
+            }
+
+            if (data.type === 'WEBMCP_CLOSED') {
+              stopWebMcpClosedPoll();
+              webMcpPopupRef.current = null;
+              webMcpNonceRef.current = '';
+              setWebmcpBridgeState(prev => ({ ...prev, status: 'idle' }));
+              return;
+            }
+
+            if (data.type === 'WEBMCP_RPC_REQUEST' && data.requestId && data.tool) {
+              let responsePayload;
+              try {
+                const result = await dispatchWebMcpRpc(String(data.tool), data.args || {});
+                responsePayload = {
+                  type: 'WEBMCP_RPC_RESPONSE',
+                  nonce: activeNonce,
+                  requestId: data.requestId,
+                  result,
+                };
+              } catch (err) {
+                responsePayload = {
+                  type: 'WEBMCP_RPC_RESPONSE',
+                  nonce: activeNonce,
+                  requestId: data.requestId,
+                  error: err instanceof Error ? err.message : String(err),
+                };
+              }
+              try {
+                if (webMcpPopupRef.current && !webMcpPopupRef.current.closed) {
+                  webMcpPopupRef.current.postMessage(responsePayload, expectedOrigin);
+                }
+              } catch (_) {}
+            }
+          };
+
+          window.addEventListener('message', handleBridgeMessage);
+          return () => {
+            window.removeEventListener('message', handleBridgeMessage);
+          };
+        }, [dispatchWebMcpRpc, sendWebMcpInitToPopup, stopWebMcpClosedPoll]);
+
+        // Segerakkan tema Cerah / Gelap secara langsung ke popup WebMCP Bridge
+        useEffect(() => {
+          if (typeof MutationObserver === 'undefined') return;
+          const syncTheme = () => {
+            const popup = webMcpPopupRef.current;
+            const origin = webMcpExpectedOriginRef.current;
+            const nonce = webMcpNonceRef.current;
+            if (!popup || popup.closed || !origin || !nonce) return;
+            try {
+              popup.postMessage({ type: 'WEBMCP_THEME_SYNC', nonce, theme: getCurrentNizomThemeForBridge() }, origin);
+            } catch (_) {}
+          };
+          const mo = new MutationObserver(syncTheme);
+          mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-nizom-theme'] });
+          return () => mo.disconnect();
+        }, []);
+
+        // Kemas kini ringkasan konteks pada popup setiap kali kelas/minggu/sesi berubah
+        useEffect(() => {
+          if (webmcpBridgeState.status !== 'connected') return;
+          const popup = webMcpPopupRef.current;
+          const origin = webMcpExpectedOriginRef.current;
+          const nonce = webMcpNonceRef.current;
+          if (!popup || popup.closed || !origin || !nonce || !webMcpBridgeRef.current) return;
+          try {
+            popup.postMessage(
+              {
+                type: 'WEBMCP_CONTEXT_UPDATE',
+                nonce,
+                context: webMcpBridgeRef.current.getContextSnapshot(),
+              },
+              origin,
+            );
+          } catch (_) {}
+        }, [webmcpBridgeState.status, activeSesi, selectedWeek, selectedClassId, isArchived]);
+
+        useEffect(() => () => stopWebMcpClosedPoll(), [stopWebMcpClosedPoll]);
+
         const hasCheckedSidebarRow = Array.isArray(sidebarRows) && sidebarRows.some(r => Boolean(r && r.checked));
         const isSidebarRowActionDisabled = Boolean(isProcessingAny || isArchived || !hasCheckedSidebarRow);
 
@@ -15087,6 +17129,8 @@
                 activePerkaraBundle=${activePerkaraBundle}
                 arasKelas=${ARAS_KELAS}
                 languageOptions=${languageOptions}
+                skipMicCheck=${!SEMAK_MIKROFON_DALAMAN}
+                externalInitialMode="live"
               />
             `}
 
@@ -15144,6 +17188,10 @@
                   language=${language}
                   appUrl=${APP_URL}
                   arasKelas=${ARAS_KELAS}
+                  sidebarRows=${sidebarRows}
+                  dayColumns=${dayColumns}
+                  isArchived=${isArchived}
+                  onCopyRptItems=${handleCopyRptItemsToColumns}
                 />
               `;
             })()}
@@ -15228,6 +17276,44 @@
                     </div>
 
                     <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      ${WEBMCP_ENABLED && html`
+                      <div
+                        className=${`webmcp-bridge-pill hidden sm:inline-flex ${
+                          webmcpBridgeState.status === 'connected' ? 'is-connected'
+                          : webmcpBridgeState.status === 'connecting' ? 'is-connecting'
+                          : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick=${handleOpenWebMcpBridge}
+                          className="webmcp-bridge-main-btn"
+                          title=${
+                            webmcpBridgeState.status === 'connected'
+                              ? `WebMCP Bridge bersambung (${webmcpBridgeState.url}). Klik untuk fokus tetingkap.`
+                              : webmcpBridgeState.status === 'connecting'
+                                ? 'Menunggu handshake daripada popup WebMCP Bridge...'
+                                : `Buka WebMCP Bridge Companion (${webmcpBridgeState.url})`
+                          }
+                          aria-label="Buka WebMCP Bridge Companion"
+                        >
+                          <span className="webmcp-status-dot" aria-hidden="true"></span>
+                          <span>WebMCP</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${handleConfigureWebMcpBridgeUrl}
+                          className="webmcp-bridge-cfg-btn"
+                          title="Tetapan URL GitHub Pages WebMCP Bridge"
+                          aria-label="Tetapan URL GitHub Pages WebMCP Bridge"
+                        >
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                          </svg>
+                        </button>
+                      </div>
+                      `}
                       <${SessionSwitcher}
                         activeSesi=${activeSesi}
                         sesiSemasa=${sesiSemasa}

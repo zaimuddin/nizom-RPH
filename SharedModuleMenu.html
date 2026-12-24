@@ -32,6 +32,7 @@
         '.nizom-module-item-kehadiran:hover { border-right-color: #e11d48; }' +
         '.nizom-module-item-panitia:hover { border-right-color: #0d9488; }' +
         '.nizom-module-item-rekod:hover { border-right-color: #c2185b; }' +
+        '.nizom-module-item-rekodmurid:hover { border-right-color: #4f46e5; }' +
         '.nizom-module-item-pantau:hover { border-right-color: #ea580c; }' +
         '.nizom-module-item-profil:hover { border-right-color: #0ea5e9; }' +
         '.nizom-module-item-urusnizom:hover { border-right-color: #1e3a8a; }' +
@@ -223,6 +224,15 @@
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekod`, activeSesi),
         canAccess: () => true
       },
+      rekodmurid: {
+        key: 'rekodmurid',
+        label: 'Rekod Murid',
+        accentClass: 'text-indigo-600',
+        logoClass: 'bg-gradient-to-br from-indigo-600 to-indigo-800',
+        pulseRgb: '79, 70, 229',
+        hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekodmurid`, activeSesi),
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif && !userData.ia_pelawat)
+      },
       pantau: {
         key: 'pantau',
         label: 'Pemantauan',
@@ -374,7 +384,7 @@
       };
 
       return html`
-        <div ref=${menuRef} className=${`${wrapperClassName} relative isolate z-[999]`}>
+        <div ref=${menuRef} className=${`${wrapperClassName} relative isolate z-[1500]`}>
           <div className="relative">
             <span
               className=${`nrph-trigger-wrap ${menuOpen ? 'is-menu-open' : ''}`}
@@ -394,7 +404,7 @@
             </span>
 
             <div
-              className=${`nizom-module-menu-panel custom-scrollbar absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-h-[82vh] overflow-y-auto sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1000] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
+              className=${`nizom-module-menu-panel custom-scrollbar absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-h-[82vh] overflow-y-auto sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1600] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
             >
               <div className="hidden sm:block px-4 py-3 bg-gray-50 border-b border-gray-100">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Modul nizom RPH</p>
@@ -408,7 +418,7 @@
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">nizom <span className=${item.accentClass}>${item.label}</span>${item.key.includes('urusnizom') || item.key.includes('profil') || item.key === 'pentaksiran' || item.key === 'kehadiran' ? '' : ' RPH'}</h2>
+                      <h2 className="text-base font-black tracking-tight text-gray-800 leading-none">nizom <span className=${item.accentClass}>${item.label}</span>${item.key.includes('urusnizom') || item.key.includes('profil') || item.key === 'pentaksiran' || item.key === 'kehadiran' || item.key === 'rekodmurid' ? '' : ' RPH'}</h2>
                     </div>
                   </a>
                 `)}
@@ -451,7 +461,7 @@
 
           <div className="min-w-0 flex-1">
 
-              <h1 className=${`${titleClassName} truncate`}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') || current.key === 'pentaksiran' || current.key === 'kehadiran' ? '' : ' RPH'}</h1>
+              <h1 className=${`${titleClassName} truncate`}>nizom <span className=${current.accentClass}>${current.label}</span>${current.key.includes('urusnizom') || current.key.includes('profil') || current.key === 'pentaksiran' || current.key === 'kehadiran' || current.key === 'rekodmurid' ? '' : ' RPH'}</h1>
 
             <p className=${`${subtitleClassName} module-menu-school-name truncate`}>${schoolName || ''}</p>
           </div>

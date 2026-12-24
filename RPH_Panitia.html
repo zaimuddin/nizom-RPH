@@ -2260,6 +2260,7 @@
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSessionSwitcher'); ?>
   <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
+  <script>window.__NRPH_MP_VERSION__ = <?!= JSON.stringify(typeof panitiaMpVersion !== 'undefined' ? panitiaMpVersion : '') ?>;</script>
   <?!= include('SharedLanguageRegistry'); ?>
   <?!= include('SharedCellEditor'); ?>
   <?!= include('SharedPanitiaPbdAnalisis'); ?>
@@ -11472,30 +11473,92 @@
         return url.startsWith('https://') || url.startsWith('data:image/') || url.startsWith('blob:');
       };
 
-      const loadSubjects = (onDone) => {
+      const MP_CATALOG_CACHE_KEY = 'nRPH_panitia_mp_catalog_v2';
+      const readMpCatalogCache = () => {
+        try {
+          const raw = localStorage.getItem(MP_CATALOG_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.subjects)) return parsed;
+        } catch (_) {}
+        return null;
+      };
+      const writeMpCatalogCache = (catalog) => {
+        if (!catalog || !Array.isArray(catalog.subjects)) return;
+        try {
+          localStorage.setItem(MP_CATALOG_CACHE_KEY, JSON.stringify({
+            mpVersion: String(catalog.mpVersion || ''),
+            subjects: catalog.subjects,
+            inactiveSubjects: Array.isArray(catalog.inactiveSubjects) ? catalog.inactiveSubjects : [],
+            detailsBySubject: (catalog.detailsBySubject && typeof catalog.detailsBySubject === 'object') ? catalog.detailsBySubject : {},
+            savedAt: Date.now(),
+          }));
+        } catch (_) {}
+      };
+
+      const loadSubjects = (onDone, forceRefresh = false) => {
+        const serverHintVer = String(window.__NRPH_MP_VERSION__ || '').trim();
+        const cached = !forceRefresh ? readMpCatalogCache() : null;
+        let resolvedFromCache = false;
+
+        if (cached && cached.subjects.length > 0) {
+          resolvedFromCache = true;
+          if (cached.detailsBySubject && typeof cached.detailsBySubject === 'object') {
+            mpCatalogDetailsRef.current = { ...cached.detailsBySubject };
+          }
+          dispatch({ type: 'SET_SUBJECTS', payload: cached.subjects });
+          dispatch({ type: 'SET_INACTIVE_SUBJECTS', payload: Array.isArray(cached.inactiveSubjects) ? cached.inactiveSubjects : [] });
+          dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+          if (typeof onDone === 'function') onDone(cached.subjects);
+
+          if (serverHintVer && String(cached.mpVersion || '') === serverHintVer) {
+            return;
+          }
+        }
+
         runGAS(
           'apiPanitiaGetSubjects',
           [],
           (res) => {
             const domainRes = unwrapPanitiaRelayResult(res);
             if (!domainRes || !domainRes.success) {
-              dispatch({ type: 'SET_ERROR', payload: (domainRes && domainRes.error) || 'Gagal memuatkan mata pelajaran.' });
-              dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-              if (typeof onDone === 'function') onDone([]);
+              if (!resolvedFromCache) {
+                dispatch({ type: 'SET_ERROR', payload: (domainRes && domainRes.error) || 'Gagal memuatkan mata pelajaran.' });
+                dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+                if (typeof onDone === 'function') onDone([]);
+              }
               return;
             }
             const payload = domainRes.data || domainRes || {};
             const list = Array.isArray(payload && payload.subjects) ? payload.subjects : [];
             const inactiveList = Array.isArray(payload && payload.inactiveSubjects) ? payload.inactiveSubjects : [];
-            dispatch({ type: 'SET_SUBJECTS', payload: list });
-            dispatch({ type: 'SET_INACTIVE_SUBJECTS', payload: inactiveList });
-            dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-            if (typeof onDone === 'function') onDone(list);
+            const detailsMap = (payload && payload.detailsBySubject && typeof payload.detailsBySubject === 'object')
+              ? payload.detailsBySubject
+              : {};
+            const nextVer = String(payload.mpVersion || serverHintVer || '');
+            window.__NRPH_MP_VERSION__ = nextVer;
+            if (Object.keys(detailsMap).length > 0) {
+              mpCatalogDetailsRef.current = { ...detailsMap };
+            }
+            writeMpCatalogCache({
+              mpVersion: nextVer,
+              subjects: list,
+              inactiveSubjects: inactiveList,
+              detailsBySubject: detailsMap,
+            });
+            if (!resolvedFromCache || String(cached?.mpVersion || '') !== nextVer) {
+              dispatch({ type: 'SET_SUBJECTS', payload: list });
+              dispatch({ type: 'SET_INACTIVE_SUBJECTS', payload: inactiveList });
+              dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+              if (!resolvedFromCache && typeof onDone === 'function') onDone(list);
+            }
           },
           (err) => {
-            dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
-            dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
-            if (typeof onDone === 'function') onDone([]);
+            if (!resolvedFromCache) {
+              dispatch({ type: 'SET_ERROR', payload: err && err.message ? err.message : String(err) });
+              dispatch({ type: 'SET_SUBJECTS_LOADED', payload: true });
+              if (typeof onDone === 'function') onDone([]);
+            }
           }
         );
       };
@@ -11667,9 +11730,26 @@
         );
       };
 
-      const loadSubjectDetails = (subjectName, onDone = null) => {
+      const mpCatalogDetailsRef = useRef({});
+
+      const loadSubjectDetails = (subjectName, onDone = null, forceNetwork = false) => {
         if (!subjectName) {
           if (typeof onDone === 'function') onDone([]);
+          return;
+        }
+
+        const cachedDetailsMap = mpCatalogDetailsRef.current || {};
+        const matchedKey = Object.keys(cachedDetailsMap).find(
+          (k) => String(k || '').toLowerCase() === String(subjectName || '').toLowerCase()
+        );
+        const cachedFormsRaw = !forceNetwork && matchedKey ? cachedDetailsMap[matchedKey] : null;
+        if (Array.isArray(cachedFormsRaw) && cachedFormsRaw.length > 0) {
+          const mappedCached = mapSubjectDetails({ subject: subjectName, forms: cachedFormsRaw }, subjectName);
+          setCollapsedForms({});
+          dispatch({ type: 'SET_LOADING_SUBJECT', payload: false });
+          dispatch({ type: 'SET_FORMS', payload: mappedCached });
+          checkSubjectFilesStatusBackground(subjectName, mappedCached);
+          if (typeof onDone === 'function') onDone(mappedCached);
           return;
         }
 
@@ -13623,7 +13703,7 @@
         const targetSubject = selectedSubject;
         const confirmDelete = await Swal.fire({
           title: 'Padam JSON Butiran Perkara RPH?',
-          text: `Tindakan ini akan memadam fail JSON Butiran Perkara RPH untuk subjek dan ${ARAS_KELAS.toLowerCase()} ini.`,
+          text: `Tindakan ini akan memadam fail JSON Butiran Perkara RPH untuk mata pelajaran dan ${ARAS_KELAS.toLowerCase()} ini.`,
           icon: 'warning',
           showCancelButton: true,
           confirmButtonText: 'Ya, padam',
@@ -14020,14 +14100,16 @@
       }) : null}
 
               ${activeTab !== 'pilih_mp' ? html`
-                <${PanitiaNavigationSegment}
-                  activeTab=${activeTab}
-                  onSelectTab=${handleSelectTab}
-                  selectedSubject=${selectedSubject}
-                />
+                <div className="hidden sm:block">
+                  <${PanitiaNavigationSegment}
+                    activeTab=${activeTab}
+                    onSelectTab=${handleSelectTab}
+                    selectedSubject=${selectedSubject}
+                  />
+                </div>
               ` : null}
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <${SessionSwitcher}
                   activeSesi=${activeSesi}
                   sesiSemasa=${sesiSemasa}
@@ -14038,7 +14120,7 @@
                 />
 
                 <div className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none font-inter-header">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right">
                     <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || 'Pengguna'}</p>
                     <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
                   </div>
@@ -14058,6 +14140,46 @@
             </div>
             <${SessionReadOnlyBanner} activeSesi=${activeSesi} isArchived=${isArchived} sesiSemasa=${sesiSemasa} onSwitchToCurrent=${handleSwitchSession} />
           </header>
+          <!-- Baris Kedua Mudah Alih (Sesi & Profil penuh, tidak melekat) -->
+          <div className="sm:hidden bg-white border-b border-gray-200 px-3 py-2 flex flex-col gap-2 shrink-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <${SessionSwitcher}
+                activeSesi=${activeSesi}
+                sesiSemasa=${sesiSemasa}
+                senaraiSesi=${senaraiSesi}
+                sesiMetaMap=${sesiMetaMap}
+                loading=${sesiSwitching}
+                onSelectSession=${handleSwitchSession}
+              />
+
+              <div className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none font-inter-header min-w-0">
+                <div className="text-right min-w-0">
+                  <p className="profile-user-name text-xs font-bold leading-none truncate">${userData?.nama_guru || 'Pengguna'}</p>
+                  <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                </div>
+                <div
+                  title="Buka Profil Guru"
+                  onClick=${() => {
+                    const profilUrl = SESSION_UTILS.buildSesiUrl ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, activeSesi) : `${URL_PROFIL}${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
+                    window.top.location.href = profilUrl;
+                  }}
+                  className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                  ${displayPhotoUrl
+            ? React.createElement("img", { src: displayPhotoUrl, alt: "User", className: "w-full h-full object-cover" })
+            : html`<${IconUser} size=${18} />`}
+                </div>
+              </div>
+            </div>
+            ${activeTab !== 'pilih_mp' ? html`
+              <div className="overflow-x-auto">
+                <${PanitiaNavigationSegment}
+                  activeTab=${activeTab}
+                  onSelectTab=${handleSelectTab}
+                  selectedSubject=${selectedSubject}
+                />
+              </div>
+            ` : null}
+          </div>
 
           <main className=${isRptTabActive ? 'flex-1 overflow-auto custom-scrollbar w-full max-w-none px-0 pt-0 pb-6' : (isPerkaraWorkspaceActive ? 'flex-1 min-h-0 flex flex-col lg:overflow-hidden w-full max-w-none mx-auto px-3 sm:px-5 py-3' : 'flex-1 max-w-7xl mx-auto w-full px-4 py-5')}>
             ${error ? html`<div className="mb-4 p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">${error}</div>` : null}

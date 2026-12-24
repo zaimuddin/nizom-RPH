@@ -7059,7 +7059,7 @@
           subtitleClassName: 'text-[10px] text-gray-500 font-medium'
         })}
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <${SessionSwitcher}
                   activeSesi=${activeSesi}
                   sesiSemasa=${sesiSemasa}
@@ -7072,7 +7072,7 @@
 
                 <div
                   className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none font-inter-header">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right">
                     <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || 'Pengguna'}</p>
                     <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
                   </div>
@@ -7089,13 +7089,15 @@
                 </div>
               </div>
             </div>
-            <${SessionReadOnlyBanner}
-              activeSesi=${activeSesi}
-              isArchived=${isArchived}
-              sesiSemasa=${sesiSemasa}
-              onSwitchToCurrent=${handleSwitchSession}
-            />
-            <div className="border-t border-gray-100 bg-gray-50/50">
+            <div className="hidden sm:block">
+              <${SessionReadOnlyBanner}
+                activeSesi=${activeSesi}
+                isArchived=${isArchived}
+                sesiSemasa=${sesiSemasa}
+                onSwitchToCurrent=${handleSwitchSession}
+              />
+            </div>
+            <div className="hidden sm:block border-t border-gray-100 bg-gray-50/50">
               <div className="px-4 py-3 max-w-5xl mx-auto">
                 <div className="grid grid-cols-6 gap-3 items-end">
                   <!-- Bahagian Kiri (1/6): Butang Duplikasi -->
@@ -7143,6 +7145,79 @@
               </div>
             </div>
           </header>
+          <!-- Baris Kedua Mudah Alih (Sesi, Profil penuh, Banner & bar kawalan jadual tidak melekat) -->
+          <div className="sm:hidden bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between gap-2 flex-wrap">
+            <${SessionSwitcher}
+              activeSesi=${activeSesi}
+              sesiSemasa=${sesiSemasa}
+              senaraiSesi=${senaraiSesi}
+              sesiMetaMap=${sesiMetaMap}
+              disabled=${isSaving || isLoadingContent}
+              loading=${sesiSwitching}
+              onSelectSession=${handleSwitchSession}
+            />
+
+            <div
+              className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none font-inter-header min-w-0">
+              <div className="text-right min-w-0">
+                <p className="profile-user-name text-xs font-bold leading-none truncate">${userData?.nama_guru || 'Pengguna'}</p>
+                <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+              </div>
+              <div
+                title="Buka Profil Guru"
+                onClick=${navigateToProfil}
+                className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                ${displayPhotoUrl ? html`
+                  <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                ` : html`
+                  <${IconUser} size=${18} />
+                `}
+              </div>
+            </div>
+          </div>
+          <div className="sm:hidden">
+            <${SessionReadOnlyBanner}
+              activeSesi=${activeSesi}
+              isArchived=${isArchived}
+              sesiSemasa=${sesiSemasa}
+              onSwitchToCurrent=${handleSwitchSession}
+            />
+          </div>
+          <div className="sm:hidden border-b border-gray-200 bg-gray-50/50">
+            <div className="px-4 py-3 max-w-5xl mx-auto">
+              <div className="grid grid-cols-6 gap-2 items-end">
+                <div className="col-span-1 flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-center truncate utiliti-label" title="UTILITI">UTILITI</label>
+                  <button
+                    type="button"
+                    onClick=${handleDuplicateSchedule}
+                    disabled=${!isExistingSchedule || isSaving || isArchived}
+                    title=${isArchived ? 'Sesi Arkib — Baca Sahaja' : (isExistingSchedule ? "Duplikasi Jadual Ini" : "Hanya untuk jadual yang telah disimpan")}
+                    className=${`w-full h-11 px-1 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition-all shadow-sm btn-duplikasi-header ${isExistingSchedule && !isSaving && !isArchived ? 'cursor-pointer active:scale-95' : 'cursor-not-allowed opacity-50'}`}
+                  >
+                    <${IconCopy} size=${16} className="shrink-0" />
+                  </button>
+                </div>
+                <div className="col-span-4 flex flex-col gap-1">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider ml-1">Nama Jadual</label>
+                  <input
+                    type="text"
+                    value=${scheduleName}
+                    disabled=${isArchived}
+                    onChange=${(e) => setScheduleName(e.target.value)}
+                    placeholder=${`Contoh: Jadual Edisi 1 (${activeSesi || new Date().getFullYear()})`}
+                    className="w-full h-11 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition-shadow shadow-sm text-sm font-bold text-gray-800 placeholder:font-normal placeholder:text-gray-400 disabled:opacity-70"
+                  />
+                </div>
+                <div className="col-span-1 flex flex-col gap-1">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-center truncate jumlah-masa-label" title="Jumlah Masa">Jumlah</label>
+                  <div className="w-full h-11 border rounded-xl flex items-center justify-center px-1 transition-all jumlah-masa-box" title="Jumlah Waktu / Masa Mengajar Seminggu">
+                    <span className="text-xl font-black leading-none tracking-tight jumlah-masa-val">${currentTotalEntries}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           ${isLoadingContent && html`
               <div className="flex justify-center items-center py-12">

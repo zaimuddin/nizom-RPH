@@ -79,6 +79,9 @@ const PANITIA_GITHUB_RELEASE_API_URL = 'https://api.github.com/repos/zaimuddin/P
 const PANITIA_GITHUB_RELEASE_DOWNLOAD_BASE = 'https://github.com/zaimuddin/PerkaraRPH/releases/latest/download/';
 const PANITIA_GITHUB_RAW_MAIN_BASE = 'https://raw.githubusercontent.com/zaimuddin/PerkaraRPH/main/';
 const PANITIA_GITHUB_CATALOG_CACHE_KEY = 'PANITIA_GH_PERKARA_CATALOG_V2';
+const PANITIA_MP_CATALOG_CACHE_KEY = 'PANITIA_MP_CATALOG_V2';
+const PANITIA_MP_VERSION_PROP = 'PANITIA_MP_CATALOG_REV';
+const PANITIA_MP_CATALOG_TTL_SECONDS = 21600;
 const PANITIA_GITHUB_CATALOG_CACHE_TTL_SEC = 3600;
 const PANITIA_EXTRACT_TEXT_MAX_CHARS = 180000;
 const PANITIA_MAX_INLINE_FILE_BYTES = 18 * 1024 * 1024;
@@ -2570,6 +2573,74 @@ function panitiaReadRowsAsOwner_() {
   return rows;
 }
 
+function panitiaGetMpVersion_() {
+  try {
+    return String(PropertiesService.getScriptProperties().getProperty(PANITIA_MP_VERSION_PROP) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function panitiaBuildSubjectsCatalogFromRows_(rows, mpVersion) {
+  const byKey = {};
+  const detailsBySubject = {};
+
+  (Array.isArray(rows) ? rows : []).forEach((row) => {
+    if (!row || !row.subject) return;
+    const key = row.subject.toLowerCase();
+    if (!byKey[key]) {
+      byKey[key] = { name: row.subject, hasActive: row.aktif !== false };
+    } else if (row.aktif !== false) {
+      if (!byKey[key].hasActive) {
+        byKey[key].name = row.subject;
+      }
+      byKey[key].hasActive = true;
+    }
+
+    const subjName = byKey[key].name;
+    if (!detailsBySubject[key]) {
+      detailsBySubject[key] = { subject: subjName, formMap: {} };
+    }
+    const fKey = row.form || '1';
+    detailsBySubject[key].formMap[fKey] = {
+      id: row.id || '',
+      formKey: fKey,
+      formLabel: panitiaGetFormLabel_(fKey),
+      languageCode: panitiaNormalizeLanguageCode_(row.languageName),
+      languageName: panitiaNormalizeLanguageName_(row.languageName),
+      items: (row.items || []).slice(),
+      perkaraRptItems: (row.perkaraRptItems || []).slice(),
+    };
+  });
+
+  const subjects = [];
+  const inactiveSubjects = [];
+  const finalDetails = {};
+
+  Object.keys(byKey).forEach((key) => {
+    const subjName = byKey[key].name;
+    if (byKey[key].hasActive) {
+      subjects.push(subjName);
+    } else {
+      inactiveSubjects.push(subjName);
+    }
+    const formMap = (detailsBySubject[key] && detailsBySubject[key].formMap) || {};
+    finalDetails[subjName] = Object.keys(formMap)
+      .map((fk) => formMap[fk])
+      .sort(panitiaSortForms_);
+  });
+
+  subjects.sort((a, b) => a.localeCompare(b));
+  inactiveSubjects.sort((a, b) => a.localeCompare(b));
+
+  return {
+    mpVersion: String(mpVersion || panitiaGetMpVersion_() || Date.now()),
+    subjects,
+    inactiveSubjects,
+    detailsBySubject: finalDetails,
+  };
+}
+
 function panitiaRebuildSubjectConfigCacheAsOwner_() {
   const rows = panitiaReadRowsAsOwner_();
   const activeMap = {};
@@ -2600,9 +2671,21 @@ function panitiaRebuildSubjectConfigCacheAsOwner_() {
   robustCacheSet(inactiveCacheKey, inactiveMap, 21600);
 
   const cacheVersion = Date.now();
-  PropertiesService.getScriptProperties().setProperty('CACHE_VERSION', String(cacheVersion));
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('CACHE_VERSION', String(cacheVersion));
+  props.setProperty(PANITIA_MP_VERSION_PROP, String(cacheVersion));
 
-  return { cacheVersion };
+  try {
+    const catalog = panitiaBuildSubjectsCatalogFromRows_(rows, String(cacheVersion));
+    const serialized = JSON.stringify(catalog);
+    if (serialized.length < 95000) {
+      CacheService.getScriptCache().put(PANITIA_MP_CATALOG_CACHE_KEY, serialized, PANITIA_MP_CATALOG_TTL_SECONDS);
+    } else {
+      CacheService.getScriptCache().remove(PANITIA_MP_CATALOG_CACHE_KEY);
+    }
+  } catch (catErr) {}
+
+  return { cacheVersion, mpVersion: String(cacheVersion) };
 }
 
 function panitiaGetFormLabel_(formKey) {
@@ -2630,37 +2713,34 @@ function panitiaSortForms_(a, b) {
 function panitiaGetSubjectsAsOwner_(actorUser) {
   panitiaValidateActiveActorAsOwner_(actorUser);
 
-  const rows = panitiaReadRowsAsOwner_();
-  const byKey = {};
-
-  rows.forEach((row) => {
-    if (!row.subject) return;
-    const key = row.subject.toLowerCase();
-    if (!byKey[key]) {
-      byKey[key] = { name: row.subject, hasActive: row.aktif !== false };
-    } else if (row.aktif !== false) {
-      if (!byKey[key].hasActive) {
-        byKey[key].name = row.subject;
+  const currentRev = panitiaGetMpVersion_();
+  try {
+    const cachedRaw = CacheService.getScriptCache().get(PANITIA_MP_CATALOG_CACHE_KEY);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed && Array.isArray(parsed.subjects) && (!currentRev || String(parsed.mpVersion || '') === currentRev)) {
+        return parsed;
       }
-      byKey[key].hasActive = true;
     }
-  });
+  } catch (cacheReadErr) {}
 
-  const subjects = [];
-  const inactiveSubjects = [];
+  const rows = panitiaReadRowsAsOwner_();
+  const nextRev = currentRev || String(Date.now());
+  if (!currentRev) {
+    try {
+      PropertiesService.getScriptProperties().setProperty(PANITIA_MP_VERSION_PROP, nextRev);
+    } catch (pErr) {}
+  }
 
-  Object.keys(byKey).forEach((key) => {
-    if (byKey[key].hasActive) {
-      subjects.push(byKey[key].name);
-    } else {
-      inactiveSubjects.push(byKey[key].name);
+  const catalog = panitiaBuildSubjectsCatalogFromRows_(rows, nextRev);
+  try {
+    const serialized = JSON.stringify(catalog);
+    if (serialized.length < 95000) {
+      CacheService.getScriptCache().put(PANITIA_MP_CATALOG_CACHE_KEY, serialized, PANITIA_MP_CATALOG_TTL_SECONDS);
     }
-  });
+  } catch (cacheWriteErr) {}
 
-  subjects.sort((a, b) => a.localeCompare(b));
-  inactiveSubjects.sort((a, b) => a.localeCompare(b));
-
-  return { subjects, inactiveSubjects };
+  return catalog;
 }
 
 function panitiaGetSubjectDetailsAsOwner_(payload, actorUser) {
@@ -2839,7 +2919,7 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
   const newSubject = panitiaNormalizeText_(payload?.newSubject);
 
   if (!oldSubject || !newSubject) {
-    throw new Error('Nama subjek asal dan baharu diperlukan.');
+    throw new Error('Nama mata pelajaran asal dan baharu diperlukan.');
   }
 
   if (oldSubject === newSubject) {
@@ -2875,11 +2955,11 @@ function panitiaRenameSubjectAsOwner_(payload, actorUser) {
     }
 
     if (sourceRows.length === 0) {
-      throw new Error('Subjek asal tidak dijumpai.');
+      throw new Error('Mata pelajaran asal tidak dijumpai.');
     }
 
     if (hasTargetConflict) {
-      throw new Error('Nama subjek baharu telah wujud. Sila guna nama lain.');
+      throw new Error('Nama mata pelajaran baharu telah wujud. Sila guna nama lain.');
     }
 
     sourceRows.forEach((rowIndex) => {
@@ -3007,7 +3087,7 @@ function panitiaSetSubjectActiveStatusAsOwner_(payload, actorUser) {
 
   const subject = panitiaNormalizeText_(payload?.subject);
   if (!subject) {
-    throw new Error('Nama subjek diperlukan.');
+    throw new Error('Nama mata pelajaran diperlukan.');
   }
 
   const rawAktif = payload ? payload.aktif : 0;
@@ -3030,7 +3110,7 @@ function panitiaSetSubjectActiveStatusAsOwner_(payload, actorUser) {
     }
 
     if (matchedRows.length === 0) {
-      throw new Error('Subjek tidak dijumpai.');
+      throw new Error('Mata pelajaran tidak dijumpai.');
     }
 
     matchedRows.forEach((rowIndex) => {

@@ -156,6 +156,10 @@ const API_BATCH_ALLOWLIST = {
   apiGetLanguagePerkaraConfig: true,
   apiGetTeacherCalendarStatus: true,
   apiGetClassroomSummary: true,
+  apiGetRekodMuridBootstrap: true,
+  apiGetRekodMuridKehadiran: true,
+  apiGetRekodMuridPbd: true,
+  apiGetRekodMuridPelaporan: true,
 };
 
 function parseActiveLanguagesList_(rawValue) {
@@ -390,6 +394,9 @@ function loadSystemInfoFromSheet_() {
 
   const bahasaAktif = parseActiveLanguagesList_(kv.bahasa_rph_aktif);
 
+  const tetapanTambahanObj = parseTetapanTambahanNizom_(kv.tetapan_tambahan_nizom);
+  const tetapanTambahanStr = JSON.stringify(tetapanTambahanObj);
+
   const sysInfo = {
     nama_sekolah: String(kv.nama_sekolah || '').trim(),
     emel_sekolah: String(kv.emel_sekolah || '').trim(),
@@ -405,7 +412,8 @@ function loadSystemInfoFromSheet_() {
     webapp_url: String(kv.webapp_url || '').trim(),
     owner_relay_url: String(kv.owner_relay_url || '').trim(),
     aras_kelas: String(kv.aras_kelas || 'Tingkatan').trim() || 'Tingkatan',
-    url_perakam_suara: String(kv.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
+    tetapan_tambahan_nizom: tetapanTambahanObj,
+    tetapan_tambahan_nizom_str: tetapanTambahanStr,
     tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
     bahasa_rph_aktif: bahasaAktif,
     bahasa_rph_aktif_str: bahasaAktif.join('|'),
@@ -432,7 +440,7 @@ function loadSystemInfoFromSheet_() {
       ID_FOLDER_FOTO_GURU: sysInfo.id_folder_foto_guru,
       ARAS_KELAS: sysInfo.aras_kelas,
       BAHASA_RPH_AKTIF: sysInfo.bahasa_rph_aktif_str,
-      UrlPerakamSuara: sysInfo.url_perakam_suara,
+      TETAPAN_TAMBAHAN_NIZOM: sysInfo.tetapan_tambahan_nizom_str,
       NIZOM_GITHUB_REPO: sysInfo.github_repo,
     };
     if (sysInfo.deployment_id) propUpdates.UI_WEBAPP_DEPLOYMENT_ID = sysInfo.deployment_id;
@@ -496,8 +504,8 @@ function getSystemInfo(allowSheetFallback = true) {
           webapp_url: String(props.getProperty('UI_WEBAPP_URL') || '').trim(),
           owner_relay_url: String(props.getProperty('OWNER_RELAY_WEBAPP_URL') || '').trim(),
           aras_kelas: String(props.getProperty('ARAS_KELAS') || 'Tingkatan').trim() || 'Tingkatan',
-          url_perakam_suara:
-            String(props.getProperty('UrlPerakamSuara') || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          tetapan_tambahan_nizom: parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM')),
+          tetapan_tambahan_nizom_str: JSON.stringify(parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM'))),
           tetapan_model_ai: String(props.getProperty('GEMINI_MODELS_CONFIG') || '').trim(),
           bahasa_rph_aktif: bahasaAktif,
           bahasa_rph_aktif_str: bahasaAktif.join('|'),
@@ -528,7 +536,8 @@ function getSystemInfo(allowSheetFallback = true) {
       webapp_url: '',
       owner_relay_url: '',
       aras_kelas: 'Tingkatan',
-      url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+      tetapan_tambahan_nizom: getDefaultTetapanTambahanNizom_(),
+      tetapan_tambahan_nizom_str: JSON.stringify(getDefaultTetapanTambahanNizom_()),
       tetapan_model_ai: '',
       bahasa_rph_aktif: [...ALL_SUPPORTED_LANGUAGE_CODES_],
       bahasa_rph_aktif_str: ALL_SUPPORTED_LANGUAGE_CODES_.join('|'),
@@ -537,9 +546,8 @@ function getSystemInfo(allowSheetFallback = true) {
       owner_relay_deployment_id: '',
     };
   }
-  if (!info.url_perakam_suara) {
-    info.url_perakam_suara = 'https://zaimuddin.github.io/perakam-nizomRPH/';
-  }
+  info.tetapan_tambahan_nizom = parseTetapanTambahanNizom_(info.tetapan_tambahan_nizom || info.tetapan_tambahan_nizom_str);
+  info.tetapan_tambahan_nizom_str = JSON.stringify(info.tetapan_tambahan_nizom);
   if (!info.aras_kelas) {
     info.aras_kelas = 'Tingkatan';
   }
@@ -1524,6 +1532,15 @@ function doGet(e) {
     case 'rekod':
       template = HtmlService.createTemplateFromFile('RPH_Rekod');
       break;
+    case 'rekodmurid':
+      if (userInfo.aktif && !userInfo.ia_pelawat) {
+        template = HtmlService.createTemplateFromFile('RPH_RekodMurid');
+      } else {
+        return HtmlService.createHtmlOutput(
+          '<h1>Akses Ditolak</h1><p>Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul nizom Rekod Murid.</p>',
+        );
+      }
+      break;
     case 'profil':
       template = HtmlService.createTemplateFromFile('RPH_Profil');
       break;
@@ -1601,6 +1618,7 @@ function doGet(e) {
   template.namaSekolah = sysInfo.nama_sekolah || PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
   template.idLogoSekolah = sysInfo.id_logo_sekolah || '';
   template.arasKelas = sysInfo.aras_kelas || 'Tingkatan';
+  template.tetapanTambahanNizomJson = safeJsonForScript_(parseTetapanTambahanNizom_(sysInfo.tetapan_tambahan_nizom));
   let langPerkaraCfg = null;
   try {
     langPerkaraCfg = getLanguagePerkaraConfig_(false);
@@ -1608,6 +1626,7 @@ function doGet(e) {
     langPerkaraCfg = null;
   }
   template.langPerkaraConfigJson = safeJsonForScript_(langPerkaraCfg || null);
+  template.panitiaMpVersion = typeof panitiaGetMpVersion_ === 'function' ? panitiaGetMpVersion_() : '';
 
   const mingguTerkiniProp = getMingguTerkiniForSesi_(activeSesi);
   template.calculatedCurrentWeek = mingguTerkiniProp ? `week-${String(mingguTerkiniProp).replace('week-', '')}` : '';

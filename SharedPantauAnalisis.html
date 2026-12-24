@@ -2236,7 +2236,7 @@
             </button>
 
             ${isOpen && html`
-              <div className="pantau-anl-ms-menu absolute top-full left-0 mt-1.5 w-72 max-w-[88vw] rounded-xl p-2 z-50 animate-fadeIn">
+              <div className="pantau-anl-ms-menu absolute top-full left-0 mt-1.5 w-full min-w-0 rounded-xl p-2 z-50 animate-fadeIn">
                 <div className="flex items-center gap-1.5 mb-2">
                   <input
                     type="text"
@@ -3195,7 +3195,7 @@
           if (state.filterForms.length > 0) parts.push(`${arasKelas}: ${state.filterForms.join(', ')}`);
           if (state.filterClasses.length > 0) parts.push(`Kelas: ${state.filterClasses.join(', ')}`);
           if (state.filterTeachers.length > 0) parts.push(`Guru: ${state.filterTeachers.length} dipilih`);
-          return parts.length > 0 ? parts.join(' | ') : `Semua Guru, Subjek, ${arasKelas} & Kelas`;
+          return parts.length > 0 ? parts.join(' | ') : `Semua Guru, Mata Pelajaran, ${arasKelas} & Kelas`;
         }, [state.filterSubjects, state.filterForms, state.filterClasses, state.filterTeachers, arasKelas]);
 
         const weekRangeSummary = useMemo(() => {
@@ -3218,7 +3218,7 @@
           const tplMeta = {
             eksekutif: { title: 'LAPORAN EKSEKUTIF PEMANTAUAN RPH', slug: 'Eksekutif', orientation: 'portrait' },
             guru_refleksi: { title: 'LAPORAN PRESTASI GURU & AUDIT REFLEKSI RPH', slug: 'Prestasi_Guru_Refleksi', orientation: 'landscape' },
-            kurikulum: { title: `LAPORAN ANALISIS KURIKULUM RPH (SUBJEK, ${arasKelas.toUpperCase()} & KELAS)`, slug: 'Kurikulum_Subjek_Kelas', orientation: 'portrait' },
+            kurikulum: { title: `LAPORAN ANALISIS KURIKULUM RPH (MATA PELAJARAN, ${arasKelas.toUpperCase()} & KELAS)`, slug: 'Kurikulum_Subjek_Kelas', orientation: 'portrait' },
             komprehensif: { title: 'LAPORAN KOMPREHENSIF PENUH PEMANTAUAN RPH', slug: 'Komprehensif_Penuh', orientation: 'portrait' },
           }[templateKey] || { title: 'LAPORAN PEMANTAUAN RPH', slug: 'Laporan', orientation: 'portrait' };
 
@@ -3596,7 +3596,7 @@
               ? `${schoolSummary.actionNeededCount}/${schoolSummary.missingRefTeacherCount}`
               : null,
           },
-          { id: 'curriculum', label: `Subjek, ${arasKelas} & Kelas` },
+          { id: 'curriculum', label: `Mata Pelajaran, ${arasKelas} & Kelas` },
           { id: 'quality', label: 'Kualiti PdP, Tangguh & Pengesah' },
         ];
 
@@ -3695,7 +3695,7 @@
                         onClick=${() => { handlePrintTemplate('kurikulum'); }}
                         className="pantau-anl-ms-item w-full text-left px-2.5 py-2 rounded-lg space-y-0.5"
                       >
-                        <div className="text-xs font-bold pantau-anl-text-purple">3. Analisis Subjek, ${arasKelas} & Kelas (Potret)</div>
+                        <div className="text-xs font-bold pantau-anl-text-purple">3. Analisis Mata Pelajaran, ${arasKelas} & Kelas (Potret)</div>
                         <div className="text-[10px] pantau-anl-text-muted">Graf perbandingan dan pecahan penuh kurikulum.</div>
                       </button>
                       <button
@@ -4069,7 +4069,7 @@
                       Prestasi Individu Guru & Semakan Penulisan Refleksi
                     </h3>
                     <p className="pantau-anl-text-muted text-xs mt-0.5">
-                      Klik lencana <strong className="pantau-anl-text-rose">Tiada Refleksi</strong> untuk menyemak senarai Tarikh, Subjek dan Kelas secara terperinci.
+                      Klik lencana <strong className="pantau-anl-text-rose">Tiada Refleksi</strong> untuk menyemak senarai Tarikh, Mata Pelajaran dan Kelas secara terperinci.
                     </p>
                   </div>
 

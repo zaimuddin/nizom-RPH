@@ -1617,7 +1617,7 @@ function apiGetJadualDropdownOptions(sesi) {
 
         if (hasStaleSubjects || hasInvalidClasses) {
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log('apiGetJadualDropdownOptions: Cache tidak sah dikesan (subjek tercemar/tarikh/UUID). Membina semula dropdown...');
+            Logger.log('apiGetJadualDropdownOptions: Cache tidak sah dikesan (mata pelajaran tercemar/tarikh/UUID). Membina semula dropdown...');
           }
         } else {
           return parsedCached;

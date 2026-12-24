@@ -46,6 +46,15 @@
       backdrop-filter: blur(12px);
     }
 
+    .urusnizom-no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .urusnizom-no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out;
     }
@@ -711,32 +720,33 @@
       function GroupSwitcherBar({ activeGroup, onSelectGroup, selectedAdminSesi, currentSessionObj }) {
         const isArkib = currentSessionObj && currentSessionObj.status_sesi === 'arkib';
         return html`
-          <div className="urusnizom-group-bar bg-white rounded-2xl border border-slate-200 shadow-sm p-2 mb-5 flex flex-col sm:flex-row gap-2">
+          <div className="urusnizom-group-bar bg-white rounded-2xl border border-slate-200 shadow-sm p-1.5 md:p-2 mb-4 md:mb-5 grid grid-cols-2 md:flex md:flex-row gap-1.5 md:gap-2">
             <button
               type="button"
               onClick=${() => onSelectGroup('session')}
-              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${activeGroup === 'session'
+              className=${`flex-1 flex items-center justify-center md:justify-between gap-2 md:gap-3 px-2.5 py-2.5 md:px-4 md:py-3 rounded-xl text-left border ${activeGroup === 'session'
             ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
             : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
           }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className=${`p-2 rounded-xl flex-shrink-0 ${activeGroup === 'session' ? 'bg-white/15 text-amber-300' : 'bg-white text-indigo-600 border border-slate-200'}`}>
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                <span className=${`p-1.5 md:p-2 rounded-lg md:rounded-xl flex-shrink-0 ${activeGroup === 'session' ? 'bg-white/15 text-amber-300' : 'bg-white text-indigo-600 border border-slate-200'}`}>
                   <${Icons.Calendar} />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold tracking-tight flex items-center gap-2 flex-wrap">
-                    <span>Pengurusan Sesi Persekolahan</span>
+                  <div className="text-xs md:text-sm font-extrabold tracking-tight flex items-center gap-1.5 md:gap-2 flex-wrap">
+                    <span className="md:hidden truncate">Sesi</span>
+                    <span className="hidden md:inline">Pengurusan Sesi Persekolahan</span>
                     ${selectedAdminSesi && html`
-                      <span className=${`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeGroup === 'session'
+                      <span className=${`px-1.5 md:px-2 py-0.5 rounded-full text-[10px] md:text-[11px] font-bold ${activeGroup === 'session'
               ? (isArkib ? 'bg-amber-400/20 text-amber-200 border border-amber-300/40' : 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/40')
               : 'bg-indigo-100 text-indigo-700'
             }`}>
-                        Sesi ${selectedAdminSesi}
+                        <span className="hidden md:inline">Sesi </span>${selectedAdminSesi}
                       </span>
                     `}
                   </div>
-                  <p className=${`text-[11px] mt-0.5 truncate ${activeGroup === 'session' ? 'text-slate-300' : 'text-slate-500'}`}>
+                  <p className=${`hidden md:block text-[11px] mt-0.5 truncate ${activeGroup === 'session' ? 'text-slate-300' : 'text-slate-500'}`}>
                     Sesi & tetapan tahunan, takwim cuti, guru sesi, kelas, waktu PdP, diagnostik serta sandaran
                   </p>
                 </div>
@@ -746,18 +756,21 @@
             <button
               type="button"
               onClick=${() => onSelectGroup('system')}
-              className=${`flex-1 flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left border ${activeGroup === 'system'
+              className=${`flex-1 flex items-center justify-center md:justify-between gap-2 md:gap-3 px-2.5 py-2.5 md:px-4 md:py-3 rounded-xl text-left border ${activeGroup === 'system'
             ? 'bg-slate-900 text-white border-slate-900 shadow-md urusnizom-group-active'
             : 'bg-slate-50/70 text-slate-700 border-transparent hover:bg-slate-100'
           }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className=${`p-2 rounded-xl flex-shrink-0 ${activeGroup === 'system' ? 'bg-white/15 text-teal-300' : 'bg-white text-teal-600 border border-slate-200'}`}>
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                <span className=${`p-1.5 md:p-2 rounded-lg md:rounded-xl flex-shrink-0 ${activeGroup === 'system' ? 'bg-white/15 text-teal-300' : 'bg-white text-teal-600 border border-slate-200'}`}>
                   <${Icons.Sliders} />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold tracking-tight">Pengurusan Sistem Global</div>
-                  <p className=${`text-[11px] mt-0.5 truncate ${activeGroup === 'system' ? 'text-slate-300' : 'text-slate-500'}`}>
+                  <div className="text-xs md:text-sm font-extrabold tracking-tight truncate">
+                    <span className="md:hidden">Sistem Global</span>
+                    <span className="hidden md:inline">Pengurusan Sistem Global</span>
+                  </div>
+                  <p className=${`hidden md:block text-[11px] mt-0.5 truncate ${activeGroup === 'system' ? 'text-slate-300' : 'text-slate-500'}`}>
                     Direktori induk guru, profil sekolah, bahasa & perkara, AI dan diagnostik sistem
                   </p>
                 </div>
@@ -773,6 +786,7 @@
           {
             key: 'masterTeachers',
             label: 'Pengurusan Guru Utama',
+            shortLabel: 'Guru',
             icon: Icons.Users,
             activeCls: 'bg-teal-50 text-teal-800 border-teal-500 shadow-sm urusnizom-subtab-teal',
             iconCls: 'text-teal-600',
@@ -780,6 +794,7 @@
           {
             key: 'school',
             label: 'Tetapan Sistem',
+            shortLabel: 'Sistem',
             icon: Icons.School,
             activeCls: 'bg-indigo-50 text-indigo-800 border-indigo-500 shadow-sm urusnizom-subtab-indigo',
             iconCls: 'text-indigo-600',
@@ -787,6 +802,7 @@
           {
             key: 'langPerkara',
             label: 'Bahasa & Perkara',
+            shortLabel: 'Bahasa',
             icon: Icons.Globe,
             activeCls: 'bg-cyan-50 text-cyan-800 border-cyan-500 shadow-sm urusnizom-subtab-cyan',
             iconCls: 'text-cyan-600',
@@ -794,6 +810,7 @@
           {
             key: 'ai',
             label: 'Kecerdasan Buatan',
+            shortLabel: 'AI',
             icon: Icons.Sparkles,
             activeCls: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-500 shadow-sm urusnizom-subtab-fuchsia',
             iconCls: 'text-fuchsia-600',
@@ -801,6 +818,7 @@
           {
             key: 'systemDiagnostics',
             label: 'Diagnostik Sistem',
+            shortLabel: 'Diagnostik',
             icon: Icons.Cog,
             activeCls: 'bg-rose-50 text-rose-800 border-rose-500 shadow-sm urusnizom-subtab-rose',
             iconCls: 'text-rose-600',
@@ -808,7 +826,7 @@
         ];
 
         return html`
-          <div className="urusnizom-system-subtabs bg-white rounded-2xl border border-slate-200 shadow-sm p-2 mb-6 flex flex-wrap gap-2">
+          <div className="urusnizom-system-subtabs urusnizom-no-scrollbar bg-white rounded-2xl border border-slate-200 shadow-sm p-1.5 md:p-2 mb-4 md:mb-6 flex flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible gap-1.5 md:gap-2">
             ${tabs.map(t => {
           const isActive = activeSubTab === t.key;
           return html`
@@ -816,11 +834,12 @@
                   key=${t.key}
                   type="button"
                   onClick=${() => onSelectSubTab(t.key)}
-                  className=${`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${isActive ? t.activeCls : 'border-transparent text-slate-600 hover:bg-slate-50'
+                  className=${`shrink-0 px-3 py-2 md:px-4 md:py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 md:gap-2 border-2 whitespace-nowrap ${isActive ? t.activeCls : 'border-transparent text-slate-600 hover:bg-slate-50'
             }`}
                 >
                   <span className=${isActive ? t.iconCls : 'text-slate-400'}><${t.icon} /></span>
-                  <span>${t.label}</span>
+                  <span className="md:hidden">${t.shortLabel}</span>
+                  <span className="hidden md:inline">${t.label}</span>
                 </button>
               `;
         })}
@@ -1111,6 +1130,7 @@
           {
             key: 'holidays',
             label: 'Kalendar Cuti',
+            shortLabel: 'Cuti',
             icon: Icons.Calendar,
             activeCls: 'bg-amber-50 text-amber-800 border-amber-500 shadow-sm urusnizom-subtab-amber',
             iconCls: 'text-amber-600',
@@ -1118,6 +1138,7 @@
           {
             key: 'sessionTeachers',
             label: 'Guru Sesi',
+            shortLabel: 'Guru',
             badge: currentSess ? String(sessionTeacherCount || currentSess.teacherInfraCount || 0) : '',
             icon: Icons.Users,
             activeCls: 'bg-emerald-50 text-emerald-800 border-emerald-500 shadow-sm urusnizom-subtab-emerald',
@@ -1126,6 +1147,7 @@
           {
             key: 'classes',
             label: 'Kelas',
+            shortLabel: 'Kelas',
             icon: Icons.AcademicCap,
             activeCls: 'bg-sky-50 text-sky-800 border-sky-500 shadow-sm urusnizom-subtab-sky',
             iconCls: 'text-sky-600',
@@ -1133,6 +1155,7 @@
           {
             key: 'waktuPdp',
             label: 'Waktu PdP',
+            shortLabel: 'PdP',
             icon: Icons.Clock,
             activeCls: 'bg-indigo-50 text-indigo-800 border-indigo-500 shadow-sm urusnizom-subtab-indigo',
             iconCls: 'text-indigo-600',
@@ -1140,6 +1163,7 @@
           {
             key: 'sessionDiagnostics',
             label: 'Diagnostik Sesi',
+            shortLabel: 'Diagnostik',
             icon: Icons.Cog,
             activeCls: 'bg-violet-50 text-violet-800 border-violet-500 shadow-sm urusnizom-subtab-violet',
             iconCls: 'text-violet-600',
@@ -1147,6 +1171,7 @@
           {
             key: 'sessionBackup',
             label: 'Sandaran & Pemulihan',
+            shortLabel: 'Sandaran',
             icon: Icons.Database,
             activeCls: 'bg-cyan-50 text-cyan-800 border-cyan-500 shadow-sm urusnizom-subtab-cyan',
             iconCls: 'text-cyan-600',
@@ -1156,18 +1181,18 @@
         const otMaxDays = (ON_TIME_METHODS[editForm.onTimeKaedah] && ON_TIME_METHODS[editForm.onTimeKaedah].maxDays) || 14;
 
         return html`
-          <div className="sticky top-16 z-30 mb-6">
+          <div className="md:sticky md:top-16 md:z-30 mb-4 md:mb-6">
             <div className="urusnizom-sticky-session rounded-2xl border border-slate-200 shadow-md overflow-visible">
               <!-- Bahagian Atas: Pemilih Sesi & Tindakan Sesi -->
-              <div className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200/80">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex items-center gap-2 bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-1.5">
-                    <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Sesi Diurus</span>
+              <div className="p-3 md:p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 md:gap-3 border-b border-slate-200/80">
+                <div className="flex flex-wrap items-center justify-between md:justify-start gap-2 md:gap-2.5">
+                  <div className="flex items-center gap-1.5 md:gap-2 bg-slate-100/90 border border-slate-200 rounded-xl px-2.5 py-1 md:px-3 md:py-1.5">
+                    <span className="hidden md:inline text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Sesi Diurus</span>
                     <select
                       value=${selectedAdminSesi || ''}
                       onChange=${(e) => onSelectAdminSesi && onSelectAdminSesi(e.target.value)}
                       disabled=${sessionsLoading && sessions.length === 0}
-                      className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-sm font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="bg-white border border-slate-300 rounded-lg px-2 py-1 md:px-2.5 text-xs md:text-sm font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
                       ${(sessions && sessions.length > 0 ? sessions : [{ sesi: selectedAdminSesi || '-' }]).map(s => html`
                         <option key=${s.sesi} value=${s.sesi}>
@@ -1180,22 +1205,22 @@
                   ${currentSess && html`
                     <div className="flex flex-wrap items-center gap-1.5">
                       ${currentSess.isDefault && html`
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white shadow-sm">
-                          Sesi Semasa
+                        <span className="px-2 md:px-2.5 py-0.5 md:py-1 rounded-full text-[10px] md:text-[11px] font-bold bg-indigo-600 text-white shadow-sm">
+                          <span className="hidden md:inline">Sesi </span>Semasa
                         </span>
                       `}
-                      <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${isArkib
+                      <span className=${`px-2 md:px-2.5 py-0.5 md:py-1 rounded-full text-[10px] md:text-[11px] font-bold border ${isArkib
               ? 'bg-amber-50 text-amber-800 border-amber-200'
               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
             }`}>
-                        ${isArkib ? 'Arkib (Baca Sahaja)' : 'Aktif'}
+                        ${isArkib ? 'Arkib' : 'Aktif'}
                       </span>
                       ${currentSess.id_gsheet_sesi_rph && html`
                         <a
                           href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(currentSess.id_gsheet_sesi_rph)}/edit`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-[11px] font-semibold text-indigo-700 transition-colors"
+                          className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 border border-slate-200 text-[11px] font-semibold text-indigo-700 transition-colors"
                           title="Buka Google Sheet Sesi"
                         >
                           <${Icons.OpenLink} />
@@ -1207,7 +1232,7 @@
                           href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(currentSess.id_gsheet_sesi_murid)}/edit`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 text-[11px] font-semibold text-sky-700 transition-colors"
+                          className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 text-[11px] font-semibold text-sky-700 transition-colors"
                           title="Buka Google Sheet Murid"
                         >
                           <${Icons.OpenLink} />
@@ -1219,7 +1244,7 @@
                           href=${`https://drive.google.com/drive/folders/${encodeURIComponent(currentSess.id_gdrive_folder_sesi_rph)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-[11px] font-semibold text-emerald-700 transition-colors"
+                          className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-[11px] font-semibold text-emerald-700 transition-colors"
                           title="Buka Folder Google Drive Sesi"
                         >
                           <${Icons.OpenLink} />
@@ -1230,31 +1255,33 @@
                   `}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 md:gap-2 flex-wrap md:flex-nowrap">
                   <button
                     type="button"
                     onClick=${() => setShowCreateModal(true)}
-                    className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+                    className="flex-1 md:flex-none justify-center px-3 py-1.5 md:px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
                   >
                     <${Icons.Plus} />
-                    <span>Sesi Baharu</span>
+                    <span className="md:hidden">Baharu</span>
+                    <span className="hidden md:inline">Sesi Baharu</span>
                   </button>
 
                   <button
                     type="button"
                     disabled=${!currentSess}
                     onClick=${() => currentSess && openEditModal(currentSess)}
-                    className="px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                    className="flex-1 md:flex-none justify-center px-3 py-1.5 md:px-3.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                   >
                     <${Icons.Sliders} />
-                    <span>Tetapan Sesi</span>
+                    <span className="md:hidden">Tetapan</span>
+                    <span className="hidden md:inline">Tetapan Sesi</span>
                   </button>
 
                   ${currentSess && !currentSess.isDefault && !isArkib && html`
                     <button
                       type="button"
                       onClick=${() => handleSetDefaultSession(currentSess.sesi)}
-                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-xl text-xs font-bold transition-colors"
+                      className="hidden md:inline-flex px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-xl text-xs font-bold transition-colors"
                     >
                       Jadikan Sesi Semasa
                     </button>
@@ -1271,7 +1298,53 @@
                       <${Icons.MoreVertical} />
                     </button>
                     ${showMoreMenu && html`
-                      <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs font-semibold">
+                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs font-semibold">
+                        ${currentSess && currentSess.id_gsheet_sesi_rph && html`
+                          <a
+                            href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(currentSess.id_gsheet_sesi_rph)}/edit`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick=${() => setShowMoreMenu(false)}
+                            className="md:hidden w-full px-3.5 py-2 text-left text-indigo-700 hover:bg-indigo-50 flex items-center gap-2"
+                          >
+                            <${Icons.OpenLink} />
+                            <span>Buka Sheet Sesi</span>
+                          </a>
+                        `}
+                        ${currentSess && currentSess.id_gsheet_sesi_murid && html`
+                          <a
+                            href=${`https://docs.google.com/spreadsheets/d/${encodeURIComponent(currentSess.id_gsheet_sesi_murid)}/edit`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick=${() => setShowMoreMenu(false)}
+                            className="md:hidden w-full px-3.5 py-2 text-left text-sky-700 hover:bg-sky-50 flex items-center gap-2"
+                          >
+                            <${Icons.OpenLink} />
+                            <span>Buka Sheet Murid</span>
+                          </a>
+                        `}
+                        ${currentSess && currentSess.id_gdrive_folder_sesi_rph && html`
+                          <a
+                            href=${`https://drive.google.com/drive/folders/${encodeURIComponent(currentSess.id_gdrive_folder_sesi_rph)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick=${() => setShowMoreMenu(false)}
+                            className="md:hidden w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"
+                          >
+                            <${Icons.OpenLink} />
+                            <span>Buka Folder Sesi</span>
+                          </a>
+                        `}
+                        ${currentSess && !currentSess.isDefault && !isArkib && html`
+                          <button
+                            type="button"
+                            onClick=${() => { setShowMoreMenu(false); handleSetDefaultSession(currentSess.sesi); }}
+                            className="md:hidden w-full px-3.5 py-2 text-left text-indigo-700 hover:bg-indigo-50 flex items-center gap-2"
+                          >
+                            <${Icons.Check} />
+                            <span>Jadikan Sesi Semasa</span>
+                          </button>
+                        `}
                         <button
                           type="button"
                           onClick=${() => { setShowMoreMenu(false); onRefreshSessions && onRefreshSessions(selectedAdminSesi, true); }}
@@ -1308,40 +1381,40 @@
 
               <!-- Baris Metadata Ringkas Sesi -->
               ${currentSess && html`
-                <div className="urusnizom-session-meta px-4 sm:px-5 py-2.5 flex flex-wrap items-stretch gap-2">
+                <div className="urusnizom-session-meta px-3 md:px-5 py-2 md:py-2.5 grid grid-cols-2 md:flex md:flex-wrap items-stretch gap-1.5 md:gap-2">
                   <div className="urusnizom-meta-chip urusnizom-meta-chip--sky">
                     <span className="urusnizom-meta-icon"><${Icons.Calendar} /></span>
                     <span className="urusnizom-meta-text">
                       <span className="urusnizom-meta-label">Tempoh Persekolahan</span>
-                      <span className="urusnizom-meta-value font-mono">${currentSess.tarikh_mula_persekolahan || '-'} <span className="urusnizom-meta-arrow">→</span> ${currentSess.tarikh_akhir_persekolahan || '-'}</span>
+                      <span className="urusnizom-meta-value font-mono text-[10px] md:text-xs">${currentSess.tarikh_mula_persekolahan || '-'} <span className="urusnizom-meta-arrow">→</span> ${currentSess.tarikh_akhir_persekolahan || '-'}</span>
                     </span>
                   </div>
                   <div className="urusnizom-meta-chip urusnizom-meta-chip--amber">
                     <span className="urusnizom-meta-icon"><${Icons.Calendar} /></span>
                     <span className="urusnizom-meta-text">
                       <span className="urusnizom-meta-label">Cuti Mingguan</span>
-                      <span className="urusnizom-meta-value">${currentSess.hari_cuti_minggu || '-'}</span>
+                      <span className="urusnizom-meta-value text-[10px] md:text-xs">${currentSess.hari_cuti_minggu || '-'}</span>
                     </span>
                   </div>
                   <div className="urusnizom-meta-chip urusnizom-meta-chip--emerald">
                     <span className="urusnizom-meta-icon"><${Icons.Users} /></span>
                     <span className="urusnizom-meta-text">
                       <span className="urusnizom-meta-label">Guru Berdaftar</span>
-                      <span className="urusnizom-meta-value">${currentSess.teacherInfraCount || 0} <span className="urusnizom-meta-unit">orang</span></span>
+                      <span className="urusnizom-meta-value text-[10px] md:text-xs">${currentSess.teacherInfraCount || 0} <span className="urusnizom-meta-unit">orang</span></span>
                     </span>
                   </div>
                   <div className="urusnizom-meta-chip urusnizom-meta-chip--violet min-w-0 max-w-full sm:max-w-md">
                     <span className="urusnizom-meta-icon"><${Icons.Clock} /></span>
                     <span className="urusnizom-meta-text min-w-0">
                       <span className="urusnizom-meta-label">Ketepatan Masa RPH</span>
-                      <span className="urusnizom-meta-value truncate" title=${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}>${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}</span>
+                      <span className="urusnizom-meta-value truncate text-[10px] md:text-xs" title=${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}>${formatOnTimeSummary(currentSess.ketepatan_masa_rph)}</span>
                     </span>
                   </div>
                 </div>
               `}
 
               <!-- Baris Bawah: Sub-Tab Berwarna -->
-              <div className="urusnizom-session-subtabs px-3 sm:px-4 py-2 flex flex-wrap gap-2">
+              <div className="urusnizom-session-subtabs urusnizom-no-scrollbar px-2.5 md:px-4 py-1.5 md:py-2 flex flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible gap-1.5 md:gap-2">
                 ${subTabs.map(st => {
               const isActive = sessionSubTab === st.key;
               return html`
@@ -1349,11 +1422,12 @@
                       key=${st.key}
                       type="button"
                       onClick=${() => onSelectSessionSubTab(st.key)}
-                      className=${`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border-2 ${isActive ? st.activeCls : 'border-transparent text-slate-600 hover:bg-slate-100/70'
+                      className=${`shrink-0 px-3 py-2 md:px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 md:gap-2 border-2 whitespace-nowrap ${isActive ? st.activeCls : 'border-transparent text-slate-600 hover:bg-slate-100/70'
                 }`}
                     >
                       <span className=${isActive ? st.iconCls : 'text-slate-400'}><${st.icon} /></span>
-                      <span>${st.label}</span>
+                      <span className="md:hidden">${st.shortLabel}</span>
+                      <span className="hidden md:inline">${st.label}</span>
                       ${st.badge && html`
                         <span className=${`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
                   }`}>
@@ -1918,7 +1992,7 @@
         if (loading) return html`<div className="p-8 text-center text-slate-400 animate-pulse">Memuatkan takwim cuti sesi ${selectedAdminSesi}...</div>`;
 
         return html`
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-8 animate-fade-in">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -5634,7 +5708,16 @@
         const [saving, setSaving] = useState(false);
         const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
         const [uploadingLogo, setUploadingLogo] = useState(false);
-        const [urlPerakamSuara, setUrlPerakamSuara] = useState('https://zaimuddin.github.io/perakam-nizomRPH/');
+        const DEFAULT_EXTRA_SETTINGS = {
+          url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          semak_mikrofon_dalaman: true,
+          url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+          aktifkan_webmcp: false,
+        };
+        const [urlPerakamSuara, setUrlPerakamSuara] = useState(DEFAULT_EXTRA_SETTINGS.url_perakam_suara);
+        const [semakMikrofonDalaman, setSemakMikrofonDalaman] = useState(DEFAULT_EXTRA_SETTINGS.semak_mikrofon_dalaman);
+        const [urlWebmcpBridge, setUrlWebmcpBridge] = useState(DEFAULT_EXTRA_SETTINGS.url_webmcp_bridge);
+        const [aktifkanWebmcp, setAktifkanWebmcp] = useState(DEFAULT_EXTRA_SETTINGS.aktifkan_webmcp);
         const [showCropModal, setShowCropModal] = useState(false);
         const [cropSource, setCropSource] = useState('');
         const [unlockedSourceInputs, setUnlockedSourceInputs] = useState({});
@@ -5680,9 +5763,21 @@
                 return;
               }
               const schoolData = response?.data || {};
+              const extraCfg = schoolData.tetapan_tambahan_nizom && typeof schoolData.tetapan_tambahan_nizom === 'object'
+                ? schoolData.tetapan_tambahan_nizom
+                : {};
               setSettings(schoolData);
               setUrlPerakamSuara(
-                String(schoolData.url_perakam_suara || '').trim() || 'https://zaimuddin.github.io/perakam-nizomRPH/'
+                String(extraCfg.url_perakam_suara || '').trim() || DEFAULT_EXTRA_SETTINGS.url_perakam_suara
+              );
+              setSemakMikrofonDalaman(
+                extraCfg.semak_mikrofon_dalaman !== undefined ? Boolean(extraCfg.semak_mikrofon_dalaman) : DEFAULT_EXTRA_SETTINGS.semak_mikrofon_dalaman
+              );
+              setUrlWebmcpBridge(
+                String(extraCfg.url_webmcp_bridge || '').trim() || DEFAULT_EXTRA_SETTINGS.url_webmcp_bridge
+              );
+              setAktifkanWebmcp(
+                extraCfg.aktifkan_webmcp !== undefined ? Boolean(extraCfg.aktifkan_webmcp) : DEFAULT_EXTRA_SETTINGS.aktifkan_webmcp
               );
               setLoading(false);
               if (schoolData.logo_data_url) {
@@ -5844,13 +5939,28 @@
           e.preventDefault();
           const formData = new FormData(e.target);
           const payload = Object.fromEntries(formData.entries());
-          payload.url_perakam_suara =
-            String(urlPerakamSuara || payload.url_perakam_suara || '').trim() ||
-            'https://zaimuddin.github.io/perakam-nizomRPH/';
-          if (!/^https:\/\/[^\s]+$/i.test(payload.url_perakam_suara)) {
+          const cleanPerakamUrl =
+            String(urlPerakamSuara || '').trim() || DEFAULT_EXTRA_SETTINGS.url_perakam_suara;
+          if (!/^https:\/\/[^\s]+$/i.test(cleanPerakamUrl)) {
             Toast.fire({ icon: 'warning', title: 'URL Perakam Suara mestilah bermula dengan https://' });
             return;
           }
+          const cleanWebmcpUrl =
+            String(urlWebmcpBridge || '').trim() || DEFAULT_EXTRA_SETTINGS.url_webmcp_bridge;
+          if (!/^https:\/\/[^\s]+$/i.test(cleanWebmcpUrl)) {
+            Toast.fire({ icon: 'warning', title: 'URL WebMCP Bridge mestilah bermula dengan https://' });
+            return;
+          }
+          payload.tetapan_tambahan_nizom = {
+            url_perakam_suara: cleanPerakamUrl,
+            semak_mikrofon_dalaman: Boolean(semakMikrofonDalaman),
+            url_webmcp_bridge: cleanWebmcpUrl,
+            aktifkan_webmcp: Boolean(aktifkanWebmcp),
+          };
+          delete payload.url_perakam_suara;
+          delete payload.url_webmcp_bridge;
+          delete payload.semak_mikrofon_dalaman;
+          delete payload.aktifkan_webmcp;
           if (settings.id_logo_sekolah) payload.id_logo_sekolah = payload.id_logo_sekolah || settings.id_logo_sekolah;
           if (settings.id_gdoc_templat_rph) payload.id_gdoc_templat_rph = payload.id_gdoc_templat_rph || settings.id_gdoc_templat_rph;
           if (settings.id_folder_perkara_rph) payload.id_folder_perkara_rph = payload.id_folder_perkara_rph || settings.id_folder_perkara_rph;
@@ -5915,7 +6025,7 @@
         if (!settings) return null;
 
         return html`
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-8 animate-fade-in">
             <div className="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
@@ -5998,10 +6108,10 @@
 
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-xs font-bold text-slate-700">URL Perakam Suara Luaran (HTTPS)</span>
+                    <span className="text-xs font-bold text-slate-700">Perakam Suara & Gemini 4 Live Luaran</span>
                     <button
                       type="button"
-                      onClick=${() => setUrlPerakamSuara('https://zaimuddin.github.io/perakam-nizomRPH/')}
+                      onClick=${() => setUrlPerakamSuara(DEFAULT_EXTRA_SETTINGS.url_perakam_suara)}
                       disabled=${saving}
                       className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline disabled:opacity-50"
                       title="Tetapkan semula kepada URL lalai GitHub Pages"
@@ -6009,7 +6119,7 @@
                       Set Lalai
                     </button>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
                     <div className="flex items-center gap-2">
                       <input
                         name="url_perakam_suara"
@@ -6034,9 +6144,88 @@
                         <${Icons.OpenLink} />
                       </button>
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Digunakan secara automatik bagi Rakaman Suara & Gemini 4 Live apabila pelayar menyekat akses mikrofon dalam iframe (menyokong GitHub Pages atau GAS Web App perakam).
-                    </p>
+                    <label className="flex items-start justify-between gap-3 pt-2 border-t border-slate-200/80 cursor-pointer">
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-slate-700 block">Semak Kebenaran Mikrofon Dengan Modal Dalaman</span>
+                        <span className="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
+                          ${semakMikrofonDalaman
+            ? 'Aktif: Semak kebenaran mikrofon dalam modal SharedVoiceLiveModal terlebih dahulu sebelum jatuh ke perakam luaran.'
+            : 'Tidak aktif: Klik butang suara dalam nizom Penulisan akan terus membuka popup perakam luaran (mod Gemini Live) tanpa modal dalaman.'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked=${semakMikrofonDalaman}
+                        onClick=${() => setSemakMikrofonDalaman(v => !v)}
+                        className=${`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 ${semakMikrofonDalaman ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                      >
+                        <span className=${`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${semakMikrofonDalaman ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-bold text-slate-700">Jambatan WebMCP (nizom Penulisan)</span>
+                    <button
+                      type="button"
+                      onClick=${() => setUrlWebmcpBridge(DEFAULT_EXTRA_SETTINGS.url_webmcp_bridge)}
+                      disabled=${saving}
+                      className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline disabled:opacity-50"
+                      title="Tetapkan semula kepada URL lalai WebMCP Bridge"
+                    >
+                      Set Lalai
+                    </button>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                    <label className="flex items-start justify-between gap-3 cursor-pointer">
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-slate-700 block">Aktifkan WebMCP Dalam nizom Penulisan</span>
+                        <span className="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
+                          ${aktifkanWebmcp
+            ? 'Aktif: Butang WebMCP dipaparkan pada bar atas nizom Penulisan untuk sambungan ke halaman bridge.'
+            : 'Tidak aktif (lalai): Butang WebMCP disembunyikan daripada bar atas nizom Penulisan.'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked=${aktifkanWebmcp}
+                        onClick=${() => setAktifkanWebmcp(v => !v)}
+                        className=${`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 ${aktifkanWebmcp ? 'bg-emerald-600' : 'bg-slate-300'}`}
+                      >
+                        <span className=${`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${aktifkanWebmcp ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </label>
+                    <div className="pt-2 border-t border-slate-200/80">
+                      <span className="text-[11px] font-semibold text-slate-600 block mb-1">URL WebMCP Bridge (HTTPS)</span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          name="url_webmcp_bridge"
+                          type="url"
+                          value=${urlWebmcpBridge}
+                          onChange=${e => setUrlWebmcpBridge(e.target.value)}
+                          placeholder="https://zaimuddin.github.io/nizom-RPH/webmcp/"
+                          required
+                          className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                        />
+                        <button
+                          type="button"
+                          onClick=${() => {
+            const target = String(urlWebmcpBridge || '').trim();
+            if (!target) return;
+            window.open(target, '_blank', 'noopener,noreferrer');
+          }}
+                          disabled=${!urlWebmcpBridge}
+                          title="Uji Buka Pautan WebMCP Bridge"
+                          className="h-9 w-9 rounded-lg border border-slate-300 bg-white text-slate-500 hover:text-indigo-600 flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+                        >
+                          <${Icons.OpenLink} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -8690,7 +8879,7 @@
         return html`
           <${React.Fragment}>
             <${Header} schoolName=${schoolName} userData=${USER_DATA} selectedAdminSesi=${selectedAdminSesi} />
-            <div className="pt-6 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="pt-4 md:pt-6 pb-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
               <${GroupSwitcherBar}
                 activeGroup=${activeGroup}
                 onSelectGroup=${grp => dispatch({ type: 'SET_GROUP', payload: grp })}
@@ -8846,9 +9035,9 @@
               <footer className="bg-white border-t border-gray-200 py-3 mt-6">
                 <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
                   <p className="m-0">
-                    <span className="block text-xs text-gray-600 font-medium">CC BY-NC-SA 4.0 2025-2027 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
-                    <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" className="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
-                    <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran & Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+                    <span className="block text-xs text-gray-600 font-medium">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" className="footer-telegram-link" style=${{ textDecoration: 'none', borderBottom: '1px dashed' }}>SolusiBestariGuru</a></span>
+                    <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer" className="footer-repo-link" style=${{ textDecoration: 'none', borderBottom: '1px dashed' }}>nizom RPH</a> ini percuma <br className="sm:hidden" />untuk semua sekolah di Malaysia.</span>
+                    <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan <br className="sm:hidden" />(Guru Al-Quran & Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
                   </p>
                 </div>
               </footer>

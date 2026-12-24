@@ -807,6 +807,7 @@
     const IconLayers = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="m12 2 9 5-9 5-9-5 9-5z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>`;
     const IconClipboardCheck = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg>`;
     const IconUserCheck = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><polyline points="16 11 18 13 22 9" /></svg>`;
+    const IconStudentRecord = ({ size = 24, className }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${className}><rect width="18" height="18" x="3" y="3" rx="2" /><circle cx="9" cy="9" r="2" /><path d="M15 8h2" /><path d="M15 12h2" /><path d="M7 16c0-1.5 1.5-2.5 4-2.5s4 1 4 2.5" /></svg>`;
 
     function ModuleCard({ title, desc, icon: Icon, colorClass, btnColor, href, delay }) {
       const iconToneMap = {
@@ -815,6 +816,7 @@
         'bg-amber-600': { bg: 'rgba(217, 119, 6, 0.14)', fg: '#b45309' },
         'bg-rose-600': { bg: 'rgba(225, 29, 72, 0.14)', fg: '#be123c' },
         'bg-fuchsia-700': { bg: 'rgba(162, 28, 175, 0.14)', fg: '#a21caf' },
+        'bg-indigo-700': { bg: 'rgba(67, 56, 202, 0.14)', fg: '#4338ca' },
         'bg-teal-700': { bg: 'rgba(15, 118, 110, 0.14)', fg: '#0f766e' },
         'bg-orange-600': { bg: 'rgba(234, 88, 12, 0.14)', fg: '#c2410c' },
         'bg-blue-800': { bg: 'rgba(30, 64, 175, 0.14)', fg: '#1e40af' },
@@ -1489,6 +1491,7 @@
       const urlKehadiranDashboard = buildModuleHref(`${APP_URL}?page=kehadiran&tab=dashboard`, activeSesi);
       const urlPanitia = buildModuleHref(`${APP_URL}?page=panitia`, activeSesi);
       const urlRekod = buildModuleHref(`${APP_URL}?page=rekod`, activeSesi);
+      const urlRekodMurid = buildModuleHref(`${APP_URL}?page=rekodmurid`, activeSesi);
       const urlPantau = buildModuleHref(`${APP_URL}?page=pantau`, activeSesi);
       const urlProfil = buildModuleHref(`${APP_URL}?page=profil`, activeSesi);
       const urlUrusnizom = buildModuleHref(`${APP_URL}?page=urusnizom`, activeSesi);
@@ -1508,12 +1511,11 @@
               <span className="text-sm font-semibold text-blue-600 animate-pulse">Memuatkan Papan Pemuka...</span>
             </div>
           `}
-          <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-            <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
+          <header className="bg-white border-b border-gray-200 sticky top-0 sm:sticky z-50">
+            <div className="max-w-5xl mx-auto px-4 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+              <div className="flex items-center gap-3 h-16 shrink-0">
                 <div
-                  onClick=${() => window.top.location.href = urlHome}
-                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center cursor-pointer select-none">
+                  className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center select-none">
                   <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                 </div>
                 <div>
@@ -1522,8 +1524,41 @@
                   <p className="text-[10px] text-gray-500 font-medium">${NAMA_SEKOLAH}</p>
                 </div>
               </div>
+            </div>
+          </header>
+          <div className="bg-white border-b border-gray-200 sm:hidden">
+            <div className="max-w-5xl mx-auto px-4 py-2 flex items-center justify-between gap-2 flex-wrap">
+              <${SessionSwitcher}
+                activeSesi=${activeSesi}
+                sesiSemasa=${sesiSemasa}
+                senaraiSesi=${senaraiSesi}
+                sesiMetaMap=${sesiMetaMap}
+                loading=${sesiSwitching}
+                onSelectSession=${handleSwitchSession}
+              />
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div
+                className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none min-w-0">
+                <div className="text-right min-w-0">
+                  <p className="profile-user-name text-xs font-bold leading-none truncate">${userData?.nama_guru || '...'}</p>
+                  <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
+                </div>
+                <div
+                  title="Buka Profil Guru"
+                  onClick=${() => window.top.location.href = urlProfil}
+                  className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
+                  ${displayPhotoUrl ? html`
+                    <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
+                  ` : html`
+                    <${IconUser} size=${18} />
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="hidden sm:block max-w-5xl w-full mx-auto px-4 pointer-events-none" style=${{ marginTop: '-4rem', height: '4rem', position: 'sticky', top: 0, zIndex: 51 }}>
+            <div className="h-full flex items-center justify-end gap-2">
+              <div className="flex items-center gap-2 shrink-0 pointer-events-auto">
                 <${SessionSwitcher}
                   activeSesi=${activeSesi}
                   sesiSemasa=${sesiSemasa}
@@ -1535,7 +1570,7 @@
 
                 <div
                   className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right">
                     <p className="profile-user-name text-xs font-bold leading-none">${userData?.nama_guru || '...'}</p>
                     <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${userData?.jawatan || 'Guru Mata Pelajaran'}</p>
                   </div>
@@ -1551,15 +1586,14 @@
                   </div>
                 </div>
               </div>
-
             </div>
-            <${SessionReadOnlyBanner}
-              activeSesi=${activeSesi}
-              isArchived=${isArchived}
-              sesiSemasa=${sesiSemasa}
-              onSwitchToCurrent=${handleSwitchSession}
-            />
-          </header>
+          </div>
+          <${SessionReadOnlyBanner}
+            activeSesi=${activeSesi}
+            isArchived=${isArchived}
+            sesiSemasa=${sesiSemasa}
+            onSwitchToCurrent=${handleSwitchSession}
+          />
 
           <main className="flex-1 max-w-5xl mx-auto px-4 py-8 w-full">
             ${userData?.ia_pengurus_nizom && userData?.update_info?.hasUpdate && !userData?.update_info?.dismissed && !updateDismissed && html`
@@ -1656,6 +1690,9 @@
                 <${ModuleCard} title="Panitia Mata Pelajaran" desc=${`Urus mata pelajaran, ${ARAS_KELAS.toLowerCase()}, bahasa RPH dan Perkara RPH secara berpusat.`} icon=${IconLayers} colorClass="bg-teal-700" btnColor="bg-gradient-to-br from-teal-600 to-cyan-700" href=${urlPanitia} delay="0.25s" />
               `}
               <${ModuleCard} title="Rekod RPH" desc="Pusat Arkib RPH peribadi. Lihat, hantar, muat turun, dan emel RPH yang telah disediakan." icon=${IconArchive} colorClass="bg-fuchsia-700" btnColor="bg-gradient-to-br from-fuchsia-700 to-purple-900" href=${urlRekod} delay="0.3s" />
+              ${userData?.aktif && !userData?.ia_pelawat && html`
+                <${ModuleCard} title="Rekod Murid" desc="Semak rekod kehadiran sekolah, kehadiran kelas PdP, pencapaian PBD dan sejarah pelaporan murid secara bersepadu." icon=${IconStudentRecord} colorClass="bg-indigo-700" btnColor="bg-gradient-to-br from-indigo-600 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900" href=${urlRekodMurid} delay="0.32s" />
+              `}
 
               ${(userData?.canViewPantau || userData?.ia_pengesah_rph || userData?.ia_pentadbir_sekolah || userData?.ia_pengurus_nizom || userData?.ia_pelawat) && html`
                 <${ModuleCard} title="Pemantauan RPH" desc="Semak status penghantaran, sahkan RPH guru dan lihat statistik mingguan." icon=${IconEye} colorClass="bg-orange-600" btnColor="bg-gradient-to-br from-orange-600 to-red-700" href=${urlPantau} delay="0.35s" />
@@ -1708,9 +1745,9 @@ ${(() => {
           <footer className="bg-white border-t border-gray-200 py-2 mt-auto">
             <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left leading-snug">
               <p className="m-0">
-                <span className="block text-xs text-gray-600 font-medium">CC BY-NC-SA 4.0 2025-2027 SolusiBestariGuru (<a href="https://t.me/solusibestariguru" target="_blank" className="footer-telegram-link">t.me/solusibestariguru</a>)</span>
-                <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" className="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
-                <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran & Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+                <span className="block text-xs text-gray-600 font-medium">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" className="footer-telegram-link" style=${{ textDecoration: 'none', borderBottom: '1px dashed' }}>SolusiBestariGuru</a></span>
+                <span className="block text-xs text-gray-500 font-semibold mt-1">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer" className="footer-repo-link" style=${{ textDecoration: 'none', borderBottom: '1px dashed' }}>nizom RPH</a> ini percuma <br className="sm:hidden" />untuk semua sekolah di Malaysia.</span>
+                <span className="block text-[10px] text-gray-400 mt-1">Dibangunkan oleh Ustaz Zaimuddin Hassan <br className="sm:hidden" />(Guru Al-Quran & Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
               </p>
             </div>
           </footer>

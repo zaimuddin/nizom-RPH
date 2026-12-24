@@ -49,7 +49,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 11 | `webapp_url` | URL Web App UI GAS rasmi (`/exec`) |
 | 12 | `owner_relay_url` | URL Web App Owner Relay GAS rasmi (`/exec`) |
 | 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
-| 14 | `url_perakam_suara` | URL Perakam Suara & Gemini 4 Live luaran (lalai: `https://zaimuddin.github.io/perakam-nizomRPH/`) |
+| 14 | `tetapan_tambahan_nizom` | JSON tetapan tambahan peringkat sistem: `{"url_perakam_suara":"https://zaimuddin.github.io/perakam-nizomRPH/","semak_mikrofon_dalaman":true,"url_webmcp_bridge":"https://zaimuddin.github.io/nizom-RPH/webmcp/","aktifkan_webmcp":false}` |
 | 15 | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
 | 16 | `bahasa_rph_aktif` | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR` |
 | 17 | `versi_sistem` | Versi kod GAS `nizom RPH` yang dipasang dalam projek ini (dipadankan dengan `Code_Version.js`) |
@@ -258,7 +258,7 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
    - Keutamaan 3 (Fallback apabila cache luput / sesi tidak sah): Nilai `sesi_semasa` dalam `TetapanAsas`.
 2. **Penukaran Sesi (`apiSwitchSession`)**:
    - Bagi halaman peribadi (`entri`, `jadual`, `rekod`, `kehadiran`, `pentaksiran`), pertukaran disekat dengan kod `NO_PERSONAL_SHEET` sekiranya guru belum mempunyai Sheet Persendirian dalam `SenaraiGSGuru` sesi sasaran.
-   - Bagi halaman umum/pentadbiran (`index`, `pantau`, `panitia`, `profil`, `urusnizom`), pertukaran sesi dibenarkan bebas tanpa memerlukan Sheet Persendirian guru.
+   - Bagi halaman umum/pentadbiran (`index`, `pantau`, `panitia`, `profil`, `rekodmurid`, `urusnizom`), pertukaran sesi dibenarkan bebas tanpa memerlukan Sheet Persendirian guru.
 3. **Mod Arkib (`status_sesi === 'arkib'`)**:
    - Menyekat semua operasi tulis/ubah/padam/jana/sahkan pada peringkat pelayan (`assertSessionWritable_`) serta melumpuhkan kawalan suntingan di antaramuka (`SessionReadOnlyBanner`).
    - Operasi baca, paparan analisis, eksport GDoc/PDF, serta fungsi salin RPH (termasuk pengklonan imej silang sesi via `apiCloneRphImagesForSession`) dan salin RPT ke sesi aktif (`apiPanitiaCopyRPTFromSession`) kekal berfungsi.
@@ -272,7 +272,9 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
 
 ## 7. Ringkasan Perkembangan Terbaharu Codebase (`v2.1.0` / Skema `v3`)
 
-- **Jumlah fail semasa**: **24 fail `.js`** + **32 fail `.html`** (tarikh bina rujukan `Code_Version.js`: `2026-12-18`).
+- **Jumlah fail semasa**: **25 fail `.js`** + **33 fail `.html`** (tarikh bina rujukan `Code_Version.js`: `2026-12-18`).
+- **Modul Baharu `nizom Rekod Murid` (`RPH_RekodMurid.html`, `Code_RekodMurid.js`)**: Akses guru aktif bukan pelawat (`authorized && aktif && !ia_pelawat`), tema **Indigo Diraja**, sumber terus daripada **Sheet Sesi** (`KehadiranMurid`, `PBD`, `QueueEmelLaporan`) dan **Sheet Murid Berkongsi** (`MURID-<sesi>`) melalui 5 operasi **Owner Relay** (`REKOD_MURID_GET_BOOTSTRAP`, `REKOD_MURID_GET_KEHADIRAN`, `REKOD_MURID_GET_PBD`, `REKOD_MURID_GET_PELAPORAN`, `REKOD_MURID_GET_EMEL_PREVIEW`). Cache bootstrap `RM_BOOT_V2_*`, paparan MyKad penuh rasmi (`000000-00-0000`), padanan dalaman berasaskan *hash* MyKad, lencana status **`H`** / **`TH`**, pengesan anomali ponteng slot PdP, pratonton emel *on-demand* terkunci butang Tutup, cetakan/PDF rasmi berkepala surat sekolah & eksport CSV.
+- **Penambahbaikan Modul Pentaksiran & Analisis PBD (`RPH_Pentaksiran.html`, `SharedPanitiaPbdAnalisis.html`)**: Kumpulan `TD` memaparkan label **`Tidak Ditaksir`** (arah teks `ltr`); bar penapis utama menggabungkan penapis **`Mata Pelajaran di Kelas`** dengan lalai minggu terkini/semasa; tab **Analisis PBD** menggunakan susun atur 2 baris dengan penapis **Minggu Persekolahan multiselect** (lalai: Semua Minggu) tanpa menghilangkan jadual apabila minggu dipilih tiada rekod.
 - **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Pengasingan penuh `KelasMurid` & `Murid` daripada `RPH-<sesi>` melalui `id_gsheet_sesi_murid`, lengkap dengan komponen `SharedStudentSheetSetup.html` (cipta baharu / semak & paut ID/URL sedia ada) dan semakan kesihatan baca-sahaja dalam audit perkongsian.
 - **Katalog GitHub `zaimuddin/PerkaraRPH` & Editor Mod Dalaman (`RPH_Panitia.html`, `Code_Panitia.js`)**: Sub-paparan `editor` / `github` / `merge` / `kelompok` tanpa modal bertindih, perbandingan & penggabungan pintar butiran JSON serta cache `PANITIA_GH_PERKARA_CATALOG_V2`.
 - **Segerak Pintar (Delta Sync) RPH (`Code.js`, `Code_Entri.js`, `Code_Rekod.js`, `RPH_Rekod.html`)**: Perbandingan hash kandungan 16 lajur, sync terus via Owner Relay (`SYNC_MY_RPH_WEEK_NOW`) dengan sandaran *queue*, serta penyelarasan polisi RPH Yatim dan duplikasi.

@@ -1162,7 +1162,7 @@ function apiUpdateJadualPerkaraRph(payloadJson, sesi) {
     const perkaraList = Array.isArray(payload.perkaraList) ? payload.perkaraList : [];
 
     if (!subject || !className) {
-      return { success: false, message: 'Subjek atau kelas tidak sah.' };
+      return { success: false, message: 'Mata pelajaran atau kelas tidak sah.' };
     }
 
     const unique = Array.from(

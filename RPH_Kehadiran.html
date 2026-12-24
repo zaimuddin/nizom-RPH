@@ -1730,7 +1730,7 @@
                 type="text"
                 value=${search}
                 onChange=${(e) => setSearch(e.target.value)}
-                placeholder="Cari kelas, subjek, tarikh atau murid TH..."
+                placeholder="Cari kelas, mata pelajaran, tarikh atau murid TH..."
                 className="kehadiran-input px-3 py-2 rounded-xl text-xs border border-slate-300 bg-white outline-none"
               />
               <select
@@ -4583,6 +4583,7 @@
       const [gantiMode, setGantiMode] = useState('EXCLUDE'); // 'EXCLUDE' | 'INCLUDE' | 'ONLY' (Mod PdP sahaja)
       const [searchQuery, setSearchQuery] = useState('');
       const [absentThreshold, setAbsentThreshold] = useState(1); // Ambang tersuai >= N hari/rekod TH
+      const [topAbsentLimit, setTopAbsentLimit] = useState('20'); // '20' | '40' | '60' | 'all'
 
       // Penapis Sub-tab 2: Keberadaan Guru Semasa PdP (Guru, Kelas, Minggu = Semasa/Terkini, Status Laporan = Tarikh Lain)
       const [presenceTeacher, setPresenceTeacher] = useState('ALL');
@@ -5007,7 +5008,12 @@
         () => (stats.absentStudentsAll || []).filter((stu) => stu.count >= absentThreshold),
         [stats.absentStudentsAll, absentThreshold],
       );
-      const topAbsentVisible = useMemo(() => absentAboveThreshold.slice(0, 20), [absentAboveThreshold]);
+      const topAbsentVisible = useMemo(() => {
+        if (topAbsentLimit === 'all') return absentAboveThreshold;
+        const limitNum = parseInt(topAbsentLimit, 10) || 20;
+        return absentAboveThreshold.slice(0, limitNum);
+      }, [absentAboveThreshold, topAbsentLimit]);
+      const topAbsentLabel = topAbsentLimit === 'all' ? 'Semua' : `Top ${topAbsentLimit}`;
 
       // Carta 3 (Mod PdP sahaja): Mengikut Mata Pelajaran
       const subjectChartCfg = useMemo(() => {
@@ -5696,17 +5702,30 @@
                       `}
                 </div>
 
-                <!-- Murid Kerap Tidak Hadir (Top 20, ditapis mengikut ambang >= N) -->
+                <!-- Murid Kerap Tidak Hadir (Top #, ditapis mengikut ambang >= N) -->
                 <div className="kehadiran-surface-card rounded-2xl border border-slate-200 bg-white shadow-xs">
                   <div className="px-4 py-3 border-b border-slate-200 rounded-t-2xl flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-extrabold text-slate-800">
                       ${isSchoolMode
-              ? `Senarai Murid Tidak Hadir Paling Kerap — Kehadiran Sekolah (Top 20${absentThreshold > 1 ? `, ≥ ${absentThreshold} Hari` : ''})`
-              : `Senarai Murid Tidak Hadir Paling Kerap — PdP (Top 20${absentThreshold > 1 ? `, ≥ ${absentThreshold} Rekod` : ''})`}
+              ? `Senarai Murid Tidak Hadir Paling Kerap — Kehadiran Sekolah (${topAbsentLabel}${absentThreshold > 1 ? `, ≥ ${absentThreshold} Hari` : ''})`
+              : `Senarai Murid Tidak Hadir Paling Kerap — PdP (${topAbsentLabel}${absentThreshold > 1 ? `, ≥ ${absentThreshold} Rekod` : ''})`}
                     </h3>
-                    <span className="kehadiran-badge-wrap px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                      ${absentAboveThreshold.length} murid memenuhi syarat ≥ ${absentThreshold}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value=${topAbsentLimit}
+                        onChange=${(e) => setTopAbsentLimit(e.target.value)}
+                        aria-label="Pilihan bilangan murid tidak hadir paling kerap"
+                        className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer"
+                      >
+                        <option value="20">Teratas 20</option>
+                        <option value="40">Teratas 40</option>
+                        <option value="60">Teratas 60</option>
+                        <option value="all">Semua</option>
+                      </select>
+                      <span className="kehadiran-badge-wrap px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        ${absentAboveThreshold.length} murid memenuhi syarat ≥ ${absentThreshold}
+                      </span>
+                    </div>
                   </div>
                   ${topAbsentVisible.length === 0
               ? html`<div className="p-6 text-center text-xs text-slate-500">Tiada murid dengan ketidakhadiran ≥ ${absentThreshold} ${isSchoolMode ? 'hari' : 'rekod'} dalam tapisan ini.</div>`
@@ -6644,7 +6663,7 @@
           subtitleClassName: 'text-[10px] text-slate-500 font-medium truncate',
         })}
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <${SessionSwitcher}
                   activeSesi=${state.activeSesi}
                   sesiSemasa=${state.sesiSemasa}
@@ -6655,7 +6674,7 @@
                 />
 
                 <div className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none font-inter-header">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right">
                     <p className="profile-user-name text-xs font-bold leading-none">${(state.userData && state.userData.nama_guru) || 'Guru'}</p>
                     <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5">${(state.userData && state.userData.jawatan) || 'Guru Mata Pelajaran'}</p>
                   </div>
@@ -6708,6 +6727,38 @@
               </div>
             </div>
           </header>
+          <!-- Baris Kedua Mudah Alih (Sesi & Profil penuh, tidak melekat) -->
+          <div className="sm:hidden bg-white border-b border-slate-200 px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
+            <${SessionSwitcher}
+              activeSesi=${state.activeSesi}
+              sesiSemasa=${state.sesiSemasa}
+              senaraiSesi=${state.senaraiSesi}
+              sesiMetaMap=${state.sesiMetaMap}
+              loading=${state.sesiSwitching}
+              onSelectSession=${handleSwitchSession}
+            />
+
+            <div className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none font-inter-header min-w-0">
+              <div className="text-right min-w-0">
+                <p className="profile-user-name text-xs font-bold leading-none truncate">${(state.userData && state.userData.nama_guru) || 'Guru'}</p>
+                <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">${(state.userData && state.userData.jawatan) || 'Guru Mata Pelajaran'}</p>
+              </div>
+              <div
+                title="Buka Profil Guru"
+                onClick=${() => {
+          const profilUrl = SESSION_UTILS.buildSesiUrl
+            ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, state.activeSesi)
+            : `${URL_PROFIL}${state.activeSesi ? `&sesi=${encodeURIComponent(state.activeSesi)}` : ''}`;
+          window.top.location.href = profilUrl;
+        }}
+                className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer"
+              >
+                ${state.displayPhotoUrl
+          ? html`<img src=${state.displayPhotoUrl} alt="Foto Guru" className="w-full h-full object-cover" />`
+          : html`<${IconUser} size=${18} />`}
+              </div>
+            </div>
+          </div>
 
           <!-- Kandungan Utama -->
           <main className="flex-1 max-w-7xl mx-auto w-full px-2 sm:px-4 py-3 sm:py-5">

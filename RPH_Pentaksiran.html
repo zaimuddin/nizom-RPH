@@ -230,6 +230,7 @@
 <body class="page-rph page-pentaksiran nizom-theme-scope min-h-screen flex flex-col" data-nizom-page="pentaksiran">
   <div id="app-config" data-app-url="<?!= typeof appUrl !== 'undefined' ? appUrl : '' ?>"
     data-nama-sekolah="<?= typeof namaSekolah !== 'undefined' ? namaSekolah : '' ?>"
+    data-id-logo-sekolah="<?= typeof idLogoSekolah !== 'undefined' ? idLogoSekolah : '' ?>"
     data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
     data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
     data-user-json="<?= encodeURIComponent(typeof jsonUserData !== 'undefined' ? jsonUserData : '{}') ?>"
@@ -430,6 +431,29 @@
         return s.startsWith('data:image/') || s.startsWith('http://') || s.startsWith('https://');
       }
 
+      function pickDefaultCurrentWeekValue(weeksArr) {
+        if (!Array.isArray(weeksArr) || weeksArr.length === 0) return 'all';
+        let today = '';
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kuching',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).formatToParts(new Date());
+          const map = {};
+          parts.forEach((pt) => { map[pt.type] = pt.value; });
+          today = `${map.year}-${map.month}-${map.day}`;
+        } catch (e) {
+          today = new Date().toISOString().slice(0, 10);
+        }
+        const inside = weeksArr.find((w) => w && w.startDate && w.endDate && today >= w.startDate && today <= w.endDate);
+        if (inside && inside.value) return inside.value;
+        const lastW = weeksArr[weeksArr.length - 1];
+        if (lastW && lastW.endDate && today > lastW.endDate) return lastW.value;
+        return (weeksArr[0] && weeksArr[0].value) || 'all';
+      }
+
       const INITIAL_STATE = {
         loading: true,
         sesiSwitching: false,
@@ -492,6 +516,22 @@
           case 'SET_BOOTSTRAP_DATA': {
             const p = action.payload || {};
             const nextSesi = p.sesi || state.activeSesi;
+            const nextWeeks = Array.isArray(p.weeks) ? p.weeks : [];
+            const storedFilters = readStoredFilters(nextSesi);
+            let hasExplicitStoredWeek = false;
+            try {
+              const raw = localStorage.getItem(`nRPH_pbd_filters_${nextSesi || 'default'}`);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed.weekValue === 'string' && parsed.weekValue) {
+                  hasExplicitStoredWeek = true;
+                }
+              }
+            } catch (e) { }
+            const defaultWeek = pickDefaultCurrentWeekValue(nextWeeks);
+            const resolvedWeek = hasExplicitStoredWeek && (storedFilters.weekValue === 'all' || nextWeeks.some((w) => w.value === storedFilters.weekValue))
+              ? storedFilters.weekValue
+              : defaultWeek;
             window.__nRphActiveSesi = nextSesi;
             return {
               ...state,
@@ -505,9 +545,9 @@
               teacherSubjects: Array.isArray(p.teacherSubjects) ? p.teacherSubjects : [],
               teacherClasses: Array.isArray(p.teacherClasses) ? p.teacherClasses : [],
               teacherSchedulePairs: Array.isArray(p.teacherSchedulePairs) ? p.teacherSchedulePairs : [],
-              weeks: Array.isArray(p.weeks) ? p.weeks : [],
+              weeks: nextWeeks,
               subjectConfig: p.subjectConfig || {},
-              filters: readStoredFilters(nextSesi),
+              filters: { ...storedFilters, weekValue: resolvedWeek },
             };
           }
           case 'SET_SESSION_SWITCHED': {
@@ -640,14 +680,49 @@
         return { byMykad, byComposite };
       };
 
-      function AnalisisPbdTab({ records = [], classStudentsMap = {}, studentEmailMap = { byMykad: {}, byComposite: {} }, activeSesi = '', schoolName = '', teacherName = '', teacherEmail = '' }) {
+      function AnalisisPbdTab({ records = [], classStudentsMap = {}, studentEmailMap = { byMykad: {}, byComposite: {} }, activeSesi = '', schoolName = '', teacherName = '', teacherEmail = '', weeks = [] }) {
         const [selectedPairKey, setSelectedPairKey] = useState('');
+        const [selectedWeeks, setSelectedWeeks] = useState([]);
+        const [weekMenuOpen, setWeekMenuOpen] = useState(false);
+        const weekMenuRef = useRef(null);
         const [searchQuery, setSearchQuery] = useState('');
         const [expandedMap, setExpandedMap] = useState({});
         const [detailFilter, setDetailFilter] = useState('all');
         const [sortConfig, setSortConfig] = useState({ key: 'name', dir: 'asc' });
         const [pbdEmailModal, setPbdEmailModal] = useState(createInitialPbdEmailModalState);
         const pbdHistoryReqSeqRef = useRef(0);
+
+        useEffect(() => {
+          if (!weekMenuOpen) return;
+          const handleOutside = (ev) => {
+            if (weekMenuRef.current && !weekMenuRef.current.contains(ev.target)) {
+              setWeekMenuOpen(false);
+            }
+          };
+          document.addEventListener('mousedown', handleOutside);
+          return () => document.removeEventListener('mousedown', handleOutside);
+        }, [weekMenuOpen]);
+
+        // Tapis semua rekod PBD mengikut minggu persekolahan yang dipilih (lalai [] = Semua Minggu)
+        const recordsByWeek = useMemo(() => {
+          if (!Array.isArray(selectedWeeks) || selectedWeeks.length === 0) return records || [];
+          const ranges = selectedWeeks
+            .map((wv) => (weeks || []).find((w) => w.value === wv))
+            .filter((w) => w && w.startDate && w.endDate);
+          if (ranges.length === 0) return records || [];
+          return (records || []).filter((rec) => {
+            const d = String(rec?.tarikh || '').slice(0, 10);
+            if (!d) return false;
+            return ranges.some((w) => d >= w.startDate && d <= w.endDate);
+          });
+        }, [records, selectedWeeks, weeks]);
+
+        const toggleWeekOption = (weekVal) => {
+          setSelectedWeeks((prev) =>
+            prev.includes(weekVal) ? prev.filter((x) => x !== weekVal) : [...prev, weekVal],
+          );
+          setExpandedMap({});
+        };
 
         const pairOptions = useMemo(() => {
           const map = {};
@@ -657,16 +732,23 @@
             if (!mp || !kls) return;
             const key = `${mp}|||${kls.toUpperCase()}`;
             if (!map[key]) {
-              map[key] = { key, subject: mp, kelas: kls, count: 0 };
+              map[key] = { key, subject: mp, kelas: kls, count: 0, weekCount: 0 };
             }
             map[key].count += 1;
+          });
+          (recordsByWeek || []).forEach((rec) => {
+            const mp = String(rec.mata_pelajaran || '').trim();
+            const kls = String(rec.kelas || '').trim();
+            if (!mp || !kls) return;
+            const key = `${mp}|||${kls.toUpperCase()}`;
+            if (map[key]) map[key].weekCount += 1;
           });
           return Object.values(map).sort((a, b) => {
             const cmpMp = a.subject.localeCompare(b.subject, undefined, { sensitivity: 'base' });
             if (cmpMp !== 0) return cmpMp;
             return a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
           });
-        }, [records]);
+        }, [records, recordsByWeek]);
 
         useEffect(() => {
           if (pairOptions.length === 0) {
@@ -697,7 +779,7 @@
           const targetMp = activePair.subject;
           const targetKelasUpper = activePair.kelas.toUpperCase();
 
-          const matchedRecords = (records || []).filter(
+          const matchedRecords = (recordsByWeek || []).filter(
             (r) =>
               String(r.mata_pelajaran || '').trim() === targetMp &&
               String(r.kelas || '').trim().toUpperCase() === targetKelasUpper,
@@ -796,7 +878,7 @@
                 isTd: true,
                 tarikh: recDate,
                 displayDate: recDisplayDate,
-                text: spSummaryText,
+                text: 'Tidak Ditaksir',
               });
             });
           });
@@ -910,6 +992,19 @@
           const safeSesi = String(activeSesi || '').replace(/[^A-Za-z0-9]+/g, '_');
           const docTitle = `Analisis_PBD_${safeMp}_${safeKelas}_${safeSesi}`;
           const todayFormatted = formatDisplayDate(getTodayYmd());
+          let schoolLogoSrc = '';
+          try {
+            const cfgEl = document.getElementById('app-config');
+            const logoId = String((cfgEl && cfgEl.getAttribute('data-id-logo-sekolah')) || '').trim();
+            if (logoId) {
+              const cachedLogo = localStorage.getItem('nRPH_logo_sekolah_' + logoId);
+              if (cachedLogo && /^data:image\//i.test(cachedLogo)) {
+                schoolLogoSrc = cachedLogo;
+              } else {
+                schoolLogoSrc = `https://drive.google.com/thumbnail?id=${encodeURIComponent(logoId)}&sz=w300`;
+              }
+            }
+          } catch (_) {}
 
           const rowsHtml = sortedAllRows
             .map(
@@ -949,10 +1044,23 @@
       print-color-adjust: exact;
     }
     .doc-header {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       border-bottom: 2px solid #0f172a;
       padding-bottom: 8px;
       margin-bottom: 10px;
+    }
+    .doc-header-logo {
+      height: 44px;
+      width: auto;
+      max-width: 110px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .doc-header-text {
+      flex: 1;
+      text-align: center;
     }
     .school-name { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
     .doc-title { font-size: 12px; font-weight: 700; margin-top: 2px; color: #334155; text-transform: uppercase; }
@@ -1018,8 +1126,11 @@
 </head>
 <body>
   <div class="doc-header">
-    <div class="school-name">${escapePrintHtml(schoolName || 'NIZOM RPH')}</div>
-    <div class="doc-title">Analisis Rekod Pentaksiran Bilik Darjah (PBD) — Sesi ${escapePrintHtml(activeSesi)}</div>
+    ${schoolLogoSrc ? `<img class="doc-header-logo" src="${escapePrintHtml(schoolLogoSrc)}" alt="Logo Sekolah" />` : ''}
+    <div class="doc-header-text">
+      <div class="school-name">${escapePrintHtml(schoolName || 'NIZOM RPH')}</div>
+      <div class="doc-title">Analisis Rekod Pentaksiran Bilik Darjah (PBD) — Sesi ${escapePrintHtml(activeSesi)}</div>
+    </div>
   </div>
 
   <div class="meta-grid">
@@ -1339,10 +1450,11 @@
 
         return html`
             <div className="space-y-4">
-              <!-- Bar Kawalan Analisis -->
-              <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-                  <div className="sm:min-w-[290px]">
+              <!-- Bar Kawalan Analisis (2 Baris) -->
+              <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-4 shadow-xs space-y-3">
+                <!-- Baris 1: Mata Pelajaran & Kelas | Minggu Persekolahan | Carian Murid -->
+                <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-end gap-2.5">
+                  <div className="w-full sm:flex-1 sm:min-w-[260px]">
                     <label className="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">
                       Mata Pelajaran & Kelas
                     </label>
@@ -1357,13 +1469,89 @@
                     >
                       ${pairOptions.map((opt) => html`
                         <option key=${opt.key} value=${opt.key}>
-                          ${opt.subject} di ${opt.kelas} (${opt.count} rekod)
+                          ${opt.subject} di ${opt.kelas} (${selectedWeeks.length > 0 ? `${opt.weekCount}/${opt.count}` : opt.count} rekod)
                         </option>
                       `)}
                     </select>
                   </div>
 
-                  <div className="flex-1 sm:max-w-xs">
+                  <!-- Penapis Minggu Persekolahan (Multiselect) -->
+                  <div ref=${weekMenuRef} className="relative w-full sm:w-[240px] lg:w-[250px] shrink-0">
+                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">
+                      Minggu Persekolahan
+                    </label>
+                    <button
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded=${weekMenuOpen}
+                      aria-label="Tapis Minggu Persekolahan (Multiselect)"
+                      onClick=${() => setWeekMenuOpen((prev) => !prev)}
+                      className=${`pbd-filter-input w-full px-3 py-2 text-xs font-bold rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer ${selectedWeeks.length > 0 ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-gray-300 bg-white'}`}
+                    >
+                      <span className="truncate">
+                        ${selectedWeeks.length === 0
+                          ? 'Semua Minggu'
+                          : selectedWeeks.length === 1
+                            ? ((weeks || []).find((w) => w.value === selectedWeeks[0])?.label || '1 Minggu Dipilih')
+                            : `${selectedWeeks.length} Minggu Dipilih`}
+                      </span>
+                      <span className="text-[10px] opacity-70 shrink-0">${weekMenuOpen ? '▲' : '▼'}</span>
+                    </button>
+
+                    ${weekMenuOpen && html`
+                      <div className="pbd-surface-card absolute left-0 right-0 sm:right-auto sm:w-80 top-full mt-1.5 z-50 bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden">
+                        <div className="px-3 py-2 border-b border-gray-100 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-extrabold text-gray-600">
+                            Pilih Minggu (${selectedWeeks.length === 0 ? 'Semua' : selectedWeeks.length})
+                          </span>
+                          <div className="flex items-center gap-2">
+                            ${selectedWeeks.length > 0 && html`
+                              <button
+                                type="button"
+                                onClick=${() => {
+                                  setSelectedWeeks([]);
+                                  setExpandedMap({});
+                                }}
+                                className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
+                              >
+                                Semua Minggu
+                              </button>
+                            `}
+                            <button
+                              type="button"
+                              onClick=${() => setWeekMenuOpen(false)}
+                              className="text-[11px] font-bold text-gray-500 hover:text-gray-800 cursor-pointer"
+                            >
+                              Tutup
+                            </button>
+                          </div>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                          ${(weeks || []).length === 0
+                            ? html`<div className="p-3 text-xs text-gray-400 text-center">Tiada data minggu persekolahan.</div>`
+                            : (weeks || []).map((w) => {
+                                const checked = selectedWeeks.includes(w.value);
+                                return html`
+                                  <label
+                                    key=${w.value}
+                                    className=${`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer select-none ${checked ? 'bg-amber-50 font-bold text-amber-900' : 'hover:bg-gray-50'}`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked=${checked}
+                                      onChange=${() => toggleWeekOption(w.value)}
+                                      className="w-3.5 h-3.5 rounded accent-amber-600 cursor-pointer shrink-0"
+                                    />
+                                    <span className="truncate">${w.label}</span>
+                                  </label>
+                                `;
+                              })}
+                        </div>
+                      </div>
+                    `}
+                  </div>
+
+                  <div className="w-full sm:w-64 lg:w-72 shrink-0">
                     <label className="block text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mb-1">
                       Carian Murid
                     </label>
@@ -1377,13 +1565,18 @@
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap pt-1 lg:pt-4">
+                <!-- Baris 2: 3 Butang Tindakan -->
+                <div className="pt-2.5 border-t border-gray-100 flex items-center gap-2.5 flex-wrap">
                   <button
                     type="button"
                     onClick=${handleToggleExpandAll}
                     disabled=${filteredRows.length === 0}
-                    className="pbd-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:border-indigo-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
                   >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m7 15 5 5 5-5" />
+                      <path d="m7 9 5-5 5 5" />
+                    </svg>
                     <span>${allExpanded ? 'Tutup Semua Perincian' : 'Buka Semua Perincian'}</span>
                   </button>
                   <button
@@ -1391,7 +1584,7 @@
                     onClick=${() => openPbdEmailModal('BULK', analysisData.rows)}
                     disabled=${pbdEmailCount === 0}
                     title=${pbdEmailCount > 0 ? `Hantar emel laporan PBD HTML kepada ${pbdEmailCount} murid beremel` : 'Tiada murid beremel dalam kelas ini'}
-                    className="pbd-btn-secondary px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                       <rect width="20" height="16" x="2" y="4" rx="2" />
@@ -1403,7 +1596,7 @@
                     type="button"
                     onClick=${handlePrintAnalysis}
                     disabled=${analysisData.rows.length === 0}
-                    className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
+                    className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 shadow-sm hover:shadow-md hover:brightness-105 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <polyline points="6 9 6 2 18 2 18 9" />
@@ -1412,6 +1605,18 @@
                     </svg>
                     <span>Cetak / PDF (A4)</span>
                   </button>
+                  ${selectedWeeks.length > 0 && analysisData.recordCount === 0 && html`
+                    <span className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+                      Tiada rekod PBD bagi minggu dipilih.
+                      <button
+                        type="button"
+                        onClick=${() => { setSelectedWeeks([]); setExpandedMap({}); }}
+                        className="font-extrabold underline hover:text-amber-950 cursor-pointer"
+                      >
+                        Papar Semua Minggu
+                      </button>
+                    </span>
+                  `}
                 </div>
               </div>
 
@@ -1640,7 +1845,7 @@
                     : html`
                                       <div className="pbd-perincian-scroll space-y-1.5 pr-1">
                                         ${visibleDetails.map((item, dIdx) => {
-                      const isRtl = PBD_UTILS.hasArabicOrJawiText
+                      const isRtl = !item.isTd && PBD_UTILS.hasArabicOrJawiText
                         ? PBD_UTILS.hasArabicOrJawiText(item.text)
                         : false;
                       return html`
@@ -2095,6 +2300,30 @@
           });
           return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
         }, [records]);
+
+        const filterSubjectClassPairs = useMemo(() => {
+          const map = {};
+          records.forEach((r) => {
+            const mp = String(r?.mata_pelajaran || '').trim();
+            const kls = String(r?.kelas || '').trim();
+            if (!mp || !kls) return;
+            const key = `${mp}|||${kls.toUpperCase()}`;
+            if (!map[key]) {
+              map[key] = { key, subject: mp, kelas: kls, count: 0 };
+            }
+            map[key].count += 1;
+          });
+          return Object.values(map).sort((a, b) => {
+            const cmpMp = a.subject.localeCompare(b.subject, 'ms', { sensitivity: 'base' });
+            if (cmpMp !== 0) return cmpMp;
+            return a.kelas.localeCompare(b.kelas, undefined, { numeric: true, sensitivity: 'base' });
+          });
+        }, [records]);
+
+        const activeFilterPairValue = useMemo(() => {
+          if (filters.subject === 'all' || filters.kelas === 'all') return 'all';
+          return `${filters.subject}|||${String(filters.kelas).toUpperCase()}`;
+        }, [filters.subject, filters.kelas]);
 
         // Untuk modal Tambah Rekod PBD Baharu: HAD kepada JadualGuru sahaja (tiada MP/Kelas lain)
         const getClassesForSubject = (mpName) => {
@@ -2679,7 +2908,7 @@
             menuRef,
           })}
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="hidden sm:flex items-center gap-2 shrink-0">
                     <${SessionSwitcher}
                       activeSesi=${activeSesi}
                       sesiSemasa=${sesiSemasa}
@@ -2690,7 +2919,7 @@
                     />
 
                     <div className="user-profile-pill flex items-center gap-2.5 pl-2 sm:pl-3 p-1 rounded-xl select-none">
-                      <div className="text-right hidden sm:block">
+                      <div className="text-right">
                         <p className="profile-user-name text-xs font-bold leading-none">
                           ${(userData && userData.nama_guru) || '...'}
                         </p>
@@ -2718,6 +2947,37 @@
                   onSwitchToCurrent=${handleSwitchSession}
                 />
               </header>
+              <!-- Baris Kedua Mudah Alih (Sesi & Profil penuh, tidak melekat) -->
+              <div className="sm:hidden bg-white border-b border-gray-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                <${SessionSwitcher}
+                  activeSesi=${activeSesi}
+                  sesiSemasa=${sesiSemasa}
+                  senaraiSesi=${senaraiSesi}
+                  sesiMetaMap=${sesiMetaMap}
+                  loading=${sesiSwitching}
+                  onSelectSession=${handleSwitchSession}
+                />
+
+                <div className="user-profile-pill flex items-center gap-2.5 pl-2.5 p-1 rounded-xl select-none min-w-0">
+                  <div className="text-right min-w-0">
+                    <p className="profile-user-name text-xs font-bold leading-none truncate">
+                      ${(userData && userData.nama_guru) || '...'}
+                    </p>
+                    <p className="profile-user-role text-[10px] font-medium leading-none mt-0.5 truncate">
+                      ${(userData && userData.jawatan) || 'Guru Mata Pelajaran'}
+                    </p>
+                  </div>
+                  <a
+                    href=${`${APP_URL}?page=profil${activeSesi ? `&sesi=${encodeURIComponent(activeSesi)}` : ''}`}
+                    title="Buka Profil Guru"
+                    className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden shrink-0"
+                  >
+                    ${displayPhotoUrl
+            ? html`<img src=${displayPhotoUrl} alt="Profil" className="w-full h-full object-cover" />`
+            : html`<${IconUser} size=${18} />`}
+                  </a>
+                </div>
+              </div>
 
               <!-- Kontena Utama -->
               <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
@@ -2807,6 +3067,7 @@
           html`
                   <${AnalisisPbdTab}
                     records=${records}
+                    weeks=${weeks}
                     classStudentsMap=${classStudentsMap}
                     studentEmailMap=${studentEmailMap}
                     activeSesi=${activeSesi}
@@ -2861,11 +3122,11 @@
 
                       <!-- Bar Penapis Pintar -->
                       <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 p-3.5 shadow-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                        <div className="grid grid-cols-2 lg:flex lg:flex-nowrap lg:items-center gap-2.5">
                           <select
                             value=${filters.weekValue}
                             onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { weekValue: e.target.value } })}
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            className="pbd-filter-input col-span-2 lg:w-[205px] lg:shrink-0 px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
                             aria-label="Tapis Minggu"
                           >
                             <option value="all">Semua Minggu</option>
@@ -2873,45 +3134,49 @@
                           </select>
 
                           <select
-                            value=${filters.subject}
-                            onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { subject: e.target.value } })}
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
-                            aria-label="Tapis Mata Pelajaran"
+                            value=${activeFilterPairValue}
+                            onChange=${(e) => {
+                              const val = e.target.value;
+                              if (val === 'all') {
+                                dispatch({ type: 'SET_FILTERS', payload: { subject: 'all', kelas: 'all' } });
+                                return;
+                              }
+                              const found = filterSubjectClassPairs.find((p) => p.key === val);
+                              if (found) {
+                                dispatch({ type: 'SET_FILTERS', payload: { subject: found.subject, kelas: found.kelas } });
+                              }
+                            }}
+                            className="pbd-filter-input col-span-2 lg:flex-[2] lg:min-w-[340px] px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            aria-label="Tapis Mata Pelajaran di Kelas"
                           >
-                            <option value="all">Semua Mata Pelajaran</option>
-                            ${filterSubjects.map((s) => html`<option key=${s} value=${s}>${s}</option>`)}
-                          </select>
-
-                          <select
-                            value=${filters.kelas}
-                            onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { kelas: e.target.value } })}
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
-                            aria-label="Tapis Kelas"
-                          >
-                            <option value="all">Semua Kelas</option>
-                            ${filterClasses.map((c) => html`<option key=${c} value=${c}>${c}</option>`)}
+                            <option value="all">Semua Mata Pelajaran & Kelas</option>
+                            ${filterSubjectClassPairs.map((opt) => html`
+                              <option key=${opt.key} value=${opt.key}>
+                                ${opt.subject} di ${opt.kelas}
+                              </option>
+                            `)}
                           </select>
 
                           <select
                             value=${filters.syncStatus}
                             onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { syncStatus: e.target.value } })}
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            className="pbd-filter-input col-span-1 lg:w-[140px] lg:shrink-0 px-2.5 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
                             aria-label="Tapis Status Segerak"
                           >
-                            <option value="all">Semua Status Segerak</option>
-                            <option value="pending">Belum Segerak Sahaja</option>
-                            <option value="synced">Telah Disegerak</option>
+                            <option value="all">Semua Status</option>
+                            <option value="pending">Belum Segerak</option>
+                            <option value="synced">Disegerak</option>
                           </select>
 
                           <select
                             value=${filters.tdFilter || 'all'}
                             onChange=${(e) => dispatch({ type: 'SET_FILTERS', payload: { tdFilter: e.target.value } })}
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            className="pbd-filter-input col-span-1 lg:w-[130px] lg:shrink-0 px-2.5 py-2 rounded-xl border border-gray-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-amber-400"
                             aria-label="Tapis Rekod TD"
                           >
-                            <option value="all">Semua Rekod (TD)</option>
-                            <option value="has_td">Ada Murid TD</option>
-                            <option value="no_td">Tiada Murid TD</option>
+                            <option value="all">Semua Rekod</option>
+                            <option value="has_td">Ada TD</option>
+                            <option value="no_td">Tiada TD</option>
                           </select>
 
                           <input
@@ -2919,7 +3184,7 @@
                             value=${filters.query}
                             onInput=${(e) => dispatch({ type: 'SET_FILTERS', payload: { query: e.target.value } })}
                             placeholder="Cari SPr atau nama murid..."
-                            className="pbd-filter-input px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-400"
+                            className="pbd-filter-input col-span-2 lg:flex-1 lg:min-w-[190px] px-3 py-2 rounded-xl border border-gray-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-400"
                           />
                         </div>
                       </div>

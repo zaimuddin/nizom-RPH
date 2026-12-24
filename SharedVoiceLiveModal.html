@@ -833,6 +833,9 @@
       const languageOptions = Array.isArray(safeProps.languageOptions) ? safeProps.languageOptions : [];
       const onProcessAudio = safeProps.onProcessAudio || safeProps.onProcess;
       const isProcessing = Boolean(safeProps.isProcessing);
+      const skipMicCheck = Boolean(safeProps.skipMicCheck);
+      const externalInitialMode = safeProps.externalInitialMode === 'voice' ? 'voice' : 'live';
+      const autoLaunchedRef = useRef(false);
 
       const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
 
@@ -964,6 +967,7 @@
 
       useEffect(() => {
         if (!isOpen) {
+          autoLaunchedRef.current = false;
           cleanupMedia({ discardPendingBlob: true });
           setRecordState('idle');
           setTimeLeft(180);
@@ -976,12 +980,15 @@
           setLiveNotice('');
           setReviewTranscript('');
           setIsLeftCollapsed(false);
+        } else if (skipMicCheck && !autoLaunchedRef.current) {
+          autoLaunchedRef.current = true;
+          launchExternalRecorder(externalInitialMode);
         }
         return () => {
           cleanupMedia({ discardPendingBlob: true });
           replaceAudioUrl(null);
         };
-      }, [isOpen]);
+      }, [isOpen, skipMicCheck, externalInitialMode]);
 
       useEffect(() => {
         if (transcriptEndRef.current) {
@@ -1083,6 +1090,10 @@
                 icon: 'error',
                 title: 'Gagal Membuka Perakam Luaran',
                 text: prepRes?.error || 'URL Perakam Suara belum dikonfigurasi.',
+              }).then(() => {
+                if (skipMicCheck && typeof onClose === 'function') {
+                  onClose();
+                }
               });
               return;
             }
@@ -1206,6 +1217,9 @@
             }).then(() => {
               isStopped = true;
               cleanupExternalPolling();
+              if (skipMicCheck && typeof onClose === 'function') {
+                onClose();
+              }
             });
           })
           .withFailureHandler((err) => {
@@ -1215,6 +1229,10 @@
               icon: 'error',
               title: 'Ralat Perakam Luaran',
               text: err?.message || 'Gagal berhubung dengan pelayan.',
+            }).then(() => {
+              if (skipMicCheck && typeof onClose === 'function') {
+                onClose();
+              }
             });
           })
           .apiPrepareExternalVoiceSession(JSON.stringify(sessionPayload));
@@ -1590,7 +1608,7 @@
         onClose();
       };
 
-      if (!isOpen) return null;
+      if (!isOpen || skipMicCheck) return null;
 
       const isLiveExpanded = livePhase !== 'idle';
 
