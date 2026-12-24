@@ -12,7 +12,7 @@
  */
 
 function doGet(e) {
-  var template = HtmlService.createTemplateFromFile('RPH_Perakam');
+  var template = HtmlService.createTemplateFromFile('nRPH_Perakam');
 
   var params = e && e.parameter ? e.parameter : {};
   template.sessionId = String(params.sessionId || params.session_id || '').trim();

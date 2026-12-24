@@ -12,7 +12,7 @@
 
 /**
  * API: Manual segerak jadual untuk guru tertentu (Admin only)
- * Dipanggil dari RPH_Urusnizom.html ketika admin klik tombol "Sync Jadual"
+ * Dipanggil dari nRPH_Urusnizom.html ketika admin klik tombol "Sync Jadual"
  *
  * @param {string} teacherEmail - Email guru untuk di-sync
  * @param {string} [sesi] - Kod sesi persekolahan
@@ -53,7 +53,7 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
 
 /**
  * API: Manual segerak RPH untuk guru tertentu (Admin only)
- * Dipanggil dari RPH_Urusnizom.html ketika admin klik tombol "Sync RPH"
+ * Dipanggil dari nRPH_Urusnizom.html ketika admin klik tombol "Sync RPH"
  *
  * @param {string} teacherEmail - Email guru untuk di-sync
  * @param {string} [sesi] - Kod sesi persekolahan

@@ -1,16 +1,26 @@
-# Temporary clasp push directory
-.SMKPPA/
+# Sama yang terkini
+node_modules/**
+.commitsage/**
+.docs/**
+.gemini/**
+.history/**
+.revisions/**
+.skillbridge/**
+.vs/**
+.vscode/**
+docs/**
+perakam/**
+!perakam/
+!perakam/nRPH_Perakam.html
+post_planning_analysis/**
+scripts/**
 
-# Build artifacts and dependencies
-dist/
-node_modules/
 
-# IDE and editor files
-*.swo
-*.swp
-*~
-.idea/
-.vscode/
+**/mcp.json
+.clasp.json
+.claspignore
+.prettierignore
+
 
 # OS files
 **/.git*
@@ -20,38 +30,11 @@ node_modules/
 /.github/*
 !.github/workflows/
 !.github/workflows/**
-**/mcp.json
-.DS_Store
-.SMKPPA/**
-.SMKPPA_push.ps1
-.clasp.json
-.claspignore
-.claude/**
-.codegraph/
-.codersinflow/**
-.excalidraw-copilot
-.gemini/**
-.groupedtimelineinclude
-.history/**
-.kilo
-.kiro
-.mcp.json
-.prettierignore
-.prompt-radar
-.qodo
-.vscode/**
-/.claude/
-/.codegraph/**
-/.codersinflow/
-/.gemini/
-/.history/
-/.kilo/**
-/.kiro/**
-/.revisions/
-/.skillbridge/
+
 /DSKP.prompt.md
 /appsscript.json.backup
-/deploy-log-*.txt
+deploy-*.txt
+deploy-*.ps1
 /perakam/*.gscript
 /tema/**
 /tests/
@@ -95,7 +78,6 @@ skills.md
 DESIGN.md
 DESIGN-v2.md
 DESIGN-v2-dark.md
-deploy-*.ps1
 .devtool\features\done/
 scripts/nizom-deploy.config.json
 nizom-deploy.config.json

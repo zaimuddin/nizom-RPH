@@ -184,7 +184,7 @@
       return s === 'gelap' || s === 'dark' ? 'gelap' : 'cerah';
     }
 
-    // --- 2. DEFINISI 8 ALAT WebMCP (Menghantar RPC melalui postMessage ke RPH_Entri.html) ---
+    // --- 2. DEFINISI 8 ALAT WebMCP (Menghantar RPC melalui postMessage ke nRPH_Entri.html) ---
     const WEBMCP_WRITE_MODES = ['merge', 'append', 'replace'];
     const WEBMCP_ERROR_SCHEMA = {
       type: 'object',
@@ -200,7 +200,7 @@
       set_rph_day: { title: 'Tulis Satu Hari', kind: 'write', desc: 'Isi draf RPH satu kolum hari menggunakan padanan label pintar.' },
       set_rph_all_days: { title: 'Tulis Semua Hari', kind: 'write', desc: 'Isi draf RPH kelompok untuk semua atau beberapa kolum hari.' },
       trigger_builtin_ai_generate: { title: 'Jana AI Sistem', kind: 'write', desc: 'Cetuskan janaan Gemini terbina dalam sistem untuk hari/semua hari.' },
-      save_rph_changes: { title: 'Simpan ke Sheet', kind: 'confirm', desc: 'Buka pengesahan SweetAlert2 dalam RPH_Entri sebelum menyimpan.' },
+      save_rph_changes: { title: 'Simpan ke Sheet', kind: 'confirm', desc: 'Buka pengesahan SweetAlert2 dalam nRPH_Entri sebelum menyimpan.' },
     };
 
     function buildBridgeWebMcpTools(invokeRpc) {
@@ -507,10 +507,10 @@
             return Promise.reject(new DOMException('Aborted', 'AbortError'));
           }
           if (!window.opener || window.opener.closed) {
-            return Promise.resolve({ error: 'Tetingkap RPH_Entri.html tidak bersambung atau telah ditutup.' });
+            return Promise.resolve({ error: 'Tetingkap nRPH_Entri.html tidak bersambung atau telah ditutup.' });
           }
           if (!BOOT_NONCE || !trustedOriginRef.current) {
-            return Promise.resolve({ error: 'Handshake keselamatan dengan RPH_Entri.html belum selesai.' });
+            return Promise.resolve({ error: 'Handshake keselamatan dengan nRPH_Entri.html belum selesai.' });
           }
 
           const requestId = `rpc_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -541,7 +541,7 @@
 
             const timer = setTimeout(() => {
               cleanup();
-              const errMsg = `Tamat masa menunggu respons (${Math.round(timeoutMs / 1000)}s) daripada RPH_Entri.html.`;
+              const errMsg = `Tamat masa menunggu respons (${Math.round(timeoutMs / 1000)}s) daripada nRPH_Entri.html.`;
               appendLog({
                 tool: toolName,
                 status: 'error',
@@ -585,7 +585,7 @@
             );
             if (!sent) {
               cleanup();
-              resolve({ error: 'Gagal menghantar mesej postMessage ke RPH_Entri.html.' });
+              resolve({ error: 'Gagal menghantar mesej postMessage ke nRPH_Entri.html.' });
             }
           });
         },
@@ -662,7 +662,7 @@
         };
       }, [invokeRpc]);
 
-      // Handshake & Pendengar Mesej daripada RPH_Entri.html
+      // Handshake & Pendengar Mesej daripada nRPH_Entri.html
       useEffect(() => {
         const handleMessage = (event) => {
           const data = event.data;
@@ -744,7 +744,7 @@
           Swal.fire({
             icon: 'info',
             title: 'Tiada Sambungan',
-            text: 'Sila buka halaman ini melalui butang WebMCP di dalam modul Penulisan RPH (RPH_Entri.html).',
+            text: 'Sila buka halaman ini melalui butang WebMCP di dalam modul Penulisan RPH (nRPH_Entri.html).',
           });
           return;
         }
@@ -797,7 +797,7 @@
           setManualOutputTitle(`Respons ${manualInputTool}`);
           setManualOutputJson(JSON.stringify(res, null, 2));
           if (res && !res.error) {
-            Swal.fire({ icon: 'success', title: 'Berjaya Dihantar!', text: `Arahan ${manualInputTool} telah diproses oleh RPH_Entri.html.`, toast: true, position: 'top-end', timer: 2200, showConfirmButton: false });
+            Swal.fire({ icon: 'success', title: 'Berjaya Dihantar!', text: `Arahan ${manualInputTool} telah diproses oleh nRPH_Entri.html.`, toast: true, position: 'top-end', timer: 2200, showConfirmButton: false });
           } else {
             Swal.fire({ icon: 'warning', title: 'Ralat Respons', text: (res && res.error) || 'Sila semak keluaran JSON.' });
           }
@@ -835,7 +835,7 @@
               <button
                 type="button"
                 onClick=${handleReconnectPing}
-                title="Semak / sambung semula dengan RPH_Entri.html"
+                title="Semak / sambung semula dengan nRPH_Entri.html"
                 className=${`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer transition-colors ${connMeta.cls}`}
               >
                 <span className=${`w-2 h-2 rounded-full ${connMeta.dot}`}></span>
@@ -880,7 +880,7 @@
                     <div className="text-xs bridge-text-muted leading-relaxed">
                       ${connState === 'connected'
                         ? 'Bersambung. Tekan "Muat Konteks RPH" dalam tab JSON Manual atau arahkan ejen AI anda memanggil get_rph_context.'
-                        : 'Buka halaman ini melalui butang WebMCP pada bar atas modul Penulisan RPH (RPH_Entri.html) untuk mengaktifkan jambatan postMessage secara automatik.'}
+                        : 'Buka halaman ini melalui butang WebMCP pada bar atas modul Penulisan RPH (nRPH_Entri.html) untuk mengaktifkan jambatan postMessage secara automatik.'}
                     </div>
                   `}
             </section>
@@ -1039,7 +1039,7 @@
 
                 <div className="bridge-card rounded-2xl p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-teal-600">Hantar Draf JSON ke RPH_Entri</h2>
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-teal-600">Hantar Draf JSON ke nRPH_Entri</h2>
                     <select
                       value=${manualInputTool}
                       onChange=${(e) => setManualInputTool(e.target.value)}
@@ -1063,7 +1063,7 @@
                       onClick=${handleSendManualJson}
                       className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-xs font-extrabold shadow-sm disabled:opacity-45 cursor-pointer"
                     >
-                      ${manualBusy ? 'Menghantar...' : 'Hantar ke RPH_Entri'}
+                      ${manualBusy ? 'Menghantar...' : 'Hantar ke nRPH_Entri'}
                     </button>
                   </div>
                 </div>

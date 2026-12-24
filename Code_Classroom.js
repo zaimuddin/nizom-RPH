@@ -406,7 +406,7 @@ function extractUniquePairsFromScheduleData_(slots, emailLower) {
 // ==========================================
 
 /**
- * API Ringan: Mengembalikan ringkasan bilangan Google Classroom bagi kad integrasi RPH_Jadual.html
+ * API Ringan: Mengembalikan ringkasan bilangan Google Classroom bagi kad integrasi nRPH_Jadual.html
  * tanpa memanggil Google Classroom API pada muatan awal halaman.
  */
 function apiGetClassroomSummary(sesi, scheduleName) {

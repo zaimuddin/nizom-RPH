@@ -2,11 +2,11 @@
 TEMA CERAH (Light Theme) * Version: 3.0.0 (Multi-Sesi / Multi-Tahun) *
 ============================================================ * Fail CSS
 komprehensif yang mengandungi semua warna dan gaya yang * digunakan merentas
-semua halaman HTML dalam sistem nizom RPH: * - index.html (Dashboard — dengan
-static shell tersendiri) * - RPH_Entri.html (Penulisan RPH) * - RPH_Jadual.html
-(Tetapan Jadual) * - RPH_Panitia.html (Panitia, PerkaraRPH & RPT Multi-Sesi) * -
-RPH_Pantau.html (Pemantauan & Mod Pelawat) * - RPH_Profil.html (Profil Guru) *
-- RPH_Rekod.html (Rekod RPH) * - RPH_Urusnizom.html (Pengurusan Sesi/Tahun &
+semua halaman HTML dalam sistem nizom RPH: * - nizom_RPH.html (Dashboard — dengan
+static shell tersendiri) * - nRPH_Entri.html (Penulisan RPH) * - nRPH_Jadual.html
+(Tetapan Jadual) * - nRPH_Panitia.html (Panitia, PerkaraRPH & RPT Multi-Sesi) * -
+nRPH_Pantau.html (Pemantauan & Mod Pelawat) * - nRPH_Profil.html (Profil Guru) *
+- nRPH_Rekod.html (Rekod RPH) * - nRPH_Urusnizom.html (Pengurusan Sesi/Tahun &
 Sistem) * - SharedModuleMenu.html (Komponen menu modul dikongsi) * -
 SharedSessionSwitcher.html (Penukar Sesi & Sepanduk Arkib) * -
 SharedCellEditor.html (Editor sel RPH/RPT & ImageCropModal) * -
@@ -22,22 +22,22 @@ bahagian :root ini. ============================================================
 */ :root { color-scheme: light; /* ---------------------------------------------------------- 1.1
 LATAR BELAKANG HALAMAN (Page Backgrounds)
 ---------------------------------------------------------- */ /** Latar belakang
-utama — RPH_Entri, Pantau, Profil, Rekod, Urusnizom */ --color-page-bg: #f8fafc;
-/** Latar belakang alternatif — RPH_Jadual */ --color-page-bg-alt: #f9fafb; /**
-Latar belakang index.html */ --color-page-bg-2: #f3f4f6; /*
+utama — nRPH_Entri, Pantau, Profil, Rekod, Urusnizom */ --color-page-bg: #f8fafc;
+/** Latar belakang alternatif — nRPH_Jadual */ --color-page-bg-alt: #f9fafb; /**
+Latar belakang nizom_RPH.html */ --color-page-bg-2: #f3f4f6; /*
 ---------------------------------------------------------- 1.2 PERMUKAAN / PANEL
 (Surface Colors) ---------------------------------------------------------- */
 /** Permukaan bersih — kad, modal, input */ --color-surface: #ffffff; /**
 Permukaan bertingkat untuk modal, dropdown, panel timbul */
 --color-surface-elevated: #ffffff; /** Permukaan lembut untuk header sekunder,
 footer, sel mutasi */ --color-surface-muted: #eef2f7; /** Panel kaca —
-RPH_Urusnizom glass-panel */ --color-surface-glass: rgba(255, 255, 255, 0.9);
-/** Panel kaca ringan — RPH_Entri & RPH_Profil */ --color-surface-glass-light:
-rgba(255, 255, 255, 0.35); /** Header frosted — RPH_Urusnizom header (kini via
+nRPH_Urusnizom glass-panel */ --color-surface-glass: rgba(255, 255, 255, 0.9);
+/** Panel kaca ringan — nRPH_Entri & nRPH_Profil */ --color-surface-glass-light:
+rgba(255, 255, 255, 0.35); /** Header frosted — nRPH_Urusnizom header (kini via
 SharedModuleMenu) */ --color-surface-frosted: rgba(255, 255, 255, 0.8); /**
 Latar belakang alternatif ringan — user-badge, hover row */ --color-surface-alt:
 #f3f4f6; /** Latar belakang hover state */ --color-surface-hover: #e5e7eb; /**
-Latar belakang info box biru — RPH_Rekod status badge */
+Latar belakang info box biru — nRPH_Rekod status badge */
 --color-surface-info-blue: #eff6ff; /** Latar belakang baris grid cetak */
 --color-surface-print-light: #F5F5F5; --color-surface-print-mid: #E6E6E6;
 --color-surface-print-dark: #505050; /*
@@ -53,7 +53,7 @@ Sempadan cetak/print jadual */ --color-border-print: #000000; /*
 Colors) ---------------------------------------------------------- */ /** Teks
 paling gelap — nama pengguna */ --color-text-primary: #111827; /** Heading/tajuk
 */ --color-text-heading: #1f2937; /** Heading gelap —
-RPH_Urusnizom/SharedModuleMenu brand title */ --color-text-heading-dark:
+nRPH_Urusnizom/SharedModuleMenu brand title */ --color-text-heading-dark:
 #1e293b; /** Teks utama isi kandungan */ --color-text-body: #374151; /** Teks
 isi kandungan sekunder */ --color-text-secondary: #4b5563; /** Teks redup/senyap
 — sari kata, metadata */ --color-text-muted: #6b7280; /** Teks redup alternatif
@@ -63,17 +63,17 @@ terang */ --color-text-print-light: #FFFFFF; /** Warna pautan dalam dokumen
 pencetak */ --color-text-print-link: #0000FF; /** Teks ralat/peringatan */
 --color-text-error: #dc2626; /** Teks info loading muted */
 --color-text-loading: #9ca3af; /** Teks kandungan kosong (empty state / pdfmake)
-*/ --color-text-empty: #6b7280; /** Teks info badge biru — RPH_Rekod status */
+*/ --color-text-empty: #6b7280; /** Teks info badge biru — nRPH_Rekod status */
 --color-text-info-blue: #1d4ed8; /** Teks kecil debug/hint */ --color-text-hint:
 #57534e; /** Teks error detail overlay ralat teknikal */
 --color-text-error-detail: #0f172a; /*
 ---------------------------------------------------------- 1.5 OVERLAY WARNA
 GELAP (Dark Overlays) ----------------------------------------------------------
-*/ /** Warna overlay gelap — RPH_Entri error detail */ --color-overlay-dark:
-#0f172a; /** Warna overlay ralat — RPH_Entri error border, detail text */
+*/ /** Warna overlay gelap — nRPH_Entri error detail */ --color-overlay-dark:
+#0f172a; /** Warna overlay ralat — nRPH_Entri error border, detail text */
 --color-overlay-medium: #334155; /** Backdrop modal/global overlay */
 --color-overlay-backdrop: rgba(15, 23, 42, 0.45); /** Overlay gelap separa telus
-— RPH_Entri */ --color-overlay-dark-faint: rgba(15, 23, 42, 0.18);
+— nRPH_Entri */ --color-overlay-dark-faint: rgba(15, 23, 42, 0.18);
 --color-overlay-dark-subtle: rgba(15, 23, 42, 0.20); /*
 ---------------------------------------------------------- 1.6 WARNA SKEL
 (Skeleton / Loading Placeholder)
@@ -113,13 +113,13 @@ button berbahaya */ --color-accent-red: #dc2626; /* red-600 */
 /* pink-600 */ /** Slate — teks, overlay, Urusnizom */ --color-accent-slate:
 #64748b; /* slate-500 */ /*
 ---------------------------------------------------------- 1.11 WARNA MODUL LOGO
-— SharedModuleMenu.html (Semua halaman kecuali index.html menggunakan
+— SharedModuleMenu.html (Semua halaman kecuali nizom_RPH.html menggunakan
 SharedModuleMenu untuk header/logo mereka)
 ---------------------------------------------------------- */ /* ── Dashboard /
-Home (index.html) — Amber/Orange ── */ /* Gradient 3 warna: yellow-500 →
+Home (nizom_RPH.html) — Amber/Orange ── */ /* Gradient 3 warna: yellow-500 →
 orange-800 → amber-600 */ --color-logo-index-from: #eab308; /* yellow-500 */
 --color-logo-index-mid: #9a3412; /* orange-800 */ --color-logo-index-to:
-#d97706; /* amber-600 */ /* Warna highlight jenama index.html */
+#d97706; /* amber-600 */ /* Warna highlight jenama nizom_RPH.html */
 --color-brand-highlight-index: #9a3412; /* orange-800 */ /* ── Modul Jadual —
 Purple/Indigo ── */ --color-logo-jadual-from: #9333ea; /* purple-600 */
 --color-logo-jadual-to: #4f46e5; /* indigo-600 */ --color-accent-jadual:
@@ -148,9 +148,9 @@ CSS-nya */ --color-theme-rekod-from: #cb60b3; --color-theme-rekod-mid: #ad1283;
 --color-accent-home: #92400e; /* text-amber-800 */ /*
 ---------------------------------------------------------- 1.12 WARNA STATUS /
 BADGE ---------------------------------------------------------- */ /** Badge
-biru "Disimpan ke Rekod" — RPH_Rekod */ --color-status-info-bg: #eff6ff; /*
+biru "Disimpan ke Rekod" — nRPH_Rekod */ --color-status-info-bg: #eff6ff; /*
 blue-50 */ --color-status-info-text: #1d4ed8; /* blue-700 */ /** Badge hijau
-"Berjaya" — RPH_Rekod */ --color-status-success-bg: #f0fdf4; /* green-50 */
+"Berjaya" — nRPH_Rekod */ --color-status-success-bg: #f0fdf4; /* green-50 */
 --color-status-success-text: #166534; /* green-800 */ /** Butang batal
 SweetAlert */ --color-btn-cancel: #6b7280; /* gray-500 */
 --color-btn-cancel-alt: #64748b; /* Statistik Pantau */ --color-stats-pill-bg:
@@ -237,8 +237,8 @@ background-color: var(--color-page-bg); -webkit-tap-highlight-color:
 transparent; } body.page-index { background-color: var(--color-page-bg-2); }
 body.page-jadual { background-color: var(--color-page-bg-alt); } /*
 ============================================================ SEKSYEN 3: STATIC
-SHELL — index.html ============================================================
-Hanya index.html masih menggunakan static shell sendiri. Semua halaman lain
+SHELL — nizom_RPH.html ============================================================
+Hanya nizom_RPH.html masih menggunakan static shell sendiri. Semua halaman lain
 menggunakan SharedModuleMenu.html.
 ============================================================ */ #static-shell {
 min-height: 100vh; background-color: var(--color-page-bg-2); }
@@ -249,7 +249,7 @@ border-bottom: 1px solid var(--color-border); position: sticky; top: 0; z-index:
 padding: 0 1rem; height: 4rem; display: flex; align-items: center;
 justify-content: center; gap: 0.5rem; } @media (min-width: 640px) {
 #static-shell .header-content { justify-content: space-between; } } /* ── Logo
-index.html — gradient 3 warna kuning/oren/amber ── */ #static-shell .logo {
+nizom_RPH.html — gradient 3 warna kuning/oren/amber ── */ #static-shell .logo {
 width: 3rem; height: 2.25rem; background: linear-gradient( to bottom right,
 var(--color-logo-index-from) 0%, var(--color-logo-index-mid) 50%,
 var(--color-logo-index-to) 100% ); border-radius: 0.5rem; display: flex;
@@ -303,14 +303,14 @@ background-color: var(--color-surface); border-color: var(--color-border); }
 ============================================================ SEKSYEN 5: KELAS
 CUSTOM (Custom CSS Classes)
 ============================================================ */ /* ── 5.1 Panel
-Kaca — RPH_Urusnizom ── */ .glass-panel { background:
+Kaca — nRPH_Urusnizom ── */ .glass-panel { background:
 var(--color-surface-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter:
 blur(8px); border: 1px solid var(--color-border-glass); } /* ── 5.2 Tema Rekod —
-RPH_Rekod ── */ .bg-theme-rekod { background: linear-gradient( to bottom,
+nRPH_Rekod ── */ .bg-theme-rekod { background: linear-gradient( to bottom,
 var(--color-theme-rekod-from) 0%, var(--color-theme-rekod-mid) 50%,
 var(--color-theme-rekod-to) 100% ); } .text-theme-rekod { color:
 var(--color-theme-rekod-mid); } .border-theme-rekod { border-color:
-var(--color-theme-rekod-mid); } /* ── 5.3 Scrollbar — RPH_Entri, Pantau, Rekod ── */
+var(--color-theme-rekod-mid); } /* ── 5.3 Scrollbar — nRPH_Entri, Pantau, Rekod ── */
 :root[data-nizom-theme='cerah'],
 body.nizom-theme-scope,
 body.nizom-theme-scope .custom-scrollbar,
@@ -437,18 +437,18 @@ body.nizom-theme-scope [id^="multiselect-portal-"]::-webkit-scrollbar-corner,
 body.nizom-theme-scope #multiselect-dropdown-portal::-webkit-scrollbar-corner {
   background: var(--color-scrollbar-track) !important;
 } /* ── 5.4 Teks Clamp Sidebar
-— RPH_Entri ── */ .sidebar-text-clamp { color: var(--color-text-body); } @media
+— nRPH_Entri ── */ .sidebar-text-clamp { color: var(--color-text-body); } @media
 (max-width: 768px) { .sidebar-text-clamp.font-arabic { color:
-var(--color-text-body); } } /* ── 5.5 Teks Clamp Tajuk Hari — RPH_Entri ── */
+var(--color-text-body); } } /* ── 5.5 Teks Clamp Tajuk Hari — nRPH_Entri ── */
 .day-header-text-clamp { color: var(--color-text-heading); } /* ── 5.6 Bayang
-Lajur Melekit — RPH_Entri, Rekod, Pantau ── */ .sticky-col::after,
+Lajur Melekit — nRPH_Entri, Rekod, Pantau ── */ .sticky-col::after,
 .sticky-corner::after { content: ""; position: absolute; top: 0; right: -5px;
 bottom: 0; width: 5px; background: linear-gradient(to right,
 var(--shadow-subtle), transparent); pointer-events: none; } /* ── 5.7 Checkbox
-Tersuai — RPH_Urusnizom ── */ .checkbox-wrapper input:checked + div {
+Tersuai — nRPH_Urusnizom ── */ .checkbox-wrapper input:checked + div {
 background-color: var(--color-checkbox-checked); border-color:
 var(--color-checkbox-checked); } .checkbox-wrapper input:checked + div svg {
-display: block; } /* ── 5.8 Spinner Pemuatan — RPH_Jadual ── */ .loading-spinner
+display: block; } /* ── 5.8 Spinner Pemuatan — nRPH_Jadual ── */ .loading-spinner
 { border: 4px solid var(--color-spinner-track); border-top-color:
 var(--color-spinner-active); border-radius: 50%; animation: nizom-spin 1s linear
 infinite; } @keyframes nizom-spin { to { transform: rotate(360deg); } } /* ──
@@ -464,7 +464,7 @@ var(--color-page-bg); border: 1px solid var(--color-border-alt); border-radius:
 0.5rem; } .error-details-summary { color: var(--color-overlay-medium);
 font-weight: 700; cursor: pointer; } .error-details-content { color:
 var(--color-text-error-detail); font-size: 0.75rem; } /* ── 5.10 Badge Status —
-RPH_Rekod ── */ .status-badge-info { background: var(--color-status-info-bg);
+nRPH_Rekod ── */ .status-badge-info { background: var(--color-status-info-bg);
 color: var(--color-status-info-text); } .status-badge-success { background:
 var(--color-status-success-bg); color: var(--color-status-success-text); } /*
 ============================================================ SEKSYEN 6: WARNA
@@ -981,14 +981,14 @@ body.page-panitia textarea:disabled {
   cursor: default;
 }
 
-/* ── 6.9.3 Mod Pelawat (RPH_Pantau) ── */
+/* ── 6.9.3 Mod Pelawat (nRPH_Pantau) ── */
 body.page-pantau.nizom-theme-scope [class~="bg-sky-50"][class~="text-sky-700"][class~="border-sky-200"] {
   background-color: var(--color-pelawat-bg) !important;
   color: var(--color-pelawat-text) !important;
   border-color: var(--color-pelawat-border) !important;
 }
 
-/* ── 6.9.4 RPH_Urusnizom — Pengurusan Sesi, Cuti, Guru & Diagnostik ── */
+/* ── 6.9.4 nRPH_Urusnizom — Pengurusan Sesi, Cuti, Guru & Diagnostik ── */
 body.page-urusnizom.nizom-theme-scope .urusnizom-group-active {
   background: linear-gradient(135deg, #1e293b 0%, #1e3a8a 52%, #2563eb 100%) !important;
   border-color: #1d4ed8 !important;
@@ -1158,7 +1158,7 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-copy-btn.is-copied {
   color: #047857 !important;
 }
 
-/* ── 6.9.4.1a RPH_Urusnizom — Hover Butang Waktu PdP, Tindakan Jadual Guru & Takwim Cuti (Tema Cerah) ── */
+/* ── 6.9.4.1a nRPH_Urusnizom — Hover Butang Waktu PdP, Tindakan Jadual Guru & Takwim Cuti (Tema Cerah) ── */
 body.page-urusnizom.nizom-theme-scope .waktu-pdp-delete-btn {
   background-color: #fff1f2 !important;
   border-color: #fecdd3 !important;
@@ -1278,7 +1278,7 @@ body.page-urusnizom.nizom-theme-scope input[type="date"].urusnizom-holiday-repda
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20) !important;
 }
 
-/* ── 6.9.4.1b RPH_Urusnizom — Cip Metadata Sesi Premium (StickySessionHeader) ── */
+/* ── 6.9.4.1b nRPH_Urusnizom — Cip Metadata Sesi Premium (StickySessionHeader) ── */
 body.page-urusnizom.nizom-theme-scope .urusnizom-session-meta {
   background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
   border-top: 1px solid #e2e8f0;
@@ -1335,7 +1335,7 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--amber .urusnizom-met
 body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--emerald .urusnizom-meta-icon { background-color: #d1fae5; color: #047857; }
 body.page-urusnizom.nizom-theme-scope .urusnizom-meta-chip--violet .urusnizom-meta-icon { background-color: #ede9fe; color: #6d28d9; }
 
-/* ── 6.9.4.2 RPH_Urusnizom — Tab Sandaran & Pemulihan Data Sheet Sesi ── */
+/* ── 6.9.4.2 nRPH_Urusnizom — Tab Sandaran & Pemulihan Data Sheet Sesi ── */
 body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-card,
 body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal {
   background-color: #ffffff !important;
@@ -1419,7 +1419,7 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-tab-idle {
   color: #475569 !important;
 }
 
-/* ── 6.9.4.1 RPH_Urusnizom — Tab Pengurusan Kelas & Murid ── */
+/* ── 6.9.4.1 nRPH_Urusnizom — Tab Pengurusan Kelas & Murid ── */
 body.nizom-theme-scope .urusnizom-classes-panel [class~="bg-indigo-50/80"] {
   background-color: rgba(238, 242, 255, 0.90) !important;
   border-color: #818cf8 !important;
@@ -1453,7 +1453,7 @@ body.nizom-theme-scope .urusnizom-classes-panel [class~="bg-slate-900/50"] {
   background-color: var(--color-overlay-backdrop) !important;
 }
 
-/* ── 6.9.5 RPH_Panitia — Modal Salin RPT & Kawalan Multi-Sesi ── */
+/* ── 6.9.5 nRPH_Panitia — Modal Salin RPT & Kawalan Multi-Sesi ── */
 body.page-panitia.nizom-theme-scope [class~="bg-slate-900/60"] {
   background-color: var(--color-overlay-backdrop) !important;
 }
@@ -1657,7 +1657,7 @@ body.nizom-theme-scope .pbd-remove-x-btn:hover {
   color: #ffffff !important;
 }
 
-/* Halaman RPH_Pentaksiran (Tema Cerah) */
+/* Halaman nRPH_Pentaksiran (Tema Cerah) */
 body.page-pentaksiran.nizom-theme-scope .pbd-page-header,
 body.page-pentaksiran.nizom-theme-scope .pbd-surface-card {
   background-color: #ffffff !important;
@@ -1800,7 +1800,7 @@ body.nizom-theme-scope .pbd-analysis-summary-row {
   line-height: 1.65;
 }
 
-/* ── Segmented Control Julat Waktu PdP & Masa (RPH_Entri) ── */
+/* ── Segmented Control Julat Waktu PdP & Masa (nRPH_Entri) ── */
 body.page-entri.nizom-theme-scope .badge-waktu-masa-group {
   border-radius: 0.375rem;
   border: 1px solid #6366f1;
@@ -1851,7 +1851,7 @@ body.nizom-theme-scope .pbd-progress-banner.is-saving .pbd-progress-bar {
   background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%) !important;
 }
 
-/* ── Animasi Sempadan Berlari Premium (Class Bar RPH_Entri) ── */
+/* ── Animasi Sempadan Berlari Premium (Class Bar nRPH_Entri) ── */
 @property --entri-border-angle {
   syntax: '<angle>';
   inherits: false;
@@ -1896,7 +1896,7 @@ body.page-entri.nizom-theme-scope header .entri-class-bar::before {
   }
 }
 
-/* ── Butang Mod Ubah Perkara (RPH_Entri) ── */
+/* ── Butang Mod Ubah Perkara (nRPH_Entri) ── */
 body.page-entri.nizom-theme-scope .btn-sidebar-edit {
   background-color: #f1f5f9 !important;
   color: #334155 !important;
@@ -2030,7 +2030,7 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-session-modal-submit:hover:not(
   background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%) !important;
 }
 
-/* ── 6.9.4.2 RPH_Urusnizom — Tab Bahasa & Perkara RPH (Jadual Sticky & Butang Tindakan) ── */
+/* ── 6.9.4.2 nRPH_Urusnizom — Tab Bahasa & Perkara RPH (Jadual Sticky & Butang Tindakan) ── */
 body.page-urusnizom.nizom-theme-scope .urusnizom-lang-table thead.urusnizom-lang-thead th {
   background-color: #f1f5f9 !important;
 }
@@ -2072,7 +2072,7 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-lang-panel .urusnizom-lang-btn-
 }
 
 /* ============================================================ SEKSYEN 6C:
-MODAL GOOGLE CLASSROOM PREMIUM & PEMILIH CO-TEACHER (RPH_Jadual.html)
+MODAL GOOGLE CLASSROOM PREMIUM & PEMILIH CO-TEACHER (nRPH_Jadual.html)
 ============================================================ */
 body.page-jadual.nizom-theme-scope .jadual-gc-modal-backdrop {
   background-color: rgba(15, 23, 42, 0.48) !important;
@@ -2245,7 +2245,7 @@ body.page-jadual.nizom-theme-scope #gc-coteacher-dropdown-portal .jadual-gc-avat
 }
 
 /* ============================================================
-   SEKSYEN 6B: KEHADIRAN MURID (RPH_Entri, Modal Kehadiran & nizom Kehadiran)
+   SEKSYEN 6B: KEHADIRAN MURID (nRPH_Entri, Modal Kehadiran & nizom Kehadiran)
    ============================================================ */
 body.page-entri.nizom-theme-scope .day-header-text-clamp.is-replacement-day {
   color: #1d4ed8 !important;
@@ -2368,7 +2368,7 @@ body.nizom-theme-scope .kehad-btn-save:hover:not(:disabled) {
   border-color: #9f1239 !important;
 }
 
-/* Halaman nizom Kehadiran (RPH_Kehadiran) — Tema Cerah */
+/* Halaman nizom Kehadiran (nRPH_Kehadiran) — Tema Cerah */
 body.page-kehadiran.nizom-theme-scope .kehadiran-page-header,
 body.page-kehadiran.nizom-theme-scope .kehadiran-surface-card,
 body.page-kehadiran.nizom-theme-scope .kehadiran-kpi-card,
@@ -2575,7 +2575,7 @@ body.page-kehadiran.nizom-theme-scope .kehadiran-chart-card thead th {
   color: #334155 !important;
 }
 
-/* Kad Kehadiran Murid (2x lebar) & Skeleton — index.html (Tema Cerah) */
+/* Kad Kehadiran Murid (2x lebar) & Skeleton — nizom_RPH.html (Tema Cerah) */
 body.page-index.nizom-theme-scope .idx-skeleton {
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%) !important;
   background-size: 200% 100% !important;
@@ -4831,7 +4831,7 @@ body.theme-cerah.page-panitia.nizom-theme-scope .panitia-kelompok-btn-cancel:hov
 }
 
 /* ============================================================
-   MODUL NIZOM REKOD MURID (RPH_RekodMurid.html) — TEMA CERAH
+   MODUL NIZOM REKOD MURID (nRPH_RekodMurid.html) — TEMA CERAH
    Palet Indigo Diraja (#4f46e5 -> #3730a3) berkontras WCAG AA/AAA
    ============================================================ */
 :root[data-nizom-theme='cerah'] body.page-rekodmurid.nizom-theme-scope,
@@ -4902,7 +4902,7 @@ PENUH — RUJUKAN CEPAT
 ============================================================ Senarai lengkap
 semua warna hex yang digunakan dalam semua fail HTML. Untuk rujukan sahaja.
 LATAR BELAKANG: #f8fafc — Entri, Pantau, Profil, Rekod, Urusnizom #f9fafb —
-Jadual (dan error detail pre bg) #f3f4f6 — index.html PERMUKAAN: #ffffff — Putih
+Jadual (dan error detail pre bg) #f3f4f6 — nizom_RPH.html PERMUKAAN: #ffffff — Putih
 tulen rgba(255,255,255,0.9) — Glass panel (Urusnizom) rgba(255,255,255,0.5) —
 Glass border (Urusnizom) rgba(255,255,255,0.35) — Lighter glass (Entri, Profil)
 SEMPADAN: #e5e7eb — Sempadan lalai (gray-200) #e2e8f0 — Sempadan alt (slate-200)
@@ -4916,7 +4916,7 @@ gelap ringan (Entri) rgba(15, 23, 42, 0.20) — Overlay gelap (Entri) SKROL:
 #f1f5f9 — Track (slate-100) #cbd5e1 — Thumb (slate-300) #94a3b8 — Thumb hover
 (slate-400) SKELETON: #e5e7eb — Skeleton biasa #dbeafe — Spinner track
 (blue-200) #2563eb — Spinner active (blue-600) CHECKBOX: #4f46e5 (indigo-600)
-LOGO GRADIENTS (SharedModuleMenu + index.html static shell): index.html: #eab308
+LOGO GRADIENTS (SharedModuleMenu + nizom_RPH.html static shell): nizom_RPH.html: #eab308
 → #9a3412 → #d97706 (yellow→orange-8→amber) jadual: #9333ea → #4f46e5
 (purple-600 → indigo-600) entri: #65a30d → #047857 (lime-600 → emerald-700)
 rekod: #a21caf → #581c87 (fuchsia-700 → purple-900) pantau: #ea580c → #b91c1c
@@ -4925,10 +4925,10 @@ rekod: #a21caf → #581c87 (fuchsia-700 → purple-900) pantau: #ea580c → #b91
 #d97706 (same as index) AKSEN TEKS (SharedModuleMenu): text-purple-600 #9333ea
 text-lime-700 #4d7c0f text-fuchsia-700 #a21caf text-orange-600 #ea580c
 text-sky-600 #0284c7 text-blue-800 #1e3a8a text-amber-800 #92400e TEMA REKOD
-(custom CSS dalam RPH_Rekod.html): #cb60b3 / #ad1283 / #de47ac (fuchsia/magenta)
+(custom CSS dalam nRPH_Rekod.html): #cb60b3 / #ad1283 / #de47ac (fuchsia/magenta)
 STATUS BADGES: #eff6ff / #1d4ed8 — Info biru (blue-50 / blue-700) #f0fdf4 /
 #166534 — Kejayaan hijau (green-50 / green-800) PENCETAK/DOKUMEN (pdfmake dalam
-RPH_Entri.html): #FFFFFF — Teks header putih #F5F5F5 — Baris alt #E6E6E6 —
+nRPH_Entri.html): #FFFFFF — Teks header putih #F5F5F5 — Baris alt #E6E6E6 —
 Header #505050 — Header gelap #0000FF — Pautan #000000 — Sempadan jadual #9ca3af
 — Imej tidak boleh dipapar (gray-400) #999999 — Kandungan kosong CONFIRM/CANCEL
 BUTTONS (SweetAlert2): #2563eb / #3b82f6 — Confirm biru #dc2626 / #ef4444 —

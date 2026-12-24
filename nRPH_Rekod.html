@@ -733,7 +733,7 @@
       transform: scale(0.95);
     }
 
-    /* Bar Kemajuan & Label Lajur Senarai Minggu (RPH_Rekod) */
+    /* Bar Kemajuan & Label Lajur Senarai Minggu (nRPH_Rekod) */
     .rekod-week-progress {
       position: relative;
       width: 90%;
@@ -2322,7 +2322,7 @@
         });
       };
 
-      // HELPER: Siar kemas kini slot RPH ke tetingkap/tab pelayar lain (cth: RPH_Entri.html)
+      // HELPER: Siar kemas kini slot RPH ke tetingkap/tab pelayar lain (cth: nRPH_Entri.html)
       const broadcastSlotUpdate = (slotPayload) => {
         try {
           if (!slotPayload) return;
@@ -2415,7 +2415,7 @@
           if (result && result.isConfirmed) {
             const apiRes = (result && result.value) || {};
             const finalWeekVer = apiRes.weekVersion || String(Date.now());
-            // Siarkan pemadaman slot RPH ke tab/tetingkap lain (cth: RPH_Entri.html)
+            // Siarkan pemadaman slot RPH ke tab/tetingkap lain (cth: nRPH_Entri.html)
             const targetWeekVal = weekValue || (rph && (rph.week || rph.minggu)) || '';
             broadcastSlotUpdate({
               type: 'RPH_SLOT_DELETED',
@@ -5113,7 +5113,7 @@
             }
           }
 
-          // 1. KEMASKINI rphData PADA PAPARAN KAD RPH_Rekod
+          // 1. KEMASKINI rphData PADA PAPARAN KAD nRPH_Rekod
           setRphData((prev) => {
             const next = { ...prev };
             if (!targetWeek || !next[targetWeek] || !Array.isArray(next[targetWeek])) {

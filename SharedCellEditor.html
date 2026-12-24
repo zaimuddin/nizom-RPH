@@ -1398,12 +1398,12 @@
         return () => document.removeEventListener('mousedown', handleClick);
       }, [isOpen]);
 
-      // Mengembalikan semua kumpulan ke keadaan terbuka apabila pilihan berubah (sama seperti RPH_Entri)
+      // Mengembalikan semua kumpulan ke keadaan terbuka apabila pilihan berubah (sama seperti nRPH_Entri)
       useEffect(() => {
         setCollapsedGroups({});
       }, [options]);
 
-      // Segerakkan semula selectedTemp apabila options berubah semasa menu terbuka (sama seperti RPH_Entri)
+      // Segerakkan semula selectedTemp apabila options berubah semasa menu terbuka (sama seperti nRPH_Entri)
       const prevOptionsRef = useRef(options);
       useEffect(() => {
         if (isOpen && prevOptionsRef.current !== options) {

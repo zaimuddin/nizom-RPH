@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Jadual.html
+ * Kod Pelayan untuk nRPH_Jadual.html
  * Menguruskan jadual waktu guru: simpan, papar, edit, dan sync.
  */
 
@@ -584,7 +584,7 @@ function apiDeleteScheduleFast(payloadJson, sesi) {
   }
 }
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
+// Digunakan oleh nRPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
 function simpanJadual(jsonString, sesi) {
   let ownLock = null;
   try {
@@ -897,7 +897,7 @@ function simpanJadual(jsonString, sesi) {
 // Ini membolehkan Sheet Sesi tidak perlu dishare kepada semua guru.
 // Segerak sekarang menggunakan queue system untuk keselamatan yang lebih baik.
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
+// Digunakan oleh nRPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetLatestJadual(sesi) {
   const email = Session.getActiveUser().getEmail();
   const emailLower = String(email || '').trim().toLowerCase();
@@ -1361,7 +1361,7 @@ function apiBatchUpdateJadualMetadata(payloadJson, sesi) {
   }
 }
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
+// Digunakan oleh nRPH_Jadual.html (DIKEMASKINI: Ke Private Sheet sesi)
 function apiGetSenaraiJadual(sesi) {
   try {
     const email = Session.getActiveUser().getEmail();
@@ -1395,7 +1395,7 @@ function apiGetSenaraiJadual(sesi) {
   }
 }
 
-// Digunakan oleh RPH_Jadual.html (DIKEMASKINI: UserCache First)
+// Digunakan oleh nRPH_Jadual.html (DIKEMASKINI: UserCache First)
 function apiGetJadualByName(scheduleName, sesi) {
   try {
     const email = Session.getActiveUser().getEmail();

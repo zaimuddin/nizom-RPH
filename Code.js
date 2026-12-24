@@ -4,12 +4,12 @@
  *
  * Fail ini mengandungi fungsi-fungsi TERAS dan DIKONGSI sahaja.
  * Fungsi khusus halaman telah diasingkan ke fail berasingan:
- *   - Code_Profil.js    → RPH_Profil.html
- *   - Code_Jadual.js    → RPH_Jadual.html
- *   - Code_Entri.js     → RPH_Entri.html
- *   - Code_Pantau.js    → RPH_Pantau.html
- *   - Code_Rekod.js     → RPH_Rekod.html
- *   - Code_Urusnizom.js → RPH_Urusnizom.html
+ *   - Code_Profil.js    → nRPH_Profil.html
+ *   - Code_Jadual.js    → nRPH_Jadual.html
+ *   - Code_Entri.js     → nRPH_Entri.html
+ *   - Code_Pantau.js    → nRPH_Pantau.html
+ *   - Code_Rekod.js     → nRPH_Rekod.html
+ *   - Code_Urusnizom.js → nRPH_Urusnizom.html
  *   - Code_Admin.js     → Owner relay & mutasi Sheet Utama
  */
 
@@ -1494,35 +1494,35 @@ function doGet(e) {
 
   switch (page) {
     case 'jadual':
-      template = HtmlService.createTemplateFromFile('RPH_Jadual');
+      template = HtmlService.createTemplateFromFile('nRPH_Jadual');
       break;
     case 'entri':
-      template = HtmlService.createTemplateFromFile('RPH_Entri');
+      template = HtmlService.createTemplateFromFile('nRPH_Entri');
       break;
     case 'panitia':
       if (userInfo.aktif) {
-        template = HtmlService.createTemplateFromFile('RPH_Panitia');
+        template = HtmlService.createTemplateFromFile('nRPH_Panitia');
       } else {
         return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
       }
       break;
     case 'pentaksiran':
       if (userInfo.aktif) {
-        template = HtmlService.createTemplateFromFile('RPH_Pentaksiran');
+        template = HtmlService.createTemplateFromFile('nRPH_Pentaksiran');
       } else {
         return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
       }
       break;
     case 'kehadiran':
       if (userInfo.aktif) {
-        template = HtmlService.createTemplateFromFile('RPH_Kehadiran');
+        template = HtmlService.createTemplateFromFile('nRPH_Kehadiran');
       } else {
         return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
       }
       break;
     case 'pantau':
       if (canViewPantau) {
-        template = HtmlService.createTemplateFromFile('RPH_Pantau');
+        template = HtmlService.createTemplateFromFile('nRPH_Pantau');
       } else {
         return HtmlService.createHtmlOutput(
           '<h1>Akses Ditolak</h1><p>Hanya Pengesah RPH, Pentadbir Sekolah, Pengurus nizom atau Pelawat dibenarkan.</p>',
@@ -1530,11 +1530,11 @@ function doGet(e) {
       }
       break;
     case 'rekod':
-      template = HtmlService.createTemplateFromFile('RPH_Rekod');
+      template = HtmlService.createTemplateFromFile('nRPH_Rekod');
       break;
     case 'rekodmurid':
       if (userInfo.aktif && !userInfo.ia_pelawat) {
-        template = HtmlService.createTemplateFromFile('RPH_RekodMurid');
+        template = HtmlService.createTemplateFromFile('nRPH_RekodMurid');
       } else {
         return HtmlService.createHtmlOutput(
           '<h1>Akses Ditolak</h1><p>Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul nizom Rekod Murid.</p>',
@@ -1542,17 +1542,17 @@ function doGet(e) {
       }
       break;
     case 'profil':
-      template = HtmlService.createTemplateFromFile('RPH_Profil');
+      template = HtmlService.createTemplateFromFile('nRPH_Profil');
       break;
     case 'urusnizom':
       if (userInfo.ia_pengurus_nizom) {
-        template = HtmlService.createTemplateFromFile('RPH_Urusnizom');
+        template = HtmlService.createTemplateFromFile('nRPH_Urusnizom');
       } else {
         return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya Pengurus nizom dibenarkan.</p>');
       }
       break;
     default:
-      template = HtmlService.createTemplateFromFile('index');
+      template = HtmlService.createTemplateFromFile('nizom_RPH');
       break;
   }
 

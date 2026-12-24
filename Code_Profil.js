@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Profil.html
+ * Kod Pelayan untuk nRPH_Profil.html
  * Menguruskan simpanan profil guru.
  */
 

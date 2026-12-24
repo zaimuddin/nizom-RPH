@@ -154,7 +154,7 @@ function diagnose_CheckCacheAktifField() {
 
 /**
  * DIAGNOSTIC 3: Simulasi Filtering dalam Pantau
- * Shows what teachers will be displayed in RPH_Pantau after filtering
+ * Shows what teachers will be displayed in nRPH_Pantau after filtering
  */
 function diagnose_SimulatePantauFiltering(sesi) {
   Logger.log('');
@@ -175,7 +175,7 @@ function diagnose_SimulatePantauFiltering(sesi) {
     Logger.log('');
 
     if (filteredTeachers.length === 0) {
-      Logger.log('⚠️  WARNING: Tiada guru aktif! RPH_Pantau akan kosong.');
+      Logger.log('⚠️  WARNING: Tiada guru aktif! nRPH_Pantau akan kosong.');
       Logger.log('Pastikan ada guru dengan aktif="ya" di sheet.');
     } else {
       Logger.log('Teachers yang akan dipaparkan dalam Pantau:');

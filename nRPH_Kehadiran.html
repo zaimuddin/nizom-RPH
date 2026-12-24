@@ -171,7 +171,7 @@
       }
     }
 
-    /* Static Shell — Corak Standard Pemuatan Awal nizom RPH (selaras index.html) */
+    /* Static Shell — Corak Standard Pemuatan Awal nizom RPH (selaras nizom_RPH.html) */
     #static-shell {
       min-height: 100vh;
       background-color: #f8fafc;
@@ -349,7 +349,7 @@
   <?!= include('SharedStudentSheetSetup'); ?>
   <?!= include('SharedClassStudentManager'); ?>
 
-  <!-- Static Shell - Instant Loading (selaras index.html) -->
+  <!-- Static Shell - Instant Loading (selaras nizom_RPH.html) -->
   <div id="static-shell">
     <header class="header">
       <div class="header-content">
@@ -387,7 +387,7 @@
   <div id="root" class="nizom-theme-root flex-1 flex flex-col"></div>
 
   <script>
-    // Tukar static shell kepada aplikasi React sebaik sahaja dimuatkan (selaras index.html)
+    // Tukar static shell kepada aplikasi React sebaik sahaja dimuatkan (selaras nizom_RPH.html)
     (() => {
       const showReactApp = () => {
         const staticShell = document.getElementById('static-shell');
@@ -6325,7 +6325,7 @@
         };
       }, [state.userData?.id_foto]);
 
-      // Muatkan logo sekolah (cache localStorage seragam dengan RPH_Rekod) untuk cetakan
+      // Muatkan logo sekolah (cache localStorage seragam dengan nRPH_Rekod) untuk cetakan
       useEffect(() => {
         const logoId = String(
           state.userData?.id_logo_sekolah ||

@@ -8104,7 +8104,7 @@
         columnsRef.current = columns;
       }, [columns]);
 
-      // State Mod Padam Textarea Baris Minggu (UI/UX Konsisten seperti RPH_Entri)
+      // State Mod Padam Textarea Baris Minggu (UI/UX Konsisten seperti nRPH_Entri)
       const [deleteModesByWeek, setDeleteModesByWeek] = useState({});
 
       const toggleDeleteModeForWeek = (weekNum) => {
@@ -8195,7 +8195,7 @@
       const [searchQuery, setSearchQuery] = useState('');
       const [loadedLogoId, setLoadedLogoId] = useState('');
 
-      // State sokongan Imej & Seret (Sama seperti RPH_Entri)
+      // State sokongan Imej & Seret (Sama seperti nRPH_Entri)
       const [imageDataUrlMap, setImageDataUrlMap] = useState({});
       const [imageModalState, setImageModalState] = useState({ isOpen: false, item: null, weekNum: null, col: null });
       const [dragTarget, setDragTarget] = useState(null);
@@ -8410,7 +8410,7 @@
         });
       }, [selectedSubject, formKeysSignature, selectedFormKey, isLoadingSubject, runGAS]);
 
-      // Senarai kategori Perkara RPH yang tersedia untuk dijadikan kolum jadual RPT (dikelompokkan sama seperti sidebar RPH_Entri)
+      // Senarai kategori Perkara RPH yang tersedia untuk dijadikan kolum jadual RPT (dikelompokkan sama seperti sidebar nRPH_Entri)
       const availablePerkaraColumnOptions = useMemo(() => {
         const grouped = {};
 
@@ -8425,7 +8425,7 @@
           }
         }
 
-        // 2. Kumpulan bahasa kurikulum daripada SharedLanguageRegistry (menyerupai sidebar RPH_Entri)
+        // 2. Kumpulan bahasa kurikulum daripada SharedLanguageRegistry (menyerupai sidebar nRPH_Entri)
         if (window.nRphLanguageUtils && typeof window.nRphLanguageUtils.getGroupedSidebarOptions === 'function') {
           const langGrouped = window.nRphLanguageUtils.getGroupedSidebarOptions();
           if (langGrouped && typeof langGrouped === 'object') {
@@ -10803,7 +10803,7 @@
                                       ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                                       : 'rpt-mini-action-btn'
                                   }`}
-                                  title="Nota panduan ringkas daripada panitia untuk modal RPH_Entri & cetakan PDF"
+                                  title="Nota panduan ringkas daripada panitia untuk modal nRPH_Entri & cetakan PDF"
                                 >
                                   <span className="truncate">${hasNote ? '📝 Catatan Panitia (Ada)' : '📝 Catatan Panitia'}</span>
                                   <span>${isNoteOpen ? '▲' : '▼'}</span>

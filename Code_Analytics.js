@@ -10,10 +10,10 @@
  *  - Gagal senyap — TIDAK BOLEH menghalang fungsi utama
  *
  * Event types yang dilog:
- *  entri_s  — sesi buka RPH_Entri
+ *  entri_s  — sesi buka nRPH_Entri
  *  rph_sv   — bilangan entri RPH disimpan
  *  ai_call  — panggilan AI (generate/translate/merge)
- *  rekod_s  — sesi buka RPH_Rekod
+ *  rekod_s  — sesi buka nRPH_Rekod
  *  sync     — segerak minggu dihantar
  *  doc      — dokumen RPH dijana
  *  email    — emel RPH dihantar
@@ -122,7 +122,7 @@ function trackAnalyticsEvent(eventType, count = 1) {
 
 /**
  * API: Statistik dan skor gamifikasi peribadi pengguna semasa.
- * Digunakan oleh index.html dan RPH_Rekod.html.
+ * Digunakan oleh nizom_RPH.html dan nRPH_Rekod.html.
  */
 function apiGetPersonalAnalytics(sesi) {
   try {
@@ -151,7 +151,7 @@ function apiGetPersonalAnalytics(sesi) {
 }
 
 /**
- * API: Statistik ringkas untuk Papan Pemuka (index.html).
+ * API: Statistik ringkas untuk Papan Pemuka (nizom_RPH.html).
  * Mengembalikan data peribadi + data sekolah bagi peranan istimewa.
  */
 function apiGetDashboardStats(sesi) {

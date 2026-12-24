@@ -100,7 +100,7 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 ### Kemudahan & infrastruktur tambahan
 
-- **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Tabsheet `KelasMurid` dan `Murid` diasingkan daripada Sheet Sesi (`RPH-<sesi>`) ke dalam Google Sheet khusus yang dipautkan melalui `id_gsheet_sesi_murid` dalam `TetapanSesi`. Pengurus boleh mewujudkan `MURID-<sesi>` baharu atau memautkan Google Sheet sedia ada (milik Pemilik atau dikongsi sebagai Editor) terus dari `RPH_Urusnizom`, `RPH_Pentaksiran`, atau `RPH_Kehadiran` supaya pangkalan data murid boleh dikongsi guna merentas berbilang Web App GAS.
+- **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Tabsheet `KelasMurid` dan `Murid` diasingkan daripada Sheet Sesi (`RPH-<sesi>`) ke dalam Google Sheet khusus yang dipautkan melalui `id_gsheet_sesi_murid` dalam `TetapanSesi`. Pengurus boleh mewujudkan `MURID-<sesi>` baharu atau memautkan Google Sheet sedia ada (milik Pemilik atau dikongsi sebagai Editor) terus dari `nRPH_Urusnizom`, `nRPH_Pentaksiran`, atau `nRPH_Kehadiran` supaya pangkalan data murid boleh dikongsi guna merentas berbilang Web App GAS.
 - **Sandaran & Pemulihan Bencana automatik**: Penjadualan GAS Time Trigger ke sehingga **5 folder Google Drive**, cermin pemulihan bencana (`BACKUP_MIRROR_MAP`), log 25 larian terkini, serta 3 mod pemulihan (pemulihan penuh fail sesi, pemulihan tab terpilih, dan pemulihan helaian peribadi guru).
 - **Bestari Pemasangan (`Bestari_Pemasangan.html`) & Kemas Kini Kod Berpusat**: Semakan automatik **GitHub Release**, notifikasi emel pentadbir, serta skrip **PowerShell + Bun + CLASP** dan **Tampermonkey** untuk kemas kini dwi-Web App.
 - **Seni bina keselamatan Dwi-Web App (Owner Relay)**: Antaramuka dijalankan sebagai `USER_ACCESSING` manakala mutasi berisiko dan pengurusan folder/helaian dikawal oleh `Owner Relay` (`USER_DEPLOYING`) menggunakan token sekali guna, RBAC ketat (termasuk pengecualian baca-sahaja `ia_pelawat`), dan kunci konkurensi `LockService`.
@@ -113,17 +113,17 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 | Modul | Fail Utama | Kegunaan utama |
 | :--- | :--- | :--- |
-| **Papan Pemuka Utama** | `index.html` | Pusat akses semua modul, ringkasan statistik mingguan, kad kehadiran sekolah, penukar sesi dan notifikasi kemas kini. |
-| **Jadual** | `RPH_Jadual.html` | Menyusun jadual waktu, waktu PdP, kelas, mata pelajaran, **Google Calendar PdP**, janaan kendiri **Google Classroom** serta semakan & jemputan murid kelas (`MURID-<sesi>`). |
-| **Penulisan RPH** | `RPH_Entri.html` | Menulis dan menyunting RPH harian/mingguan 13 bahasa dengan bantuan Gemini AI, Rakaman Suara Live dwibahasa, terjemahan, gabung, salin, imej WebP, rujukan RPT serta pautan PBD & Kehadiran. |
-| **Pentaksiran (PBD)** | `RPH_Pentaksiran.html` | Merekod TP1–TP6 & TD (label `'Tidak Ditaksir'`), pengurusan murid/kelas (`SharedStudentSheetSetup`), penapis gabungan `Mata Pelajaran di Kelas` (lalai minggu semasa), analisis PBD dengan penapis **Minggu Persekolahan multiselect**, dan penghantaran emel laporan HTML bergiliran kepada murid. |
-| **Kehadiran** | `RPH_Kehadiran.html` | Merekod kehadiran murid setiap slot PdP, semakan muktamad harian, papan pemuka kehadiran, analisis trend dan pengurusan murid/kelas (`SharedStudentSheetSetup`). |
-| **Panitia** | `RPH_Panitia.html` | Mengurus mata pelajaran, Perkara RPH/RPT, DSKP, **Katalog GitHub `PerkaraRPH`** & editor penggabungan (*merge*) mod dalaman, salinan RPT silang sesi, serta **Analisis RPH** & **Analisis PBD** panitia. |
-| **Rekod** | `RPH_Rekod.html` | Menyemak sejarah RPH, status segerak **Delta Sync** berasaskan hash kandungan, **RPH Yatim**/duplikasi, **Modal Dokumen RPH 2-Tab (`SharedRphDocModal`)**, janaan Google Doc/PDF dan penghantaran emel. |
-| **Rekod Murid** | `RPH_RekodMurid.html` | Semakan bersepadu profil murid (MyKad rasmi `000000-00-0000`, status aktif/tidak aktif), **Kehadiran Sekolah** (`H`/`TH`), **Kehadiran Kelas PdP** (termasuk pengesan anomali ponteng slot), **PBD** (`TP1–TP6`/`TD` `'Tidak Ditaksir'`), dan sejarah **Pelaporan Emel** (pratonton *on-demand* terkunci butang Tutup), lengkap dengan penapis tempoh Keseluruhan/Bulanan/Mingguan, pemuatan latar belakang tanpa sekatan, cetakan/PDF berkepala surat sekolah & eksport CSV. Akses guru aktif sahaja (bukan `ia_pelawat`). |
-| **Pemantauan** | `RPH_Pantau.html` | Memantau penghantaran guru, mengesahkan RPH secara tunggal/pukal, pratonton/janaan **Dokumen RPH 2-Tab** yang disatukan, statistik dan **Analisis Pemantauan**. |
-| **Profil Guru** | `RPH_Profil.html` | Antaramuka kad identiti baharu (Tema Cerah & Gelap) untuk mengemas kini panggilan, jawatan, sapaan, foto profil (Cropper.js ke Drive), pilihan tema dan penyegaran cache peribadi. |
-| **Pengurusan Aplikasi** | `RPH_Urusnizom.html` | 2 kumpulan pengurusan (5 sub-tab Sistem & 6 sub-tab Sesi): guru & RBAC, tetapan sistem, **Bahasa & Perkara**, tetapan AI (beserta panduan Kunci API Google AI Studio), diagnostik & kemas kini GitHub Release, kalendar cuti, kelas (`MURID-<sesi>`), waktu PdP, serta **Sandaran & Pemulihan**. |
+| **Papan Pemuka Utama** | `nizom_RPH.html` | Pusat akses semua modul, ringkasan statistik mingguan, kad kehadiran sekolah, penukar sesi dan notifikasi kemas kini. |
+| **Jadual** | `nRPH_Jadual.html` | Menyusun jadual waktu, waktu PdP, kelas, mata pelajaran, **Google Calendar PdP**, janaan kendiri **Google Classroom** serta semakan & jemputan murid kelas (`MURID-<sesi>`). |
+| **Penulisan RPH** | `nRPH_Entri.html` | Menulis dan menyunting RPH harian/mingguan 13 bahasa dengan bantuan Gemini AI, Rakaman Suara Live dwibahasa, terjemahan, gabung, salin, imej WebP, rujukan RPT serta pautan PBD & Kehadiran. |
+| **Pentaksiran (PBD)** | `nRPH_Pentaksiran.html` | Merekod TP1–TP6 & TD (label `'Tidak Ditaksir'`), pengurusan murid/kelas (`SharedStudentSheetSetup`), penapis gabungan `Mata Pelajaran di Kelas` (lalai minggu semasa), analisis PBD dengan penapis **Minggu Persekolahan multiselect**, dan penghantaran emel laporan HTML bergiliran kepada murid. |
+| **Kehadiran** | `nRPH_Kehadiran.html` | Merekod kehadiran murid setiap slot PdP, semakan muktamad harian, papan pemuka kehadiran, analisis trend dan pengurusan murid/kelas (`SharedStudentSheetSetup`). |
+| **Panitia** | `nRPH_Panitia.html` | Mengurus mata pelajaran, Perkara RPH/RPT, DSKP, **Katalog GitHub `PerkaraRPH`** & editor penggabungan (*merge*) mod dalaman, salinan RPT silang sesi, serta **Analisis RPH** & **Analisis PBD** panitia. |
+| **Rekod** | `nRPH_Rekod.html` | Menyemak sejarah RPH, status segerak **Delta Sync** berasaskan hash kandungan, **RPH Yatim**/duplikasi, **Modal Dokumen RPH 2-Tab (`SharedRphDocModal`)**, janaan Google Doc/PDF dan penghantaran emel. |
+| **Rekod Murid** | `nRPH_RekodMurid.html` | Semakan bersepadu profil murid (MyKad rasmi `000000-00-0000`, status aktif/tidak aktif), **Kehadiran Sekolah** (`H`/`TH`), **Kehadiran Kelas PdP** (termasuk pengesan anomali ponteng slot), **PBD** (`TP1–TP6`/`TD` `'Tidak Ditaksir'`), dan sejarah **Pelaporan Emel** (pratonton *on-demand* terkunci butang Tutup), lengkap dengan penapis tempoh Keseluruhan/Bulanan/Mingguan, pemuatan latar belakang tanpa sekatan, cetakan/PDF berkepala surat sekolah & eksport CSV. Akses guru aktif sahaja (bukan `ia_pelawat`). |
+| **Pemantauan** | `nRPH_Pantau.html` | Memantau penghantaran guru, mengesahkan RPH secara tunggal/pukal, pratonton/janaan **Dokumen RPH 2-Tab** yang disatukan, statistik dan **Analisis Pemantauan**. |
+| **Profil Guru** | `nRPH_Profil.html` | Antaramuka kad identiti baharu (Tema Cerah & Gelap) untuk mengemas kini panggilan, jawatan, sapaan, foto profil (Cropper.js ke Drive), pilihan tema dan penyegaran cache peribadi. |
+| **Pengurusan Aplikasi** | `nRPH_Urusnizom.html` | 2 kumpulan pengurusan (5 sub-tab Sistem & 6 sub-tab Sesi): guru & RBAC, tetapan sistem, **Bahasa & Perkara**, tetapan AI (beserta panduan Kunci API Google AI Studio), diagnostik & kemas kini GitHub Release, kalendar cuti, kelas (`MURID-<sesi>`), waktu PdP, serta **Sandaran & Pemulihan**. |
 | **Bestari Pemasangan** | `Bestari_Pemasangan.html` | Persediaan awal automatik dan diagnostik pemasangan bagi deployment baharu sekolah. |
 
 ---
@@ -143,7 +143,7 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 - **Guru**: Menyusun jadual, menulis RPH, merekod PBD dan kehadiran, menjana Google Calendar/Classroom, menghantar RPH mingguan, dan menyemak statistik peribadi.
 - **Pengesah RPH & Pentadbir Sekolah**: Memantau penghantaran guru, menyemak kandungan RPH, mengesahkan atau membatalkan pengesahan, serta menganalisis pematuhan dan kehadiran sekolah.
-- **Pelawat (`ia_pelawat`)**: Akses pemantauan **baca sahaja** di `RPH_Pantau.html` tanpa hak menulis, mengesah, memadam atau menerima notifikasi pengesahan.
+- **Pelawat (`ia_pelawat`)**: Akses pemantauan **baca sahaja** di `nRPH_Pantau.html` tanpa hak menulis, mengesah, memadam atau menerima notifikasi pengesahan.
 - **Pengurus nizom (`ia_pengurus_nizom`)**: Mengurus sesi persekolahan, guru dan RBAC, takwim cuti, bahasa, tetapan AI, sandaran, pemulihan, dan diagnostik kesihatan **Owner Relay**.
 
 ---

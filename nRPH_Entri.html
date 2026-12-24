@@ -3661,7 +3661,7 @@
 
     <script type="module">
       const renderEntriFatalError = err => {
-        console.error('Fatal error initializing RPH_Entri:', err);
+        console.error('Fatal error initializing nRPH_Entri:', err);
         const rootEl = document.getElementById('root');
         if (!rootEl) return;
         const msg = err && err.message ? String(err.message) : String(err || 'Ralat tidak diketahui');
@@ -9332,8 +9332,8 @@
         return [];
       }
 
-      // --- 5. KOMPONEN UTAMA: RPH_Entri ---
-      function RPH_Entri() {
+      // --- 5. KOMPONEN UTAMA: nRPH_Entri ---
+      function nRPH_Entri() {
         // Phase 3.1: useReducer for Complex State Management (replaces 25+ useState)
         const [state, dispatch] = useReducer(rphReducer, {
           ...initialRPHState,
@@ -12101,7 +12101,7 @@
           return has;
         };
 
-        // HELPER: Siar kemas kini slot RPH ke tetingkap/tab pelayar lain (cth: RPH_Rekod.html)
+        // HELPER: Siar kemas kini slot RPH ke tetingkap/tab pelayar lain (cth: nRPH_Rekod.html)
         const broadcastSlotUpdate = slotPayload => {
           try {
             if (!slotPayload) return;
@@ -12439,7 +12439,7 @@
                 }
                 dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
 
-                // Siarkan ke tab/tetingkap lain (cth: RPH_Rekod.html)
+                // Siarkan ke tab/tetingkap lain (cth: nRPH_Rekod.html)
                 broadcastSlotUpdate({
                   type: 'RPH_SLOT_SAVED',
                   entryId: savedRphId,
@@ -12706,7 +12706,7 @@
                     dispatch({ type: 'SET_UNSAVED_CHANGES', payload: remainingUnsaved });
                     flushPendingTrashFiles();
 
-                    // Siarkan kemas kini setiap entri ke tetingkap/tab lain (cth: RPH_Rekod.html)
+                    // Siarkan kemas kini setiap entri ke tetingkap/tab lain (cth: nRPH_Rekod.html)
                     const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
                     entriesToSave.forEach(req => {
                       if (req.isDelete) {
@@ -12983,7 +12983,7 @@
             const targetDate = data.date || data.tarikh;
 
             if (isDelete) {
-              console.log('RPH_Entri: Menerima siaran pemadaman slot RPH:', data);
+              console.log('nRPH_Entri: Menerima siaran pemadaman slot RPH:', data);
 
               // 1. DAFTARKAN DALAM SET PENJEJAK PERLINDUNGAN TEMPATAN
               if (entryId) {
@@ -13250,7 +13250,7 @@
                 }
               };
             } catch (bcErr) {
-              console.warn('RPH_Entri BroadcastChannel error:', bcErr);
+              console.warn('nRPH_Entri BroadcastChannel error:', bcErr);
             }
           }
 
@@ -17814,7 +17814,7 @@
 
         componentDidCatch(error, errorInfo) {
           this.setState({ error, errorInfo });
-          console.error('React Error (RPH_Entri):', error, errorInfo);
+          console.error('React Error (nRPH_Entri):', error, errorInfo);
         }
 
         render() {
@@ -17870,7 +17870,7 @@
       const root = ReactDOM.createRoot(rootEl);
       root.render(
         html`<${EntriErrorBoundary}>
-          <${RPH_Entri} />
+          <${nRPH_Entri} />
         </${EntriErrorBoundary}>`,
       );
       } catch (initErr) {

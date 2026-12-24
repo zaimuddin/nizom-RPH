@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Panitia.html
+ * Kod Pelayan untuk nRPH_Panitia.html
  * Mengurus konfigurasi MataPelajaran (subject/form/language/perkara_rph)
  * melalui owner relay untuk semua pengguna aktif.
  */

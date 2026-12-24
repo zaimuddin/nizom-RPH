@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Urusnizom.html
+ * Kod Pelayan untuk nRPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
  * takwim/cuti, dan tetapan AI.
  */

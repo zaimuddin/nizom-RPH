@@ -1538,7 +1538,7 @@ function readChunkedScriptCache_(prefix, id, removeAfterRead) {
 }
 
 /**
- * API: Sediakan sesi terus Gemini 4 Live dalam VoiceRecordModal (RPH_Entri.html)
+ * API: Sediakan sesi terus Gemini 4 Live dalam VoiceRecordModal (nRPH_Entri.html)
  */
 function apiPrepareGeminiLiveSession(payloadJson) {
   try {

@@ -1638,7 +1638,7 @@
       background-color: var(--color-surface, #1e293b) !important;
     }
 
-    /* 4. Pembaikan Kontras Tema Gelap Elemen Sedia Ada (RPH_Pantau) */
+    /* 4. Pembaikan Kontras Tema Gelap Elemen Sedia Ada (nRPH_Pantau) */
     body.page-pantau.nizom-theme-scope.theme-gelap #dropdown-portal,
     :root[data-nizom-theme='gelap'] #dropdown-portal {
       background-color: #1e293b !important;
@@ -6018,7 +6018,7 @@
       // Process Schedules into Lookup Map (By Teacher + Date Range)
       const scheduleLookup = useMemo(() => {
         if (!schedules || schedules.length === 0) {
-          console.log('DEBUG RPH_Pantau scheduleLookup: schedules is empty, returning []');
+          console.log('DEBUG nRPH_Pantau scheduleLookup: schedules is empty, returning []');
           return [];
         }
 
@@ -6107,7 +6107,7 @@
         });
 
         const result = Object.values(groups).sort((a, b) => b.start - a.start);
-        console.log('DEBUG RPH_Pantau scheduleLookup created:', {
+        console.log('DEBUG nRPH_Pantau scheduleLookup created:', {
           totalSchedules: result.length,
           schedules: result.map(s => ({
             name: s.name,

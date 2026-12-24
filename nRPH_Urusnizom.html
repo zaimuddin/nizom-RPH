@@ -6545,7 +6545,7 @@
             num: '1',
             badge: 'generateContent',
             title: 'Model 1: Penjanaan, Terjemahan & Gabung RPH',
-            usage: 'Digunakan dalam RPH_Entri untuk menjana cadangan perkara RPH, terjemahan butiran, penggabungan teks mentah, serta janaan RPH daripada transkripsi suara & Gemini 4 Live.',
+            usage: 'Digunakan dalam nRPH_Entri untuk menjana cadangan perkara RPH, terjemahan butiran, penggabungan teks mentah, serta janaan RPH daripada transkripsi suara & Gemini 4 Live.',
             guidance: 'Panduan: Disyorkan memilih model yang ringan atau lite (cth. gemini-flash-lite-latest) supaya proses pantas dan jimat kuota.',
             options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelRphTeks, [
               { id: 'gemini-flash-lite-latest', displayName: 'Gemini Flash Lite Latest' },
@@ -6557,7 +6557,7 @@
             num: '2',
             badge: 'generateContent',
             title: 'Model 2: Pengekstrakan Dokumen DSKP (Panitia)',
-            usage: 'Digunakan dalam RPH_Panitia untuk membaca dokumen sumber DSKP (PDF/DOCX/XLSX/TXT) dan mengekstrak senarai pilihan Perkara RPH.',
+            usage: 'Digunakan dalam nRPH_Panitia untuk membaca dokumen sumber DSKP (PDF/DOCX/XLSX/TXT) dan mengekstrak senarai pilihan Perkara RPH.',
             guidance: 'Panduan: Disyorkan memilih model yang lite atau flash (cth. gemini-flash-latest) untuk ketepatan struktur JSON daripada fail kurikulum.',
             options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelPanitiaDskp, [
               { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
@@ -6569,7 +6569,7 @@
             num: '3',
             badge: 'generateContent (Transcribe)',
             title: 'Model 3: Transkripsi Rakaman Suara RPH',
-            usage: 'Digunakan dalam RPH_Entri untuk menukar rakaman audio suara guru kepada transkripsi teks sebelum dijana menjadi butiran RPH.',
+            usage: 'Digunakan dalam nRPH_Entri untuk menukar rakaman audio suara guru kepada transkripsi teks sebelum dijana menjadi butiran RPH.',
             guidance: 'Panduan: Disyorkan memilih model khusus transcribe (cth. gemini-3.5-transcribe) untuk ketepatan pengecaman pertuturan pelbagai bahasa.',
             options: buildDropdownOptions(roleCandidates.transcribeCandidates, modelsConfig.modelTranskripsi, [
               { id: 'gemini-3.5-transcribe', displayName: 'Gemini 3.5 Transcribe', isTranscribeSpecialist: true },
@@ -7746,7 +7746,7 @@
                       1. Bahasa Penulisan RPH Aktif Sekolah (${activeLanguages.length} / ${allLangOptions.length})
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Hanya bahasa aktif dipaparkan secara lalai dalam dropdown <code>RPH_Entri</code> dan panel sisi <code>RPH_Panitia</code> (RPH sejarah dalam bahasa tidak aktif tetap selamat dipaparkan).
+                      Hanya bahasa aktif dipaparkan secara lalai dalam dropdown <code>nRPH_Entri</code> dan panel sisi <code>nRPH_Panitia</code> (RPH sejarah dalam bahasa tidak aktif tetap selamat dipaparkan).
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -7824,7 +7824,7 @@
                       2. Matriks Konsep Perkara RPH (${concepts.filter(c => c.aktif !== false).length} aktif / ${concepts.length} jumlah)
                     </h4>
                     <p className="text-xs text-slate-500">
-                      Setiap baris mewakili satu konsep pedagogi sejajar 1-ke-1 merentas semua bahasa untuk pertukaran bahasa automatik di <code>RPH_Entri</code> dan perpustakaan <code>RPH_Panitia</code>.
+                      Setiap baris mewakili satu konsep pedagogi sejajar 1-ke-1 merentas semua bahasa untuk pertukaran bahasa automatik di <code>nRPH_Entri</code> dan perpustakaan <code>nRPH_Panitia</code>.
                     </p>
                   </div>
 

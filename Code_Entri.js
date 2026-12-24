@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Entri.html
+ * Kod Pelayan untuk nRPH_Entri.html
  * Menguruskan entri RPH, konteks RPH, dan panggilan AI Gemini.
  */
 
@@ -315,7 +315,7 @@ function userRphCacheWarmAllWeeksFromSheet_(email, sesi) {
 }
 
 /**
- * Dapatkan semua minggu RPH daripada UserCache (untuk kegunaan RPH_Rekod & RPH_Entri).
+ * Dapatkan semua minggu RPH daripada UserCache (untuk kegunaan nRPH_Rekod & nRPH_Entri).
  */
 function userRphCacheGetAllWeeks_(email, forceReload, sesi) {
   try {
@@ -798,7 +798,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     }
     const targetSesi = getActiveSesiForUser_(sesi);
 
-    // Catat sesi buka halaman RPH_Entri (senyap)
+    // Catat sesi buka halaman nRPH_Entri (senyap)
     try {
       trackAnalyticsEvent('entri_s');
     } catch (e) {}
@@ -1140,7 +1140,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
 
 /**
  * API: Simpan konfigurasi perkara_rph ke sheet JadualGuru (private sheet guru)
- * Trigger: apabila toggle isSidebarEditMode bertukar true -> false di RPH_Entri
+ * Trigger: apabila toggle isSidebarEditMode bertukar true -> false di nRPH_Entri
  * Payload: { subject, className, perkaraList }
  */
 function apiUpdateJadualPerkaraRph(payloadJson, sesi) {

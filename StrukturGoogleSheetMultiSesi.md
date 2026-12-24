@@ -56,14 +56,14 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 18 | `github_repo` | Repositori GitHub rasmi untuk pengesanan kemas kini release terkini (lalai: `zaimuddin/nizom-RPH`) |
 | 19 | `owner_relay_deployment_id` | ID Deployment Owner Relay (digunakan oleh skrip PowerShell/Bun/CLASP & Tampermonkey untuk kemas kini automatik) |
 
-> **Penting**: Jangan ubah urutan baris `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`), dan `B19` (`owner_relay_deployment_id`) kerana digunakan oleh aliran **Owner Relay** serta diagnostik kemas kini. Di halaman `RPH_Urusnizom.html` → tab **Kecerdasan Buatan**, panel kanan di sebelah ruangan **1. Senarai Kunci API Gemini** memaparkan panduan langkah demi langkah mendapatkan kunci API rasmi daripada `https://aistudio.google.com/api-keys`.
+> **Penting**: Jangan ubah urutan baris `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`), dan `B19` (`owner_relay_deployment_id`) kerana digunakan oleh aliran **Owner Relay** serta diagnostik kemas kini. Di halaman `nRPH_Urusnizom.html` → tab **Kecerdasan Buatan**, panel kanan di sebelah ruangan **1. Senarai Kunci API Gemini** memaparkan panduan langkah demi langkah mendapatkan kunci API rasmi daripada `https://aistudio.google.com/api-keys`.
 
 ### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–M)
 
 `emel_guru` | `nama_guru` | `panggilan` | `jawatan` | `sapaan` | `id_foto` | `ia_pengesah_rph` | `ia_pentadbir_sekolah` | `ia_pengurus_nizom` | `ia_pelawat` | `tema_ui` | `aktif` | `tarikh_akhir_aktif`
 
 - **`id_foto`** (Lajur F): ID fail imej profil guru di Drive (`FotoGuru`) atau rujukan sah yang menggantikan `url_foto`.
-- **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`RPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
+- **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`nRPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
 - **`tarikh_akhir_aktif`** (Lajur M): Tarikh akhir status aktif (`yyyy-MM-dd`) yang direkodkan apabila guru dinyahaktifkan (bersara/berpindah); dipadamkan secara automatik (`''`) apabila guru diaktifkan semula.
 - Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
 
@@ -89,7 +89,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | 8 | `handleGeminiLiveGreeting` | Sapaan Awal Perbualan Langsung Gemini 4 Live | Templat sapaan awal (`turnComplete: true`) dalam `{{targetLanguage}}` dengan persediaan tukar ke Bahasa Melayu Malaysia | — |
 | 9 | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP | Arahan tambahan khusus sekolah |
 
-> **Nota Kemas Kini Gesaan Lalai Gemini Live**: Sekolah yang telah menyimpan teks lama `handleGeminiLiveSystem` atau `handleGeminiLiveGreeting` dalam tabsheet `AIPrompt` boleh menekan butang **Pulih Lalai** bagi kedua-dua gesaan tersebut di `RPH_Urusnizom.html` → **Kecerdasan Buatan** → Bahagian 3, kemudian klik **Simpan Tetapan AI** untuk mengguna pakai templat dwibahasa baharu.
+> **Nota Kemas Kini Gesaan Lalai Gemini Live**: Sekolah yang telah menyimpan teks lama `handleGeminiLiveSystem` atau `handleGeminiLiveGreeting` dalam tabsheet `AIPrompt` boleh menekan butang **Pulih Lalai** bagi kedua-dua gesaan tersebut di `nRPH_Urusnizom.html` → **Kecerdasan Buatan** → Bahagian 3, kemudian klik **Simpan Tetapan AI** untuk mengguna pakai templat dwibahasa baharu.
 
 ### 2.5 `BahasaPerkara` (Baris 1 Pengepala, Lajur A–Q)
 
@@ -101,7 +101,7 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 | D–P | `BM`, `Jawi`, `BA`, `BI`, `BC`, `BT`, `IBN`, `KDZ`, `SEM`, `FR`, `JP`, `DE`, `KR` | Padanan istilah label sidebar bagi kesemua 13 bahasa |
 | Q | `alias_tambahan` | Variasi / sinonim istilah merentas bahasa dipisahkan paip `\|` untuk penukaran bahasa pintar & padanan dropdown DSKP |
 
-- Jika tabsheet `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `RPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
+- Jika tabsheet `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `nRPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
 
 ---
 
@@ -141,7 +141,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 - **`id_gcalendar_rph`** (Lajur D): ID Google Calendar sekunder khusus guru (`c_xxxx@group.calendar.google.com`) dengan akses `reader` dan peringatan lalai 10 minit.
 - **`tarikh_tamat_sesi`** (Lajur E): Tarikh akhir keaktifan guru bagi sesi ini (`yyyy-MM-dd`).
-- Boleh disegerakkan melalui **Imbas Fail & Folder Guru Sesi** dalam `RPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache sebagai `GS_GURU_MAP_<sesi>`.
+- Boleh disegerakkan melalui **Imbas Fail & Folder Guru Sesi** dalam `nRPH_Urusnizom` (`Code_Urusnizom.js`) dan dicache sebagai `GS_GURU_MAP_<sesi>`.
 
 ### 3.3 `KalendarCuti` (Baris 1 Pengepala, Lajur A–E)
 
@@ -162,7 +162,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 - **`pbd`** (Lajur O): ID rekod `PBD` yang dipautkan kepada baris RPH ini.
 - **`kehadiran`** (Lajur P): ID rekod `KehadiranMurid` yang dipautkan kepada baris RPH ini.
-- **Segerak Pintar (Delta Sync) & Hash Kandungan 16 Lajur**: `computeRphContentHash_` dan `rphMetaCellEqual_` (`Code.js`) membandingkan kandungan sebenar baris A–P antara Sheet Persendirian Guru dan Sheet Sesi. `RPH_Rekod.html` memanggil `apiGetMyRphSyncStatus` (Owner Relay `GET_MY_RPH_SYNC_HASHES`) dan `apiSyncRPH` terus melalui Owner Relay `SYNC_MY_RPH_WEEK_NOW` (fallback automatik ke `queueRphSync`); `apiSimpanRPH` (`Code_Entri.js`) turut melaksanakan auto Delta Sync bersasar (`onlyEntryIds`) bagi RPH yang sudah pernah dihantar.
+- **Segerak Pintar (Delta Sync) & Hash Kandungan 16 Lajur**: `computeRphContentHash_` dan `rphMetaCellEqual_` (`Code.js`) membandingkan kandungan sebenar baris A–P antara Sheet Persendirian Guru dan Sheet Sesi. `nRPH_Rekod.html` memanggil `apiGetMyRphSyncStatus` (Owner Relay `GET_MY_RPH_SYNC_HASHES`) dan `apiSyncRPH` terus melalui Owner Relay `SYNC_MY_RPH_WEEK_NOW` (fallback automatik ke `queueRphSync`); `apiSimpanRPH` (`Code_Entri.js`) turut melaksanakan auto Delta Sync bersasar (`onlyEntryIds`) bagi RPH yang sudah pernah dihantar.
 - **Penapisan Rasmi Dokumen RPH (`isRphEligibleForDoc_`, `SharedRphDocModal.html`)**: Hanya RPH berstatus selesai tanpa `penangguhan` dan tanpa `catatan` pengecualian dimasukkan ke Google Doc/PDF mingguan (`DOC_FILTER_VERSION = 'v2_eligible_no_note'`, cache `localStorage` bertempoh 1 jam).
 
 ### 3.6 `RPT` (Baris 1 Pengepala, Lajur A–H)
@@ -187,7 +187,7 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 `id_rekod` | `kunci_unik` | `sesi` | `emel_guru` | `mata_pelajaran` | `kelas` | `id_kursus_gc` | `kod_kelas` | `pautan_kursus` | `status_kursus` | `co_teachers` | `tarikh_cipta` | `tarikh_kemaskini`
 
-- Direktori pusat Google Classroom yang dijana secara kendiri oleh guru melalui `RPH_Jadual.html` (`USER_ACCESSING` dengan `ownerId: 'me'`) dan disegerakkan melalui `owner_relay` (`CLASSROOM_SYNC_RECORDS_TO_SESSION`).
+- Direktori pusat Google Classroom yang dijana secara kendiri oleh guru melalui `nRPH_Jadual.html` (`USER_ACCESSING` dengan `ownerId: 'me'`) dan disegerakkan melalui `owner_relay` (`CLASSROOM_SYNC_RECORDS_TO_SESSION`).
 - **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
 - **Semakan & Jemputan Murid Kelas**: Guru boleh menyemak roster/status emel murid aktif dan menghantar jemputan kelas secara pukal (`apiGetClassroomStudentsRoster`, `apiInviteClassroomStudents`). Senarai emel murid dibaca daripada Sheet Murid berkongsi (`MURID-<sesi>`) melalui operasi Owner Relay `CLASSROOM_GET_STUDENTS_BY_CLASSES`.
 
@@ -273,12 +273,12 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
 ## 7. Ringkasan Perkembangan Terbaharu Codebase (`v2.1.0` / Skema `v3`)
 
 - **Jumlah fail semasa**: **25 fail `.js`** + **33 fail `.html`** (tarikh bina rujukan `Code_Version.js`: `2026-12-18`).
-- **Modul Baharu `nizom Rekod Murid` (`RPH_RekodMurid.html`, `Code_RekodMurid.js`)**: Akses guru aktif bukan pelawat (`authorized && aktif && !ia_pelawat`), tema **Indigo Diraja**, sumber terus daripada **Sheet Sesi** (`KehadiranMurid`, `PBD`, `QueueEmelLaporan`) dan **Sheet Murid Berkongsi** (`MURID-<sesi>`) melalui 5 operasi **Owner Relay** (`REKOD_MURID_GET_BOOTSTRAP`, `REKOD_MURID_GET_KEHADIRAN`, `REKOD_MURID_GET_PBD`, `REKOD_MURID_GET_PELAPORAN`, `REKOD_MURID_GET_EMEL_PREVIEW`). Cache bootstrap `RM_BOOT_V2_*`, paparan MyKad penuh rasmi (`000000-00-0000`), padanan dalaman berasaskan *hash* MyKad, lencana status **`H`** / **`TH`**, pengesan anomali ponteng slot PdP, pratonton emel *on-demand* terkunci butang Tutup, cetakan/PDF rasmi berkepala surat sekolah & eksport CSV.
-- **Penambahbaikan Modul Pentaksiran & Analisis PBD (`RPH_Pentaksiran.html`, `SharedPanitiaPbdAnalisis.html`)**: Kumpulan `TD` memaparkan label **`Tidak Ditaksir`** (arah teks `ltr`); bar penapis utama menggabungkan penapis **`Mata Pelajaran di Kelas`** dengan lalai minggu terkini/semasa; tab **Analisis PBD** menggunakan susun atur 2 baris dengan penapis **Minggu Persekolahan multiselect** (lalai: Semua Minggu) tanpa menghilangkan jadual apabila minggu dipilih tiada rekod.
+- **Modul Baharu `nizom Rekod Murid` (`nRPH_RekodMurid.html`, `Code_RekodMurid.js`)**: Akses guru aktif bukan pelawat (`authorized && aktif && !ia_pelawat`), tema **Indigo Diraja**, sumber terus daripada **Sheet Sesi** (`KehadiranMurid`, `PBD`, `QueueEmelLaporan`) dan **Sheet Murid Berkongsi** (`MURID-<sesi>`) melalui 5 operasi **Owner Relay** (`REKOD_MURID_GET_BOOTSTRAP`, `REKOD_MURID_GET_KEHADIRAN`, `REKOD_MURID_GET_PBD`, `REKOD_MURID_GET_PELAPORAN`, `REKOD_MURID_GET_EMEL_PREVIEW`). Cache bootstrap `RM_BOOT_V2_*`, paparan MyKad penuh rasmi (`000000-00-0000`), padanan dalaman berasaskan *hash* MyKad, lencana status **`H`** / **`TH`**, pengesan anomali ponteng slot PdP, pratonton emel *on-demand* terkunci butang Tutup, cetakan/PDF rasmi berkepala surat sekolah & eksport CSV.
+- **Penambahbaikan Modul Pentaksiran & Analisis PBD (`nRPH_Pentaksiran.html`, `SharedPanitiaPbdAnalisis.html`)**: Kumpulan `TD` memaparkan label **`Tidak Ditaksir`** (arah teks `ltr`); bar penapis utama menggabungkan penapis **`Mata Pelajaran di Kelas`** dengan lalai minggu terkini/semasa; tab **Analisis PBD** menggunakan susun atur 2 baris dengan penapis **Minggu Persekolahan multiselect** (lalai: Semua Minggu) tanpa menghilangkan jadual apabila minggu dipilih tiada rekod.
 - **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Pengasingan penuh `KelasMurid` & `Murid` daripada `RPH-<sesi>` melalui `id_gsheet_sesi_murid`, lengkap dengan komponen `SharedStudentSheetSetup.html` (cipta baharu / semak & paut ID/URL sedia ada) dan semakan kesihatan baca-sahaja dalam audit perkongsian.
-- **Katalog GitHub `zaimuddin/PerkaraRPH` & Editor Mod Dalaman (`RPH_Panitia.html`, `Code_Panitia.js`)**: Sub-paparan `editor` / `github` / `merge` / `kelompok` tanpa modal bertindih, perbandingan & penggabungan pintar butiran JSON serta cache `PANITIA_GH_PERKARA_CATALOG_V2`.
-- **Segerak Pintar (Delta Sync) RPH (`Code.js`, `Code_Entri.js`, `Code_Rekod.js`, `RPH_Rekod.html`)**: Perbandingan hash kandungan 16 lajur, sync terus via Owner Relay (`SYNC_MY_RPH_WEEK_NOW`) dengan sandaran *queue*, serta penyelarasan polisi RPH Yatim dan duplikasi.
-- **Modul Kongsi Dokumen RPH 2-Tab (`SharedRphDocModal.html`)**: Menyatukan UI & logik Dokumen & Muat Turun / Hantar Emel antara `RPH_Pantau.html` dan `RPH_Rekod.html` dengan penapisan ketat `isRphEligibleForDoc_` (`v2_eligible_no_note`).
-- **Pengurusan Murid Google Classroom (`Code_Classroom.js`, `RPH_Jadual.html`)**: Semakan roster & jemputan murid kelas berdasarkan emel aktif daripada `MURID-<sesi>`.
-- **Reka Bentuk Semula `RPH_Profil.html` & Penyegaran Tema (`Tema_Cerah.html`, `Tema_Gelap.html`)**: Kad identiti moden dan konsistensi kontras tinggi merentas semua modul termasuk `RPH_Pantau`, `RPH_Rekod`, `RPH_Panitia`, `RPH_Jadual`, dan `RPH_Urusnizom`.
-- **Panduan Kunci API Gemini & Gemini 4 Live Dwibahasa (`RPH_Urusnizom.html`, `Code_AI.js`, `SharedVoiceLiveModal.html`)**: Panel panduan kanan `https://aistudio.google.com/api-keys` di sebelah `1. Senarai Kunci API Gemini`, serta gesaan lalai Gemini Live yang memulakan perbualan dalam bahasa sasaran mata pelajaran dan sedia bertukar ke Bahasa Melayu Malaysia apabila guru membalas dalam BM.
+- **Katalog GitHub `zaimuddin/PerkaraRPH` & Editor Mod Dalaman (`nRPH_Panitia.html`, `Code_Panitia.js`)**: Sub-paparan `editor` / `github` / `merge` / `kelompok` tanpa modal bertindih, perbandingan & penggabungan pintar butiran JSON serta cache `PANITIA_GH_PERKARA_CATALOG_V2`.
+- **Segerak Pintar (Delta Sync) RPH (`Code.js`, `Code_Entri.js`, `Code_Rekod.js`, `nRPH_Rekod.html`)**: Perbandingan hash kandungan 16 lajur, sync terus via Owner Relay (`SYNC_MY_RPH_WEEK_NOW`) dengan sandaran *queue*, serta penyelarasan polisi RPH Yatim dan duplikasi.
+- **Modul Kongsi Dokumen RPH 2-Tab (`SharedRphDocModal.html`)**: Menyatukan UI & logik Dokumen & Muat Turun / Hantar Emel antara `nRPH_Pantau.html` dan `nRPH_Rekod.html` dengan penapisan ketat `isRphEligibleForDoc_` (`v2_eligible_no_note`).
+- **Pengurusan Murid Google Classroom (`Code_Classroom.js`, `nRPH_Jadual.html`)**: Semakan roster & jemputan murid kelas berdasarkan emel aktif daripada `MURID-<sesi>`.
+- **Reka Bentuk Semula `nRPH_Profil.html` & Penyegaran Tema (`Tema_Cerah.html`, `Tema_Gelap.html`)**: Kad identiti moden dan konsistensi kontras tinggi merentas semua modul termasuk `nRPH_Pantau`, `nRPH_Rekod`, `nRPH_Panitia`, `nRPH_Jadual`, dan `nRPH_Urusnizom`.
+- **Panduan Kunci API Gemini & Gemini 4 Live Dwibahasa (`nRPH_Urusnizom.html`, `Code_AI.js`, `SharedVoiceLiveModal.html`)**: Panel panduan kanan `https://aistudio.google.com/api-keys` di sebelah `1. Senarai Kunci API Gemini`, serta gesaan lalai Gemini Live yang memulakan perbualan dalam bahasa sasaran mata pelajaran dan sedia bertukar ke Bahasa Melayu Malaysia apabila guru membalas dalam BM.

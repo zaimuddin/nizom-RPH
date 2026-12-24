@@ -1,5 +1,5 @@
 /**
- * Kod Pelayan untuk RPH_Rekod.html
+ * Kod Pelayan untuk nRPH_Rekod.html
  * Menguruskan rekod RPH, sync, penjanaan dokumen, emel, dan semakan fail.
  */
 
@@ -326,7 +326,7 @@ function apiGetRekodRPHData(sesi) {
     const emailLower = email.toLowerCase();
     const targetSesi = getActiveSesiForUser_(sesi);
 
-    // Catat sesi buka halaman RPH_Rekod (senyap)
+    // Catat sesi buka halaman nRPH_Rekod (senyap)
     try {
       trackAnalyticsEvent('rekod_s');
     } catch (_e) { }
@@ -678,7 +678,7 @@ function apiGetRekodRPHData(sesi) {
 
 /**
  * Owner Relay helper: pulangkan peta checksum kandungan RPH milik pengguna sahaja
- * daripada Sheet Sesi (RPH-<sesi>) untuk perbandingan latar belakang di RPH_Rekod.
+ * daripada Sheet Sesi (RPH-<sesi>) untuk perbandingan latar belakang di nRPH_Rekod.
  */
 function getMyRphSyncHashesAsOwner_(actorUserInfo, sesi) {
   const cleanEmail = String(actorUserInfo?.emel_guru || '').trim().toLowerCase();
@@ -2239,7 +2239,7 @@ function removeTablesAndEmptyParagraphs(body) {
 
 /**
  * Memperkaya senarai RPH dengan kandungan penuh PdPc (rph / content)
- * jika senarai yang diterima hanya mengandungi metadata kad (contohnya tindakan pengesah/pentadbir dari RPH_Pantau).
+ * jika senarai yang diterima hanya mengandungi metadata kad (contohnya tindakan pengesah/pentadbir dari nRPH_Pantau).
  *
  * @param {Array} rphList - Senarai entri RPH
  * @param {string} teacherEmail - Emel guru
@@ -2298,7 +2298,7 @@ function enrichRphListWithContent_(rphList, teacherEmail, sesi) {
     return Boolean(markdown);
   };
 
-  // 1. Laluan pantas: Dapatkan dari containerRowIndex jika ada (biasanya disertakan oleh RPH_Pantau)
+  // 1. Laluan pantas: Dapatkan dari containerRowIndex jika ada (biasanya disertakan oleh nRPH_Pantau)
   rphList.forEach((rph) => {
     if (!rph || hasExistingContent(rph)) return;
 
