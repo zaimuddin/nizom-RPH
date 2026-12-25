@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panduan Pemasangan &amp; Pengurusan — nizom RPH</title>
+  <meta name="description" content="Panduan lengkap bergambar cara memasang, mengemas kini dan mengurus sistem nizom RPH menggunakan bestari_nizom_rph.exe, Bestari_Pemasangan.html, nRPH_Urusnizom.html dan SharedClassStudentManager.html." />
+  <meta property="og:title" content="Panduan Pemasangan &amp; Pengurusan — nizom RPH" />
+  <meta property="og:image" content="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="icon" type="image/png" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="apple-touch-icon" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nizom_gh_pages_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-soft: #f1f5f9;
+      --bg-accent: #eef2ff;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --primary-ring: rgba(99, 102, 241, 0.28);
+      --success: #059669;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --info: #0369a1;
+      --info-soft: rgba(14, 165, 233, 0.11);
+      --info-border: rgba(14, 165, 233, 0.32);
+      --nav-bg: rgba(248, 250, 252, 0.86);
+      --code-bg: #eef2ff;
+      --code-text: #3730a3;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.09);
+      --link-telegram: #1d4ed8;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-soft: #1e293b;
+      --bg-accent: rgba(79, 70, 229, 0.16);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #818cf8;
+      --primary-soft: rgba(129, 140, 248, 0.14);
+      --primary-ring: rgba(129, 140, 248, 0.3);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --info: #38bdf8;
+      --info-soft: rgba(14, 165, 233, 0.12);
+      --info-border: rgba(56, 189, 248, 0.3);
+      --nav-bg: rgba(11, 17, 32, 0.86);
+      --code-bg: rgba(99, 102, 241, 0.18);
+      --code-text: #c7d2fe;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
+      --link-telegram: #93c5fd;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    code, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85em;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 0.14em 0.42em;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 68px; }
+    .brand { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.08rem; color: var(--text); letter-spacing: -0.02em; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand span.accent { color: var(--primary); }
+    .nav-links { display: flex; align-items: center; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+    .nav-links a { padding: 0.42rem 0.72rem; border-radius: 9px; font-size: 0.88rem; font-weight: 600; color: var(--text-secondary); transition: all 0.18s ease; }
+    .nav-links a:hover { color: var(--primary); background: var(--primary-soft); }
+    .nav-actions { display: flex; align-items: center; gap: 0.5rem; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 38px; height: 38px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-secondary); cursor: pointer; transition: all 0.18s ease;
+    }
+    .icon-btn:hover { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+    .icon-btn svg { width: 18px; height: 18px; }
+    .mobile-toggle { display: none; }
+
+    /* Hero */
+    .hero {
+      padding: 3rem 0 2.5rem;
+      background: radial-gradient(ellipse 75% 60% at 50% -10%, var(--primary-soft), transparent 72%);
+      border-bottom: 1px solid var(--border);
+    }
+    .breadcrumb { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 600; color: var(--text-muted); margin-bottom: 1rem; }
+    .breadcrumb a { color: var(--primary); }
+    .hero h1 { margin: 0 0 0.7rem; font-size: clamp(1.85rem, 3.6vw, 2.7rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+    .hero p { margin: 0; max-width: 780px; color: var(--text-secondary); font-size: 1rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.25rem; }
+    .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.78rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); }
+    .pill-primary { background: var(--primary-soft); border-color: var(--primary-ring); color: var(--primary); }
+
+    /* Layout with sticky sidebar TOC */
+    .doc-layout {
+      display: grid;
+      grid-template-columns: 265px minmax(0, 1fr);
+      gap: 2.25rem;
+      padding: 2.5rem 0 3.5rem;
+      align-items: start;
+    }
+    .toc {
+      position: sticky;
+      top: 86px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.15rem 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .toc-title { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); margin: 0 0 0.7rem 0.5rem; }
+    .toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+    .toc a { display: block; padding: 0.42rem 0.6rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); transition: all 0.16s ease; }
+    .toc a:hover { color: var(--primary); background: var(--primary-soft); }
+    .toc .toc-sub { padding-left: 1.25rem; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+
+    /* Main Content */
+    .doc-content { display: flex; flex-direction: column; gap: 2.25rem; min-width: 0; }
+    .doc-section {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .part-badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.28rem 0.72rem; border-radius: 8px;
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 0.6rem;
+    }
+    .doc-section h2 { margin: 0 0 0.6rem; font-size: clamp(1.38rem, 2.2vw, 1.72rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+    .doc-section h3 { margin: 1.6rem 0 0.55rem; font-size: 1.08rem; font-weight: 700; color: var(--text); }
+    .doc-section p { margin: 0 0 0.9rem; color: var(--text-secondary); font-size: 0.95rem; }
+    .doc-section ul, .doc-section ol { margin: 0.5rem 0 1rem; padding-left: 1.35rem; color: var(--text-secondary); font-size: 0.94rem; }
+    .doc-section li { margin-bottom: 0.45rem; }
+    .doc-section strong { color: var(--text); }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px; padding: 0.95rem 1.15rem; margin: 1.15rem 0;
+      font-size: 0.9rem; border: 1px solid var(--info-border);
+      background: var(--info-soft); color: var(--text-secondary);
+    }
+    .callout strong.c-title { display: block; margin-bottom: 0.2rem; color: var(--info); font-weight: 800; }
+    .callout.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+    .callout.warn strong.c-title { color: var(--warn); }
+    .callout.ok { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.32); }
+    .callout.ok strong.c-title { color: var(--success); }
+
+    /* Image Placeholder Frames (Sedia untuk tangkap layar kemudian) */
+    figure.img-slot {
+      margin: 1.2rem 0 1.4rem;
+      padding: 0;
+      border-radius: 14px;
+      border: 2px dashed var(--border-strong);
+      background: var(--bg-soft);
+      overflow: hidden;
+    }
+    .img-slot-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2.2rem 1.25rem;
+      gap: 0.5rem;
+      color: var(--text-muted);
+    }
+    .img-slot-inner svg { width: 34px; height: 34px; opacity: 0.65; color: var(--primary); }
+    .img-slot-label { font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); }
+    .img-slot-file { font-size: 0.78rem; color: var(--text-muted); }
+    figure.img-slot figcaption {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 0.65rem 1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Step cards inside sections */
+    .step-list { display: flex; flex-direction: column; gap: 1rem; margin: 1rem 0; }
+    .step-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      background: var(--bg);
+    }
+    .step-head { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.5rem; }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 28px; height: 28px; padding: 0 0.45rem;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #4338ca, #6366f1);
+      color: #ffffff; font-size: 0.8rem; font-weight: 800;
+    }
+    .step-head h4 { margin: 0; font-size: 0.99rem; font-weight: 700; color: var(--text); }
+    .step-item p { margin: 0 0 0.45rem; font-size: 0.91rem; }
+    .step-item p:last-child { margin-bottom: 0; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin: 1rem 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; text-align: left; font-size: 0.89rem; }
+    thead th { background: var(--bg-soft); color: var(--text); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.78rem 0.95rem; border-bottom: 1px solid var(--border); }
+    tbody td { padding: 0.78rem 0.95rem; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    td.tab-name { font-weight: 700; color: var(--text); white-space: nowrap; }
+
+    /* Footer */
+    footer { background: var(--bg-elevated); border-top: 1px solid var(--border); padding: 1.25rem 0; }
+    .footer-inner { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; line-height: 1.5; }
+    .footer-inner p { margin: 0; }
+    .footer-line-1 { display: block; font-size: 0.82rem; color: var(--text-secondary); font-weight: 500; }
+    .footer-line-2 { display: block; font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-top: 0.2rem; }
+    .footer-line-3 { display: block; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .footer-telegram-link { display: inline-flex; align-items: center; font-weight: 700; color: var(--link-telegram); border-bottom: 1px dashed currentColor; }
+    .footer-repo-link { font-weight: 800; color: var(--primary); padding: 0.05rem 0.25rem; margin: 0 -0.15rem; border-radius: 6px; border-bottom: 1px dashed var(--primary); }
+
+    @media (max-width: 960px) {
+      .doc-layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+    }
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none; position: absolute; top: 68px; left: 0; right: 0;
+        flex-direction: column; align-items: stretch;
+        background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1rem 1rem; box-shadow: var(--shadow-md);
+      }
+      .nav-links.open { display: flex; }
+      .mobile-toggle { display: inline-flex; }
+      .doc-section { padding: 1.35rem 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand" aria-label="Kembali ke laman utama nizom RPH">
+        <img src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Logo nizom RPH" />
+        <span>nizom <span class="accent">RPH</span></span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="../index.html">&larr; Laman Utama</a></li>
+        <li><a href="#bahagian-a">Pemasang EXE</a></li>
+        <li><a href="#bahagian-b">Bestari Pemasangan</a></li>
+        <li><a href="#bahagian-c">Urusnizom</a></li>
+        <li><a href="#bahagian-d">Murid &amp; Kelas</a></li>
+        <li><a href="#masalah">Bantuan</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Tukar tema cerah atau gelap" title="Tukar Tema">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="../index.html">nizom RPH</a>
+        <span>/</span>
+        <span>Panduan Pemasangan &amp; Pengurusan</span>
+      </div>
+      <h1>Panduan Pemasangan, Kemas Kini &amp; Pengurusan Sistem</h1>
+      <p>Rujukan langkah demi langkah untuk memasang dan mengemas kini sistem <strong>nizom RPH</strong> menggunakan <code>bestari_nizom_rph.exe</code>, melengkapkan persediaan awal dengan <code>Bestari_Pemasangan.html</code>, mentadbir sistem menerusi <code>nRPH_Urusnizom.html</code>, serta mengurus data murid melalui <code>SharedClassStudentManager.html</code>.</p>
+      <div class="badge-row">
+        <span class="pill pill-primary">Versi rujukan: v2.1.0 (Skema v3)</span>
+        <span class="pill">Google Apps Script V8</span>
+        <span class="pill">Slot tangkap layar sedia diisi</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container doc-layout">
+    <!-- Sidebar TOC -->
+    <aside class="toc" aria-label="Isi kandungan">
+      <div class="toc-title">Isi Kandungan</div>
+      <ul>
+        <li><a href="#prasyarat">Prasyarat Pemasangan</a></li>
+        <li><a href="#bahagian-a">A. Pemasang <code>bestari_nizom_rph.exe</code></a></li>
+        <li><a class="toc-sub" href="#a-pasang">Pemasangan Baharu</a></li>
+        <li><a class="toc-sub" href="#a-kemaskini">Kemas Kini Versi</a></li>
+        <li><a href="#bahagian-b">B. Bestari Pemasangan (Sheet)</a></li>
+        <li><a class="toc-sub" href="#b-langkah">Langkah 0 hingga 5</a></li>
+        <li><a href="#bahagian-c">C. Pengurusan (<code>nRPH_Urusnizom</code>)</a></li>
+        <li><a class="toc-sub" href="#c-sistem">Pengurusan Sistem (5 Tab)</a></li>
+        <li><a class="toc-sub" href="#c-sesi">Pengurusan Sesi (6 Tab)</a></li>
+        <li><a href="#bahagian-d">D. Pengurusan Murid &amp; Kelas</a></li>
+        <li><a class="toc-sub" href="#d-murid-sheet">Sheet <code>MURID-&lt;sesi&gt;</code></a></li>
+        <li><a class="toc-sub" href="#d-import">Import &amp; Validasi Pukal</a></li>
+        <li><a href="#masalah">Penyelesaian Masalah</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Document -->
+    <div class="doc-content">
+      <!-- Prasyarat -->
+      <section id="prasyarat" class="doc-section">
+        <span class="part-badge">Sebelum Bermula</span>
+        <h2>Prasyarat Pemasangan</h2>
+        <p>Pastikan keperluan berikut telah tersedia sebelum memulakan pemasangan baharu atau kemas kini sistem nizom RPH bagi sekolah anda:</p>
+        <ul>
+          <li><strong>Akaun Google Pemilik (Owner)</strong> — Akaun Google Workspace / DELIMa pentadbir sekolah yang akan menjadi pemilik fail <strong>Sheet Sistem (`nizom RPH`)</strong>, folder induk Google Drive, dan deployment <strong>Owner Relay</strong>.</li>
+          <li><strong>Komputer Windows (10 / 11)</strong> dengan sambungan internet untuk menjalankan aplikasi pemasang rasmi <code>bestari_nizom_rph.exe</code>.</li>
+          <li><strong>Kunci API Google Gemini</strong> (pilihan, sangat digalakkan) — Diperoleh percuma daripada <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio</a> untuk mengaktifkan ciri janaan AI, terjemahan dan Rakaman Suara Live.</li>
+          <li><strong>Senarai emel guru &amp; data murid</strong> dalam format Excel (<code>.xlsx</code>), CSV atau TSV bagi mempercepatkan pendaftaran awal.</li>
+        </ul>
+        <div class="callout">
+          <strong class="c-title">Nota Dokumentasi Bergambar</strong>
+          Ruang kotak bergaris putus-putus di bawah setiap langkah disediakan khusus sebagai slot tangkap layar. Gambar sebenar boleh dimasukkan kemudian ke dalam folder <code>pemasangan/img/</code> menggunakan nama fail yang dicadangkan.
+        </div>
+      </section>
+
+      <!-- Bahagian A -->
+      <section id="bahagian-a" class="doc-section">
+        <span class="part-badge">Bahagian A</span>
+        <h2>Pemasangan &amp; Kemas Kini dengan <code>bestari_nizom_rph.exe</code></h2>
+        <p>Aplikasi <strong><code>bestari_nizom_rph.exe</code></strong> ialah pemasang rasmi Windows untuk menolak (*push*) kod sumber <strong>nizom RPH</strong> terus ke projek Google Apps Script sekolah dan menyediakan dua deployment Web App sekaligus (<strong>UI Web App</strong> &amp; <strong>Owner Relay Web App</strong>) tanpa perlu menyalin kod secara manual atau menaip arahan terminal.</p>
+
+        <figure class="img-slot">
+          <!-- Gantikan blok .img-slot-inner dengan: <img src="img/01-bestari-exe-utama.png" alt="Antaramuka utama bestari_nizom_rph.exe" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #1 — Antaramuka Utama <code>bestari_nizom_rph.exe</code></div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/01-bestari-exe-utama.png</code></div>
+          </div>
+          <figcaption>Rajah 1: Paparan utama aplikasi pemasang <code>bestari_nizom_rph.exe</code> semasa mula dibuka.</figcaption>
+        </figure>
+
+        <h3 id="a-pasang">A1. Pemasangan Baharu Sekolah</h3>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span><h4>Muat turun fail <code>bestari_nizom_rph.exe</code></h4></div>
+            <p>Dapatkan fail pemasang rasmi daripada folder <code>pemasangan/</code> repositori atau halaman <a href="https://github.com/zaimuddin/nizom-RPH/releases/latest" target="_blank" rel="noopener noreferrer">Keluaran Terkini GitHub</a>, kemudian letakkannya dalam satu folder khas pada komputer pentadbir.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span><h4>Jalankan pemasang &amp; log masuk akaun Google Pemilik</h4></div>
+            <p>Klik dua kali <code>bestari_nizom_rph.exe</code> dan ikut aliran pengesahan akaun Google pemilik sistem. Fail konfigurasi setempat akan disimpan dalam <code>tetapan-nizom-rph.json</code> dan rekod proses dicatat ke dalam <code>nizom-bestari-log-*.txt</code>.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span><h4>Pilih mod Pemasangan Baharu &amp; sahkan Script ID / Sheet</h4></div>
+            <p>Cipta atau masukkan projek Google Sheet / Apps Script baharu sekolah. Pemasang akan menolak semua fail <code>.js</code> dan <code>.html</code> sistem serta mencipta dwi-deployment (<strong>UI Web App</strong> sebagai <code>USER_ACCESSING</code> dan <strong>Owner Relay</strong> sebagai <code>USER_DEPLOYING</code>).</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">4</span><h4>Salin ID Pemasangan untuk <code>Bestari_Pemasangan.html</code></h4></div>
+            <p>Setelah proses selesai, simpan/salin ID atau URL pemasangan yang dipaparkan (<code>gas_url</code>, <code>webapp_url</code>, <code>owner_relay_url</code>). Anda boleh terus menampalnya ke dalam <strong>Langkah 0</strong> dalam <code>Bestari_Pemasangan.html</code> di Google Sheet.</p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/02-bestari-exe-proses.png" alt="Proses pemasangan dan keputusan ID dalam bestari_nizom_rph.exe" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #2 — Proses Pemasangan &amp; Salinan URL Deployment</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/02-bestari-exe-proses.png</code></div>
+          </div>
+          <figcaption>Rajah 2: Skrin kemajuan pemasangan dan paparan <code>gas_url</code> / <code>webapp_url</code> / <code>owner_relay_url</code> selepas berjaya.</figcaption>
+        </figure>
+
+        <h3 id="a-kemaskini">A2. Kemas Kini Versi Sedia Ada</h3>
+        <ol>
+          <li>Apabila notifikasi kemas kini baharu muncul di <code>nRPH_Urusnizom.html</code> (tab <strong>Diagnostik Sistem</strong>) atau melalui emel pentadbir, muat turun versi terkini <code>bestari_nizom_rph.exe</code>.</li>
+          <li>Jalankan aplikasi tersebut pada folder yang sama supaya ia membaca tetapan sedia ada daripada <code>tetapan-nizom-rph.json</code>.</li>
+          <li>Pilih mod <strong>Kemas Kini</strong> untuk menolak kod baharu ke projek Apps Script dan mengemas kini deployment sedia ada <strong>tanpa memadam</strong> data Google Sheet atau folder Drive sekolah.</li>
+          <li>Jika berlaku sebarang ralat, semak fail log terkini <code>nizom-bestari-log-*.txt</code> yang dijana di sebelah fail <code>.exe</code>.</li>
+        </ol>
+
+        <div class="callout warn">
+          <strong class="c-title">Keselamatan Fail Konfigurasi</strong>
+          Fail <code>tetapan-nizom-rph.json</code> menyimpan maklumat pemasangan sekolah anda. Jangan kongsikan fail ini kepada pihak luar atau memuat naiknya ke repositori awam.
+        </div>
+      </section>
+
+      <!-- Bahagian B -->
+      <section id="bahagian-b" class="doc-section">
+        <span class="part-badge">Bahagian B</span>
+        <h2>Persediaan Awal dengan <code>Bestari_Pemasangan.html</code></h2>
+        <p>Selepas kod berjaya ditolak ke Google Apps Script, buka <strong>Google Sheet Sistem (`nizom RPH`)</strong> dan klik menu tunggal <strong><code>nizom RPH</code></strong> di bar menu Google Sheets untuk membuka dialog <strong>Bestari Pemasangan &amp; Kesihatan Sistem</strong> (<code>Bestari_Pemasangan.html</code>). Dialog ini membimbing pentadbir melalui <strong>6 langkah berurutan (Langkah 0 hingga Langkah 5)</strong>.</p>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/03-menu-sheet-nizom.png" alt="Menu nizom RPH dalam Google Sheet" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #3 — Menu <code>nizom RPH</code> pada Google Sheet</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/03-menu-sheet-nizom.png</code></div>
+          </div>
+          <figcaption>Rajah 3: Membuka dialog <code>Bestari_Pemasangan.html</code> daripada menu rasmi <strong>nizom RPH</strong> di Google Sheets.</figcaption>
+        </figure>
+
+        <h3 id="b-langkah">Aliran Kerja Langkah 0 hingga Langkah 5</h3>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">0</span><h4>Pautan Pemasangan &amp; URL Aplikasi</h4></div>
+            <p>Klik butang <strong>Tampal ID Pemasangan</strong> (atau masukkan secara manual) untuk menyimpan <code>gas_url</code>, <code>owner_relay_url</code> dan <code>webapp_url</code>. Sistem akan mengekstrak <strong>Script ID</strong> dan <strong>Deployment ID</strong> secara automatik daripada URL — tidak lagi perlu menyalin ID secara berasingan ke dalam sheet.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span><h4>Penyusunan Folder Simpanan Google Drive</h4></div>
+            <p>Menyusun dan mengesahkan folder induk <code>nizom RPH/</code> dalam Google Drive pemilik supaya semua aset global, sandaran dan folder sesi tersusun di satu lokasi rasmi.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span><h4>Helaian Asas Sekolah &amp; Pentadbir Utama</h4></div>
+            <p>Menjana secara idempoten 5 tabsheet teras dalam Sheet Sistem: <code>TetapanAsas</code> (<strong>18 baris</strong> mengikut 5 kumpulan logik), <code>SenaraiGuru</code>, <code>MataPelajaran</code>, <code>AIPrompt</code>, dan <code>BahasaPerkara</code>. Pentadbir utama turut didaftarkan di sini dengan peranan <code>ia_pengurus_nizom</code>.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span><h4>Penyediaan Folder &amp; Templat Google Drive</h4></div>
+            <p>Mewujudkan folder global <code>FotoGuru/</code>, folder <code>PerkaraRPH/</code>, dan templat Google Doc rasmi <strong>Templat Gabungan RPH</strong> (<code>id_gdoc_templat_rph</code>) untuk eksport PDF/cetakan RPH mingguan.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">4</span><h4>Sesi Persekolahan Pertama &amp; Penjadualan</h4></div>
+            <p>Mencipta sesi pertama (contoh: <code>2026</code>), fail <code>RPH-&lt;sesi&gt;</code> (10 tabsheet), folder sesi, serta mengaktifkan <em>Time Triggers</em> asas sistem untuk penyegerakan latar belakang.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">5</span><h4>Semakan Akhir &amp; Buka Aplikasi</h4></div>
+            <p>Menjalankan semakan kesihatan menyeluruh ke atas semua pautan, folder, helaian dan kebenaran. Setelah semua penunjuk berwarna hijau, klik pautan untuk membuka Web App utama <strong>nizom RPH</strong>.</p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/04-bestari-pemasangan-langkah.png" alt="Dialog Bestari Pemasangan Langkah 0 hingga 5" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #4 — Dialog <code>Bestari_Pemasangan.html</code> (Langkah 0–5)</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/04-bestari-pemasangan-langkah.png</code></div>
+          </div>
+          <figcaption>Rajah 4: Paparan dialog <code>Bestari_Pemasangan.html</code> yang menunjukkan status siap setiap langkah pemasangan.</figcaption>
+        </figure>
+      </section>
+
+      <!-- Bahagian C -->
+      <section id="bahagian-c" class="doc-section">
+        <span class="part-badge">Bahagian C</span>
+        <h2>Pengurusan Sistem &amp; Sesi dengan <code>nRPH_Urusnizom.html</code></h2>
+        <p>Halaman <strong>Pengurusan Aplikasi</strong> (<code>nRPH_Urusnizom.html</code>) hanya boleh diakses oleh pengguna berperanan <strong><code>ia_pengurus_nizom</code></strong>. Ia disusun kepada <strong>2 kumpulan utama dengan 11 sub-tab</strong> bagi memisahkan konfigurasi global daripada data tahunan setiap sesi.</p>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/05-urusnizom-utama.png" alt="Paparan utama nRPH_Urusnizom.html" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #5 — Paparan 2 Kumpulan Tab dalam <code>nRPH_Urusnizom.html</code></div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/05-urusnizom-utama.png</code></div>
+          </div>
+          <figcaption>Rajah 5: Susun atur <code>nRPH_Urusnizom.html</code> dengan kumpulan <em>Pengurusan Sistem</em> dan <em>Pengurusan Sesi Persekolahan</em>.</figcaption>
+        </figure>
+
+        <h3 id="c-sistem">C1. Kumpulan Pengurusan Sistem (5 Sub-Tab Global)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Sub-Tab</th><th>Kunci</th><th>Fungsi Utama</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="tab-name">Pengurusan Guru Utama</td>
+                <td><code>masterTeachers</code></td>
+                <td>Mendaftar guru dalam <code>SenaraiGuru</code>, menetapkan peranan RBAC (<code>ia_pengesah_rph</code>, <code>ia_pentadbir_sekolah</code>, <code>ia_pengurus_nizom</code>, <code>ia_pelawat</code> baca-sahaja), serta mengaktifkan/menyahaktifkan akaun.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Tetapan Sistem</td>
+                <td><code>school</code></td>
+                <td>Mengurus identiti sekolah, logo, aras kelas, pautan <code>gas_url</code> / <code>webapp_url</code> / <code>owner_relay_url</code>, dan <code>tetapan_tambahan_nizom</code> (termasuk URL perakam suara luaran &amp; <strong>Jambatan WebMCP</strong>).</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Bahasa &amp; Perkara</td>
+                <td><code>langPerkara</code></td>
+                <td>Mengaktifkan mana-mana daripada <strong>13 bahasa RPH</strong> dan menyelaraskan pemetaan 29 konsep <strong>Perkara RPH</strong> dalam <code>BahasaPerkara</code>.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Kecerdasan Buatan</td>
+                <td><code>ai</code></td>
+                <td>Mengurus kunci API Gemini (disertakan <strong>panel panduan Google AI Studio</strong>), memilih 4 model Gemini secara berpusat, dan menyunting 8 gesaan AI (<code>AIPrompt</code>).</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Diagnostik Sistem</td>
+                <td><code>systemDiagnostics</code></td>
+                <td>Memantau kesihatan <code>Owner Relay</code>, menjalankan semakan kemas kini <strong>GitHub Release</strong>, pautan muat turun <code>bestari_nizom_rph.exe</code>, serta butang <strong>Proses Semua Queue</strong> untuk melangsaikan giliran penyegerakan serta-merta.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/06-urusnizom-ai-diagnostik.png" alt="Tab Kecerdasan Buatan dan Diagnostik Sistem" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #6 — Tab AI &amp; Diagnostik Sistem (<code>Proses Semua Queue</code>)</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/06-urusnizom-ai-diagnostik.png</code></div>
+          </div>
+          <figcaption>Rajah 6: Pengurusan Kunci API Gemini dan panel Diagnostik Sistem termasuk butang <em>Proses Semua Queue</em>.</figcaption>
+        </figure>
+
+        <h3 id="c-sesi">C2. Kumpulan Pengurusan Sesi Persekolahan (6 Sub-Tab Tahunan)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Sub-Tab</th><th>Kunci</th><th>Fungsi Utama</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="tab-name">Kalendar Cuti</td>
+                <td><code>holidays</code></td>
+                <td>Menetapkan tarikh mula/akhir persekolahan, hari cuti mingguan, serta senarai cuti umum/cuti sekolah dalam <code>KalendarCuti</code> bagi pengiraan tepat minggu persekolahan.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Guru Sesi</td>
+                <td><code>sessionTeachers</code></td>
+                <td>Mengimbas &amp; mendaftarkan guru ke dalam sesi aktif (<code>SenaraiGSGuru</code>), mencipta <strong>Sheet Persendirian Guru</strong>, dan menyegerakkan kebenaran perkongsian fail Drive.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Kelas</td>
+                <td><code>classes</code></td>
+                <td>Menghubungkan <strong>Sheet Murid Berkongsi (<code>MURID-&lt;sesi&gt;</code>)</strong> melalui <code>SharedStudentSheetSetup</code> dan mengurus senarai kelas serta murid sesi berkenaan.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Waktu PdP</td>
+                <td><code>waktuPdp</code></td>
+                <td>Menyusun set waktu pembelajaran dan pemudahcaraan (<code>tetapan_tambahan.waktu_pdp</code>) untuk digunakan oleh modul Jadual Waktu guru.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Diagnostik Sesi</td>
+                <td><code>sessionDiagnostics</code></td>
+                <td>Menyemak integriti fail <code>RPH-&lt;sesi&gt;</code>, status arkib/aktif, serta menjalankan penyegerakan manual jadual/RPH guru mengikut sesi.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Sandaran &amp; Pemulihan</td>
+                <td><code>sessionBackup</code></td>
+                <td>Menjadualkan sandaran automatik ke sehingga <strong>5 folder Google Drive</strong>, memantau cermin pemulihan bencana, log 25 larian terkini, serta melaksanakan <strong>3 mod pemulihan</strong> (fail sesi penuh, tab terpilih, atau helaian peribadi guru).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/07-urusnizom-sandaran.png" alt="Tab Sandaran dan Pemulihan Sesi" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #7 — Tab Sandaran &amp; Pemulihan Sesi</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/07-urusnizom-sandaran.png</code></div>
+          </div>
+          <figcaption>Rajah 7: Konfigurasi jadual sandaran ke folder Google Drive dan 3 mod pemulihan sesi.</figcaption>
+        </figure>
+      </section>
+
+      <!-- Bahagian D -->
+      <section id="bahagian-d" class="doc-section">
+        <span class="part-badge">Bahagian D</span>
+        <h2>Pengurusan Murid &amp; Kelas dengan <code>SharedClassStudentManager.html</code></h2>
+        <p>Komponen modular <strong><code>SharedClassStudentManager.html</code></strong> dikongsi merentas <strong><code>nRPH_Urusnizom.html</code></strong>, <strong><code>nRPH_Pentaksiran.html</code></strong>, dan <strong><code>nRPH_Kehadiran.html</code></strong> bagi memastikan satu sumber data murid yang seragam dan mudah dikemas kini oleh guru atau pentadbir.</p>
+
+        <h3 id="d-murid-sheet">D1. Menyambung atau Mencipta Sheet Murid Berkongsi (<code>MURID-&lt;sesi&gt;</code>)</h3>
+        <ul>
+          <li>Data murid (<code>KelasMurid</code> &amp; <code>Murid</code>) diasingkan daripada Sheet Sesi <code>RPH-&lt;sesi&gt;</code> dan dipautkan melalui kekunci <code>id_gsheet_sesi_murid</code> dalam <code>TetapanSesi</code>.</li>
+          <li>Anda boleh <strong>mencipta <code>MURID-&lt;sesi&gt;</code> baharu</strong> terus di dalam folder induk sistem, atau <strong>memautkan Google Sheet sedia ada</strong> milik sekolah (pastikan akaun Pemilik Relay diberikan akses <strong>Editor</strong>).</li>
+          <li>Oleh kerana ia terasing, pangkalan data <code>MURID-&lt;sesi&gt;</code> boleh dikongsi guna bersama beberapa Web App Google Apps Script lain sekolah tanpa konflik.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/08-murid-setup.png" alt="Persediaan dan pautan Sheet Murid MURID-sesi" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #8 — Persediaan &amp; Pautan Sheet <code>MURID-&lt;sesi&gt;</code></div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/08-murid-setup.png</code></div>
+          </div>
+          <figcaption>Rajah 8: Panel cipta baharu atau pautkan ID/URL Google Sheet <code>MURID-&lt;sesi&gt;</code> sedia ada.</figcaption>
+        </figure>
+
+        <h3 id="d-import">D2. Tambah, Pindah Kelas, Import Pukal &amp; Eksport</h3>
+        <ul>
+          <li><strong>Import Pukal Pintar (Excel <code>.xlsx</code> / CSV / TSV)</strong> — Sistem mengesan lajur <code>nama</code>, <code>kelas</code>, <code>mykad</code>, <code>jantina</code> dan <code>emel</code> secara automatik walaupun susunan lajur berbeza.</li>
+          <li><strong>Validasi Format Kelas &amp; MyKad</strong> — Nama kelas disemak supaya mengikut format sah (<code>&lt;1-6&gt; &lt;1-4 perkataan&gt;</code> atau <code>&lt;1-4 perkataan&gt;</code>, tanpa simbol <code>|</code>). MyKad 11 digit yang terpotong sifar awal oleh Excel akan dipulihkan secara automatik jika membentuk tarikh lahir sah, manakala notasi saintifik Excel akan diberi amaran supaya diformat sebagai <em>Text</em>.</li>
+          <li><strong>Pengesanan Pendua</strong> — Baris MyKad pendua dalam fail import yang sama dikesan sebelum disimpan.</li>
+          <li><strong>Pindah Kelas &amp; Status <code>aktif</code></strong> — Murid boleh dipindahkan ke kelas lain atau ditanda tidak aktif tanpa memadam sejarah kehadiran dan PBD terdahulu.</li>
+          <li><strong>Eksport CSV &amp; Excel Selamat</strong> — Semua sel diformat sebagai teks semasa dieksport supaya sifar awal MyKad dan tarikh ISO tidak berubah apabila dibuka semula dalam Microsoft Excel.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/09-import-murid-kelas.png" alt="Import pukal murid Excel CSV TSV dalam SharedClassStudentManager" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <div class="img-slot-label">Slot Tangkap Layar #9 — Pratonton Import Pukal Murid &amp; Pengurusan Kelas</div>
+            <div class="img-slot-file">Cadangan fail: <code>pemasangan/img/09-import-murid-kelas.png</code></div>
+          </div>
+          <figcaption>Rajah 9: Antaramuka pratonton validasi import pukal Excel/CSV/TSV dalam <code>SharedClassStudentManager.html</code>.</figcaption>
+        </figure>
+
+        <div class="callout ok">
+          <strong class="c-title">Tip Keselamatan Data</strong>
+          Semasa menggunakan mod import Excel, pastikan lajur MyKad dalam fail sumber diformat sebagai <strong>Text</strong> terlebih dahulu bagi mengelakkan Excel menukarkannya kepada notasi saintifik (contoh: <code>9.01E+11</code>).
+        </div>
+      </section>
+
+      <!-- Penyelesaian Masalah -->
+      <section id="masalah" class="doc-section">
+        <span class="part-badge">Sokongan &amp; Bantuan</span>
+        <h2>Penyelesaian Masalah Ringkas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Isu / Mesej</th><th>Punca Lazim &amp; Tindakan</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="tab-name">Tetapan Semula Akses DELIMa</td>
+                <td>Kebenaran OAuth akaun pengguna belum lengkap atau bercampur akaun Chrome. Ikut arahan pada skrin panduan yang dipaparkan, atau buka Web App dalam tetingkap Incognito dengan akaun sekolah sahaja.</td>
+              </tr>
+              <tr>
+                <td class="tab-name"><code>NO_PERSONAL_SHEET</code></td>
+                <td>Guru belum didaftarkan dalam <code>SenaraiGSGuru</code> bagi sesi sasaran. Minta pengurus membuka tab <strong>Guru Sesi</strong> di <code>nRPH_Urusnizom.html</code> dan menjana Sheet Persendirian guru tersebut.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Ralat <code>Owner Relay</code></td>
+                <td>Pastikan deployment <strong>Owner Relay</strong> dijalankan sebagai <code>USER_DEPLOYING</code> dan URL <code>owner_relay_url</code> dalam <code>TetapanAsas</code> adalah terkini. Uji melalui tab <strong>Diagnostik Sistem</strong>.</td>
+              </tr>
+              <tr>
+                <td class="tab-name">Sheet <code>MURID-&lt;sesi&gt;</code> tidak boleh dibaca</td>
+                <td>Pastikan fail Sheet Murid sedia ada telah dikongsi dengan peranan <strong>Editor</strong> kepada akaun Google pemilik <strong>Owner Relay</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:1rem;">Perlukan bantuan lanjut atau perbincangan sesama pentadbir sekolah? Sertai komuniti rasmi di <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer"><strong>Telegram SolusiBestariGuru</strong></a>.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Footer (selaras dengan nizom_RPH.html) -->
+  <footer>
+    <div class="container footer-inner">
+      <p>
+        <span class="footer-line-1">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" class="footer-telegram-link">SolusiBestariGuru</a></span>
+        <span class="footer-line-2">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer" class="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
+        <span class="footer-line-3">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran &amp; Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      var sunIcon = document.getElementById('themeIconSun');
+      var moonIcon = document.getElementById('themeIconMoon');
+      var mobileBtn = document.getElementById('mobileToggle');
+      var navLinks = document.getElementById('navLinks');
+
+      function syncIcons() {
+        var isDark = root.getAttribute('data-theme') === 'dark';
+        sunIcon.style.display = isDark ? 'block' : 'none';
+        moonIcon.style.display = isDark ? 'none' : 'block';
+      }
+      syncIcons();
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('nizom_gh_pages_theme', next); } catch (e) {}
+          syncIcons();
+        });
+      }
+      if (mobileBtn && navLinks) {
+        mobileBtn.addEventListener('click', function () {
+          var isOpen = navLinks.classList.toggle('open');
+          mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        navLinks.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('click', function () {
+            navLinks.classList.remove('open');
+            mobileBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

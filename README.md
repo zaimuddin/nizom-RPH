@@ -15,6 +15,8 @@
   <a href="#kelebihan-utama"><strong>Kelebihan</strong></a>
   &nbsp;·&nbsp;
   <a href="#mula-menggunakan"><strong>Mula menggunakan</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#panduan-pemasangan"><strong>Panduan pemasangan</strong></a>
 </p>
 
 ---
@@ -160,6 +162,19 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 ---
 
+## Panduan pemasangan & kemas kini
+
+Untuk pentadbir sekolah yang ingin membuat **pemasangan baharu** atau **mengemas kini versi** sistem nizom RPH:
+
+1. Muat turun dan jalankan pemasang rasmi Windows **`pemasangan/bestari_nizom_rph.exe`** untuk menolak kod ke Google Apps Script dan membina dwi-deployment (**UI Web App** & **Owner Relay**).
+2. Buka Google Sheet Sistem (`nizom RPH`) dan pilih menu **`nizom RPH`** untuk melengkapkan **Langkah 0 hingga Langkah 5** melalui **`Bestari_Pemasangan.html`** (`gas_url` dengan ID terbitan automatik, `TetapanAsas` 18 baris, folder Drive, templat Google Doc & sesi pertama).
+3. Urus guru/RBAC, tetapan sistem, Bahasa & Perkara, AI (beserta panduan Kunci API Google AI Studio), **Proses Semua Queue**, kemas kini GitHub Release, takwim cuti, waktu PdP serta **Sandaran & Pemulihan** melalui **`nRPH_Urusnizom.html`**.
+4. Cipta atau pautkan Sheet Murid Berkongsi **`MURID-<sesi>`**, import pukal Excel/CSV/TSV (dengan validasi MyKad & format kelas), dan urus pindah kelas melalui **`SharedClassStudentManager.html`**.
+
+> Lihat panduan lengkap (sedia untuk dokumentasi bergambar) di [pemasangan/PanduanPemasangan.html](pemasangan/PanduanPemasangan.html).
+
+---
+
 ## Pengurusan sesi, arkib & privasi
 
 - **Multi-sesi terasing**: Setiap tahun persekolahan disimpan dalam fail `RPH-<sesi>` dan folder `RPH-<sesi>/` yang berasingan.
@@ -172,6 +187,7 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 ## Rujukan teknikal
 
 - **Versi semasa (`Code_Version.js`)**: `v2.1.0` (Tarikh bina: `2026-12-18`, Skema data: `v3`).
+- [pemasangan/PanduanPemasangan.html](pemasangan/PanduanPemasangan.html) — Panduan lengkap pemasangan, kemas kini (`bestari_nizom_rph.exe`), `Bestari_Pemasangan.html`, `nRPH_Urusnizom.html`, dan `SharedClassStudentManager.html`.
 - [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) — Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (10 tabsheet), Sheet Murid Berkongsi `MURID-<sesi>` (2 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).
 - [AGENTS.md](AGENTS.md) — Panduan teknikal, peta fail repositori lengkap (25 `.js` + 33 `.html`), aliran Owner Relay, konvensyen ES6+ GAS V8, dan pengesahan statik/deployment.
 - [LICENSE](LICENSE) — Lesen penggunaan terbuka **CC BY-NC-SA 4.0**.

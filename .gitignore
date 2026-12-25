@@ -83,3 +83,5 @@ nizom-deploy.config.json
 backups/
 /pemasangan/*
 !/pemasangan/bestari_nizom_rph.exe
+!/pemasangan/PanduanPemasangan.html
+!/pemasangan/img/
