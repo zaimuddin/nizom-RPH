@@ -1,7 +1,7 @@
 /**
  * Konfigurasi versi rasmi aplikasi nizom RPH.
  * Fail ini menjadi sumber tunggal versi untuk pelayan GAS, skrip deployment,
- * userscript Tampermonkey, dan paparan antaramuka Web App.
+ * aplikasi pemasangan bestari_nizom_rph.exe, dan paparan antaramuka Web App.
  */
 
 const NIZOM_APP_VERSION = '2.1.0';

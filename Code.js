@@ -20,6 +20,7 @@ const DEBUG_LOGS_ENABLED = false;
 // 1. ROUTING & TEMPLAT
 // ==========================================
 
+const NIZOM_FAVICON_URL = 'https://zaimuddin.github.io/nizom-RPH/favicon.png';
 const CACHE_KEY_SYSTEM_INFO = 'system_info';
 const CACHE_KEY_LANG_PERKARA = 'LANG_PERKARA_CFG_V1';
 const BAHASA_PERKARA_SHEET_NAME = 'BahasaPerkara';
@@ -1512,7 +1513,8 @@ function doGet(e) {
     if (!oauthStatus.lengkap && typeof binaHtmlPanduanTetapanSemulaOAuth_ === 'function') {
       return HtmlService.createHtmlOutput(binaHtmlPanduanTetapanSemulaOAuth_('webapp'))
         .setTitle('Tetapan Semula Akses Akaun DELIMa — nizom RPH')
-        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+        .setFaviconUrl(NIZOM_FAVICON_URL);
     }
   }
 
@@ -1528,13 +1530,15 @@ function doGet(e) {
     ) {
       return HtmlService.createHtmlOutput(binaHtmlPanduanTetapanSemulaOAuth_('webapp'))
         .setTitle('Tetapan Semula Akses Akaun DELIMa — nizom RPH')
-        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+        .setFaviconUrl(NIZOM_FAVICON_URL);
     }
     return HtmlService.createHtmlOutput(
       `<div style="font-family:sans-serif; text-align:center; margin-top:50px;"><h1>Akses Ditolak</h1><p>Emel anda (${escapeHtmlServer_(userInfo.email)}) tidak didaftarkan dalam nizom RPH.</p><p>Sila hubungi pentadbir sistem.</p></div>`,
     )
       .setTitle('Akses Ditolak')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .setFaviconUrl(NIZOM_FAVICON_URL);
   }
 
   const canViewPantau = canUserViewPantau_(userInfo);
@@ -1716,7 +1720,7 @@ function doGet(e) {
       'viewport',
       'width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes',
     )
-    .setFaviconUrl('https://www.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png');
+    .setFaviconUrl(NIZOM_FAVICON_URL);
 }
 
 function include(filename) {

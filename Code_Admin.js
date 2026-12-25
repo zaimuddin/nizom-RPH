@@ -1439,7 +1439,6 @@ function onOpen(e) {
   ) {
     ui.createMenu('nizom RPH')
       .addItem('🚀 Mula Bestari Pemasangan Sistem', 'menuBukaBestariPemasangan')
-      .addItem('🧱 Jana Struktur 5 Tabsheet Sistem', 'menuInisialisasiSheetSistem')
       .addSeparator()
       .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
       .addToUi();
@@ -1465,10 +1464,8 @@ function onOpen(e) {
       : { sudahDipasang: true };
 
   if (!statusPasang.sudahDipasang) {
-    ui.createMenu('nizom RPH (Pemasangan)')
+    ui.createMenu('nizom RPH')
       .addItem('🚀 Mula Bestari Pemasangan Sistem', 'menuBukaBestariPemasangan')
-      .addItem('🧱 Jana / Lengkapkan 5 Tabsheet Sistem', 'menuInisialisasiSheetSistem')
-      .addItem('📁 Sediakan Aset Drive (Folder & Templat)', 'menuSediaAsetDriveSistem')
       .addSeparator()
       .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
       .addToUi();
@@ -1492,39 +1489,10 @@ function onOpen(e) {
     return;
   }
 
-  const pemasanganMenu = ui
-    .createMenu('1. Pemasangan & Struktur')
-    .addItem('🧱 Lengkapkan / Baiki 5 Tabsheet Sheet Sistem', 'menuInisialisasiSheetSistem')
-    .addItem('📁 Sediakan Aset Drive (Folder & Templat GDoc)', 'menuSediaAsetDriveSistem')
-    .addItem('🔗 Daftar & Sahkan URL Deployment (UI & Relay)', 'menuDaftarKeduaDeployment')
-    .addItem('⏱️ Pasang Semua Trigger Sistem', 'menuPasangSemuaTriggerSistem')
-    .addSeparator()
-    .addItem('🔄 Pasca Pemasangan Semula: Segerak & Segar Semula', 'menuRunInstallOrUpdateNizomRph');
-
-  const kemasKiniMenu = ui
-    .createMenu('2. Kemas Kini Kod (GitHub)')
-    .addItem('🔍 Semak Versi Terkini GitHub Release', 'menuSemakKemasKiniGitHub')
-    .addItem('📋 Penjana Perintah Kemas Kini (Bun & Tampermonkey)', 'menuPaparKemasKiniGitHub');
-
-  const operationsMenu = ui
-    .createMenu('3. Operasi & Penyenggaraan')
-    .addItem('🗂️ Imbas & Pulih Struktur Sesi (peta_sesi)', 'menuRunScanAndRepairPetaSesi')
-    .addItem('⚡ Segar Semula Semua Cache Sistem', 'menuRunRefreshAllCaches')
-    .addItem('👥 Segar Semula Semua Cache Guru', 'menuRunRefreshAllUserCaches')
-    .addItem('🔐 Audit Perkongsian Sheet Peribadi Guru', 'menuRunAuditTeacherPrivateSheetSharing')
-    .addItem('📥 Proses Semua Penggiliran (Queue)', 'menuRunManualProcessAllQueues');
-
-  const diagnosticsMenu = ui
-    .createMenu('4. Diagnostik')
-    .addItem('📡 Semak Status Owner Relay & Kesihatan Sistem', 'menuRunOwnerRelayStatusCheck')
-    .addSeparator()
-    .addItem('🐞 Mod Debug Owner Relay: HIDUP', 'menuEnableOwnerRelayDebugMode')
-    .addItem('🐞 Mod Debug Owner Relay: MATI', 'menuDisableOwnerRelayDebugMode');
-
   const rootMenu = ui
-    .createMenu('⚙️ nizom RPH Admin')
+    .createMenu('nizom RPH')
     .addItem('🌐 Buka Web App nizom RPH', 'menuBukaWebAppNizom')
-    .addItem('✨ Bestari Pemasangan & Status Kesihatan', 'menuBukaBestariPemasangan');
+    .addItem('✨ Bestari Pemasangan & Kesihatan', 'menuBukaBestariPemasangan');
 
   try {
     if (typeof dapatkanRingkasanKemasKiniDariCache_ === 'function') {
@@ -1537,10 +1505,7 @@ function onOpen(e) {
 
   rootMenu
     .addSeparator()
-    .addSubMenu(pemasanganMenu)
-    .addSubMenu(kemasKiniMenu)
-    .addSubMenu(operationsMenu)
-    .addSubMenu(diagnosticsMenu)
+    .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
     .addToUi();
 }
 

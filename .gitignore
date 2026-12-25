@@ -81,4 +81,5 @@ DESIGN-v2-dark.md
 scripts/nizom-deploy.config.json
 nizom-deploy.config.json
 backups/
-/pemasangan/
+/pemasangan/*
+!/pemasangan/bestari_nizom_rph.exe

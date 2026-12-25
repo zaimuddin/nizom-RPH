@@ -383,6 +383,7 @@ function hantarEmelNotifikasiKemasKini_(info) {
 
     const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
     const namaSekolah = sysInfo?.nama_sekolah || 'Sekolah Anda';
+    const repo = normalisasiRepoGithubUpdate_(info.githubRepo || sysInfo?.github_repo) || 'zaimuddin/nizom-RPH';
     const urusUrl = info.webappUrl
       ? `${info.webappUrl}${info.webappUrl.includes('?') ? '&' : '?'}page=urusnizom`
       : '';
@@ -399,8 +400,8 @@ function hantarEmelNotifikasiKemasKini_(info) {
       ...(changelogText ? ['Ringkasan Perubahan:', changelogText, ''] : []),
       `Pautan Release GitHub: ${info.releaseUrl}`,
       ...(urusUrl ? [`Panel Kemas Kini Urusnizom: ${urusUrl}`, ''] : ['']),
-      'Sila kemas kini sistem melalui skrip PowerShell + Bun + CLASP (scripts/nizom-deploy.ps1) ' +
-        'atau Userscript Tampermonkey di GAS IDE, kemudian jalankan "Pasca Redeploy Penuh".',
+      'Sila kemas kini sistem menggunakan aplikasi bestari_nizom_rph.exe ' +
+        `(muat turun: https://github.com/${repo}/raw/main/pemasangan/bestari_nizom_rph.exe), kemudian jalankan "Pasca Redeploy Penuh".`,
       '',
     ].join('\n');
 
@@ -598,13 +599,7 @@ function apiAbaikanVersiKemasKini(versi) {
 function binaHtmlModalKemasKiniSheet_(info) {
   const d = info || dapatkanRingkasanKemasKiniDariCache_();
   const repo = normalisasiRepoGithubUpdate_(d.githubRepo) || 'zaimuddin/nizom-RPH';
-  const psCmd =
-    `.\\scripts\\nizom-deploy.ps1 -Mode Update -GithubRepo "${repo}" ` +
-    `-ScriptId "${d.scriptId || ''}" -OwnerRelayId "${d.ownerRelayDeploymentId || ''}" ` +
-    `-UiDeploymentId "${d.uiDeploymentId || ''}"`;
-  const ideUrl = d.scriptId
-    ? `https://script.google.com/home/projects/${encodeURIComponent(d.scriptId)}/edit`
-    : 'https://script.google.com';
+  const installerUrl = `https://github.com/${repo}/raw/main/pemasangan/bestari_nizom_rph.exe`;
   const safeReleaseUrl = sanitasiUrlHttpUpdate_(d.releaseUrl, `https://github.com/${repo}/releases/latest`);
 
   const changelogHtml =
@@ -617,7 +612,7 @@ function binaHtmlModalKemasKiniSheet_(info) {
   const statusBanner = d.hasUpdate
     ? `<div style="padding:12px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;margin-bottom:14px;">` +
       `<strong>&#127381; Versi Baharu Tersedia: v${escapeHtml_(d.latestVersion)}</strong> (Semasa: v${escapeHtml_(d.currentVersion)})` +
-      `${d.schemaChanged ? '<div style="margin-top:4px;font-size:12px;color:#b45309;font-weight:700;">Perubahan skema sheet dikesan — jalankan "Lengkapkan / Baiki 5 Tabsheet" &amp; "Pasca Redeploy Penuh" selepas kemas kini.</div>' : ''}` +
+      `${d.schemaChanged ? '<div style="margin-top:4px;font-size:12px;color:#b45309;font-weight:700;">Perubahan skema sheet dikesan &mdash; jalankan Bestari Pemasangan &amp; "Pasca Redeploy Penuh" selepas kemas kini.</div>' : ''}` +
       `</div>`
     : `<div style="padding:12px 16px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;margin-bottom:14px;">` +
       `<strong>&#10003; Sistem Anda Adalah Versi Terkini (v${escapeHtml_(d.currentVersion)})</strong>` +
@@ -627,9 +622,9 @@ function binaHtmlModalKemasKiniSheet_(info) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8" /><style>
 body{font-family:"Segoe UI",Arial,sans-serif;margin:0;padding:16px;color:#0f172a;background:#f8fafc;}
 .box{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin-bottom:12px;}
-pre{background:#0f172a;color:#a7f3d0;padding:10px 12px;border-radius:10px;font-size:11.5px;overflow-x:auto;margin:6px 0;}
-.btn{display:inline-block;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#0f172a;}
-.btn-primary{background:#1e3a8a;border-color:#1e3a8a;color:#fff;}
+.btn{display:inline-block;padding:8px 14px;border-radius:9px;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#0f172a;margin-right:6px;}
+.btn-primary{background:#0f766e;border-color:#0f766e;color:#fff;}
+ol{margin:6px 0 12px;padding-left:20px;font-size:12.5px;color:#334155;line-height:1.55;}
 </style></head><body>
 ${statusBanner}
 <div class="box">
@@ -637,40 +632,14 @@ ${statusBanner}
   ${changelogHtml}
 </div>
 <div class="box">
-  <div style="font-size:13px;font-weight:800;margin-bottom:4px;">Laluan A (Disyorkan): PowerShell + Bun + CLASP</div>
-  <pre id="psCmd">${escapeHtml_(psCmd)}</pre>
-  <button class="btn btn-primary" type="button" onclick="salinArahanPs(this)">Salin Arahan PowerShell</button>
-</div>
-<div class="box">
-  <div style="font-size:13px;font-weight:800;margin-bottom:4px;">Laluan B (Pelayar): Tampermonkey dalam GAS IDE</div>
-  <div style="font-size:12px;color:#475569;margin-bottom:8px;">Owner Relay ID: <code>${escapeHtml_(d.ownerRelayDeploymentId || '-')}</code> &middot; UI Deployment ID: <code>${escapeHtml_(d.uiDeploymentId || '-')}</code></div>
-  <a class="btn btn-primary" href="${escapeHtml_(ideUrl)}" target="_blank" rel="noopener noreferrer">Buka GAS IDE Projek Ini &#8599;</a>
+  <div style="font-size:13px;font-weight:800;margin-bottom:4px;">Cara Kemas Kini (bestari_nizom_rph.exe)</div>
+  <ol>
+    <li>Muat turun aplikasi <strong>bestari_nizom_rph.exe</strong> melalui butang di bawah.</li>
+    <li>Letakkan fail tersebut dalam folder yang sama dengan tetapan pemasangan sekolah anda, kemudian jalankan aplikasi itu.</li>
+    <li>Selepas kemas kini selesai, buka <strong>Urusnizom &rarr; Diagnostik Sistem</strong> dan klik <strong>Pasca Redeploy Penuh</strong>.</li>
+  </ol>
+  <a class="btn btn-primary" href="${escapeHtml_(installerUrl)}" target="_blank" rel="noopener noreferrer">Muat Turun bestari_nizom_rph.exe &#8599;</a>
   <a class="btn" href="${escapeHtml_(safeReleaseUrl)}" target="_blank" rel="noopener noreferrer">Lihat GitHub Release &#8599;</a>
 </div>
-<script>
-function salinArahanPs(btn) {
-  const text = document.getElementById('psCmd')?.textContent || '';
-  const fallback = () => {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      const ok = document.execCommand('copy');
-      btn.textContent = ok ? 'Disalin!' : 'Gagal salin — salin manual';
-    } catch (e) {
-      btn.textContent = 'Gagal salin — salin manual';
-    }
-    document.body.removeChild(ta);
-  };
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Disalin!'; }).catch(fallback);
-  } else {
-    fallback();
-  }
-}
-</script>
 </body></html>`;
 }
