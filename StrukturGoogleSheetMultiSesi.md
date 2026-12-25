@@ -32,31 +32,32 @@ nizom RPH/                                  (Folder induk sistem)
 
 Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan dan mengandungi **5 tabsheet** berikut:
 
-### 2.1 `TetapanAsas` (Lajur A–B, Key-Value, 19 baris)
+### 2.1 `TetapanAsas` (Lajur A–B, Key-Value, 18 baris)
 
-| Baris | Lajur A (Kunci) | Lajur B (Contoh / Penerangan Nilai) |
-| :---: | :--- | :--- |
-| 1 | `nama_sekolah` | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
-| 2 | `emel_sekolah` | sekolah-3249-pgb@moe-dl.edu.my |
-| 3 | `id_logo_sekolah` | ID fail imej PNG logo rasmi sekolah dalam Google Drive |
-| 4 | `senarai_sesi` | Senarai sesi dipisahkan paip, cth: `2026\|2027\|2028` |
-| 5 | `sesi_semasa` | Nama sesi aktif lalai/semasa, cth: `2027` |
-| 6 | `peta_sesi` | JSON pemetaan ID Sheet & Folder bagi setiap sesi: `{"2026":{"s":"<id_gsheet_sesi_rph>","f":"<id_gdrive_folder_sesi_rph>"}}` |
-| 7 | `id_gdoc_templat_rph` | ID Google Doc `Templat Gabungan RPH` untuk kegunaan semua sesi |
-| 8 | `id_folder_perkara_rph` | ID folder `PerkaraRPH` untuk kegunaan semua sesi |
-| 9 | `id_folder_foto_guru` | ID folder `FotoGuru` simpanan imej profil guru merentas sesi |
-| 10 | `deployment_id` | ID Deployment UI Web App GAS semasa |
-| 11 | `webapp_url` | URL Web App UI GAS rasmi (`/exec`) |
-| 12 | `owner_relay_url` | URL Web App Owner Relay GAS rasmi (`/exec`) |
-| 13 | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
-| 14 | `tetapan_tambahan_nizom` | JSON tetapan tambahan peringkat sistem: `{"url_perakam_suara":"https://zaimuddin.github.io/perakam-nizomRPH/","semak_mikrofon_dalaman":true,"url_webmcp_bridge":"https://zaimuddin.github.io/nizom-RPH/webmcp/","aktifkan_webmcp":false}` |
-| 15 | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
-| 16 | `bahasa_rph_aktif` | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR` |
-| 17 | `versi_sistem` | Versi kod GAS `nizom RPH` yang dipasang dalam projek ini (dipadankan dengan `Code_Version.js`) |
-| 18 | `github_repo` | Repositori GitHub rasmi untuk pengesanan kemas kini release terkini (lalai: `zaimuddin/nizom-RPH`) |
-| 19 | `owner_relay_deployment_id` | ID Deployment Owner Relay (digunakan oleh skrip PowerShell/Bun/CLASP & Tampermonkey untuk kemas kini automatik) |
+Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual dan semakan. Nilai `deployment_id` dan `owner_relay_deployment_id` **tidak lagi disimpan** kerana diekstrak secara dinamik daripada `webapp_url` dan `owner_relay_url` melalui `extractDeploymentIdFromUrl_(url)`.
 
-> **Penting**: Jangan ubah urutan baris `B10` (`deployment_id`), `B11` (`webapp_url`), `B12` (`owner_relay_url`), dan `B19` (`owner_relay_deployment_id`) kerana digunakan oleh aliran **Owner Relay** serta diagnostik kemas kini. Di halaman `nRPH_Urusnizom.html` → tab **Kecerdasan Buatan**, panel kanan di sebelah ruangan **1. Senarai Kunci API Gemini** memaparkan panduan langkah demi langkah mendapatkan kunci API rasmi daripada `https://aistudio.google.com/api-keys`.
+| Baris | Kumpulan | Lajur A (Kunci) | Lajur B (Contoh / Penerangan Nilai) |
+| :---: | :--- | :--- | :--- |
+| 1 | Identiti Sekolah | `nama_sekolah` | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
+| 2 | Identiti Sekolah | `emel_sekolah` | sekolah-3249-pgb@moe-dl.edu.my |
+| 3 | Identiti Sekolah | `id_logo_sekolah` | ID fail imej PNG logo rasmi sekolah dalam Google Drive |
+| 4 | Identiti Sekolah | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
+| 5 | Sesi & Pemetaan | `senarai_sesi` | Senarai sesi dipisahkan paip, cth: `2026\|2027\|2028` |
+| 6 | Sesi & Pemetaan | `sesi_semasa` | Nama sesi aktif lalai/semasa, cth: `2027` |
+| 7 | Sesi & Pemetaan | `peta_sesi` | JSON pemetaan ID Sheet & Folder bagi setiap sesi: `{"2026":{"s":"<id_gsheet_sesi_rph>","f":"<id_gdrive_folder_sesi_rph>"}}` |
+| 8 | Aset Global Drive | `id_gdoc_templat_rph` | ID Google Doc `Templat Gabungan RPH` untuk kegunaan semua sesi |
+| 9 | Aset Global Drive | `id_folder_perkara_rph` | ID folder `PerkaraRPH` untuk kegunaan semua sesi |
+| 10 | Aset Global Drive | `id_folder_foto_guru` | ID folder `FotoGuru` simpanan imej profil guru merentas sesi |
+| 11 | Deployment & Versi | `gas_url` | URL Editor Google Apps Script (`https://script.google.com/home/projects/<SCRIPT_ID>/edit`) untuk ekstrak Script ID bagi `clasp` |
+| 12 | Deployment & Versi | `owner_relay_url` | URL Web App Owner Relay GAS rasmi (`/exec`), cth: `https://script.google.com/macros/s/<ID>/exec` |
+| 13 | Deployment & Versi | `webapp_url` | URL Web App UI GAS rasmi (`/exec`), cth: `https://script.google.com/a/macros/moe-dl.edu.my/s/<ID>/exec` |
+| 14 | Deployment & Versi | `github_repo` | Repositori GitHub rasmi untuk pengesanan kemas kini release terkini (lalai: `zaimuddin/nizom-RPH`) |
+| 15 | Deployment & Versi | `versi_sistem` | Versi kod GAS `nizom RPH` yang dipasang dalam projek ini (dipadankan dengan `Code_Version.js`) |
+| 16 | Konfigurasi Sistem & AI | `bahasa_rph_aktif` | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR` |
+| 17 | Konfigurasi Sistem & AI | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
+| 18 | Konfigurasi Sistem & AI | `tetapan_tambahan_nizom` | JSON tetapan tambahan peringkat sistem: `{"url_perakam_suara":"https://zaimuddin.github.io/perakam-nizomRPH/","semak_mikrofon_dalaman":true,"url_webmcp_bridge":"https://zaimuddin.github.io/nizom-RPH/webmcp/","aktifkan_webmcp":false}` |
+
+> **Nota**: Pengekstrakan Script ID daripada `gas_url` dikendalikan oleh `extractScriptIdFromGasUrl_(url)` (dan `buildGasEditorUrl_(scriptId)`), manakala ID deployment diekstrak terus daripada `owner_relay_url` dan `webapp_url` melalui `extractDeploymentIdFromUrl_(url)`. Di halaman `nRPH_Urusnizom.html` → tab **Kecerdasan Buatan**, panel kanan di sebelah ruangan **1. Senarai Kunci API Gemini** memaparkan panduan langkah demi langkah mendapatkan kunci API rasmi daripada `https://aistudio.google.com/api-keys`.
 
 ### 2.2 `SenaraiGuru` (Baris 1 Pengepala, Lajur A–M)
 

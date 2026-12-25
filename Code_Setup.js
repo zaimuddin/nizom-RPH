@@ -384,8 +384,9 @@ function semakStatusPemasanganRingkas_(ssOptional) {
 }
 
 /**
- * Membina dan memformat tabsheet TetapanAsas (19 baris kunci-nilai + lajur keterangan C) secara idempoten.
- * Kekal tanpa baris header di Baris 1 supaya B10 (deployment_id), B11 (webapp_url), B12 (owner_relay_url) tepat.
+ * Membina dan memformat tabsheet TetapanAsas (18 baris kunci-nilai + lajur keterangan C) secara teratur
+ * mengikut 5 kumpulan logik: Identiti Sekolah, Sesi & Pemetaan, Aset Global Drive, Deployment & Versi,
+ * serta Konfigurasi Sistem & AI.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @param {object} pilihanAwal
  * @returns {object}
@@ -403,6 +404,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
   const existingMap = existingKv.map || {};
   const versiSemasa = typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0';
   const repoLalai = typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH';
+  const gasUrlLalai = typeof getCurrentGasEditorUrl_ === 'function' ? getCurrentGasEditorUrl_() : '';
 
   let defaultModelsJson = '{}';
   try {
@@ -417,21 +419,33 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       : 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR';
 
   const definisiBaris = [
+    // 1. Identiti Sekolah (Baris 1–4)
     {
       key: 'nama_sekolah',
       nilai: opts.nama_sekolah !== undefined ? String(opts.nama_sekolah).trim() : String(existingMap.nama_sekolah || ''),
-      nota: 'Nama rasmi sekolah yang dipaparkan pada header Web App & Templat RPH',
+      nota: 'Nama rasmi sekolah yang dipaparkan pada kepala aplikasi & Templat RPH',
     },
     {
       key: 'emel_sekolah',
       nilai: opts.emel_sekolah !== undefined ? String(opts.emel_sekolah).trim() : String(existingMap.emel_sekolah || ''),
-      nota: 'Emel rasmi sekolah (pentadbiran & amaran kesihatan sistem)',
+      nota: 'Emel rasmi sekolah (pentadbiran & pemberitahuan sistem)',
     },
     {
       key: 'id_logo_sekolah',
       nilai: opts.id_logo_sekolah !== undefined ? String(opts.id_logo_sekolah).trim() : String(existingMap.id_logo_sekolah || ''),
       nota: 'ID fail imej PNG/JPG logo rasmi sekolah dalam Google Drive',
     },
+    {
+      key: 'aras_kelas',
+      nilai:
+        opts.aras_kelas === 'Tahun' || opts.aras_kelas === 'Tingkatan'
+          ? opts.aras_kelas
+          : String(existingMap.aras_kelas || '').trim() === 'Tahun'
+            ? 'Tahun'
+            : 'Tingkatan',
+      nota: 'Aras kelas sekolah: "Tingkatan" (menengah) atau "Tahun" (rendah)',
+    },
+    // 2. Sesi & Pemetaan (Baris 5–7)
     {
       key: 'senarai_sesi',
       nilai: existingMap.senarai_sesi !== undefined && String(existingMap.senarai_sesi).trim() !== '' ? String(existingMap.senarai_sesi) : '',
@@ -440,13 +454,14 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     {
       key: 'sesi_semasa',
       nilai: existingMap.sesi_semasa !== undefined && String(existingMap.sesi_semasa).trim() !== '' ? String(existingMap.sesi_semasa) : '',
-      nota: 'Sesi aktif lalai apabila cache pengguna tamat tempoh',
+      nota: 'Sesi aktif lalai apabila aplikasi dibuka',
     },
     {
       key: 'peta_sesi',
       nilai: existingMap.peta_sesi !== undefined && String(existingMap.peta_sesi).trim() !== '' ? String(existingMap.peta_sesi) : '{}',
       nota: 'JSON pemetaan ID Sheet & Folder setiap sesi: {"2026":{"s":"...","f":"..."}}',
     },
+    // 3. Aset Global Drive (Baris 8–10)
     {
       key: 'id_gdoc_templat_rph',
       nilai: String(existingMap.id_gdoc_templat_rph || ''),
@@ -462,30 +477,48 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       nilai: String(existingMap.id_folder_foto_guru || ''),
       nota: 'ID folder Google Drive "FotoGuru" (imej profil guru merentas sesi)',
     },
+    // 4. Pautan Deployment & Versi (Baris 11–15)
     {
-      key: 'deployment_id',
-      nilai: opts.deployment_id !== undefined ? String(opts.deployment_id).trim() : String(existingMap.deployment_id || ''),
-      nota: 'ID Deployment Web App UI GAS (Baris 10 / sel B10)',
-    },
-    {
-      key: 'webapp_url',
-      nilai: opts.webapp_url !== undefined ? String(opts.webapp_url).trim() : String(existingMap.webapp_url || ''),
-      nota: 'URL /exec Web App UI GAS rasmi untuk diedarkan kepada guru (sel B11)',
+      key: 'gas_url',
+      nilai:
+        opts.gas_url !== undefined && String(opts.gas_url).trim() !== ''
+          ? String(opts.gas_url).trim()
+          : String(existingMap.gas_url || '').trim() || gasUrlLalai,
+      nota: 'URL Editor Google Apps Script (untuk mengekstrak Script ID bagi pemasangan & kemas kini)',
     },
     {
       key: 'owner_relay_url',
       nilai: opts.owner_relay_url !== undefined ? String(opts.owner_relay_url).trim() : String(existingMap.owner_relay_url || ''),
-      nota: 'URL /exec Owner Relay (Execute as: Me, Access: Anyone) (sel B12)',
+      nota: 'URL /exec Pautan Pengurus / Owner Relay (https://script.google.com/macros/s/<ID>/exec)',
     },
     {
-      key: 'aras_kelas',
+      key: 'webapp_url',
+      nilai: opts.webapp_url !== undefined ? String(opts.webapp_url).trim() : String(existingMap.webapp_url || ''),
+      nota: 'URL /exec Aplikasi Utama Web App untuk guru (https://script.google.com/a/macros/<domain>/s/<ID>/exec)',
+    },
+    {
+      key: 'github_repo',
+      nilai: opts.github_repo !== undefined && String(opts.github_repo).trim() ? String(opts.github_repo).trim() : String(existingMap.github_repo || '').trim() || repoLalai,
+      nota: 'Repositori GitHub rasmi untuk pengesanan kemas kini versi terkini',
+    },
+    {
+      key: 'versi_sistem',
+      nilai: versiSemasa,
+      nota: 'Versi kod nizom RPH yang dipasang dalam projek ini',
+    },
+    // 5. Konfigurasi Sistem & AI (Baris 16–18)
+    {
+      key: 'bahasa_rph_aktif',
       nilai:
-        opts.aras_kelas === 'Tahun' || opts.aras_kelas === 'Tingkatan'
-          ? opts.aras_kelas
-          : String(existingMap.aras_kelas || '').trim() === 'Tahun'
-            ? 'Tahun'
-            : 'Tingkatan',
-      nota: 'Aras kelas sekolah: "Tingkatan" (menengah) atau "Tahun" (rendah)',
+        opts.bahasa_rph_aktif !== undefined && String(opts.bahasa_rph_aktif).trim()
+          ? String(opts.bahasa_rph_aktif).trim()
+          : String(existingMap.bahasa_rph_aktif || '').trim() || senaraiBahasaLalai,
+      nota: 'Senarai kod bahasa penulisan RPH aktif dipisahkan paip |',
+    },
+    {
+      key: 'tetapan_model_ai',
+      nilai: String(existingMap.tetapan_model_ai || '').trim() || defaultModelsJson,
+      nota: 'JSON 4 penetapan model Gemini berpusat (Teks, Panitia, Transkripsi, Live)',
     },
     {
       key: 'tetapan_tambahan_nizom',
@@ -496,37 +529,6 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
         aktifkan_webmcp: false,
       }),
       nota: 'JSON tetapan tambahan peringkat sistem (perakam suara luaran, semakan mikrofon dalaman, dan WebMCP Bridge)',
-    },
-    {
-      key: 'tetapan_model_ai',
-      nilai: String(existingMap.tetapan_model_ai || '').trim() || defaultModelsJson,
-      nota: 'JSON 4 penetapan model Gemini berpusat (Teks, Panitia, Transkripsi, Live)',
-    },
-    {
-      key: 'bahasa_rph_aktif',
-      nilai:
-        opts.bahasa_rph_aktif !== undefined && String(opts.bahasa_rph_aktif).trim()
-          ? String(opts.bahasa_rph_aktif).trim()
-          : String(existingMap.bahasa_rph_aktif || '').trim() || senaraiBahasaLalai,
-      nota: 'Senarai kod bahasa penulisan RPH aktif dipisahkan paip |',
-    },
-    {
-      key: 'versi_sistem',
-      nilai: versiSemasa,
-      nota: 'Versi kod GAS nizom RPH yang dipasang dalam projek ini',
-    },
-    {
-      key: 'github_repo',
-      nilai: opts.github_repo !== undefined && String(opts.github_repo).trim() ? String(opts.github_repo).trim() : String(existingMap.github_repo || '').trim() || repoLalai,
-      nota: 'Repositori GitHub rasmi untuk pengesanan kemas kini release terkini',
-    },
-    {
-      key: 'owner_relay_deployment_id',
-      nilai:
-        opts.owner_relay_deployment_id !== undefined
-          ? String(opts.owner_relay_deployment_id).trim()
-          : String(existingMap.owner_relay_deployment_id || ''),
-      nota: 'ID Deployment Owner Relay (untuk skrip PowerShell/Bun & Tampermonkey)',
     },
   ];
 
@@ -590,7 +592,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     julatB.setBackground('#ffffff').setFontColor('#0f172a').setWrap(true).setNumberFormat('@');
     julatC.setBackground('#f8fafc').setFontColor('#475569').setFontSize(9).setWrap(true);
 
-    // Gaya khas untuk baris kritikal B10-B12 & versi_sistem
+    // Gaya khas untuk baris kritikal Pautan Deployment & versi_sistem
     if (kvAkhir.rowMap.aras_kelas) {
       const dvAras = SpreadsheetApp.newDataValidation()
         .requireValueInList(['Tingkatan', 'Tahun'], true)
@@ -605,7 +607,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
         .setFontColor('#065f46')
         .setFontWeight('bold');
     }
-    ['webapp_url', 'owner_relay_url'].forEach((urlKey) => {
+    ['gas_url', 'webapp_url', 'owner_relay_url'].forEach((urlKey) => {
       const rNum = kvAkhir.rowMap[urlKey];
       const uVal = rNum ? String(kvAkhir.map[urlKey] || '').trim() : '';
       if (rNum && /^https?:\/\//i.test(uVal)) {
@@ -1268,51 +1270,54 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
 }
 
 /**
- * Mendaftarkan dan mengesahkan kedua-dua deployment (Owner Relay & UI Web App).
+ * Mendaftarkan dan mengesahkan pautan aplikasi (Owner Relay & Aplikasi Utama Web App)
+ * serta menyimpan URL Editor Apps Script (gas_url).
+ * ID deployment diekstrak secara automatik daripada URL masing-masing.
  * @param {object} payload
  * @returns {object}
  */
 function daftarDanSahkanKeduaDeployment_(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   const ss = getSystemSpreadsheet_();
-  const shTetapan = ss.getSheetByName('TetapanAsas');
+  let shTetapan = ss.getSheetByName('TetapanAsas');
   if (!shTetapan) {
-    throw new Error('Tabsheet TetapanAsas belum wujud. Lengkapkan Langkah 1 dahulu.');
+    siapkanTabsheetTetapanAsas_(ss, {});
+    shTetapan = ss.getSheetByName('TetapanAsas');
   }
 
+  const gasUrl = String(p.gas_url || '').trim() || getCurrentGasEditorUrl_();
   const uiUrl = String(p.webapp_url || '').trim();
-  const uiDepId = String(p.deployment_id || '').trim();
   const relayUrl = String(p.owner_relay_url || '').trim();
-  const relayDepId = String(p.owner_relay_deployment_id || '').trim();
 
-  if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl)) {
-    throw new Error('URL UI Web App (webapp_url) mestilah URL /exec produksi yang sah.');
-  }
   if (!relayUrl || !isValidOwnerRelayExecUrl_(relayUrl)) {
-    throw new Error('URL Owner Relay (owner_relay_url) mestilah URL /exec produksi yang sah.');
+    throw new Error('Pautan Akses Pengurus (owner_relay_url) mestilah alamat /exec yang sah (cth: https://script.google.com/macros/s/.../exec).');
+  }
+  if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl)) {
+    throw new Error('Pautan Aplikasi Guru (webapp_url) mestilah alamat /exec yang sah (cth: https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec).');
   }
 
   writeKeyValueSheet_(shTetapan, {
-    deployment_id: uiDepId,
-    webapp_url: uiUrl,
+    gas_url: gasUrl,
     owner_relay_url: relayUrl,
-    owner_relay_deployment_id: relayDepId,
+    webapp_url: uiUrl,
   });
 
-  if (relayDepId) {
-    PropertiesService.getScriptProperties().setProperty('OWNER_RELAY_DEPLOYMENT_ID', relayDepId);
+  if (gasUrl) {
+    PropertiesService.getScriptProperties().setProperty('GAS_URL', gasUrl);
   }
 
   const uiReg = registerUiDeploymentFromSheet_();
   const relaySetup = setupOwnerRelayDeployment(relayUrl);
   if (!relaySetup?.success) {
-    throw new Error(relaySetup?.error || 'Gagal mendaftar Owner Relay.');
+    throw new Error(relaySetup?.error || 'Gagal menyimpan pautan akses pengurus.');
   }
 
   const pingResult = ujiPingOwnerRelayLangsung_(relayUrl);
   const statusRelay = apiGetOwnerRelayStatus();
 
   return {
+    gasUrl,
+    scriptId: extractScriptIdFromGasUrl_(gasUrl) || String(ScriptApp.getScriptId() || '').trim(),
     uiDeployment: uiReg,
     ownerRelay: relaySetup.data,
     pingResult,
@@ -1489,12 +1494,35 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
  * @returns {object}
  */
 function semakKeadaanPemasanganAsas_() {
+  const fallbackScriptId = (() => {
+    try {
+      return String(ScriptApp.getScriptId() || '').trim();
+    } catch (e) {
+      return '';
+    }
+  })();
+  const fallbackGasUrl =
+    typeof buildGasEditorUrl_ === 'function'
+      ? buildGasEditorUrl_(fallbackScriptId)
+      : (fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit` : '');
+
   const ss = getSystemSpreadsheet_();
-  const ssFile = DriveApp.getFileById(ss.getId());
-  const rootId = DriveApp.getRootFolder().getId();
-  const parents = ssFile.getParents();
-  const parentFolder = parents.hasNext() ? parents.next() : null;
-  const diRootMyDrive = !parentFolder || parentFolder.getId() === rootId;
+  let diRootMyDrive = true;
+  let parentFolder = null;
+  let parentFolderName = 'My Drive';
+  let driveAccessError = '';
+
+  try {
+    const ssFile = DriveApp.getFileById(ss.getId());
+    const rootId = DriveApp.getRootFolder().getId();
+    const parents = ssFile.getParents();
+    parentFolder = parents.hasNext() ? parents.next() : null;
+    diRootMyDrive = !parentFolder || parentFolder.getId() === rootId;
+    parentFolderName = parentFolder ? parentFolder.getName() : 'My Drive';
+  } catch (driveErr) {
+    driveAccessError = String(driveErr?.message || driveErr || '');
+    Logger.log(`semakKeadaanPemasanganAsas_ DriveApp warning: ${driveAccessError}`);
+  }
 
   const shTetapan = ss.getSheetByName('TetapanAsas');
   const kv = shTetapan ? readKeyValueSheet_(shTetapan).map : {};
@@ -1509,10 +1537,10 @@ function semakKeadaanPemasanganAsas_() {
   }
 
   const adaPengurus = semakAdaPengurusAktifDalamSheet_(ss);
-  const perkaraOk = disediakanAsetDriveValidateFolder_(kv.id_folder_perkara_rph);
-  const fotoOk = disediakanAsetDriveValidateFolder_(kv.id_folder_foto_guru);
+  const perkaraOk = driveAccessError ? false : disediakanAsetDriveValidateFolder_(kv.id_folder_perkara_rph);
+  const fotoOk = driveAccessError ? false : disediakanAsetDriveValidateFolder_(kv.id_folder_foto_guru);
   let templatOk = false;
-  if (kv.id_gdoc_templat_rph) {
+  if (!driveAccessError && kv.id_gdoc_templat_rph) {
     try {
       const tf = DriveApp.getFileById(String(kv.id_gdoc_templat_rph).trim());
       templatOk = Boolean(tf && !tf.isTrashed() && tf.getMimeType() === MimeType.GOOGLE_DOCS);
@@ -1521,13 +1549,19 @@ function semakKeadaanPemasanganAsas_() {
 
   const relayUrl = String(kv.owner_relay_url || '').trim();
   const uiUrl = String(kv.webapp_url || '').trim();
+  const gasUrl = String(kv.gas_url || '').trim() || fallbackGasUrl;
+  const derivedUiDepId = extractDeploymentIdFromUrl_(uiUrl);
+  const derivedRelayDepId = extractDeploymentIdFromUrl_(relayUrl);
   const relayUrlSah = Boolean(relayUrl && isValidOwnerRelayExecUrl_(relayUrl));
   const uiUrlSah = Boolean(uiUrl && isValidOwnerRelayExecUrl_(uiUrl));
 
   let triggers = [];
+  let triggerError = '';
   try {
     triggers = ScriptApp.getProjectTriggers().map((t) => t.getHandlerFunction());
-  } catch (trErr) { /* noop */ }
+  } catch (trErr) {
+    triggerError = String(trErr?.message || trErr || '');
+  }
   const triggerOk = triggers.includes('processAllQueues') && triggers.includes('dailyCacheRefresh');
 
   const senaraiSesi = typeof parseSenaraiSesi_ === 'function' ? parseSenaraiSesi_(kv.senarai_sesi) : [];
@@ -1538,44 +1572,48 @@ function semakKeadaanPemasanganAsas_() {
 
   const senaraiSemak = [
     {
-      kod: 'FOLDER_INDUK',
-      label: 'Kedudukan Sheet Sistem dalam Folder Induk Drive',
-      lulus: !diRootMyDrive && Boolean(masterProp),
-      butiran: diRootMyDrive ? 'Masih di root My Drive' : parentFolder.getName(),
-    },
-    {
-      kod: 'TABSHEET_DAN_PENGURUS',
-      label: '5 Tabsheet Sistem Lengkap & Pengurus Pertama Aktif',
-      lulus: semuaTabWujud && adaPengurus,
-      butiran: semuaTabWujud ? (adaPengurus ? '5/5 tab & pengurus aktif' : '5/5 tab, pengurus belum didaftar') : 'Tabsheet belum lengkap',
-    },
-    {
-      kod: 'ASET_DRIVE',
-      label: 'Aset Drive Global (PerkaraRPH, FotoGuru, Templat RPH)',
-      lulus: perkaraOk && fotoOk && templatOk,
-      butiran: [perkaraOk ? 'PerkaraRPH✓' : 'PerkaraRPH✗', fotoOk ? 'FotoGuru✓' : 'FotoGuru✗', templatOk ? 'Templat✓' : 'Templat✗'].join(' · '),
-    },
-    {
       kod: 'OWNER_RELAY',
-      label: 'Owner Relay Web App (/exec sah)',
+      label: 'Pautan Akses Pengurus (Owner Relay)',
       lulus: relayUrlSah,
-      butiran: relayUrlSah ? 'Dikonfigurasi' : 'Belum didaftar',
+      butiran: relayUrlSah ? 'Sudah disimpan' : 'Belum diisi',
     },
     {
       kod: 'UI_WEBAPP',
-      label: 'UI Web App (webapp_url sah)',
+      label: 'Pautan Aplikasi Utama Guru (Web App)',
       lulus: uiUrlSah,
-      butiran: uiUrlSah ? 'Dikonfigurasi' : 'Belum didaftar',
+      butiran: uiUrlSah ? 'Sudah disimpan' : 'Belum diisi',
+    },
+    {
+      kod: 'FOLDER_INDUK',
+      label: 'Fail Utama Disusun dalam Folder Khusus Drive',
+      lulus: !driveAccessError && !diRootMyDrive && Boolean(masterProp),
+      butiran: driveAccessError
+        ? 'Memerlukan semakan kebenaran Google Drive'
+        : (diRootMyDrive ? 'Masih di ruang utama My Drive' : parentFolderName),
+    },
+    {
+      kod: 'TABSHEET_DAN_PENGURUS',
+      label: '5 Helaian Asas Sistem & Pentadbir Pertama Aktif',
+      lulus: semuaTabWujud && adaPengurus,
+      butiran: semuaTabWujud ? (adaPengurus ? '5/5 helaian & pentadbir aktif' : '5/5 helaian, pentadbir belum didaftar') : 'Helaian belum lengkap',
+    },
+    {
+      kod: 'ASET_DRIVE',
+      label: 'Folder & Templat Google Drive (PerkaraRPH, FotoGuru, Templat RPH)',
+      lulus: perkaraOk && fotoOk && templatOk,
+      butiran: driveAccessError
+        ? 'Menunggu kebenaran Google Drive'
+        : [perkaraOk ? 'PerkaraRPH✓' : 'PerkaraRPH✗', fotoOk ? 'FotoGuru✓' : 'FotoGuru✗', templatOk ? 'Templat✓' : 'Templat✗'].join(' · '),
     },
     {
       kod: 'TRIGGER_DAN_CACHE',
-      label: 'Trigger Berjadual & Cache Sistem',
+      label: 'Penjadualan Automatik & Penyegaran Data',
       lulus: triggerOk && Boolean(masterProp),
-      butiran: `${triggers.length} trigger aktif`,
+      butiran: triggerError ? 'Menunggu kebenaran penjadualan' : `${triggers.length} jadual aktif`,
     },
     {
       kod: 'SESI_PERTAMA',
-      label: 'Sesi Persekolahan Pertama & Sesi Semasa',
+      label: 'Sesi Persekolahan Pertama Ditetapkan',
       lulus: sesiOk,
       butiran: sesiOk ? `Sesi semasa: ${sesiSemasa}` : 'Belum ada sesi persekolahan',
     },
@@ -1584,11 +1622,14 @@ function semakKeadaanPemasanganAsas_() {
   const bilLulus = senaraiSemak.filter((item) => item.lulus).length;
 
   return {
-    scriptId: String(ScriptApp.getScriptId() || '').trim(),
+    scriptId: extractScriptIdFromGasUrl_(gasUrl) || fallbackScriptId,
+    gasUrl,
+    driveAccessError,
+    triggerError,
     masterSheetId: ss.getId(),
     masterSheetName: ss.getName(),
     diRootMyDrive,
-    parentFolderName: parentFolder ? parentFolder.getName() : 'My Drive',
+    parentFolderName,
     pemilik: pemilikInfo,
     tabsStatus: semakTabs,
     semuaTabWujud,
@@ -1607,10 +1648,11 @@ function semakKeadaanPemasanganAsas_() {
       aras_kelas: String(kv.aras_kelas || 'Tingkatan'),
       bahasa_rph_aktif:
         String(kv.bahasa_rph_aktif || '').trim() || 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR',
-      deployment_id: String(kv.deployment_id || ''),
-      webapp_url: uiUrl,
+      gas_url: gasUrl,
       owner_relay_url: relayUrl,
-      owner_relay_deployment_id: String(kv.owner_relay_deployment_id || ''),
+      webapp_url: uiUrl,
+      deployment_id: derivedUiDepId,
+      owner_relay_deployment_id: derivedRelayDepId,
       versi_sistem: String(kv.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0')),
       github_repo: String(kv.github_repo || (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH')),
       senarai_sesi: senaraiSesi,
@@ -1629,11 +1671,39 @@ function semakKeadaanPemasanganAsas_() {
 // ==========================================
 
 function apiBestariDapatkanStatus() {
+  let fallbackScriptId = '';
+  let fallbackGasUrl = '';
+  try {
+    fallbackScriptId = String(ScriptApp.getScriptId() || '').trim();
+    fallbackGasUrl =
+      typeof buildGasEditorUrl_ === 'function'
+        ? buildGasEditorUrl_(fallbackScriptId)
+        : (fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit` : '');
+  } catch (idErr) { /* noop */ }
+
+  let stage = 'ensurePemilikAtauPengurusBootstrap_';
   try {
     ensurePemilikAtauPengurusBootstrap_();
+    stage = 'semakKeadaanPemasanganAsas_';
     return { success: true, data: semakKeadaanPemasanganAsas_(), error: null };
   } catch (err) {
-    return { success: false, data: null, error: String(err?.message || err) };
+    let authUrl = '';
+    try {
+      const info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
+      if (info && info.getAuthorizationUrl) {
+        authUrl = String(info.getAuthorizationUrl() || '');
+      }
+    } catch (aiErr) { /* noop */ }
+    return {
+      success: false,
+      data: {
+        scriptId: fallbackScriptId,
+        gasUrl: fallbackGasUrl,
+        stage,
+        authUrl,
+      },
+      error: String(err?.message || err),
+    };
   }
 }
 

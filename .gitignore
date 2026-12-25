@@ -1,3 +1,4 @@
+.DS_Store
 # Sama yang terkini
 node_modules/**
 .commitsage/**
@@ -15,12 +16,10 @@ perakam/**
 post_planning_analysis/**
 scripts/**
 
-
 **/mcp.json
 .clasp.json
 .claspignore
 .prettierignore
-
 
 # OS files
 **/.git*
@@ -82,3 +81,4 @@ DESIGN-v2-dark.md
 scripts/nizom-deploy.config.json
 nizom-deploy.config.json
 backups/
+/pemasangan/

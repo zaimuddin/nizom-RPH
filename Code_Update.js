@@ -308,8 +308,16 @@ function bentukRingkasanKemasKini_(rawState) {
     error: st.error || '',
     githubRepo: repo,
     scriptId,
-    ownerRelayDeploymentId: sysInfo?.owner_relay_deployment_id || '',
-    uiDeploymentId: sysInfo?.deployment_id || '',
+    gasUrl: sysInfo?.gas_url || (typeof getCurrentGasEditorUrl_ === 'function' ? getCurrentGasEditorUrl_() : ''),
+    ownerRelayUrl: sysInfo?.owner_relay_url || '',
+    ownerRelayDeploymentId:
+      typeof extractDeploymentIdFromUrl_ === 'function'
+        ? extractDeploymentIdFromUrl_(sysInfo?.owner_relay_url)
+        : '',
+    uiDeploymentId:
+      typeof extractDeploymentIdFromUrl_ === 'function'
+        ? extractDeploymentIdFromUrl_(sysInfo?.webapp_url)
+        : '',
     webappUrl: sysInfo?.webapp_url || '',
   };
 }

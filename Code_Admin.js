@@ -9,7 +9,6 @@ const OWNER_RELAY_URL_CACHE_KEY = 'owner_relay_webapp_url';
 const OWNER_RELAY_TOKEN_PREFIX = 'owner_relay_token_';
 const OWNER_RELAY_TOKEN_TTL_SECONDS = 300;
 const OWNER_RELAY_DEBUG_PROP = 'OWNER_RELAY_DEBUG';
-const UI_WEBAPP_DEPLOYMENT_ID_PROP = 'UI_WEBAPP_DEPLOYMENT_ID';
 const UI_WEBAPP_URL_PROP = 'UI_WEBAPP_URL';
 const OWNER_RELAY_VERIFY_QUEUE_PREFIX = 'QUEUE_VERIFYSYNC_';
 const OWNER_RELAY_EXPECTED_ACCESS = 'ANYONE_ANONYMOUS';
@@ -306,7 +305,7 @@ function isValidOwnerRelayExecUrl_(url) {
   // https://script.google.com/a/macros/<domain>/s/<id>/exec
   // https://script.google.com/a/<domain>/macros/s/<id>/exec
   const pattern =
-    /^https:\/\/script\.google\.com\/(?:a\/(?:macros\/[A-Za-z0-9.-]+|[A-Za-z0-9.-]+\/macros)\/)?s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/;
+    /^https:\/\/script\.google\.com\/(?:macros\/|a\/(?:macros\/[A-Za-z0-9.-]+|[A-Za-z0-9.-]+\/macros)\/)s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/;
   return pattern.test(normalized);
 }
 
@@ -371,8 +370,8 @@ function getSchoolInfoSheet_() {
 function getUiDeploymentStatus_() {
   const sheet = getTetapanAsasSheet_();
   const kv = readKeyValueSheet_(sheet).map;
-  const deploymentId = String(kv.deployment_id || '').trim();
   const deploymentUrl = String(kv.webapp_url || '').trim();
+  const deploymentId = extractDeploymentIdFromUrl_(deploymentUrl);
 
   return {
     deploymentId: deploymentId || null,
@@ -386,7 +385,6 @@ function getUiDeploymentStatus_() {
 function registerUiDeploymentFromSheet_() {
   const sheet = getTetapanAsasSheet_();
   const kv = readKeyValueSheet_(sheet).map;
-  const deploymentId = String(kv.deployment_id || '').trim();
   const deploymentUrl = String(kv.webapp_url || '').trim();
 
   if (!deploymentUrl) {
@@ -397,19 +395,14 @@ function registerUiDeploymentFromSheet_() {
     throw new Error('URL UI Web App (webapp_url) di TetapanAsas mesti URL production /exec yang sah.');
   }
 
+  const deploymentId = extractDeploymentIdFromUrl_(deploymentUrl);
   const props = PropertiesService.getScriptProperties();
   props.setProperty(UI_WEBAPP_URL_PROP, deploymentUrl);
-
-  if (deploymentId) {
-    props.setProperty(UI_WEBAPP_DEPLOYMENT_ID_PROP, deploymentId);
-  } else {
-    props.deleteProperty(UI_WEBAPP_DEPLOYMENT_ID_PROP);
-  }
 
   return {
     deploymentId: deploymentId || null,
     url: deploymentUrl,
-    source: 'TetapanAsas (deployment_id, webapp_url)',
+    source: 'TetapanAsas (webapp_url)',
     message: 'Metadata UI Web App berjaya disegerakkan dari TetapanAsas.',
   };
 }
@@ -813,13 +806,360 @@ function apiInstallOrUpdateNizomRph(optionsJson) {
   return installOrUpdateNizomRph_(options);
 }
 
-function showBackendTaskResult_(title, result) {
-  const ui = SpreadsheetApp.getUi();
-  let body = JSON.stringify(result, null, 2);
-  if (body.length > 4000) {
-    body = body.substring(0, 4000) + '\n... (dipendekkan)';
+function humanizeTaskKey_(key) {
+  const k = String(key || '').trim();
+  const petaLabel = {
+    success: 'Status Operasi',
+    error: 'Mesej Ralat',
+    message: 'Ringkasan',
+    mesej: 'Ringkasan',
+    data: 'Butiran Keputusan',
+    masterSheetId: 'ID Sheet Sistem',
+    tabs: 'Status Tabsheet',
+    namaTab: 'Nama Tab',
+    dicipta: 'Dicipta Baharu',
+    disemaiPengurusPertama: 'Pengurus Pertama Disemai',
+    jumlahBaris: 'Jumlah Baris',
+    bilanganBaris: 'Bilangan Baris',
+    versi: 'Versi Sistem',
+    tabNizomRphDikekalkan: 'Tab "nizom RPH" Dikekalkan',
+    tabKosongDipadam: 'Tab Kosong Dipadam',
+    pemilikDidaftar: 'Emel Pemilik Didaftar',
+    masaMs: 'Tempoh Proses (ms)',
+    id_folder_perkara_rph: 'ID Folder PerkaraRPH',
+    id_folder_foto_guru: 'ID Folder FotoGuru',
+    id_gdoc_templat_rph: 'ID Templat Gabungan RPH',
+    uiDeployment: 'Deployment Aplikasi Utama (UI)',
+    ownerRelay: 'Deployment Akses Pengurus (Owner Relay)',
+    pingOwnerRelay: 'Ujian Ping Owner Relay',
+    pingResult: 'Ujian Ping Owner Relay',
+    lulus: 'Lulus Semakan',
+    statusCode: 'Kod Status HTTP',
+    urlDiuji: 'URL Diuji',
+    pong: 'Respons Pong',
+    triggers: 'Trigger Sistem',
+    queue: 'Penggiliran (Queue)',
+    analytics: 'Analitik',
+    dailyCacheRefresh: 'Segar Cache Harian',
+    githubReleaseCheck: 'Semakan GitHub Release',
+    calendarSync: 'Penyegerakan Kalendar PdP',
+    calendarSyncDetail: 'Perincian Kalendar PdP',
+    sesi: 'Sesi',
+    adaMingguan: 'Trigger Mingguan',
+    adaHarian: 'Trigger Harian',
+    sesiLainDibaiki: 'Sesi Lain Dibaiki',
+    latestVersion: 'Versi Terkini',
+    currentVersion: 'Versi Semasa',
+    hasUpdate: 'Kemas Kini Tersedia',
+    releaseUrl: 'Pautan Release',
+    webapp_url: 'URL Aplikasi Guru',
+    owner_relay_url: 'URL Owner Relay',
+    gas_url: 'URL Editor GAS',
+    scriptId: 'Script ID',
+    deploymentId: 'Deployment ID',
+    enabled: 'Status Aktif',
+    debugMode: 'Mod Debug',
+    updated: 'Dikemas Kini',
+    count: 'Bilangan',
+    total: 'Jumlah',
+    processed: 'Diproses',
+    failed: 'Gagal',
+    skipped: 'Dilangkau',
+    repaired: 'Dibaiki',
+    errors: 'Senarai Ralat',
+    warnings: 'Senarai Amaran',
+    details: 'Perincian',
+    summary: 'Ringkasan',
+    status: 'Status',
+    timestamp: 'Cap Masa',
+  };
+  if (petaLabel[k]) return petaLabel[k];
+  return k
+    .replace(/_/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function escapeTaskHtml_(val) {
+  if (typeof escapeHtml_ === 'function') return escapeHtml_(val);
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatTaskValueHtml_(val, depth, seen) {
+  const d = depth || 0;
+  if (val === null || val === undefined || val === '') {
+    return '<span class="muted">&mdash;</span>';
   }
-  ui.alert(title, body, ui.ButtonSet.OK);
+  if (typeof val === 'boolean') {
+    return val
+      ? '<span class="pill pill-ok">&#10003; Ya</span>'
+      : '<span class="pill pill-no">&#10007; Tidak</span>';
+  }
+  if (typeof val === 'number') {
+    return `<span class="num">${escapeTaskHtml_(String(val))}</span>`;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (/^https?:\/\/\S+$/i.test(trimmed)) {
+      return `<a class="link" href="${escapeTaskHtml_(trimmed)}" target="_blank" rel="noopener noreferrer">${escapeTaskHtml_(trimmed)} &#8599;</a>`;
+    }
+    const statusMap = {
+      dicipta_baharu: ['pill-ok', 'Dicipta Baharu'],
+      sedia_ada: ['pill-info', 'Sedia Ada'],
+      dibaiki: ['pill-warn', 'Dibaiki'],
+      dilangkau_arkib: ['pill-muted', 'Dilangkau (Arkib)'],
+      dinyahaktif: ['pill-muted', 'Dinyahaktifkan'],
+    };
+    if (statusMap[trimmed]) {
+      return `<span class="pill ${statusMap[trimmed][0]}">${escapeTaskHtml_(statusMap[trimmed][1])}</span>`;
+    }
+    if (trimmed.indexOf('\n') !== -1) {
+      return `<div class="multiline">${escapeTaskHtml_(trimmed)}</div>`;
+    }
+    return `<span>${escapeTaskHtml_(trimmed)}</span>`;
+  }
+  if (typeof val !== 'object') {
+    return `<span>${escapeTaskHtml_(String(val))}</span>`;
+  }
+  if (d >= 5) {
+    let preview = '';
+    try { preview = JSON.stringify(val); } catch (e) { preview = String(val); }
+    return `<code class="inline-code">${escapeTaskHtml_(preview.slice(0, 220))}${preview.length > 220 ? '&hellip;' : ''}</code>`;
+  }
+  if (seen.indexOf(val) !== -1) {
+    return '<span class="muted">(rujukan berulang)</span>';
+  }
+  seen.push(val);
+
+  if (Array.isArray(val)) {
+    if (val.length === 0) return '<span class="muted">Tiada rekod</span>';
+    const maxItems = 40;
+    const sliced = val.slice(0, maxItems);
+    const allObjects = sliced.every((it) => it && typeof it === 'object' && !Array.isArray(it));
+    const allPrimitives = sliced.every((it) => it === null || typeof it !== 'object');
+
+    if (allPrimitives) {
+      const chips = sliced.map((it) => `<span class="chip">${escapeTaskHtml_(it === null || it === undefined ? '—' : String(it))}</span>`).join('');
+      const extra = val.length > maxItems ? `<div class="muted note-more">&hellip; dan ${val.length - maxItems} lagi</div>` : '';
+      return `<div class="chips">${chips}</div>${extra}`;
+    }
+
+    if (allObjects) {
+      const colSet = [];
+      sliced.forEach((rowObj) => {
+        Object.keys(rowObj).forEach((rk) => {
+          if (colSet.indexOf(rk) === -1) colSet.push(rk);
+        });
+      });
+      if (colSet.length > 0 && colSet.length <= 7) {
+        const thead = colSet.map((ck) => `<th>${escapeTaskHtml_(humanizeTaskKey_(ck))}</th>`).join('');
+        const tbody = sliced.map((rowObj) => {
+          const tds = colSet.map((ck) => `<td>${formatTaskValueHtml_(rowObj[ck], d + 1, seen)}</td>`).join('');
+          return `<tr>${tds}</tr>`;
+        }).join('');
+        const extra = val.length > maxItems ? `<div class="muted note-more">&hellip; dan ${val.length - maxItems} baris lagi</div>` : '';
+        return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>${extra}`;
+      }
+    }
+
+    const listItems = sliced.map((it) => `<li>${formatTaskValueHtml_(it, d + 1, seen)}</li>`).join('');
+    const extra = val.length > maxItems ? `<div class="muted note-more">&hellip; dan ${val.length - maxItems} item lagi</div>` : '';
+    return `<ul class="obj-list">${listItems}</ul>${extra}`;
+  }
+
+  const keys = Object.keys(val).filter((k) => val[k] !== undefined);
+  if (keys.length === 0) return '<span class="muted">Tiada maklumat tambahan</span>';
+
+  const rowsHtml = keys.map((k) => {
+    const childVal = val[k];
+    const isComplex = childVal && typeof childVal === 'object' && Object.keys(childVal).length > 0;
+    if (isComplex && d === 0) {
+      return `<div class="section-card"><div class="section-title">${escapeTaskHtml_(humanizeTaskKey_(k))}</div><div class="section-body">${formatTaskValueHtml_(childVal, d + 1, seen)}</div></div>`;
+    }
+    return `<div class="kv-row"><div class="kv-key">${escapeTaskHtml_(humanizeTaskKey_(k))}</div><div class="kv-val">${formatTaskValueHtml_(childVal, d + 1, seen)}</div></div>`;
+  }).join('');
+
+  return `<div class="kv-group">${rowsHtml}</div>`;
+}
+
+function buildBackendTaskPlainText_(result) {
+  const lines = [];
+  const walk = (v, prefix) => {
+    if (v === null || v === undefined || v === '') {
+      lines.push(`${prefix}-`);
+      return;
+    }
+    if (typeof v !== 'object') {
+      lines.push(`${prefix}${typeof v === 'boolean' ? (v ? 'Ya' : 'Tidak') : String(v)}`);
+      return;
+    }
+    if (Array.isArray(v)) {
+      v.slice(0, 30).forEach((item, idx) => walk(item, `${prefix}[${idx + 1}] `));
+      if (v.length > 30) lines.push(`${prefix}... (${v.length - 30} lagi)`);
+      return;
+    }
+    Object.keys(v).forEach((k) => {
+      if (v[k] !== undefined) {
+        if (v[k] && typeof v[k] === 'object') {
+          lines.push(`${prefix}${humanizeTaskKey_(k)}:`);
+          walk(v[k], prefix + '  ');
+        } else {
+          walk(v[k], `${prefix}${humanizeTaskKey_(k)}: `);
+        }
+      }
+    });
+  };
+  walk(result, '');
+  return lines.join('\n').slice(0, 4000);
+}
+
+function showBackendTaskResult_(title, result) {
+  const safeTitle = String(title || 'Keputusan Operasi');
+  const isObj = result && typeof result === 'object' && !Array.isArray(result);
+  const hasSuccessFlag = isObj && typeof result.success === 'boolean';
+  const isSuccess = hasSuccessFlag ? result.success : true;
+  const errMsg = isObj && result.error ? String(result.error) : '';
+  const summaryMsg = isObj ? String(result.message || result.mesej || (result.data && (result.data.message || result.data.mesej)) || '') : '';
+
+  let rawJson = '';
+  try {
+    rawJson = JSON.stringify(result, null, 2) || '';
+  } catch (jErr) {
+    rawJson = String(result);
+  }
+  if (rawJson.length > 30000) {
+    rawJson = rawJson.slice(0, 30000) + '\n... (dipendekkan)';
+  }
+
+  let bodyObj = result;
+  if (isObj) {
+    const filtered = {};
+    Object.keys(result).forEach((k) => {
+      if (k === 'success' || k === 'error') return;
+      if (result[k] === null || result[k] === undefined || result[k] === '') return;
+      filtered[k] = result[k];
+    });
+    bodyObj = Object.keys(filtered).length > 0 ? filtered : null;
+  }
+
+  const badgeClass = hasSuccessFlag ? (isSuccess ? 'ok' : 'err') : 'info';
+  const badgeIcon = hasSuccessFlag ? (isSuccess ? '&#10003;' : '&#10007;') : '&#8505;';
+  const badgeText = hasSuccessFlag ? (isSuccess ? 'Operasi Berjaya' : 'Operasi Gagal / Amaran') : 'Makluman Keputusan';
+
+  const detailsContentHtml = bodyObj !== null
+    ? formatTaskValueHtml_(bodyObj, 0, [])
+    : (errMsg ? '' : '<div class="muted">Tiada butiran tambahan untuk dipaparkan.</div>');
+
+  const html = `<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+*{box-sizing:border-box;}
+body{margin:0;padding:14px;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;color:#0f172a;font-size:12.5px;line-height:1.45;}
+.wrap{display:flex;flex-direction:column;gap:12px;}
+.banner{border-radius:14px;padding:12px 15px;display:flex;align-items:flex-start;gap:11px;border:1px solid #e2e8f0;background:#fff;}
+.banner.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;}
+.banner.err{background:#fef2f2;border-color:#fecaca;color:#991b1b;}
+.banner.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af;}
+.b-ico{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex-shrink:0;background:rgba(255,255,255,0.85);}
+.b-title{font-weight:800;font-size:13.5px;margin:0;}
+.b-sub{font-size:12px;margin:3px 0 0;opacity:0.92;word-break:break-word;}
+.content{display:flex;flex-direction:column;gap:8px;}
+.section-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;}
+.section-title{background:#f1f5f9;border-bottom:1px solid #e2e8f0;padding:7px 12px;font-weight:800;font-size:11.5px;color:#334155;text-transform:uppercase;letter-spacing:0.03em;}
+.section-body{padding:8px 12px;}
+.kv-group{display:flex;flex-direction:column;gap:6px;}
+.kv-row{display:grid;grid-template-columns:185px minmax(0,1fr);gap:8px;padding:5px 8px;background:#fff;border:1px solid #f1f5f9;border-radius:8px;align-items:start;}
+.section-body .kv-row{border:none;border-bottom:1px solid #f1f5f9;border-radius:0;padding:5px 0;background:transparent;}
+.section-body .kv-row:last-child{border-bottom:none;}
+.kv-key{font-weight:700;color:#475569;font-size:11.5px;word-break:break-word;}
+.kv-val{color:#0f172a;font-size:12px;word-break:break-word;min-width:0;}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+.pill-ok{background:#dcfce7;color:#166534;}
+.pill-no{background:#fee2e2;color:#991b1b;}
+.pill-info{background:#dbeafe;color:#1e40af;}
+.pill-warn{background:#fef3c7;color:#92400e;}
+.pill-muted{background:#f1f5f9;color:#475569;}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:#0f766e;}
+.link{color:#0369a1;text-decoration:underline;word-break:break-all;}
+.multiline{white-space:pre-wrap;font-size:11.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;}
+.inline-code{font-family:Consolas,monospace;font-size:11px;background:#f1f5f9;padding:1px 5px;border-radius:4px;word-break:break-all;}
+.chips{display:flex;flex-wrap:wrap;gap:4px;}
+.chip{background:#e2e8f0;color:#1e293b;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}
+.tbl-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px;}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px;}
+.tbl th{background:#f8fafc;text-align:left;padding:6px 8px;border-bottom:1px solid #e2e8f0;font-weight:800;color:#334155;white-space:nowrap;}
+.tbl td{padding:6px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;}
+.tbl tr:last-child td{border-bottom:none;}
+.obj-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;}
+.muted{color:#64748b;font-style:italic;font-size:11.5px;}
+.note-more{margin-top:4px;}
+details{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;}
+summary{cursor:pointer;font-weight:700;font-size:11.5px;color:#475569;user-select:none;}
+pre{margin:8px 0 0;padding:8px;background:#0f172a;color:#e2e8f0;border-radius:8px;font-family:Consolas,monospace;font-size:11px;overflow:auto;max-height:210px;white-space:pre-wrap;word-break:break-word;}
+.footer{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;}
+.btn{padding:8px 14px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;}
+.btn:hover{background:#f1f5f9;}
+.btn-primary{background:#0f766e;border-color:#0f766e;color:#fff;}
+.btn-primary:hover{background:#115e59;}
+</style></head><body>
+<div class="wrap">
+  <div class="banner ${badgeClass}">
+    <div class="b-ico">${badgeIcon}</div>
+    <div style="min-width:0;flex:1;">
+      <div class="b-title">${escapeTaskHtml_(badgeText)}</div>
+      ${errMsg ? `<div class="b-sub">${escapeTaskHtml_(errMsg)}</div>` : (summaryMsg ? `<div class="b-sub">${escapeTaskHtml_(summaryMsg)}</div>` : '')}
+    </div>
+  </div>
+  <div class="content">${detailsContentHtml}</div>
+  <details>
+    <summary>Lihat Data Teknikal (JSON)</summary>
+    <pre id="rawJsonPre">${escapeTaskHtml_(rawJson)}</pre>
+  </details>
+  <div class="footer">
+    <button type="button" class="btn" id="btnCopyJson">Salin JSON</button>
+    <button type="button" class="btn btn-primary" onclick="google.script.host.close()">Tutup</button>
+  </div>
+</div>
+<script>
+document.getElementById('btnCopyJson').addEventListener('click', function() {
+  var btn = this;
+  var txt = document.getElementById('rawJsonPre').textContent || '';
+  var done = function() {
+    var old = btn.textContent;
+    btn.textContent = 'Disalin!';
+    setTimeout(function() { btn.textContent = old; }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(function() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+});
+</script>
+</body></html>`;
+
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const out = HtmlService.createHtmlOutput(html).setWidth(690).setHeight(520);
+    ui.showModalDialog(out, safeTitle);
+  } catch (htmlErr) {
+    ui.alert(safeTitle, buildBackendTaskPlainText_(result), ui.ButtonSet.OK);
+  }
 }
 
 function showAccessDeniedMenuNotice_() {
@@ -942,12 +1282,55 @@ function menuBukaBestariPemasangan() {
   if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
   try {
     ensurePemilikAtauPengurusBootstrap_();
+    let gasUrl = '';
+    let scriptId = '';
+    try {
+      scriptId = String(ScriptApp.getScriptId() || '').trim();
+      gasUrl =
+        typeof buildGasEditorUrl_ === 'function'
+          ? buildGasEditorUrl_(scriptId)
+          : (scriptId ? `https://script.google.com/home/projects/${scriptId}/edit` : '');
+    } catch (sidErr) { /* noop */ }
+
+    const bootstrap = {
+      gasUrl,
+      scriptId,
+      status: null,
+      error: '',
+      authUrl: '',
+    };
+
+    try {
+      const statusData = semakKeadaanPemasanganAsas_();
+      bootstrap.status = statusData;
+      if (statusData?.gasUrl) bootstrap.gasUrl = statusData.gasUrl;
+      if (statusData?.scriptId) bootstrap.scriptId = statusData.scriptId;
+    } catch (stErr) {
+      const stMsg = String((stErr && stErr.message) || stErr || '');
+      bootstrap.error = stMsg;
+      if (/authorization is required|OAUTH_TIDAK_LENGKAP|not authorized/i.test(stMsg)) {
+        try {
+          const authInfo = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
+          if (authInfo && authInfo.getAuthorizationUrl) {
+            bootstrap.authUrl = String(authInfo.getAuthorizationUrl() || '');
+          }
+        } catch (aiErr) { /* noop */ }
+      }
+    }
+
     const tpl = HtmlService.createTemplateFromFile('Bestari_Pemasangan');
+    tpl.bootstrapJson =
+      typeof safeJsonForScript_ === 'function'
+        ? safeJsonForScript_(bootstrap)
+        : JSON.stringify(bootstrap).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
     const out = tpl.evaluate().setWidth(860).setHeight(660);
     SpreadsheetApp.getUi().showModalDialog(out, 'Bestari Pemasangan & Kesihatan Sistem — nizom RPH');
   } catch (err) {
     const msg = String((err && err.message) || err || '');
-    if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
+    if (
+      (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 || /authorization is required|not authorized/i.test(msg)) &&
+      typeof paparPanduanTetapanSemulaOAuth_ === 'function'
+    ) {
       paparPanduanTetapanSemulaOAuth_('sheet');
       return;
     }
@@ -1793,16 +2176,8 @@ function apiGetOwnerRelayStatus(userInfoFromToken) {
       warnings.push(`Gagal membaca peta_sesi: ${regErr.message}`);
     }
 
-    const extractDeployIdFromUrl_ = (u) => {
-      const m = String(u || '').match(/\/s\/([A-Za-z0-9_-]+)\/(?:exec|dev)/);
-      return m && m[1] ? m[1] : '';
-    };
-    const ownerRelayDeploymentId = String(
-      (sysInfo && sysInfo.owner_relay_deployment_id)
-      || props.getProperty('OWNER_RELAY_DEPLOYMENT_ID')
-      || extractDeployIdFromUrl_(urlToCheck)
-      || ''
-    ).trim() || null;
+    const ownerRelayDeploymentId = extractDeploymentIdFromUrl_(urlToCheck) || null;
+    const gasUrl = String((sysInfo && sysInfo.gas_url) || getCurrentGasEditorUrl_() || '').trim() || null;
 
     return {
       success: true,
@@ -1810,6 +2185,7 @@ function apiGetOwnerRelayStatus(userInfoFromToken) {
         configured: configured,
         source: source,
         url: urlToCheck,
+        gasUrl: gasUrl,
         urlValid: urlValid,
         isDevUrl: looksLikeDevUrl,
         cacheHasUrl: !!cachedUrl,
@@ -3033,13 +3409,14 @@ function getSchoolSettingsAsOwner_() {
     id_folder_foto_guru: sysInfo.id_folder_foto_guru || '',
     master_sheet_id: sysSheetId,
     sheet_sistem_url: sheetSistemUrl,
-    deployment_id: sysInfo.deployment_id || '',
-    webapp_url: sysInfo.webapp_url || '',
+    gas_url: sysInfo.gas_url || getCurrentGasEditorUrl_(),
     owner_relay_url: sysInfo.owner_relay_url || '',
-    owner_relay_deployment_id: sysInfo.owner_relay_deployment_id || '',
+    webapp_url: sysInfo.webapp_url || '',
+    deployment_id: extractDeploymentIdFromUrl_(sysInfo.webapp_url),
+    owner_relay_deployment_id: extractDeploymentIdFromUrl_(sysInfo.owner_relay_url),
     versi_sistem: sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
     github_repo: sysInfo.github_repo || (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
-    script_id: String(ScriptApp.getScriptId() || '').trim(),
+    script_id: extractScriptIdFromGasUrl_(sysInfo.gas_url) || String(ScriptApp.getScriptId() || '').trim(),
     tetapan_tambahan_nizom:
       typeof parseTetapanTambahanNizom_ === 'function'
         ? parseTetapanTambahanNizom_(sysInfo.tetapan_tambahan_nizom)

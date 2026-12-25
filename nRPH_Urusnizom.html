@@ -6284,11 +6284,12 @@
           })}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                   ${[
             { key: 'sheet_sistem_url', label: 'Pautan Sheet Sistem', value: settings.sheet_sistem_url || '' },
-            { key: 'webapp_url', label: 'Pautan Aplikasi Utama (Web App)', value: settings.webapp_url || '' },
+            { key: 'gas_url', label: 'Pautan Editor Google Apps Script', value: settings.gas_url || '' },
             { key: 'owner_relay_url', label: 'Pautan Pelayan Pemilik (Owner Relay)', value: settings.owner_relay_url || '' },
+            { key: 'webapp_url', label: 'Pautan Aplikasi Utama (Web App)', value: settings.webapp_url || '' },
           ].map(linkItem => {
             const isCopied = copiedLinkKey === linkItem.key;
             const displayVal = linkItem.value || '-';

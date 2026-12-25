@@ -366,6 +366,39 @@ function getSystemSpreadsheet_() {
   throw new Error('Tidak dapat membuka Sheet Sistem (nizom RPH).');
 }
 
+function extractDeploymentIdFromUrl_(url) {
+  const cleanUrl = String(url || '').trim();
+  if (!cleanUrl) return '';
+  const match = cleanUrl.match(/\/s\/([A-Za-z0-9_-]+)(?:\/(?:exec|dev)(?:\?.*)?|\/?$)/i);
+  if (match && match[1]) return match[1];
+  const depMatch = cleanUrl.match(/deployments\/([A-Za-z0-9_-]+)/i);
+  if (depMatch && depMatch[1]) return depMatch[1];
+  return '';
+}
+
+function extractScriptIdFromGasUrl_(url) {
+  const cleanUrl = String(url || '').trim();
+  if (!cleanUrl) return '';
+  const match = cleanUrl.match(/(?:\/(?:home\/)?projects\/|\/d\/)([A-Za-z0-9_-]+)/i);
+  if (match && match[1]) return match[1];
+  if (/^[A-Za-z0-9_-]{25,120}$/.test(cleanUrl)) return cleanUrl;
+  return '';
+}
+
+function buildGasEditorUrl_(scriptId) {
+  const cleanId = String(scriptId || '').trim();
+  if (!cleanId) return '';
+  return `https://script.google.com/home/projects/${cleanId}/edit`;
+}
+
+function getCurrentGasEditorUrl_() {
+  try {
+    return buildGasEditorUrl_(ScriptApp.getScriptId());
+  } catch (e) {
+    return '';
+  }
+}
+
 function loadSystemInfoFromSheet_() {
   const ss = getSystemSpreadsheet_();
   const sheet = ss.getSheetByName('TetapanAsas');
@@ -397,10 +430,17 @@ function loadSystemInfoFromSheet_() {
   const tetapanTambahanObj = parseTetapanTambahanNizom_(kv.tetapan_tambahan_nizom);
   const tetapanTambahanStr = JSON.stringify(tetapanTambahanObj);
 
+  const webappUrl = String(kv.webapp_url || '').trim();
+  const ownerRelayUrl = String(kv.owner_relay_url || '').trim();
+  const gasUrl = String(kv.gas_url || '').trim() || getCurrentGasEditorUrl_();
+  const derivedUiDeploymentId = extractDeploymentIdFromUrl_(webappUrl);
+  const derivedOwnerRelayDeploymentId = extractDeploymentIdFromUrl_(ownerRelayUrl);
+
   const sysInfo = {
     nama_sekolah: String(kv.nama_sekolah || '').trim(),
     emel_sekolah: String(kv.emel_sekolah || '').trim(),
     id_logo_sekolah: String(kv.id_logo_sekolah || '').trim(),
+    aras_kelas: String(kv.aras_kelas || 'Tingkatan').trim() || 'Tingkatan',
     senarai_sesi: senaraiSesi,
     senarai_sesi_str: senaraiSesi.join('|'),
     sesi_semasa: sesiSemasa,
@@ -408,22 +448,23 @@ function loadSystemInfoFromSheet_() {
     id_gdoc_templat_rph: String(kv.id_gdoc_templat_rph || '').trim(),
     id_folder_perkara_rph: String(kv.id_folder_perkara_rph || '').trim(),
     id_folder_foto_guru: String(kv.id_folder_foto_guru || '').trim(),
-    deployment_id: String(kv.deployment_id || '').trim(),
-    webapp_url: String(kv.webapp_url || '').trim(),
-    owner_relay_url: String(kv.owner_relay_url || '').trim(),
-    aras_kelas: String(kv.aras_kelas || 'Tingkatan').trim() || 'Tingkatan',
-    tetapan_tambahan_nizom: tetapanTambahanObj,
-    tetapan_tambahan_nizom_str: tetapanTambahanStr,
-    tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
-    bahasa_rph_aktif: bahasaAktif,
-    bahasa_rph_aktif_str: bahasaAktif.join('|'),
-    versi_sistem:
-      String(kv.versi_sistem || '').trim() ||
-      (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    gas_url: gasUrl,
+    owner_relay_url: ownerRelayUrl,
+    webapp_url: webappUrl,
     github_repo:
       String(kv.github_repo || '').trim() ||
       (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
-    owner_relay_deployment_id: String(kv.owner_relay_deployment_id || '').trim(),
+    versi_sistem:
+      String(kv.versi_sistem || '').trim() ||
+      (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    bahasa_rph_aktif: bahasaAktif,
+    bahasa_rph_aktif_str: bahasaAktif.join('|'),
+    tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
+    tetapan_tambahan_nizom: tetapanTambahanObj,
+    tetapan_tambahan_nizom_str: tetapanTambahanStr,
+    // Nilai terbitan (tidak disimpan dalam TetapanAsas / ScriptProperties)
+    deployment_id: derivedUiDeploymentId,
+    owner_relay_deployment_id: derivedOwnerRelayDeploymentId,
   };
 
   try {
@@ -433,20 +474,19 @@ function loadSystemInfoFromSheet_() {
       NAMA_SEKOLAH: sysInfo.nama_sekolah,
       EMEL_SEKOLAH: sysInfo.emel_sekolah,
       ID_LOGO_SEKOLAH: sysInfo.id_logo_sekolah,
+      ARAS_KELAS: sysInfo.aras_kelas,
       SENARAI_SESI: sysInfo.senarai_sesi_str,
       SESI_SEMASA: sysInfo.sesi_semasa,
       ID_DOC_TEMPLATE_RPH: sysInfo.id_gdoc_templat_rph,
       ID_FOLDER_PERKARA_RPH: sysInfo.id_folder_perkara_rph,
       ID_FOLDER_FOTO_GURU: sysInfo.id_folder_foto_guru,
-      ARAS_KELAS: sysInfo.aras_kelas,
+      NIZOM_GITHUB_REPO: sysInfo.github_repo,
       BAHASA_RPH_AKTIF: sysInfo.bahasa_rph_aktif_str,
       TETAPAN_TAMBAHAN_NIZOM: sysInfo.tetapan_tambahan_nizom_str,
-      NIZOM_GITHUB_REPO: sysInfo.github_repo,
     };
-    if (sysInfo.deployment_id) propUpdates.UI_WEBAPP_DEPLOYMENT_ID = sysInfo.deployment_id;
+    if (sysInfo.gas_url) propUpdates.GAS_URL = sysInfo.gas_url;
     if (sysInfo.webapp_url) propUpdates.UI_WEBAPP_URL = sysInfo.webapp_url;
     if (sysInfo.owner_relay_url) propUpdates.OWNER_RELAY_WEBAPP_URL = sysInfo.owner_relay_url;
-    if (sysInfo.owner_relay_deployment_id) propUpdates.OWNER_RELAY_DEPLOYMENT_ID = sysInfo.owner_relay_deployment_id;
     if (sysInfo.tetapan_model_ai) propUpdates.GEMINI_MODELS_CONFIG = sysInfo.tetapan_model_ai;
     props.setProperties(propUpdates, false);
     if (Object.keys(petaSesi).length > 0) {
@@ -489,10 +529,14 @@ function getSystemInfo(allowSheetFallback = true) {
       } catch (regErr) { }
       if (props.getProperty('NAMA_SEKOLAH') || senaraiSesi.length > 0 || Object.keys(regMap).length > 0) {
         const bahasaAktif = parseActiveLanguagesList_(props.getProperty('BAHASA_RPH_AKTIF') || '');
+        const propUiUrl = String(props.getProperty('UI_WEBAPP_URL') || '').trim();
+        const propRelayUrl = String(props.getProperty('OWNER_RELAY_WEBAPP_URL') || '').trim();
+        const propGasUrl = String(props.getProperty('GAS_URL') || '').trim() || getCurrentGasEditorUrl_();
         info = {
           nama_sekolah: String(props.getProperty('NAMA_SEKOLAH') || '').trim(),
           emel_sekolah: String(props.getProperty('EMEL_SEKOLAH') || '').trim(),
           id_logo_sekolah: String(props.getProperty('ID_LOGO_SEKOLAH') || '').trim(),
+          aras_kelas: String(props.getProperty('ARAS_KELAS') || 'Tingkatan').trim() || 'Tingkatan',
           senarai_sesi: senaraiSesi,
           senarai_sesi_str: senaraiSesi.join('|'),
           sesi_semasa: sesiSemasa,
@@ -500,20 +544,20 @@ function getSystemInfo(allowSheetFallback = true) {
           id_gdoc_templat_rph: String(props.getProperty('ID_DOC_TEMPLATE_RPH') || '').trim(),
           id_folder_perkara_rph: String(props.getProperty('ID_FOLDER_PERKARA_RPH') || '').trim(),
           id_folder_foto_guru: String(props.getProperty('ID_FOLDER_FOTO_GURU') || '').trim(),
-          deployment_id: String(props.getProperty('UI_WEBAPP_DEPLOYMENT_ID') || '').trim(),
-          webapp_url: String(props.getProperty('UI_WEBAPP_URL') || '').trim(),
-          owner_relay_url: String(props.getProperty('OWNER_RELAY_WEBAPP_URL') || '').trim(),
-          aras_kelas: String(props.getProperty('ARAS_KELAS') || 'Tingkatan').trim() || 'Tingkatan',
-          tetapan_tambahan_nizom: parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM')),
-          tetapan_tambahan_nizom_str: JSON.stringify(parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM'))),
-          tetapan_model_ai: String(props.getProperty('GEMINI_MODELS_CONFIG') || '').trim(),
-          bahasa_rph_aktif: bahasaAktif,
-          bahasa_rph_aktif_str: bahasaAktif.join('|'),
-          versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
+          gas_url: propGasUrl,
+          owner_relay_url: propRelayUrl,
+          webapp_url: propUiUrl,
           github_repo:
             String(props.getProperty('NIZOM_GITHUB_REPO') || '').trim() ||
             (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
-          owner_relay_deployment_id: String(props.getProperty('OWNER_RELAY_DEPLOYMENT_ID') || '').trim(),
+          versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
+          bahasa_rph_aktif: bahasaAktif,
+          bahasa_rph_aktif_str: bahasaAktif.join('|'),
+          tetapan_model_ai: String(props.getProperty('GEMINI_MODELS_CONFIG') || '').trim(),
+          tetapan_tambahan_nizom: parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM')),
+          tetapan_tambahan_nizom_str: JSON.stringify(parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM'))),
+          deployment_id: extractDeploymentIdFromUrl_(propUiUrl),
+          owner_relay_deployment_id: extractDeploymentIdFromUrl_(propRelayUrl),
         };
         robustCacheSet(CACHE_KEY_SYSTEM_INFO, info, CACHE_TTL_SECONDS);
       }
@@ -525,6 +569,7 @@ function getSystemInfo(allowSheetFallback = true) {
       nama_sekolah: '',
       emel_sekolah: '',
       id_logo_sekolah: '',
+      aras_kelas: 'Tingkatan',
       senarai_sesi: [],
       senarai_sesi_str: '',
       sesi_semasa: '',
@@ -532,20 +577,23 @@ function getSystemInfo(allowSheetFallback = true) {
       id_gdoc_templat_rph: '',
       id_folder_perkara_rph: '',
       id_folder_foto_guru: '',
-      deployment_id: '',
-      webapp_url: '',
+      gas_url: getCurrentGasEditorUrl_(),
       owner_relay_url: '',
-      aras_kelas: 'Tingkatan',
-      tetapan_tambahan_nizom: getDefaultTetapanTambahanNizom_(),
-      tetapan_tambahan_nizom_str: JSON.stringify(getDefaultTetapanTambahanNizom_()),
-      tetapan_model_ai: '',
+      webapp_url: '',
+      github_repo: typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH',
+      versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
       bahasa_rph_aktif: [...ALL_SUPPORTED_LANGUAGE_CODES_],
       bahasa_rph_aktif_str: ALL_SUPPORTED_LANGUAGE_CODES_.join('|'),
-      versi_sistem: typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0',
-      github_repo: typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH',
+      tetapan_model_ai: '',
+      tetapan_tambahan_nizom: getDefaultTetapanTambahanNizom_(),
+      tetapan_tambahan_nizom_str: JSON.stringify(getDefaultTetapanTambahanNizom_()),
+      deployment_id: '',
       owner_relay_deployment_id: '',
     };
   }
+  info.gas_url = String(info.gas_url || '').trim() || getCurrentGasEditorUrl_();
+  info.deployment_id = extractDeploymentIdFromUrl_(info.webapp_url);
+  info.owner_relay_deployment_id = extractDeploymentIdFromUrl_(info.owner_relay_url);
   info.tetapan_tambahan_nizom = parseTetapanTambahanNizom_(info.tetapan_tambahan_nizom || info.tetapan_tambahan_nizom_str);
   info.tetapan_tambahan_nizom_str = JSON.stringify(info.tetapan_tambahan_nizom);
   if (!info.aras_kelas) {

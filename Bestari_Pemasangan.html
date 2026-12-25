@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bestari Pemasangan Sistem — nizom RPH</title>
+  <title>Panduan Pemasangan Sistem — nizom RPH</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -39,15 +39,15 @@
         nRPH
       </div>
       <div>
-        <h1 class="text-sm font-extrabold text-slate-900 leading-tight">Bestari Pemasangan &amp; Kesihatan Sistem</h1>
-        <p id="hdrMeta" class="text-[11px] text-slate-500">Memuatkan status Google Sheet Sistem...</p>
+        <h1 class="text-sm font-extrabold text-slate-900 leading-tight">Panduan Pemasangan &amp; Kesediaan Sistem</h1>
+        <p id="hdrMeta" class="text-[11px] text-slate-500">Menyemak maklumat sekolah dan status pemasangan...</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
       <span id="healthBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
         Semakan: -/7
       </span>
-      <button type="button" id="btnRefreshAll" onclick="muatStatusSistem(true)" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+      <button type="button" id="btnRefreshAll" onclick="muatStatusSistem(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
         Segar Status
       </button>
     </div>
@@ -60,8 +60,8 @@
       <button type="button" onclick="pilihLangkah(0)" data-step="0" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">0</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">Folder Induk Drive</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep0">Semakan lokasi fail</div>
+          <div class="text-xs font-bold truncate">Pautan Pemasangan &amp; URL</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep0">Salin &amp; simpan pautan</div>
         </div>
         <span id="dotStep0" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
@@ -69,8 +69,8 @@
       <button type="button" onclick="pilihLangkah(1)" data-step="1" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">5 Tabsheet &amp; Pengurus</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep1">Struktur &amp; profil sekolah</div>
+          <div class="text-xs font-bold truncate">Folder Simpanan Drive</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep1">Semakan lokasi fail</div>
         </div>
         <span id="dotStep1" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
@@ -78,8 +78,8 @@
       <button type="button" onclick="pilihLangkah(2)" data-step="2" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">Aset Drive Global</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep2">Folder &amp; Templat GDoc</div>
+          <div class="text-xs font-bold truncate">Helaian Asas &amp; Pentadbir</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep2">Maklumat sekolah &amp; pentadbir</div>
         </div>
         <span id="dotStep2" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
@@ -87,8 +87,8 @@
       <button type="button" onclick="pilihLangkah(3)" data-step="3" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">Dual Deployment</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep3">Owner Relay &amp; UI Web App</div>
+          <div class="text-xs font-bold truncate">Fail &amp; Templat Drive</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep3">Folder &amp; Templat RPH</div>
         </div>
         <span id="dotStep3" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
@@ -96,8 +96,8 @@
       <button type="button" onclick="pilihLangkah(4)" data-step="4" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">4</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">Trigger, Cache &amp; Sesi</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep4">Aktivasi runtime awal</div>
+          <div class="text-xs font-bold truncate">Sesi &amp; Penjadualan</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep4">Sesi persekolahan awal</div>
         </div>
         <span id="dotStep4" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
@@ -105,17 +105,17 @@
       <button type="button" onclick="pilihLangkah(5)" data-step="5" class="step-nav-btn w-full text-left p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition flex items-center gap-2.5">
         <span class="step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">5</span>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold truncate">Semakan &amp; Lancar App</div>
-          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep5">Ringkasan kesihatan 7/7</div>
+          <div class="text-xs font-bold truncate">Semakan Akhir &amp; Buka</div>
+          <div class="step-sub text-[10px] text-slate-500 truncate" id="subStep5">Ringkasan kesediaan 7/7</div>
         </div>
         <span id="dotStep5" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
       </button>
 
       <div class="mt-auto pt-3 border-t border-slate-200 space-y-1.5 text-[11px] text-slate-500 px-1">
-        <div class="font-bold text-slate-700">ID Projek GAS (Script ID):</div>
+        <div class="font-bold text-slate-700">Pautan Editor Projek:</div>
         <div class="flex items-center gap-1">
-          <code id="sidebarScriptId" class="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] truncate flex-1">-</code>
-          <button type="button" onclick="salinTeks('sidebarScriptId', this)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10px]">Salin</button>
+          <code id="sidebarGasUrl" class="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] truncate flex-1">-</code>
+          <button type="button" onclick="salinTeks('sidebarGasUrl', this)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10px]">Salin</button>
         </div>
       </div>
     </aside>
@@ -125,75 +125,140 @@
       <!-- Global Status Alert -->
       <div id="globalAlert" class="hidden rounded-xl border p-3 text-xs font-medium"></div>
 
-      <!-- STEP 0 -->
+      <!-- STEP 0: Pautan Pemasangan & URL Aplikasi -->
       <section id="panel-0" class="step-panel space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 0</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Pautan Pemasangan &amp; URL Aplikasi</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Selepas aplikasi <strong>Pemasang &amp; Pengemaskini nizom RPH</strong> selesai dan menyalin ID Pemasangan ke papan keratan, klik butang besar di bawah untuk menjana dan menguji kedua-dua pautan secara automatik.
+            </p>
+          </div>
+
+          <!-- Bahagian A: Butang Besar Tampal ID Pemasangan -->
+          <div class="rounded-2xl bg-gradient-to-br from-teal-50 via-cyan-50/70 to-blue-50/60 border border-teal-200 p-4 space-y-3">
+            <button type="button" id="btnPasteInstallId" onclick="tindakanTampalIdPemasangan()" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-teal-700 to-blue-800 hover:from-teal-800 hover:to-blue-900 text-white text-sm font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              <span>Tampal ID Pemasangan</span>
+            </button>
+            <p class="text-[11px] text-teal-900/80 text-center leading-relaxed">
+              Format disokong: <code class="px-1.5 py-0.5 rounded bg-white/80 border border-teal-200 font-mono text-[10px]">NIZOM_RPH|RelayID|WebAppID|Domain</code> (atau <code class="px-1.5 py-0.5 rounded bg-white/80 border border-teal-200 font-mono text-[10px]">RelayID|WebAppID</code>).
+            </p>
+
+            <!-- Sandaran Manual (Tersembunyi secara lalai; dibuka hanya jika bacaan clipboard disekat / gagal) -->
+            <div id="manualPasteBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5">
+              <div id="manualPasteHint" class="text-[11px] font-bold text-amber-900 leading-relaxed">
+                Pelayar menyekat bacaan papan keratan secara automatik dalam tetingkap ini. Sila tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px]">Ctrl+V</kbd> dalam kotak di bawah, kemudian klik butang jana.
+              </div>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input id="inpManualInstallId" type="text" placeholder="NIZOM_RPH|AKfycb...|AKfycb...|moe-dl.edu.my" onkeydown="if(event.key==='Enter'){event.preventDefault();tindakanJanaDariInputManual();}" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-mono text-slate-800 focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+                <button type="button" onclick="tindakanJanaDariInputManual()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm shrink-0 transition">
+                  Jana URL &amp; Uji Sambungan
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bahagian B: 2 URL Aplikasi yang Dijana / Disimpan -->
+          <div class="space-y-3 pt-1">
+            <div class="text-xs font-extrabold text-slate-800">Pautan Aplikasi nizom RPH</div>
+            <div>
+              <label for="inpRelayUrl" class="block text-[11px] font-bold text-slate-700 mb-1">Pautan Akses Pengurus (Owner Relay — berakhir dengan <code>/exec</code>)</label>
+              <input id="inpRelayUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              <p class="text-[10px] text-slate-500 mt-1">Digunakan untuk pengurusan data rasmi bagi pihak pemilik fail.</p>
+            </div>
+            <div>
+              <label for="inpUiUrl" class="block text-[11px] font-bold text-slate-700 mb-1">Pautan Aplikasi Utama untuk Guru (Web App — berakhir dengan <code>/exec</code>)</label>
+              <input id="inpUiUrl" type="url" placeholder="https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              <p class="text-[10px] text-slate-500 mt-1">Pautan rasmi yang akan diedarkan kepada semua guru sekolah anda.</p>
+            </div>
+          </div>
+
+          <div id="pingResultBox" class="hidden rounded-xl border p-3 text-xs"></div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="tindakanSimpanUjiPautan()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition">
+              Simpan Pautan &amp; Uji Sambungan
+            </button>
+            <button type="button" onclick="pilihLangkah(1)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+              Langkah 1 &rarr;
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 1: Folder Simpanan Drive -->
+      <section id="panel-1" class="step-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="inline-block px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 0</span>
-              <h2 class="text-base font-extrabold text-slate-900 mt-1">Penyediaan Folder Induk Google Drive</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Semua folder aset sekolah (<code>PerkaraRPH</code>, <code>FotoGuru</code>, <code>RPH-&lt;sesi&gt;</code>) akan dicipta di dalam folder yang sama dengan Sheet Sistem ini.</p>
+              <span class="inline-block px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 1</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-1">Penyusunan Folder Simpanan Google Drive</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Semua folder sekolah (<code>PerkaraRPH</code>, <code>FotoGuru</code>, dan rekod sesi tahunan) akan diletakkan secara kemas di dalam folder yang sama dengan fail utama ini.</p>
             </div>
             <span id="badgeLokasiDrive" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">-</span>
           </div>
 
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
-            <div><span class="font-bold text-slate-700">Fail Sheet Sistem:</span> <span id="infoSheetName" class="text-slate-900">-</span></div>
-            <div><span class="font-bold text-slate-700">Folder Semasa:</span> <span id="infoParentFolder" class="font-semibold text-teal-700">-</span></div>
+            <div><span class="font-bold text-slate-700">Nama Fail Utama:</span> <span id="infoSheetName" class="text-slate-900">-</span></div>
+            <div><span class="font-bold text-slate-700">Lokasi Folder Semasa:</span> <span id="infoParentFolder" class="font-semibold text-teal-700">-</span></div>
           </div>
 
           <div id="kotakPindahFolder" class="space-y-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Nama Folder Induk Baharu (jika masih di root My Drive)</label>
-              <input id="inpNamaFolder" type="text" value="nizom RPH" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nama Folder Utama Baharu (jika fail masih berada di ruang luar My Drive)</label>
+              <input id="inpNamaFolder" type="text" value="nizom RPH" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btnPindahFolder" onclick="tindakanPindahFolder()" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition">
-                Cipta Folder &amp; Pindahkan Sheet Sistem
+              <button type="button" id="btnPindahFolder" onclick="tindakanPindahFolder()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
+                Cipta Folder &amp; Pindahkan Fail Utama
               </button>
-              <button type="button" onclick="pilihLangkah(1)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
-                Terus ke Langkah 1 &rarr;
+              <button type="button" onclick="pilihLangkah(2)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                Langkah 2 &rarr;
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- STEP 1 -->
-      <section id="panel-1" class="step-panel hidden space-y-4">
+      <!-- STEP 2: Helaian Asas & Pentadbir -->
+      <section id="panel-2" class="step-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div>
-            <span class="inline-block px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 1</span>
-            <h2 class="text-base font-extrabold text-slate-900 mt-1">Struktur 5 Tabsheet Sheet Sistem &amp; Pengurus Pertama</h2>
+            <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 2</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Helaian Asas Sekolah &amp; Pentadbir Pertama</h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              Operasi ini bersifat <strong>idempoten &amp; selamat</strong>: tab asal <code>nizom RPH</code> dikekalkan di posisi pertama dan data sedia ada tidak dipadam.
+              Tindakan ini akan melengkapkan 5 helaian asas Google Sheet sekolah anda secara teratur tanpa memadam maklumat yang sudah sedia ada.
             </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Rasmi Sekolah</label>
-              <input id="inpNamaSekolah" type="text" placeholder="Cth: SMK Padang Pak Amat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input id="inpNamaSekolah" type="text" placeholder="Cth: SMK Padang Pak Amat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Emel Rasmi Sekolah</label>
-              <input id="inpEmelSekolah" type="email" placeholder="Cth: sekolah@moe-dl.edu.my" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input id="inpEmelSekolah" type="email" placeholder="Cth: sekolah@moe-dl.edu.my" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Aras Kelas Sekolah</label>
-              <select id="inpArasKelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <select id="inpArasKelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <option value="Tingkatan">Tingkatan (Sekolah Menengah)</option>
                 <option value="Tahun">Tahun (Sekolah Rendah)</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Repositori GitHub Kemas Kini</label>
-              <input id="inpGithubRepo" type="text" value="zaimuddin/nizom-RPH" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Sumber Kemas Kini (Repositori GitHub)</label>
+              <input id="inpGithubRepo" type="text" value="zaimuddin/nizom-RPH" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             </div>
           </div>
 
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-3">
-            <div class="text-xs font-extrabold text-slate-800">Maklumat Pengurus Pertama (Auto-daftar ke <code>SenaraiGuru</code> jika kosong)</div>
+            <div class="text-xs font-extrabold text-slate-800">Maklumat Pengurus / Pentadbir Pertama (dimasukkan ke helaian <code>SenaraiGuru</code>)</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Emel Google / DELIMa Pemilik</label>
@@ -214,34 +279,34 @@
             </div>
             <div class="flex flex-wrap gap-4 pt-1">
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer">
-                <input id="chkPemilikPentadbir" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+                <input id="chkPemilikPentadbir" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
                 <span>Turut didaftarkan sebagai Pentadbir Sekolah</span>
               </label>
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer">
-                <input id="chkPemilikPengesah" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+                <input id="chkPemilikPengesah" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
                 <span>Turut didaftarkan sebagai Pengesah RPH</span>
               </label>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="tindakanInisialisasiSheet()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
-              Jana &amp; Lengkapkan 5 Tabsheet Sistem
+            <button type="button" onclick="tindakanInisialisasiSheet()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow-sm transition">
+              Sediakan &amp; Lengkapkan 5 Helaian Asas
             </button>
-            <button type="button" onclick="pilihLangkah(2)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
-              Langkah 2 &rarr;
+            <button type="button" onclick="pilihLangkah(3)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+              Langkah 3 &rarr;
             </button>
           </div>
         </div>
       </section>
 
-      <!-- STEP 2 -->
-      <section id="panel-2" class="step-panel hidden space-y-4">
+      <!-- STEP 3: Fail & Templat Drive -->
+      <section id="panel-3" class="step-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div>
-            <span class="inline-block px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 2</span>
-            <h2 class="text-base font-extrabold text-slate-900 mt-1">Penyediaan Aset Global Google Drive</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Menyedia dan mengesahkan folder <code>PerkaraRPH/</code>, <code>FotoGuru/</code>, serta Google Doc <code>Templat Gabungan RPH</code> di dalam folder induk sistem.</p>
+            <span class="inline-block px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 3</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Penyediaan Folder &amp; Templat Google Drive</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Menyediakan folder <code>PerkaraRPH</code>, folder <code>FotoGuru</code>, serta dokumen Google Docs <code>Templat Gabungan RPH</code> di dalam folder utama sekolah anda.</p>
           </div>
 
           <div id="gridAsetDrive" class="grid grid-cols-1 gap-2.5 text-xs">
@@ -261,69 +326,7 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="tindakanSediaAsetDrive()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition">
-              Sediakan &amp; Sahkan Semua Aset Drive
-            </button>
-            <button type="button" onclick="pilihLangkah(3)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
-              Langkah 3 &rarr;
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 3 -->
-      <section id="panel-3" class="step-panel hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div>
-            <span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 3</span>
-            <h2 class="text-base font-extrabold text-slate-900 mt-1">Pendaftaran Dual Deployment Web App &amp; Ujian Ping</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Sistem memerlukan <strong>2 Web App Deployment</strong> berbeza: (1) <strong>Owner Relay</strong> untuk operasi pentadbiran &amp; (2) <strong>UI Web App</strong> untuk kegunaan guru.</p>
-          </div>
-
-          <!-- Guide Tabs -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
-            <div class="flex gap-2">
-              <button type="button" id="tabDeployCli" onclick="tukarPanduanDeploy('cli')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white">Laluan Pantas: PowerShell + Bun + CLASP</button>
-              <button type="button" id="tabDeployManual" onclick="tukarPanduanDeploy('manual')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white border border-slate-300 text-slate-700">Laluan Manual GAS IDE</button>
-            </div>
-            <div id="boxDeployCli" class="space-y-1.5 text-[11px] text-slate-700">
-              <p>Jalankan arahan ini di folder projek untuk mencipta kedua-dua deployment secara automatik:</p>
-              <div class="flex items-center gap-2">
-                <code id="cmdInstallCli" class="flex-1 bg-slate-900 text-emerald-300 px-3 py-2 rounded-lg font-mono text-[11px] overflow-x-auto whitespace-nowrap">.\scripts\nizom-deploy.ps1 -Mode Install -ScriptId "-"</code>
-                <button type="button" onclick="salinTeks('cmdInstallCli', this)" class="px-2.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px] shrink-0">Salin</button>
-              </div>
-            </div>
-            <div id="boxDeployManual" class="hidden space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
-              <div><strong>1. Owner Relay Web App</strong> (di <em>Extensions &rarr; Apps Script &rarr; Deploy &rarr; New deployment</em>):<br />
-              Execute as: <strong>Me (pemilik)</strong> · Who has access: <strong>Anyone</strong> (<em>Anyone, even anonymous</em>) &rarr; Salin URL <code>/exec</code> &amp; Deployment ID.</div>
-              <div><strong>2. UI Web App</strong> (<em>New deployment</em> kali kedua):<br />
-              Execute as: <strong>User accessing the web app</strong> · Who has access: <strong>Anyone within domain</strong> (atau <em>Anyone with Google account</em>) &rarr; Salin URL <code>/exec</code> &amp; Deployment ID.</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">URL Owner Relay (<code>/exec</code> — Sel B12)</label>
-              <input id="inpRelayUrl" type="url" placeholder="https://script.google.com/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">Owner Relay Deployment ID (Sel B19)</label>
-              <input id="inpRelayDepId" type="text" placeholder="AKfycb..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">UI Web App Deployment ID (Sel B10)</label>
-              <input id="inpUiDepId" type="text" placeholder="AKfycb..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">URL UI Web App (<code>/exec</code> — Sel B11)</label>
-              <input id="inpUiUrl" type="url" placeholder="https://script.google.com/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
-            </div>
-          </div>
-
-          <div id="pingResultBox" class="hidden rounded-xl border p-3 text-xs"></div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="tindakanSimpanUjiDeployment()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
-              Simpan &amp; Uji Ping Owner Relay
+              Sediakan &amp; Sahkan Semua Folder &amp; Templat
             </button>
             <button type="button" onclick="pilihLangkah(4)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
               Langkah 4 &rarr;
@@ -332,24 +335,24 @@
         </div>
       </section>
 
-      <!-- STEP 4 -->
+      <!-- STEP 4: Sesi Persekolahan & Penjadualan -->
       <section id="panel-4" class="step-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div>
             <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 4</span>
-            <h2 class="text-base font-extrabold text-slate-900 mt-1">Pengaktifan Trigger, Cache &amp; Sesi Persekolahan Pertama</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Menyegerakkan konfigurasi ke <code>ScriptProperties</code>, memasang trigger berjadual, mencipta sesi pertama (jika belum wujud), dan menyegarkan cache.</p>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Sesi Persekolahan Pertama &amp; Penjadualan Automatik</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Menetapkan sesi persekolahan pertama sekolah anda serta mengaktifkan tugas automatik harian (penyegerakan data, statistik, dan semakan versi baharu).</p>
           </div>
 
           <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">
             <input id="chkPasangTrigger" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" />
-            <span>Pasang semua trigger sistem (Queue 5 minit, Cleanup 2 pagi, Analytics, Cache Harian 6 pagi, Semak GitHub 7 pagi)</span>
+            <span>Aktifkan tugas automatik harian (penyegerakan rekod, statistik sekolah, pembersihan dan semakan versi baharu)</span>
           </label>
 
           <div class="rounded-xl border border-slate-200 p-3.5 space-y-3">
             <label class="flex items-center gap-2.5 text-xs font-extrabold text-slate-800 cursor-pointer">
               <input id="chkCiptaSesi" type="checkbox" checked onchange="togolBorangSesi()" class="rounded border-slate-300 text-emerald-600" />
-              <span>Cipta Sesi Persekolahan Pertama &amp; tetapkan sebagai <code>sesi_semasa</code></span>
+              <span>Cipta Sesi Persekolahan Pertama &amp; tetapkan sebagai sesi aktif</span>
             </label>
             <div id="borangSesiPertama" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
@@ -375,8 +378,8 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="tindakanAktifkanRuntime()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
-              Aktifkan Sistem, Pasang Trigger &amp; Segar Cache
+            <button type="button" onclick="tindakanAktifkanSistem()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+              Aktifkan Sistem &amp; Penjadualan Automatik
             </button>
             <button type="button" onclick="pilihLangkah(5)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
               Langkah 5 &rarr;
@@ -385,29 +388,29 @@
         </div>
       </section>
 
-      <!-- STEP 5 -->
+      <!-- STEP 5: Semakan Akhir & Buka Aplikasi -->
       <section id="panel-5" class="step-panel hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
               <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 5</span>
-              <h2 class="text-base font-extrabold text-slate-900 mt-1">Senarai Semak Kesihatan &amp; Pelancaran Web App</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Pastikan kesemua 7 semakan bertanda hijau sebelum mengedarkan pautan Web App kepada guru.</p>
+              <h2 class="text-base font-extrabold text-slate-900 mt-1">Semakan Akhir &amp; Buka Aplikasi</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pastikan kesemua 7 perkara di bawah bertanda hijau sebelum mengedarkan pautan aplikasi kepada guru.</p>
             </div>
-            <span id="finalScorePill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">-/7</span>
+            <span id="finalScorePill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 text-align-center">-/7</span>
           </div>
 
           <div id="checklistContainer" class="space-y-2 text-xs"></div>
 
           <div id="launchLinksBox" class="rounded-xl bg-indigo-50 border border-indigo-200 p-4 space-y-2.5">
-            <div class="text-xs font-extrabold text-indigo-950">Pautan Rasmi Web App nizom RPH</div>
-            <div id="launchUrlDisplay" class="text-[11px] font-mono text-indigo-800 break-all">URL Web App belum didaftar.</div>
+            <div class="text-xs font-extrabold text-indigo-950">Pautan Rasmi Aplikasi nizom RPH untuk Guru</div>
+            <div id="launchUrlDisplay" class="text-[11px] font-mono text-indigo-800 break-all">Pautan aplikasi belum disimpan pada Langkah 0.</div>
             <div class="flex flex-wrap gap-2 pt-1">
               <a id="btnOpenWebApp" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow-sm">
-                Buka Web App nizom RPH &#8599;
+                Buka Aplikasi nizom RPH &#8599;
               </a>
               <a id="btnOpenUrusnizom" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
-                Buka Modul Urusnizom (Tetapan Lanjut &amp; API AI) &#8599;
+                Buka Tetapan Lanjut Sekolah &#8599;
               </a>
             </div>
           </div>
@@ -420,16 +423,23 @@
   <div id="busyOverlay" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 flex items-center justify-center">
     <div class="bg-white rounded-2xl border border-slate-200 px-6 py-4 shadow-xl flex items-center gap-3">
       <div class="w-5 h-5 rounded-full border-2 border-teal-700 border-t-transparent animate-spin"></div>
-      <span id="busyMsg" class="text-xs font-bold text-slate-800">Memproses...</span>
+      <span id="busyMsg" class="text-xs font-bold text-slate-800">Sedang memproses...</span>
     </div>
   </div>
 
+  <script>
+    window.__BESTARI_BOOTSTRAP__ = <?!= bootstrapJson ?>;
+  </script>
   <script>
     let currentStep = 0;
     let systemStatus = null;
 
     function runGasApi(fnName, arg) {
       return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Sambungan Google Apps Script tidak tersedia dalam tetingkap ini.'));
+          return;
+        }
         const runner = google.script.run
           .withSuccessHandler((res) => resolve(res))
           .withFailureHandler((err) => reject(new Error(err?.message || String(err))));
@@ -444,7 +454,7 @@
     function setBusy(isBusy, msg) {
       const el = document.getElementById('busyOverlay');
       if (isBusy) {
-        document.getElementById('busyMsg').textContent = msg || 'Memproses...';
+        document.getElementById('busyMsg').textContent = msg || 'Sedang memproses...';
         el.classList.remove('hidden');
       } else {
         el.classList.add('hidden');
@@ -469,17 +479,41 @@
       document.getElementById('globalAlert').classList.add('hidden');
     }
 
-    function handleGasError(err) {
+    function terapkanGasUrlFallback(gasUrl) {
+      const clean = String(gasUrl || '').trim();
+      if (!clean) return;
+      const inp = document.getElementById('inpGasUrl');
+      if (inp && !inp.value) inp.value = clean;
+      const side = document.getElementById('sidebarGasUrl');
+      if (side && (!side.textContent || side.textContent === '-')) side.textContent = clean;
+    }
+
+    function handleGasError(err, extraMeta) {
       const msg = String(err?.message || err || 'Ralat tidak diketahui.');
-      if (msg.includes('OAUTH_TIDAK_LENGKAP')) {
+      const authUrl = extraMeta?.authUrl && isSafeHttpUrl(extraMeta.authUrl) ? extraMeta.authUrl : '';
+      const stage = extraMeta?.stage ? ` (Langkah: <code>${escapeText(extraMeta.stage)}</code>)` : '';
+      if (extraMeta?.gasUrl) {
+        terapkanGasUrlFallback(extraMeta.gasUrl);
+      }
+
+      if (/OAUTH_TIDAK_LENGKAP|authorization is required|not authorized|permission/i.test(msg)) {
+        const authBtn = authUrl
+          ? ` <a href="${escapeText(authUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-bold">Luluskan kebenaran sekarang &#8599;</a>`
+          : '';
         showAlert(
           'error',
-          '<strong>Kebenaran Penuh OAuth DELIMa Diperlukan:</strong> Sila buka ' +
-            '<a href="https://myaccount.google.com/linkedapps" target="_blank" rel="noopener noreferrer" class="underline font-bold">https://myaccount.google.com/linkedapps</a>, ' +
-            'padam kebenaran <strong>nizom RPH</strong>, buka semula dan pastikan checkbox <strong>&ldquo;Select all&rdquo;</strong> ditanda sebelum klik Continue.'
+          '<div class="space-y-1.5">' +
+            '<div><strong>Kebenaran Akses Google Perlu Disahkan Semula:</strong></div>' +
+            '<ul class="list-disc list-inside space-y-0.5">' +
+              '<li>Jika pelayar Chrome anda log masuk lebih daripada satu akaun Google, buka Google Sheet ini dalam tetingkap <strong>Incognito</strong> atau profil Chrome yang hanya log masuk akaun pemilik sahaja.</li>' +
+              '<li>Atau buka <a href="https://myaccount.google.com/linkedapps" target="_blank" rel="noopener noreferrer" class="underline font-bold">https://myaccount.google.com/linkedapps</a>, padam kebenaran <strong>nizom RPH</strong>, segar semula Google Sheet, dan tandakan <strong>&ldquo;Select all&rdquo;</strong> semasa memberi izin.' + authBtn + '</li>' +
+              '<li>Jika anda baru sahaja memberi izin, tutup dialog ini, tekan <strong>Refresh (F5)</strong> pada tab Google Sheet, kemudian buka semula menu <em>Mula Bestari Pemasangan Sistem</em>.</li>' +
+            '</ul>' +
+            `<div class="text-[10px] opacity-80 pt-0.5">Butiran ralat: ${escapeText(msg)}${stage}</div>` +
+          '</div>'
         );
       } else {
-        showAlert('error', escapeText(msg));
+        showAlert('error', `${escapeText(msg)}${stage}`);
       }
     }
 
@@ -508,18 +542,6 @@
       }
     }
 
-    function tukarPanduanDeploy(mode) {
-      const isCli = mode === 'cli';
-      document.getElementById('boxDeployCli').classList.toggle('hidden', !isCli);
-      document.getElementById('boxDeployManual').classList.toggle('hidden', isCli);
-      document.getElementById('tabDeployCli').className = isCli
-        ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white'
-        : 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white border border-slate-300 text-slate-700';
-      document.getElementById('tabDeployManual').className = !isCli
-        ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white'
-        : 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white border border-slate-300 text-slate-700';
-    }
-
     function togolBorangSesi() {
       const checked = document.getElementById('chkCiptaSesi').checked;
       document.getElementById('borangSesiPertama').classList.toggle('hidden', !checked);
@@ -542,27 +564,36 @@
       }
     }
 
-    function salinTeks(elId, btnEl) {
-      const txt = document.getElementById(elId)?.textContent || '';
+    function salinRentetan(txt, btnEl) {
       if (!txt || txt === '-') return;
       const markCopied = () => {
         if (!btnEl) return;
         const asal = btnEl.textContent;
         btnEl.textContent = 'Disalin!';
-        setTimeout(() => { btnEl.textContent = asal; }, 1200);
+        setTimeout(() => { btnEl.textContent = asal; }, 1400);
       };
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         navigator.clipboard.writeText(txt)
           .then(markCopied)
           .catch(() => {
             if (fallbackCopyText(txt)) markCopied();
-            else showAlert('warn', 'Gagal menyalin secara automatik. Sila salin teks secara manual.');
+            else showAlert('warn', 'Gagal menyalin secara automatik. Sila salin pautan secara manual.');
           });
       } else if (fallbackCopyText(txt)) {
         markCopied();
       } else {
-        showAlert('warn', 'Gagal menyalin secara automatik. Sila salin teks secara manual.');
+        showAlert('warn', 'Gagal menyalin secara automatik. Sila salin pautan secara manual.');
       }
+    }
+
+    function salinTeks(elId, btnEl) {
+      const txt = document.getElementById(elId)?.textContent || '';
+      salinRentetan(txt, btnEl);
+    }
+
+    function salinNilaiInput(elId, btnEl) {
+      const txt = document.getElementById(elId)?.value || '';
+      salinRentetan(txt, btnEl);
     }
 
     function setStepDot(idx, isOk) {
@@ -576,9 +607,12 @@
       systemStatus = st;
 
       document.getElementById('hdrMeta').textContent =
-        `${st.tetapanAsas.nama_sekolah || st.masterSheetName || 'Sheet Sistem'} · Versi ${st.tetapanAsas.versi_sistem || '2.0.0'}`;
-      document.getElementById('sidebarScriptId').textContent = st.scriptId || '-';
-      document.getElementById('cmdInstallCli').textContent = `.\\scripts\\nizom-deploy.ps1 -Mode Install -ScriptId "${st.scriptId || ''}"`;
+        `${st.tetapanAsas.nama_sekolah || st.masterSheetName || 'Fail Utama Sekolah'} · Versi ${st.tetapanAsas.versi_sistem || '2.1.0'}`;
+
+      const gasUrlVal = String(st.gasUrl || st.tetapanAsas.gas_url || '').trim();
+      document.getElementById('sidebarGasUrl').textContent = gasUrlVal || '-';
+      const inpGas = document.getElementById('inpGasUrl');
+      if (inpGas) inpGas.value = gasUrlVal;
 
       const badge = document.getElementById('healthBadge');
       badge.textContent = `Semakan: ${st.bilLulus}/${st.jumlahSemakan}`;
@@ -586,20 +620,39 @@
         ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
         : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
 
-      // Step 0
-      document.getElementById('infoSheetName').textContent = `${st.masterSheetName} (${st.masterSheetId})`;
-      document.getElementById('infoParentFolder').textContent = `${st.parentFolderName}${st.diRootMyDrive ? ' (Root My Drive — disyorkan pindah)' : ' (Folder Induk Khusus)'}`;
+      // Langkah 0: Pautan Pemasangan & URL Aplikasi
+      if (st.driveAccessError) {
+        showAlert(
+          'warn',
+          '<strong>Perhatian Akses Google Drive:</strong> Pautan Editor Apps Script sudah dikesan dan boleh disalin, tetapi semakan folder Google Drive memerlukan kebenaran penuh. ' +
+          'Tutup dialog ini, tekan F5 pada Google Sheet, dan pastikan semua kotak kebenaran ditanda (<em>Select all</em>).' +
+          `<div class="text-[10px] opacity-80 mt-1">Butiran: ${escapeText(st.driveAccessError)}</div>`
+        );
+      }
+      if (!document.getElementById('inpRelayUrl').value && st.tetapanAsas.owner_relay_url) {
+        document.getElementById('inpRelayUrl').value = st.tetapanAsas.owner_relay_url;
+      }
+      if (!document.getElementById('inpUiUrl').value && st.tetapanAsas.webapp_url) {
+        document.getElementById('inpUiUrl').value = st.tetapanAsas.webapp_url;
+      }
+      const depOk = Boolean(st.tetapanAsas.owner_relay_url && st.tetapanAsas.webapp_url);
+      setStepDot(0, depOk);
+      document.getElementById('subStep0').textContent = depOk ? 'Pautan sudah disimpan' : 'Menunggu pautan /exec';
+
+      // Langkah 1: Folder Simpanan Drive
+      document.getElementById('infoSheetName').textContent = st.masterSheetName || 'nizom RPH';
+      document.getElementById('infoParentFolder').textContent = `${st.parentFolderName}${st.diRootMyDrive ? ' (ruang luar My Drive — disyorkan pindah)' : ' (Folder khusus)'}`;
       const badgeLokasi = document.getElementById('badgeLokasiDrive');
-      badgeLokasi.textContent = st.diRootMyDrive ? 'Di Root My Drive' : 'Teratur Dalam Folder';
+      badgeLokasi.textContent = st.diRootMyDrive ? 'Di Luar Folder' : 'Teratur Dalam Folder';
       badgeLokasi.className = st.diRootMyDrive
         ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0'
         : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 shrink-0';
       document.getElementById('btnPindahFolder').disabled = !st.diRootMyDrive;
       document.getElementById('btnPindahFolder').classList.toggle('opacity-50', !st.diRootMyDrive);
-      setStepDot(0, !st.diRootMyDrive);
-      document.getElementById('subStep0').textContent = st.diRootMyDrive ? 'Perlu pindah folder' : st.parentFolderName;
+      setStepDot(1, !st.diRootMyDrive);
+      document.getElementById('subStep1').textContent = st.diRootMyDrive ? 'Perlu pindah folder' : st.parentFolderName;
 
-      // Step 1
+      // Langkah 2: Helaian Asas & Pentadbir
       if (!document.getElementById('inpNamaSekolah').value && st.tetapanAsas.nama_sekolah) {
         document.getElementById('inpNamaSekolah').value = st.tetapanAsas.nama_sekolah;
       }
@@ -614,13 +667,13 @@
         if (!document.getElementById('inpPemilikEmail').value) document.getElementById('inpPemilikEmail').value = st.pemilik.email || '';
         if (!document.getElementById('inpPemilikNama').value) document.getElementById('inpPemilikNama').value = st.pemilik.name || '';
       }
-      setStepDot(1, st.semuaTabWujud && st.adaPengurus);
-      document.getElementById('subStep1').textContent = st.semuaTabWujud && st.adaPengurus ? '5/5 tab & pengurus siap' : 'Belum lengkap';
+      setStepDot(2, st.semuaTabWujud && st.adaPengurus);
+      document.getElementById('subStep2').textContent = st.semuaTabWujud && st.adaPengurus ? '5/5 helaian & pentadbir' : 'Belum lengkap';
 
-      // Step 2
-      document.getElementById('valPerkaraId').textContent = st.asetDrive.id_folder_perkara_rph || 'Belum dijana';
-      document.getElementById('valFotoId').textContent = st.asetDrive.id_folder_foto_guru || 'Belum dijana';
-      document.getElementById('valTemplatId').textContent = st.asetDrive.id_gdoc_templat_rph || 'Belum dijana';
+      // Langkah 3: Fail & Templat Drive
+      document.getElementById('valPerkaraId').textContent = st.asetDrive.id_folder_perkara_rph || 'Belum disediakan';
+      document.getElementById('valFotoId').textContent = st.asetDrive.id_folder_foto_guru || 'Belum disediakan';
+      document.getElementById('valTemplatId').textContent = st.asetDrive.id_gdoc_templat_rph || 'Belum disediakan';
       const setAsetPill = (elId, ok) => {
         const el = document.getElementById(elId);
         el.textContent = ok ? 'Siap' : 'Belum';
@@ -630,27 +683,10 @@
       setAsetPill('stFoto', st.asetDrive.fotoOk);
       setAsetPill('stTemplat', st.asetDrive.templatOk);
       const asetSemua = st.asetDrive.perkaraOk && st.asetDrive.fotoOk && st.asetDrive.templatOk;
-      setStepDot(2, asetSemua);
-      document.getElementById('subStep2').textContent = asetSemua ? '3/3 aset Drive siap' : 'Perlu jana aset';
+      setStepDot(3, asetSemua);
+      document.getElementById('subStep3').textContent = asetSemua ? '3/3 folder & templat siap' : 'Perlu disediakan';
 
-      // Step 3
-      if (!document.getElementById('inpRelayUrl').value && st.tetapanAsas.owner_relay_url) {
-        document.getElementById('inpRelayUrl').value = st.tetapanAsas.owner_relay_url;
-      }
-      if (!document.getElementById('inpRelayDepId').value && st.tetapanAsas.owner_relay_deployment_id) {
-        document.getElementById('inpRelayDepId').value = st.tetapanAsas.owner_relay_deployment_id;
-      }
-      if (!document.getElementById('inpUiUrl').value && st.tetapanAsas.webapp_url) {
-        document.getElementById('inpUiUrl').value = st.tetapanAsas.webapp_url;
-      }
-      if (!document.getElementById('inpUiDepId').value && st.tetapanAsas.deployment_id) {
-        document.getElementById('inpUiDepId').value = st.tetapanAsas.deployment_id;
-      }
-      const depOk = Boolean(st.tetapanAsas.owner_relay_url && st.tetapanAsas.webapp_url);
-      setStepDot(3, depOk);
-      document.getElementById('subStep3').textContent = depOk ? 'URL didaftar' : 'Menunggu URL /exec';
-
-      // Step 4
+      // Langkah 4: Sesi & Penjadualan
       const hasSesi = (st.tetapanAsas.senarai_sesi || []).length > 0 && Boolean(st.tetapanAsas.sesi_semasa);
       if (hasSesi) {
         document.getElementById('chkCiptaSesi').checked = false;
@@ -659,11 +695,11 @@
       const trigList = st.triggersAktif || [];
       const trigOk = trigList.includes('processAllQueues') && trigList.includes('dailyCacheRefresh');
       setStepDot(4, trigOk && hasSesi);
-      document.getElementById('subStep4').textContent = trigOk && hasSesi ? `Sesi ${st.tetapanAsas.sesi_semasa} aktif` : 'Perlu pengaktifan';
+      document.getElementById('subStep4').textContent = trigOk && hasSesi ? `Sesi ${st.tetapanAsas.sesi_semasa} aktif` : 'Perlu diaktifkan';
 
-      // Step 5
+      // Langkah 5: Semakan Akhir
       setStepDot(5, st.semuaSiap);
-      document.getElementById('subStep5').textContent = st.semuaSiap ? 'Sedia dilancarkan!' : `${st.bilLulus}/${st.jumlahSemakan} lulus`;
+      document.getElementById('subStep5').textContent = st.semuaSiap ? 'Sedia digunakan!' : `${st.bilLulus}/${st.jumlahSemakan} lulus`;
       document.getElementById('finalScorePill').textContent = `${st.bilLulus}/${st.jumlahSemakan} Lulus`;
       document.getElementById('finalScorePill').className = st.semuaSiap
         ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800'
@@ -691,30 +727,194 @@
         btnUrus.classList.remove('hidden');
       } else {
         document.getElementById('launchUrlDisplay').textContent = webUrl
-          ? 'URL Web App tidak sah (mestilah bermula dengan https://).'
-          : 'URL Web App belum didaftar pada Langkah 3.';
+          ? 'Pautan aplikasi tidak sah (mestilah bermula dengan https://).'
+          : 'Pautan aplikasi belum disimpan pada Langkah 0.';
         btnApp.classList.add('hidden');
         btnUrus.classList.add('hidden');
       }
     }
 
+    function pilihLangkahAutomatik(st) {
+      if (!st) return;
+      if (!st.tetapanAsas.owner_relay_url || !st.tetapanAsas.webapp_url) pilihLangkah(0);
+      else if (st.diRootMyDrive) pilihLangkah(1);
+      else if (!st.semuaTabWujud || !st.adaPengurus) pilihLangkah(2);
+      else if (!st.asetDrive.perkaraOk || !st.asetDrive.fotoOk || !st.asetDrive.templatOk) pilihLangkah(3);
+      else if (!st.semuaSiap) pilihLangkah(4);
+      else pilihLangkah(5);
+    }
+
     function muatStatusSistem(autoPilihLangkah) {
       hideAlert();
-      setBusy(true, 'Menyemak struktur & status sistem...');
+      setBusy(true, 'Menyemak status pemasangan sekolah...');
       runGasApi('apiBestariDapatkanStatus')
         .then((res) => {
           if (!res || !res.success) {
-            throw new Error(res?.error || 'Gagal mendapatkan status sistem.');
+            const errObj = new Error(res?.error || 'Gagal mendapatkan status sistem.');
+            handleGasError(errObj, res?.data || null);
+            return;
           }
           renderStatusKeUI(res.data);
           if (autoPilihLangkah) {
-            const st = res.data;
-            if (st.diRootMyDrive) pilihLangkah(0);
-            else if (!st.semuaTabWujud || !st.adaPengurus) pilihLangkah(1);
-            else if (!st.asetDrive.perkaraOk || !st.asetDrive.fotoOk || !st.asetDrive.templatOk) pilihLangkah(2);
-            else if (!st.tetapanAsas.owner_relay_url || !st.tetapanAsas.webapp_url) pilihLangkah(3);
-            else if (!st.semuaSiap) pilihLangkah(4);
-            else pilihLangkah(5);
+            pilihLangkahAutomatik(res.data);
+          }
+        })
+        .catch((err) => handleGasError(err, window.__BESTARI_BOOTSTRAP__ || null))
+        .finally(() => setBusy(false));
+    }
+
+    function huraiIdPemasangan(rawText) {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) {
+        return { ok: false, error: 'Teks ID Pemasangan kosong. Sila pastikan anda telah menyalin daripada aplikasi Pemasang nizom RPH.' };
+      }
+
+      const parts = cleaned.split('|').map((s) => s.trim());
+      let relayId = '';
+      let uiId = '';
+      let uiDomain = 'moe-dl.edu.my';
+
+      if (parts[0] === 'NIZOM_RPH') {
+        if (parts.length < 3 || parts.length > 4) {
+          return {
+            ok: false,
+            error: 'Format ID Pemasangan tidak lengkap. Dijangka: NIZOM_RPH|<RelayID>|<WebAppID>|<Domain>.',
+          };
+        }
+        relayId = parts[1];
+        uiId = parts[2];
+        uiDomain = parts.length >= 4 ? parts[3] : '';
+      } else if (parts.length === 2) {
+        relayId = parts[0];
+        uiId = parts[1];
+        uiDomain = 'moe-dl.edu.my';
+      } else {
+        return {
+          ok: false,
+          error: 'Format tidak dikenali. Pastikan anda menyalin string gabungan daripada aplikasi Pemasang nizom RPH (contoh: NIZOM_RPH|AKfycb...|AKfycb...|moe-dl.edu.my).',
+        };
+      }
+
+      const idRegex = /^[A-Za-z0-9_-]{20,120}$/;
+      if (!idRegex.test(relayId) || !idRegex.test(uiId)) {
+        return {
+          ok: false,
+          error: 'Salah satu atau kedua-dua Deployment ID tidak sah. Sila salin semula ID Pemasangan daripada aplikasi Pemasang.',
+        };
+      }
+
+      if (uiDomain && !/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(uiDomain)) {
+        return {
+          ok: false,
+          error: `Format domain UI tidak sah: "${uiDomain}".`,
+        };
+      }
+
+      const ownerRelayUrl = `https://script.google.com/macros/s/${relayId}/exec`;
+      const webappUrl = uiDomain
+        ? `https://script.google.com/a/macros/${uiDomain}/s/${uiId}/exec`
+        : `https://script.google.com/macros/s/${uiId}/exec`;
+
+      return {
+        ok: true,
+        relayId,
+        uiId,
+        uiDomain,
+        ownerRelayUrl,
+        webappUrl,
+      };
+    }
+
+    function paparKotakTampalManual(mesej) {
+      const box = document.getElementById('manualPasteBox');
+      const hint = document.getElementById('manualPasteHint');
+      const inp = document.getElementById('inpManualInstallId');
+      if (hint && mesej) {
+        hint.innerHTML = mesej;
+      }
+      if (box) {
+        box.classList.remove('hidden');
+      }
+      if (inp) {
+        setTimeout(() => { inp.focus(); inp.select(); }, 60);
+      }
+    }
+
+    function terapkanIdPemasanganDanUji(rawText) {
+      const parsed = huraiIdPemasangan(rawText);
+      if (!parsed.ok) {
+        paparKotakTampalManual(
+          `${escapeText(parsed.error)} Sila tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px]">Ctrl+V</kbd> string yang betul di bawah, kemudian klik <strong>Jana URL &amp; Uji Sambungan</strong>.`
+        );
+        return false;
+      }
+
+      document.getElementById('inpRelayUrl').value = parsed.ownerRelayUrl;
+      document.getElementById('inpUiUrl').value = parsed.webappUrl;
+      const box = document.getElementById('manualPasteBox');
+      if (box) box.classList.add('hidden');
+      const inpManual = document.getElementById('inpManualInstallId');
+      if (inpManual) inpManual.value = '';
+      tindakanSimpanUjiPautan();
+      return true;
+    }
+
+    function tindakanTampalIdPemasangan() {
+      hideAlert();
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+        paparKotakTampalManual(
+          'Pelayar tidak membenarkan bacaan papan keratan secara automatik dalam tetingkap ini. Sila tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px]">Ctrl+V</kbd> string ID Pemasangan di bawah, kemudian klik <strong>Jana URL &amp; Uji Sambungan</strong>.'
+        );
+        return;
+      }
+
+      navigator.clipboard.readText()
+        .then((clipText) => {
+          terapkanIdPemasanganDanUji(clipText);
+        })
+        .catch(() => {
+          paparKotakTampalManual(
+            'Akses papan keratan disekat oleh pelayar dalam dialog Google Sheet. Sila tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-amber-300 font-mono text-[10px]">Ctrl+V</kbd> string ID Pemasangan di bawah, kemudian klik <strong>Jana URL &amp; Uji Sambungan</strong>.'
+          );
+        });
+    }
+
+    function tindakanJanaDariInputManual() {
+      hideAlert();
+      const raw = document.getElementById('inpManualInstallId')?.value || '';
+      terapkanIdPemasanganDanUji(raw);
+    }
+
+    function tindakanSimpanUjiPautan() {
+      hideAlert();
+      const gasUrlFallback = String(
+        systemStatus?.gasUrl ||
+        systemStatus?.tetapanAsas?.gas_url ||
+        window.__BESTARI_BOOTSTRAP__?.gasUrl ||
+        document.getElementById('sidebarGasUrl')?.textContent ||
+        ''
+      ).trim();
+      const payload = {
+        gas_url: gasUrlFallback === '-' ? '' : gasUrlFallback,
+        owner_relay_url: document.getElementById('inpRelayUrl').value.trim(),
+        webapp_url: document.getElementById('inpUiUrl').value.trim(),
+      };
+      setBusy(true, 'Menyimpan pautan aplikasi & menguji sambungan...');
+      runGasApi('apiBestariDaftarDanUjiDeployment', JSON.stringify(payload))
+        .then((res) => {
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal menyimpan pautan aplikasi.');
+          renderStatusKeUI(res.data.status);
+          const ping = res.data.deployment?.pingResult;
+          const pBox = document.getElementById('pingResultBox');
+          pBox.className = `rounded-xl border p-3 text-xs ${ping?.lulus ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`;
+          pBox.textContent = ping?.lulus
+            ? 'Sambungan Pautan Akses Pengurus berjaya disahkan!'
+            : (ping?.mesej || 'Semakan sambungan selesai dengan amaran.');
+          pBox.classList.remove('hidden');
+          if (ping?.lulus) {
+            showAlert('success', 'Kedua-dua pautan aplikasi berjaya disimpan dan lulus semakan sambungan.');
+          } else {
+            showAlert('warn', 'Pautan disimpan, tetapi ujian sambungan melaporkan amaran. Sila semak mesej di bawah.');
           }
         })
         .catch(handleGasError)
@@ -724,13 +924,13 @@
     function tindakanPindahFolder() {
       hideAlert();
       const nama = document.getElementById('inpNamaFolder').value.trim() || 'nizom RPH';
-      setBusy(true, `Memindahkan Sheet Sistem ke folder "${nama}"...`);
+      setBusy(true, `Memindahkan fail utama ke folder "${nama}"...`);
       runGasApi('apiBestariPindahFolderInduk', nama)
         .then((res) => {
           if (!res || !res.success) throw new Error(res?.error || 'Gagal memindahkan folder.');
           renderStatusKeUI(res.data.status);
           showAlert('success', escapeText(res.data.pindah.mesej));
-          pilihLangkah(1);
+          pilihLangkah(2);
         })
         .catch(handleGasError)
         .finally(() => setBusy(false));
@@ -750,16 +950,16 @@
         pemilik_pentadbir: document.getElementById('chkPemilikPentadbir').checked,
         pemilik_pengesah: document.getElementById('chkPemilikPengesah').checked,
       };
-      setBusy(true, 'Menjana & memformat 5 tabsheet Sheet Sistem...');
+      setBusy(true, 'Menyediakan 5 helaian asas Google Sheet sekolah...');
       runGasApi('apiBestariInisialisasiSheet', JSON.stringify(payload))
         .then((res) => {
-          if (!res || !res.success) throw new Error(res?.error || 'Gagal menjana tabsheet sistem.');
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal menyediakan helaian asas.');
           renderStatusKeUI(res.data.status);
           showAlert(
             'success',
-            `5 Tabsheet Sistem selesai disediakan dalam ${res.data.init.masaMs} ms. Pengurus pertama (${escapeText(res.data.init.pemilikDidaftar)}) disahkan aktif.`
+            `5 helaian asas siap disediakan dalam ${res.data.init.masaMs} ms. Pentadbir pertama (${escapeText(res.data.init.pemilikDidaftar)}) telah diaktifkan.`
           );
-          pilihLangkah(2);
+          pilihLangkah(3);
         })
         .catch(handleGasError)
         .finally(() => setBusy(false));
@@ -770,44 +970,16 @@
       setBusy(true, 'Menyediakan folder PerkaraRPH, FotoGuru & Templat Gabungan RPH...');
       runGasApi('apiBestariSediaAsetDrive')
         .then((res) => {
-          if (!res || !res.success) throw new Error(res?.error || 'Gagal menyediakan aset Drive.');
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal menyediakan folder & templat Drive.');
           renderStatusKeUI(res.data.status);
           showAlert('success', escapeText(res.data.aset.mesej));
-          pilihLangkah(3);
+          pilihLangkah(4);
         })
         .catch(handleGasError)
         .finally(() => setBusy(false));
     }
 
-    function tindakanSimpanUjiDeployment() {
-      hideAlert();
-      const payload = {
-        owner_relay_url: document.getElementById('inpRelayUrl').value.trim(),
-        owner_relay_deployment_id: document.getElementById('inpRelayDepId').value.trim(),
-        webapp_url: document.getElementById('inpUiUrl').value.trim(),
-        deployment_id: document.getElementById('inpUiDepId').value.trim(),
-      };
-      setBusy(true, 'Mendaftar URL deployment & menjalankan ujian ping Owner Relay...');
-      runGasApi('apiBestariDaftarDanUjiDeployment', JSON.stringify(payload))
-        .then((res) => {
-          if (!res || !res.success) throw new Error(res?.error || 'Gagal mengesahkan deployment.');
-          renderStatusKeUI(res.data.status);
-          const ping = res.data.deployment?.pingResult;
-          const pBox = document.getElementById('pingResultBox');
-          pBox.className = `rounded-xl border p-3 text-xs ${ping?.lulus ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`;
-          pBox.textContent = ping?.mesej || 'Semakan selesai.';
-          pBox.classList.remove('hidden');
-          if (ping?.lulus) {
-            showAlert('success', 'Owner Relay & UI Web App berjaya didaftar serta lulus ujian ping.');
-          } else {
-            showAlert('warn', 'URL disimpan, namun ujian ping Owner Relay melaporkan amaran. Sila semak mesej ujian ping di bawah.');
-          }
-        })
-        .catch(handleGasError)
-        .finally(() => setBusy(false));
-    }
-
-    function tindakanAktifkanRuntime() {
+    function tindakanAktifkanSistem() {
       hideAlert();
       const ciptaSesi = document.getElementById('chkCiptaSesi').checked;
       const payload = {
@@ -820,12 +992,12 @@
           tarikh_akhir_persekolahan: document.getElementById('inpSesiAkhir').value,
         } : null,
       };
-      setBusy(true, 'Memasang trigger, mencipta sesi (jika dipilih) & menyegarkan semua cache...');
+      setBusy(true, 'Mengaktifkan sesi persekolahan & penjadualan automatik...');
       runGasApi('apiBestariAktifkanRuntime', JSON.stringify(payload))
         .then((res) => {
-          if (!res || !res.success) throw new Error(res?.error || 'Gagal mengaktifkan runtime.');
+          if (!res || !res.success) throw new Error(res?.error || 'Gagal mengaktifkan sistem.');
           renderStatusKeUI(res.data.statusKesihatan);
-          showAlert('success', 'Runtime sistem, trigger berjadual dan semua cache berjaya diaktifkan!');
+          showAlert('success', 'Sesi persekolahan dan penjadualan automatik berjaya diaktifkan!');
           pilihLangkah(5);
         })
         .catch(handleGasError)
@@ -835,9 +1007,26 @@
     window.addEventListener('DOMContentLoaded', () => {
       const yearNow = String(new Date().getFullYear());
       document.getElementById('inpSesiTahun').value = yearNow;
-      document.getElementById('inpSesiMula').value = `${yearNow}-01-11`;
+      document.getElementById('inpSesiMula').value = `${yearNow}-01-01`;
       document.getElementById('inpSesiAkhir').value = `${yearNow}-12-31`;
       pilihLangkah(0);
+
+      const boot = window.__BESTARI_BOOTSTRAP__;
+      if (boot && typeof boot === 'object') {
+        if (boot.gasUrl) {
+          terapkanGasUrlFallback(boot.gasUrl);
+        }
+        if (boot.status) {
+          renderStatusKeUI(boot.status);
+          pilihLangkahAutomatik(boot.status);
+          return;
+        }
+        if (boot.error) {
+          handleGasError(new Error(boot.error), boot);
+          return;
+        }
+      }
+
       muatStatusSistem(true);
     });
   </script>
