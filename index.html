@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nizom RPH — Sistem Pengurusan Rancangan Pengajaran Harian Berbilang Sesi</title>
+  <meta name="description" content="Satu aliran kerja lengkap untuk merancang, menulis, merekod, menghantar, memantau dan mengesahkan Rancangan Pengajaran Harian (RPH) bagi warga sekolah di Malaysia." />
+  <meta property="og:title" content="nizom RPH" />
+  <meta property="og:description" content="Sistem pengurusan RPH berbilang sesi/tahun berasaskan Google Workspace, Gemini AI, PBD dan Kehadiran Murid. Percuma untuk semua sekolah di Malaysia." />
+  <meta property="og:image" content="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="apple-touch-icon" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nizom_gh_pages_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --bg-soft: #f1f5f9;
+      --bg-accent: #eef2ff;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #4338ca;
+      --primary-hover: #3730a3;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --primary-ring: rgba(99, 102, 241, 0.28);
+      --accent: #0ea5e9;
+      --success: #059669;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 44px -16px rgba(67, 56, 202, 0.18);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --nav-bg: rgba(248, 250, 252, 0.82);
+      --code-bg: #eef2ff;
+      --code-text: #3730a3;
+      --link-telegram: #1d4ed8;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-soft: #1e293b;
+      --bg-accent: rgba(79, 70, 229, 0.16);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #818cf8;
+      --primary-hover: #a5b4fc;
+      --primary-soft: rgba(129, 140, 248, 0.14);
+      --primary-ring: rgba(129, 140, 248, 0.3);
+      --accent: #38bdf8;
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 24px 48px -18px rgba(79, 70, 229, 0.32);
+      --nav-bg: rgba(11, 17, 32, 0.82);
+      --code-bg: rgba(99, 102, 241, 0.18);
+      --code-text: #c7d2fe;
+      --link-telegram: #93c5fd;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86em;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 0.14em 0.42em;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      height: 68px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.68rem;
+      font-weight: 800;
+      font-size: 1.12rem;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand span.accent {
+      color: var(--primary);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.45rem 0.8rem;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--primary);
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .mobile-toggle {
+      display: none;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 4.5rem 0 4rem;
+      background:
+        radial-gradient(ellipse 75% 55% at 50% -10%, var(--primary-soft), transparent 70%),
+        radial-gradient(ellipse 40% 40% at 88% 20%, rgba(14, 165, 233, 0.1), transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-inner {
+      text-align: center;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .hero-badge-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.34rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-primary {
+      background: var(--primary-soft);
+      border-color: var(--primary-ring);
+      color: var(--primary);
+    }
+
+    .pill-success {
+      background: var(--success-soft);
+      border-color: rgba(16, 185, 129, 0.25);
+      color: var(--success);
+    }
+
+    .hero-logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      border: 3px solid var(--bg-elevated);
+      background: var(--bg-elevated);
+    }
+
+    .hero h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2.4rem, 5vw, 3.7rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+    }
+
+    .hero h1 .gradient {
+      background: linear-gradient(135deg, #4338ca 0%, #6366f1 50%, #0ea5e9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    [data-theme="dark"] .hero h1 .gradient {
+      background: linear-gradient(135deg, #a5b4fc 0%, #818cf8 50%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      margin: 0 auto 0.9rem;
+      font-size: clamp(1.08rem, 2vw, 1.28rem);
+      font-weight: 600;
+      color: var(--text);
+      max-width: 740px;
+    }
+
+    .hero-sub {
+      margin: 0 auto 2.1rem;
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      max-width: 660px;
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.78rem 1.38rem;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+      color: #ffffff;
+      box-shadow: 0 10px 24px -10px rgba(79, 70, 229, 0.7);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3730a3, #4338ca);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--bg-accent);
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 0.75rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-label {
+      margin-top: 0.2rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* ── Sections ── */
+    section {
+      padding: 4rem 0;
+    }
+
+    section.alt {
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 720px;
+      margin: 0 auto 2.5rem;
+      text-align: center;
+    }
+
+    .section-kicker {
+      display: inline-block;
+      margin-bottom: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+    }
+
+    .section-head h2 {
+      margin: 0 0 0.65rem;
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* ── About ── */
+    .about-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem 2.2rem;
+      box-shadow: var(--shadow-md);
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .about-card p {
+      margin: 0 0 1rem;
+      color: var(--text-secondary);
+      font-size: 1.01rem;
+    }
+
+    .about-quote {
+      margin: 1.35rem 0 0;
+      padding: 1rem 1.25rem;
+      border-left: 4px solid var(--primary);
+      background: var(--bg-accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* ── Grids & Cards ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    section.alt .card {
+      background: var(--bg);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--primary-ring);
+    }
+
+    .card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+
+    .card-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .card h3 {
+      margin: 0 0 0.55rem;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+    }
+
+    /* ── Infra list ── */
+    .infra-box {
+      margin-top: 2rem;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.85rem 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .infra-box h3 {
+      margin: 0 0 1.2rem;
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .infra-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 1.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .infra-list li {
+      position: relative;
+      padding-left: 1.65rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .infra-list li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      top: 0.05rem;
+      width: 1.15rem;
+      height: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .infra-list strong {
+      color: var(--text);
+    }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      text-align: left;
+    }
+
+    thead th {
+      background: var(--bg-soft);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 0.92rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-accent);
+    }
+
+    td.mod-name {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    /* ── Steps ── */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      counter-reset: step;
+    }
+
+    .step-card {
+      position: relative;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem 1.35rem 1.35rem 3.85rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    section.alt .step-card {
+      background: var(--bg);
+    }
+
+    .step-card::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 1.15rem;
+      top: 1.25rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4338ca, #6366f1);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .step-card strong {
+      color: var(--text);
+    }
+
+    /* ── Ref Links ── */
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .ref-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 1.25rem 1.35rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.18s ease;
+    }
+
+    .ref-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .ref-card .ref-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .ref-card .ref-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .version-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem 1.2rem;
+      margin-bottom: 1.5rem;
+      padding: 0.85rem 1.25rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-accent);
+      border: 1px solid var(--primary-ring);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .tagline-strip {
+      text-align: center;
+      padding: 2.2rem 1rem;
+      background: linear-gradient(135deg, rgba(67, 56, 202, 0.08), rgba(14, 165, 233, 0.08));
+      border-top: 1px solid var(--border);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.015em;
+    }
+
+    /* ── Footer (Selaras dengan nizom_RPH.html) ── */
+    footer {
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      padding: 1.25rem 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.25rem;
+      line-height: 1.5;
+    }
+
+    .footer-inner p {
+      margin: 0;
+    }
+
+    .footer-line-1 {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .footer-line-2 {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 0.2rem;
+    }
+
+    .footer-line-3 {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .footer-telegram-link {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 700;
+      color: var(--link-telegram);
+      border-bottom: 1px dashed currentColor;
+      transition: opacity 0.2s ease;
+    }
+
+    .footer-telegram-link:hover {
+      opacity: 0.8;
+    }
+
+    .footer-repo-link {
+      font-weight: 800;
+      color: var(--primary);
+      padding: 0.05rem 0.28rem;
+      margin: 0 -0.15rem;
+      border-radius: 6px;
+      border-bottom: 1px dashed var(--primary);
+      transition: background-color 0.18s ease;
+    }
+
+    .footer-repo-link:hover {
+      background-color: var(--primary-soft);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .grid-3, .ref-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-4, .hero-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .infra-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 68px;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        background: var(--bg-elevated);
+        border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1rem 1rem;
+        box-shadow: var(--shadow-md);
+      }
+      .nav-links.open {
+        display: flex;
+      }
+      .mobile-toggle {
+        display: inline-flex;
+      }
+      .grid-2, .grid-3, .ref-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 3.25rem 0 2.75rem;
+      }
+      section {
+        padding: 3rem 0;
+      }
+      .about-card, .infra-box {
+        padding: 1.4rem 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#atas" class="brand" aria-label="nizom RPH">
+        <img src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Logo nizom RPH" />
+        <span>nizom <span class="accent">RPH</span></span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#tentang">Tentang</a></li>
+        <li><a href="#ciri-utama">Ciri Utama</a></li>
+        <li><a href="#modul-nizom-rph">Modul</a></li>
+        <li><a href="#kelebihan-utama">Kelebihan</a></li>
+        <li><a href="#mula-menggunakan">Mula Menggunakan</a></li>
+        <li><a href="#rujukan-teknikal">Rujukan</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Tukar tema cerah atau gelap" title="Tukar Tema">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="atas">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-badge-row">
+          <span class="pill pill-primary">v2.1.0 &bull; Skema v3</span>
+          <span class="pill pill-success">Percuma untuk semua sekolah</span>
+          <span class="pill">CC BY-NC-SA 4.0</span>
+        </div>
+
+        <div class="hero-logo-wrap">
+          <img class="hero-logo" src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Ikon nizom RPH" />
+        </div>
+
+        <h1><span class="gradient">nizom RPH</span></h1>
+        <p class="hero-lead">Satu aliran kerja lengkap untuk merancang, menulis, merekod, menghantar, memantau dan mengesahkan Rancangan Pengajaran Harian.</p>
+        <p class="hero-sub">Direka khusus untuk warga sekolah di Malaysia. Mudahkan kerja harian guru. Kukuhkan pengurusan kurikulum, pentaksiran dan kehadiran sekolah.</p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            Repositori GitHub
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/zaimuddin/nizom-RPH/releases/latest" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Keluaran Terkini
+          </a>
+          <a class="btn btn-secondary" href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            Komuniti Telegram
+          </a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-value">13</div>
+            <div class="stat-label">Bahasa RPH &amp; RTL</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value">12</div>
+            <div class="stat-label">Modul Bersepadu</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value">4 Lapisan</div>
+            <div class="stat-label">Seni Bina Sheet</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value">Gemini AI</div>
+            <div class="stat-label">Suara Live &amp; WebMCP</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tentang nizom RPH -->
+    <section id="tentang">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Gambaran Keseluruhan</span>
+          <h2>Tentang nizom RPH</h2>
+        </div>
+
+        <div class="about-card">
+          <p><strong>nizom RPH</strong> ialah sistem pengurusan Rancangan Pengajaran Harian (RPH) berbilang sesi/tahun berasaskan <strong>Google Workspace (Google Apps Script, Sheets, Drive, Docs, Calendar, Classroom &amp; Gmail)</strong> dengan antaramuka moden <strong>React 19 + HTM + Tailwind CSS</strong>.</p>
+          <p>Sistem ini menyatukan penyediaan jadual waktu, penulisan RPH berbilang bahasa dengan bantuan AI, Pentaksiran Bilik Darjah (PBD), kehadiran murid, pengurusan panitia &amp; RPT, eksport dokumen, penghantaran emel, pemantauan serta pengesahan tahunan dalam satu aplikasi berpusat.</p>
+          <blockquote class="about-quote">Matlamatnya jelas: kurangkan kerja pentadbiran berulang agar guru dan pentadbir boleh menumpukan masa kepada keberkesanan pengajaran dan pembelajaran (PdPc).</blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ciri utama -->
+    <section id="ciri-utama" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Keupayaan Sistem</span>
+          <h2>Ciri utama</h2>
+          <p>Dirancang dari bilik darjah untuk memenuhi keperluan sebenar guru, panitia, pentadbir dan pengurus sistem sekolah.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <h3>Penulisan RPH 13 bahasa &amp; tersusun</h3>
+            <p>Tulis RPH mengikut hari, minggu, kelas dan mata pelajaran dengan susunan <strong>Perkara RPH</strong> yang dinamik merentas <strong>13 bahasa</strong> (BM, Jawi, Bahasa Arab, BI, BC, BT, IBN, KDZ, SEM, FR, JP, DE, KR) termasuk sokongan RTL (Jawi/Arab). Dilengkapi catatan penangguhan/tiada RPH, salin &amp; seret-lepas (<em>drag &amp; drop</em>), <strong>salin RPT terus ke RPH</strong>, lampiran imej WebP, serta pautan terus ke <strong>RPT</strong>, <strong>PBD</strong>, dan <strong>Kehadiran</strong>.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <h3>Jadual waktu, Google Calendar &amp; Classroom</h3>
+            <p>Atur jadual waktu, set <strong>Waktu PdP</strong> harian, tempoh kuat kuasa dan berbilang versi jadual. Guru boleh melanggan <strong>Google Calendar PdP</strong> secara 1-klik (tetingkap 2 minggu automatik dengan peringatan 10 minit sebelum kelas), menjana kelas <strong>Google Classroom</strong> secara kendiri dengan anti-pendua dan jemputan <em>co-teacher</em>, serta menyemak senarai dan <strong>menjemput murid kelas</strong> terus daripada pangkalan data <code>MURID-&lt;sesi&gt;</code>.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </div>
+            <h3>Bantuan Gemini AI, Rakaman Suara Live &amp; WebMCP</h3>
+            <p>Jana draf awal RPH, susun dan gabungkan teks mentah, terjemah &amp; semak bahasa, ekstrak butiran dokumen kurikulum (DSKP), atau bina RPH terus daripada <strong>Rakaman Suara &amp; perbualan langsung Gemini 4 Live</strong> (bermula dalam bahasa sasaran mata pelajaran dan bersedia bertukar ke <strong>Bahasa Melayu Malaysia</strong> apabila guru membalas dalam BM, lengkap dengan soalan panduan konteks dan sandaran perakam luaran). Turut menyokong <strong>Jambatan WebMCP (<code>webmcp/</code>)</strong> yang diurus secara berpusat melalui <code>tetapan_tambahan_nizom</code>, serta <strong>panel panduan mendapatkan Kunci API Gemini</strong> daripada Google AI Studio.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <h3>Pentaksiran Bilik Darjah (PBD) &amp; emel laporan</h3>
+            <p>Urus Tahap Penguasaan <strong>TP1–TP6</strong>, penanda <strong>TD (Tidak Ditaksir)</strong> serta sokongan murid <strong>Tidak Terlibat (TT)</strong> yang diasingkan daripada TD dan diingat secara automatik mengikut subjek dan kelas guru. Terpaut terus kepada RPH serta lengkap dengan <strong>Analisis PBD</strong> peringkat kelas/panitia, graf trend, borang intervensi boleh cetak, dan penghantaran <strong>emel laporan PBD HTML bergiliran</strong> kepada murid (dengan kawalan kuota harian automatik).</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3>Kehadiran murid &amp; pengurusan kelas</h3>
+            <p>Rekod kehadiran murid bagi setiap slot PdP dengan mod suntingan pantas, tab <strong>Tidak Terlibat (TT)</strong> (rekod separa ditapis automatik daripada kehadiran sekolah), status <strong>Muktamad</strong> bagi semakan harian kelas, <strong>Matriks Kehadiran Sekolah &amp; pengesan keciciran</strong> (pentadbir boleh memantau dan merekod terus kelas yang cicir kehadiran), papan pemuka kehadiran sekolah (dipaparkan juga di laman utama), analisis ketidakhadiran kelas/murid, serta <strong>Pengurusan Murid &amp; Kelas</strong> (tambah, pindah kelas, import pukal Excel/CSV/TSV dan sejarah <code>aktif</code>) yang disimpan dalam <strong>Sheet Murid khusus (<code>MURID-&lt;sesi&gt;</code>)</strong> untuk dikongsi guna merentas Web App GAS.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </div>
+            <h3>Pengurusan panitia &amp; analisis RPH/PBD</h3>
+            <p>Urus katalog mata pelajaran, <strong>Perkara RPH/RPT</strong>, fail sumber DSKP dan <strong>RPT</strong> mengikut minggu (termasuk status minggu &amp; catatan panitia). Dilengkapi <strong>Editor Butiran Perkara RPH mod dalaman</strong> (<code>editor</code>, <code>github</code>, <code>merge</code>, <code>kelompok</code>) dengan integrasi <strong>Katalog GitHub <code>zaimuddin/PerkaraRPH</code></strong> (cache tempatan &amp; penggabungan pintar). Sediakan papan pemuka <strong>Analisis RPH</strong> (liputan SK/SP, Pembelajaran Bermakna tersuai, ketepatan masa) dan <strong>Analisis PBD</strong> merentas kelas serta guru dengan eksport PDF/cetakan.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>Rekod, cetakan &amp; penghantaran RPH</h3>
+            <p>Semak sejarah RPH mengikut minggu, tapis mengikut subjek/kelas/jadual, selesaikan <strong>RPH Yatim</strong> atau duplikasi dengan selamat, dan pantau status segerak melalui <strong>Segerak Pintar (Delta Sync)</strong> berasaskan hash kandungan 16 lajur (terus via Owner Relay dengan sandaran <em>queue</em>). Jana <strong>Google Doc</strong> &amp; <strong>PDF</strong> menggunakan <strong>Modal Dokumen RPH 2-Tab (<code>SharedRphDocModal.html</code>)</strong> yang disatukan dengan Pemantauan (penapisan ketat hanya RPH selesai tanpa penangguhan/catatan pengecualian serta cache cap jari) dan hantar PDF melalui emel.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Pemantauan, pengesahan &amp; multi-sesi</h3>
+            <p>Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan mengesahkan (atau membatalkan pengesahan) RPH secara tunggal atau pukal, serta meneliti <strong>Analisis Pemantauan</strong>. Sesi lama kekal dalam <strong>mod arkib baca sahaja</strong> manakala data RPH/RPT boleh disalin ke sesi aktif.</p>
+          </article>
+        </div>
+
+        <div class="infra-box">
+          <h3>Kemudahan &amp; infrastruktur tambahan</h3>
+          <ul class="infra-list">
+            <li><strong>Sheet Murid Berkongsi (<code>MURID-&lt;sesi&gt;</code>)</strong>: Tabsheet <code>KelasMurid</code> dan <code>Murid</code> diasingkan daripada Sheet Sesi (<code>RPH-&lt;sesi&gt;</code>) ke dalam Google Sheet khusus yang dipautkan melalui <code>id_gsheet_sesi_murid</code> dalam <code>TetapanSesi</code> untuk dikongsi guna merentas berbilang Web App GAS.</li>
+            <li><strong>Sandaran &amp; Pemulihan Bencana automatik</strong>: Penjadualan GAS Time Trigger ke sehingga <strong>5 folder Google Drive</strong>, cermin pemulihan bencana (<code>BACKUP_MIRROR_MAP</code>), log 25 larian terkini, serta 3 mod pemulihan (fail sesi penuh, tab terpilih, dan helaian peribadi guru).</li>
+            <li><strong>Bestari Pemasangan (<code>Bestari_Pemasangan.html</code>) &amp; Kemas Kini Kod Berpusat</strong>: Semakan automatik <strong>GitHub Release</strong>, susunan <code>TetapanAsas</code> <strong>18 baris mengikut 5 kumpulan logik</strong> dengan pengekstrakan <strong>ID deployment &amp; script secara automatik daripada <code>gas_url</code></strong>, menu Google Sheet ringkas <strong>nizom RPH</strong>, butang <strong>Proses Semua Queue</strong>, serta pemasang Windows <strong><code>pemasangan/bestari_nizom_rph.exe</code></strong>.</li>
+            <li><strong>Seni bina keselamatan Dwi-Web App (Owner Relay)</strong>: Antaramuka dijalankan sebagai <code>USER_ACCESSING</code> manakala mutasi berisiko dikawal oleh <code>Owner Relay</code> (<code>USER_DEPLOYING</code>) menggunakan token sekali guna, RBAC ketat (termasuk <code>ia_pelawat</code> baca-sahaja), dan kunci konkurensi <code>LockService</code>.</li>
+            <li><strong>Papan pemuka pantas, tema dwi-mod &amp; penjenamaan rasmi</strong>: Statistik mingguan peribadi &amp; sekolah, pemilih sesi, <strong>Tema Cerah &amp; Gelap</strong> pada profil guru, ikon <strong>favicon rasmi</strong> merentas semua halaman Web App <code>doGet</code>, serta sokongan skrin desktop dan mudah alih.</li>
+            <li><strong>Cache berlapis pintar</strong>: Menggabungkan <code>localStorage</code> (diasingkan mengikut sesi), <code>UserCache</code>, <code>ScriptCache</code> dan <code>ScriptProperties</code> dengan pengiraan bait UTF-8 yang selamat bagi teks Arab/Jawi/BC/BT.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modul nizom RPH -->
+    <section id="modul-nizom-rph">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Ekosistem Aplikasi</span>
+          <h2>Modul nizom RPH</h2>
+          <p>Setiap modul direka khusus untuk peranan masing-masing dan saling berhubung dalam satu aliran kerja yang lancar.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Modul</th>
+                <th>Fail Utama</th>
+                <th>Kegunaan Utama</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mod-name">Papan Pemuka Utama</td>
+                <td><code>nizom_RPH.html</code></td>
+                <td>Pusat akses semua modul, ringkasan statistik mingguan, kad kehadiran sekolah, penukar sesi dan notifikasi kemas kini.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Jadual</td>
+                <td><code>nRPH_Jadual.html</code></td>
+                <td>Menyusun jadual waktu, waktu PdP, kelas, mata pelajaran, <strong>Google Calendar PdP</strong>, janaan kendiri <strong>Google Classroom</strong> serta semakan &amp; jemputan murid kelas (<code>MURID-&lt;sesi&gt;</code>).</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Penulisan RPH</td>
+                <td><code>nRPH_Entri.html</code></td>
+                <td>Menulis dan menyunting RPH harian/mingguan 13 bahasa dengan bantuan Gemini AI, Rakaman Suara Live dwibahasa, <strong>Jambatan WebMCP</strong>, <strong>salin RPT ke RPH</strong>, terjemahan, gabung, salin, imej WebP, rujukan RPT serta pautan PBD &amp; Kehadiran.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Pentaksiran (PBD)</td>
+                <td><code>nRPH_Pentaksiran.html</code></td>
+                <td>Merekod TP1–TP6, TD (label <code>'Tidak Ditaksir'</code>) &amp; murid <strong>Tidak Terlibat (TT)</strong> dengan memori automatik, pengurusan murid/kelas (<code>SharedStudentSheetSetup</code>), penapis gabungan <code>Mata Pelajaran di Kelas</code> (lalai minggu semasa), analisis PBD dengan penapis <strong>Minggu Persekolahan multiselect</strong>, dan penghantaran emel laporan HTML bergiliran kepada murid.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Kehadiran</td>
+                <td><code>nRPH_Kehadiran.html</code></td>
+                <td>Merekod kehadiran murid setiap slot PdP dengan tab <strong>Tidak Terlibat (TT)</strong>, semakan muktamad harian, <strong>Matriks Kehadiran Sekolah &amp; keciciran</strong>, papan pemuka kehadiran, analisis trend dan pengurusan murid/kelas (<code>SharedStudentSheetSetup</code>).</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Panitia</td>
+                <td><code>nRPH_Panitia.html</code></td>
+                <td>Mengurus mata pelajaran, Perkara RPH/RPT, DSKP, <strong>Katalog GitHub <code>PerkaraRPH</code></strong> &amp; editor penggabungan (<em>merge</em>) mod dalaman, salinan RPT silang sesi, serta <strong>Analisis RPH</strong> &amp; <strong>Analisis PBD</strong> panitia.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Rekod</td>
+                <td><code>nRPH_Rekod.html</code></td>
+                <td>Menyemak sejarah RPH, status segerak <strong>Delta Sync</strong> berasaskan hash kandungan, <strong>RPH Yatim</strong>/duplikasi, <strong>Modal Dokumen RPH 2-Tab (<code>SharedRphDocModal</code>)</strong>, janaan Google Doc/PDF dan penghantaran emel.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Rekod Murid</td>
+                <td><code>nRPH_RekodMurid.html</code></td>
+                <td>Semakan bersepadu profil murid (MyKad rasmi <code>000000-00-0000</code>, status aktif/tidak aktif), <strong>Kehadiran Sekolah</strong> (<code>H</code>/<code>TH</code>), <strong>Kehadiran Kelas PdP</strong> (pengesan anomali ponteng slot), <strong>PBD</strong> (<code>TP1–TP6</code>/<code>TD</code>), dan sejarah <strong>Pelaporan Emel</strong> (pratonton <em>on-demand</em>), lengkap dengan penapis tempoh, cetakan/PDF berkepala surat sekolah &amp; eksport CSV. Akses guru aktif sahaja (bukan <code>ia_pelawat</code>).</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Pemantauan</td>
+                <td><code>nRPH_Pantau.html</code></td>
+                <td>Memantau penghantaran guru, mengesahkan RPH secara tunggal/pukal, pratonton/janaan <strong>Dokumen RPH 2-Tab</strong> yang disatukan, statistik dan <strong>Analisis Pemantauan</strong>.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Profil Guru</td>
+                <td><code>nRPH_Profil.html</code></td>
+                <td>Antaramuka kad identiti (Tema Cerah &amp; Gelap) untuk mengemas kini panggilan, jawatan, sapaan, foto profil (Cropper.js ke Drive), pilihan tema dan penyegaran cache peribadi.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Pengurusan Aplikasi</td>
+                <td><code>nRPH_Urusnizom.html</code></td>
+                <td>2 kumpulan pengurusan (5 sub-tab Sistem &amp; 6 sub-tab Sesi): guru &amp; RBAC, tetapan sistem (<code>gas_url</code> &amp; <code>tetapan_tambahan_nizom</code>), <strong>Bahasa &amp; Perkara</strong>, tetapan AI (panduan Kunci API Google AI Studio), diagnostik (<strong>Proses Semua Queue</strong>) &amp; kemas kini GitHub Release (<code>bestari_nizom_rph.exe</code>), kalendar cuti, kelas (<code>MURID-&lt;sesi&gt;</code>), waktu PdP, serta <strong>Sandaran &amp; Pemulihan</strong>.</td>
+              </tr>
+              <tr>
+                <td class="mod-name">Bestari Pemasangan</td>
+                <td><code>Bestari_Pemasangan.html</code></td>
+                <td>Persediaan awal automatik (<code>TetapanAsas</code> 18 baris &amp; ID terbitan automatik daripada <code>gas_url</code>), dialog status tugas HTML, dan diagnostik pemasangan bagi deployment baharu sekolah.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kelebihan utama -->
+    <section id="kelebihan-utama" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Nilai Praktikal</span>
+          <h2>Kelebihan utama</h2>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Guru</h3>
+            <p>Satu tempat untuk jadual, RPH, PBD, kehadiran, Calendar &amp; Classroom; draf lebih pantas melalui AI/suara &amp; rujukan RPT; kurang kerja menaip semula melalui salin hari/RPT serta pengekalan rekod lintas sesi.</p>
+          </article>
+          <article class="card">
+            <h3>Panitia</h3>
+            <p>Penyeragaman struktur <strong>Perkara RPH/RPT</strong> dan DSKP bagi semua kelas; gambaran jelas liputan SK/SP, Pembelajaran Bermakna dan tahap penguasaan murid (TP1–TP6/TD) dalam satu paparan analisis.</p>
+          </article>
+          <article class="card">
+            <h3>Pengesah &amp; Pentadbir</h3>
+            <p>Pemantauan pematuhan penghantaran RPH dan kehadiran sekolah secara masa nyata; pengesahan pukal yang pantas; laporan cetak/PDF kemas; kawalan akses <code>ia_pelawat</code> baca sahaja untuk pemantau luar.</p>
+          </article>
+          <article class="card">
+            <h3>Pengurus Sistem &amp; Sekolah</h3>
+            <p>Data kekal dalam <strong>Google Drive/Sheets milik sekolah sendiri</strong> tanpa kos pelayan tambahan; pengasingan data per sesi/tahun; sandaran berjadual dengan pemulihan bencana; kemas kini kod berpusat melalui GitHub Release.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Untuk siapa -->
+    <section id="untuk-siapa">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Peranan &amp; Akses</span>
+          <h2>Untuk siapa?</h2>
+        </div>
+
+        <div class="grid-4">
+          <article class="card">
+            <h3>Guru</h3>
+            <p>Menyusun jadual, menulis RPH, merekod PBD dan kehadiran, menjana Google Calendar/Classroom, menghantar RPH mingguan, dan menyemak statistik peribadi.</p>
+          </article>
+          <article class="card">
+            <h3>Pengesah &amp; Pentadbir</h3>
+            <p>Memantau penghantaran guru, menyemak kandungan RPH, mengesahkan atau membatalkan pengesahan, serta menganalisis pematuhan dan kehadiran sekolah.</p>
+          </article>
+          <article class="card">
+            <h3>Pelawat (<code>ia_pelawat</code>)</h3>
+            <p>Akses pemantauan <strong>baca sahaja</strong> di <code>nRPH_Pantau.html</code> tanpa hak menulis, mengesah, memadam atau menerima notifikasi pengesahan.</p>
+          </article>
+          <article class="card">
+            <h3>Pengurus nizom</h3>
+            <p>Mengurus sesi persekolahan, guru dan RBAC, takwim cuti, bahasa, tetapan AI, sandaran, pemulihan, dan diagnostik kesihatan <strong>Owner Relay</strong>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mula menggunakan -->
+    <section id="mula-menggunakan" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Panduan Pantas</span>
+          <h2>Mula menggunakan</h2>
+          <p>Tujuh langkah mudah untuk mula menggunakan nizom RPH di sekolah anda.</p>
+        </div>
+
+        <div class="steps">
+          <div class="step-card"><p>Dapatkan pautan Web App sekolah daripada pentadbir sistem.</p></div>
+          <div class="step-card"><p>Log masuk menggunakan akaun Google sekolah yang telah didaftarkan dalam <code>SenaraiGuru</code>.</p></div>
+          <div class="step-card"><p>Semak <strong>sesi persekolahan</strong> pada penukar sesi di bahagian atas aplikasi.</p></div>
+          <div class="step-card"><p>Lengkapkan <strong>Profil Guru</strong> dan pilih <strong>Tema Cerah</strong> atau <strong>Tema Gelap</strong>.</p></div>
+          <div class="step-card"><p>Sediakan jadual waktu dalam <strong>Jadual</strong> (serta langgan Google Calendar PdP / jana Google Classroom jika perlu).</p></div>
+          <div class="step-card"><p>Buka <strong>Penulisan RPH</strong>, pilih minggu &amp; kelas, tulis atau jana draf RPH, tambah pautan PBD/Kehadiran dan simpan.</p></div>
+          <div class="step-card"><p>Semak kelengkapan dalam <strong>Rekod</strong>, muat turun PDF atau hantar RPH mingguan.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pengurusan sesi, arkib & privasi -->
+    <section id="privasi">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Keselamatan &amp; Tadbir Urus</span>
+          <h2>Pengurusan sesi, arkib &amp; privasi</h2>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Multi-sesi terasing</h3>
+            <p>Setiap tahun persekolahan disimpan dalam fail <code>RPH-&lt;sesi&gt;</code> dan folder <code>RPH-&lt;sesi&gt;/</code> yang berasingan.</p>
+          </article>
+          <article class="card">
+            <h3>Mod arkib baca sahaja</h3>
+            <p>Sesi berstatus <code>arkib</code> mengunci semua operasi tulis/ubah/padam/jana/sahkan pada peringkat pelayan dan UI (<code>SessionReadOnlyBanner</code>), sambil mengekalkan bacaan, analisis, eksport GDoc/PDF, salin RPH (pengklonan imej silang sesi) dan salin RPT ke sesi aktif.</p>
+          </article>
+          <article class="card">
+            <h3>Bantuan AI bertanggungjawab</h3>
+            <p>Semua cadangan AI ialah draf awal yang wajib disemak dan disahkan oleh guru sebelum disimpan atau dihantar.</p>
+          </article>
+          <article class="card">
+            <h3>Privasi &amp; kawalan akses</h3>
+            <p>Semua rekod guru, kelas, murid dan pentaksiran dilindungi oleh autentikasi Google Workspace serta semakan peranan di pelayan.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rujukan teknikal -->
+    <section id="rujukan-teknikal" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Dokumentasi Pembangun</span>
+          <h2>Rujukan teknikal</h2>
+        </div>
+
+        <div class="version-banner">
+          <span><strong>Versi semasa (<code>Code_Version.js</code>):</strong> <code>v2.1.0</code></span>
+          <span><strong>Tarikh bina:</strong> <code>2026-12-18</code></span>
+          <span><strong>Skema data:</strong> <code>v3</code></span>
+        </div>
+
+        <div class="ref-grid">
+          <a class="ref-card" href="https://github.com/zaimuddin/nizom-RPH/blob/main/StrukturGoogleSheetMultiSesi.md" target="_blank" rel="noopener noreferrer">
+            <span class="ref-title">StrukturGoogleSheetMultiSesi.md <span>&nearr;</span></span>
+            <span class="ref-desc">Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (10 tabsheet), Sheet Murid Berkongsi <code>MURID-&lt;sesi&gt;</code> (2 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).</span>
+          </a>
+          <a class="ref-card" href="https://github.com/zaimuddin/nizom-RPH/blob/main/AGENTS.md" target="_blank" rel="noopener noreferrer">
+            <span class="ref-title">AGENTS.md <span>&nearr;</span></span>
+            <span class="ref-desc">Panduan teknikal, peta fail repositori lengkap (25 <code>.js</code> + 33 <code>.html</code>), aliran Owner Relay, konvensyen ES6+ GAS V8, dan pengesahan statik/deployment.</span>
+          </a>
+          <a class="ref-card" href="https://github.com/zaimuddin/nizom-RPH/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">
+            <span class="ref-title">LICENSE <span>&nearr;</span></span>
+            <span class="ref-desc">Lesen penggunaan terbuka <strong>CC BY-NC-SA 4.0</strong> bagi aplikasi nizom RPH untuk semua sekolah di Malaysia.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="tagline-strip">
+      <div class="container">nizom RPH &mdash; RPH lebih tersusun, kerja lebih teratur, fokus kekal pada pembelajaran.</div>
+    </div>
+  </main>
+
+  <!-- Footer (selaras dengan nizom_RPH.html) -->
+  <footer>
+    <div class="container footer-inner">
+      <p>
+        <span class="footer-line-1">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" class="footer-telegram-link">SolusiBestariGuru</a></span>
+        <span class="footer-line-2">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer" class="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
+        <span class="footer-line-3">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran &amp; Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      var sunIcon = document.getElementById('themeIconSun');
+      var moonIcon = document.getElementById('themeIconMoon');
+      var mobileBtn = document.getElementById('mobileToggle');
+      var navLinks = document.getElementById('navLinks');
+
+      function syncThemeIcons() {
+        var isDark = root.getAttribute('data-theme') === 'dark';
+        sunIcon.style.display = isDark ? 'block' : 'none';
+        moonIcon.style.display = isDark ? 'none' : 'block';
+      }
+
+      syncThemeIcons();
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('nizom_gh_pages_theme', next);
+          } catch (e) {}
+          syncThemeIcons();
+        });
+      }
+
+      if (mobileBtn && navLinks) {
+        mobileBtn.addEventListener('click', function () {
+          var isOpen = navLinks.classList.toggle('open');
+          mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+        navLinks.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            navLinks.classList.remove('open');
+            mobileBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
