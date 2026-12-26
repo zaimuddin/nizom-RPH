@@ -16,7 +16,7 @@
   &nbsp;·&nbsp;
   <a href="#mula-menggunakan"><strong>Mula menggunakan</strong></a>
   &nbsp;·&nbsp;
-  <a href="#panduan-pemasangan"><strong>Panduan pemasangan</strong></a>
+  <a href="#panduan-pemasangan-dan-kemas-kini"><strong>Panduan pemasangan</strong></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/zaimuddin/nizom-RPH/raw/main/pemasangan/bestari_nizom_rph.exe"><strong>Muat turun pemasang</strong></a>
 </p>
@@ -164,7 +164,7 @@ Pengesah dan pentadbir boleh memantau penghantaran mingguan guru, menyemak dan m
 
 ---
 
-## Panduan pemasangan & kemas kini
+## Panduan pemasangan dan kemas kini
 
 Untuk pentadbir sekolah yang ingin membuat **pemasangan baharu** atau **mengemas kini versi** sistem nizom RPH:
 
@@ -188,7 +188,7 @@ Untuk pentadbir sekolah yang ingin membuat **pemasangan baharu** atau **mengemas
 
 ## Rujukan teknikal
 
-- **Versi semasa (`Code_Version.js`)**: `v2.2.0` (Tarikh bina: `2026-12-26`, Skema data: `v3`).
+- **Versi semasa (`Code_Version.js`)**: `v2.2.1` (Tarikh bina: `2026-12-26`, Skema data: `v3`).
 - [Muat turun `bestari_nizom_rph.exe`](https://github.com/zaimuddin/nizom-RPH/raw/main/pemasangan/bestari_nizom_rph.exe) — Pemasang rasmi Windows terus daripada repositori (`pemasangan/bestari_nizom_rph.exe`).
 - [pemasangan/PanduanPemasangan.html](pemasangan/PanduanPemasangan.html) — Panduan lengkap pemasangan, kemas kini (`bestari_nizom_rph.exe`), `Bestari_Pemasangan.html`, `nRPH_Urusnizom.html`, dan `SharedClassStudentManager.html`.
 - [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) — Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (10 tabsheet), Sheet Murid Berkongsi `MURID-<sesi>` (2 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).

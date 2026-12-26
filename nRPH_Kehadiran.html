@@ -5234,7 +5234,7 @@
                     const pTxt = info.winner.pct !== null ? `${info.winner.pct.toFixed(1)}%` : '-';
                     const bg = info.winner.pct >= 90 ? '#ecfdf5' : info.winner.pct >= 75 ? '#fffbeb' : '#fff1f2';
                     const fg = info.winner.pct >= 90 ? '#065f46' : info.winner.pct >= 75 ? '#92400e' : '#9f1239';
-                    return `<td style="text-align:center;background:${bg};color:${fg};font-size:9px;line-height:1.25;"><strong>H:${info.winner.jumlah_hadir}|TH:${info.winner.jumlah_tidak_hadir}</strong><br/>${pTxt}</td>`;
+                    return `<td style="text-align:center;background:${bg};color:${fg};font-size:9px;line-height:1.25;"><strong>H:${info.winner.jumlah_hadir} | TH:${info.winner.jumlah_tidak_hadir}</strong><br/>${pTxt}</td>`;
                   }
                   if (st === 'HANYA_TT') return `<td style="text-align:center;background:#eff6ff;color:#1d4ed8;font-weight:800;">TT</td>`;
                   if (st === 'TIADA_REKOD') return `<td style="text-align:center;background:#fff1f2;color:#be123c;font-weight:800;">✕</td>`;
@@ -5246,7 +5246,7 @@
                 <td style="text-align:center;">${i + 1}</td>
                 <td><strong>${escapePrintHtml(r.nama_kelas)}</strong>${r.nama_guru_kelas ? `<br/><span style="font-size:9px;color:#475569;">${escapePrintHtml(r.nama_guru_kelas)}</span>` : ''}</td>
                 ${cells}
-                <td style="text-align:center;font-size:9px;line-height:1.3;">${r.rowLengkapCount > 0 ? `<strong>H:${r.rowH}|TH:${r.rowTH}</strong><br/>${rowPctTxt}` : '—'}${r.rowMissingCount > 0 ? `<br/><span style="color:#be123c;font-weight:700;">Cicir: ${r.rowMissingCount}</span>` : ''}</td>
+                <td style="text-align:center;font-size:9px;line-height:1.3;">${r.rowLengkapCount > 0 ? `<strong>H:${r.rowH} | TH:${r.rowTH}</strong><br/>${rowPctTxt}` : '—'}${r.rowMissingCount > 0 ? `<br/><span style="color:#be123c;font-weight:700;">Cicir: ${r.rowMissingCount}</span>` : ''}</td>
               </tr>`;
             })
             .join('');
@@ -5256,11 +5256,11 @@
               if (dt.totalEligibleDays === 0) return `<td style="text-align:center;color:#94a3b8;">—</td>`;
               const dTot = dt.h + dt.th;
               const dPct = dTot > 0 ? `${((dt.h / dTot) * 100).toFixed(1)}%` : '—';
-              return `<td style="text-align:center;font-size:9px;line-height:1.25;"><strong>H:${dt.h}|TH:${dt.th}</strong><br/>${dPct}<br/><span style="color:#475569;font-size:8px;">${dt.lengkapClasses}/${dt.totalEligibleDays} kelas</span></td>`;
+              return `<td style="text-align:center;font-size:9px;line-height:1.25;"><strong>H:${dt.h} | TH:${dt.th}</strong><br/>${dPct}<br/><span style="color:#475569;font-size:8px;">${dt.lengkapClasses}/${dt.totalEligibleDays} kelas</span></td>`;
             })
             .join('');
           const gPctTxt = weeklyAnalysis.grandPct !== null ? `${weeklyAnalysis.grandPct.toFixed(1)}%` : '—';
-          tableHtml = `<table><thead><tr><th style="width:32px;">Bil</th><th style="text-align:left;min-width:190px;">Kelas & Guru Kelas</th>${headCols}<th style="min-width:105px;">Statistik Mingguan</th></tr></thead><tbody>${bodyRows || `<tr><td colspan="${weekColumns.length + 3}" style="text-align:center;">Tiada rekod dalam tapisan.</td></tr>`}</tbody><tfoot><tr style="background:#f1f5f9;font-weight:800;"><td colspan="2" style="text-align:right;">JUMLAH SEKOLAH</td>${footCells}<td style="text-align:center;font-size:9px;">H:${weeklyAnalysis.grandH}|TH:${weeklyAnalysis.grandTH}<br/>${gPctTxt}</td></tr></tfoot></table>`;
+          tableHtml = `<table><thead><tr><th style="width:32px;">Bil</th><th style="text-align:left;min-width:190px;">Kelas & Guru Kelas</th>${headCols}<th style="min-width:105px;">Statistik Mingguan</th></tr></thead><tbody>${bodyRows || `<tr><td colspan="${weekColumns.length + 3}" style="text-align:center;">Tiada rekod dalam tapisan.</td></tr>`}</tbody><tfoot><tr style="background:#f1f5f9;font-weight:800;"><td colspan="2" style="text-align:right;">JUMLAH SEKOLAH</td>${footCells}<td style="text-align:center;font-size:9px;">H:${weeklyAnalysis.grandH} | TH:${weeklyAnalysis.grandTH}<br/>${gPctTxt}</td></tr></tfoot></table>`;
         } else {
           const bodyRows = dailyAnalysis.visibleRows
             .map((r, i) => {
@@ -5568,7 +5568,7 @@
                                             className=${`${pctCls} inline-flex flex-col items-center justify-center min-w-[82px] px-1.5 py-1 rounded-lg border cursor-pointer hover:opacity-85 transition-opacity tabular-nums leading-tight`}
                                           >
                                             <span className="text-[10px] font-extrabold whitespace-nowrap">
-                                              ${w ? `H:${w.jumlah_hadir}|TH:${w.jumlah_tidak_hadir}` : '✓'}
+                                              ${w ? `H:${w.jumlah_hadir} | TH:${w.jumlah_tidak_hadir}` : '✓'}
                                             </span>
                                             <span className="text-[10px] font-bold mt-0.5">${pctTxt}</span>
                                           </button>
