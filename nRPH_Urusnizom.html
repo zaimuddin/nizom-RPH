@@ -4564,13 +4564,33 @@
 
       function TempohDropdown({ value, onChange, disabled = false, hasError = false }) {
         const [isOpen, setIsOpen] = useState(false);
+        const [popoverPos, setPopoverPos] = useState(null);
         const wrapperRef = useRef(null);
         const wp = window.nRphWaktuPdp;
-        const durations = wp ? wp.WAKTU_PDP_DURATIONS : [20, 25, 30, 35, 40, 45];
+        const durations = wp ? wp.WAKTU_PDP_DURATIONS : [10, 15, 20, 25, 30, 35, 40, 45, 50];
         const numVal = value !== '' && value !== null && value !== undefined ? Number(value) : null;
+
+        const updatePopoverPosition = useCallback(() => {
+          if (!wrapperRef.current) return;
+          const rect = wrapperRef.current.getBoundingClientRect();
+          const popW = Math.min(220, Math.max(180, window.innerWidth - 24));
+          const estH = 215;
+          const margin = 12;
+          let left = rect.left;
+          if (left + popW > window.innerWidth - margin) {
+            left = window.innerWidth - popW - margin;
+          }
+          if (left < margin) left = margin;
+          let top = rect.bottom + 6;
+          if (top + estH > window.innerHeight - margin && rect.top - estH - 6 >= margin) {
+            top = rect.top - estH - 6;
+          }
+          setPopoverPos({ top, left, width: popW });
+        }, []);
 
         useEffect(() => {
           if (!isOpen) return;
+          updatePopoverPosition();
           const handleOutside = (e) => {
             if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
               setIsOpen(false);
@@ -4579,13 +4599,18 @@
           const handleEsc = (e) => {
             if (e.key === 'Escape') setIsOpen(false);
           };
+          const handleReposition = () => updatePopoverPosition();
           document.addEventListener('mousedown', handleOutside);
           document.addEventListener('keydown', handleEsc);
+          window.addEventListener('resize', handleReposition);
+          window.addEventListener('scroll', handleReposition, true);
           return () => {
             document.removeEventListener('mousedown', handleOutside);
             document.removeEventListener('keydown', handleEsc);
+            window.removeEventListener('resize', handleReposition);
+            window.removeEventListener('scroll', handleReposition, true);
           };
-        }, [isOpen]);
+        }, [isOpen, updatePopoverPosition]);
 
         return html`
           <div className="relative" ref=${wrapperRef}>
@@ -4604,8 +4629,11 @@
               <span className="text-slate-400 shrink-0"><${Icons.ChevronDown} /></span>
             </button>
 
-            ${isOpen && html`
-              <div className="waktu-pdp-popover absolute left-0 mt-1.5 w-52 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-50 animate-fade-in">
+            ${isOpen && popoverPos && html`
+              <div
+                className="waktu-pdp-popover fixed bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-[9999] animate-fade-in max-w-[calc(100vw-24px)]"
+                style=${{ top: `${popoverPos.top}px`, left: `${popoverPos.left}px`, width: `${popoverPos.width}px` }}
+              >
                 <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-2 px-1">
                   Pilih Tempoh Slot
                 </div>
@@ -6988,6 +7016,50 @@
         const repoStr = d.githubRepo || 'zaimuddin/nizom-RPH';
         const installerUrl = `https://github.com/${repoStr}/raw/main/pemasangan/bestari_nizom_rph.exe`;
 
+        const handleDownloadTetapanJson = () => {
+          const webUrl = String(d.webappUrl || '').trim();
+          const domainMatch = webUrl.match(/\/a\/macros\/([^/]+)\/s\//i);
+          const uiDomainVal = domainMatch ? domainMatch[1] : (webUrl ? '' : 'moe-dl.edu.my');
+          const parentIdVal = String(d.masterSheetId || '').trim();
+          const sheetUrlVal = String(d.sheetUrl || (parentIdVal ? `https://docs.google.com/spreadsheets/d/${parentIdVal}/edit` : '')).trim();
+          const scriptIdVal = String(d.scriptId || '').trim();
+          const gasUrlVal = String(d.gasUrl || (scriptIdVal ? `https://script.google.com/home/projects/${scriptIdVal}/edit` : '')).trim();
+          const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+          const configObj = {
+            github_repo: repoStr,
+            ui_domain: uiDomainVal,
+            parent_id: parentIdVal,
+            sheet_url: sheetUrlVal,
+            gas_url: gasUrlVal,
+            owner_relay_url: String(d.ownerRelayUrl || '').trim(),
+            webapp_url: webUrl,
+            installed_version: String(d.currentVersion || '').trim(),
+            last_updated: nowStr,
+          };
+
+          try {
+            const blob = new Blob([JSON.stringify(configObj, null, 2)], { type: 'application/json;charset=utf-8' });
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = 'tetapan-nizom-rph.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+            Toast.fire({
+              icon: 'success',
+              title: 'Fail tetapan-nizom-rph.json berjaya dijana dan dimuat turun.',
+            });
+          } catch (dlErr) {
+            Toast.fire({
+              icon: 'error',
+              title: 'Gagal memuat turun fail tetapan-nizom-rph.json.',
+            });
+          }
+        };
+
         return html`
           <div className="border-t border-slate-200 pt-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -7073,11 +7145,12 @@
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kemas kini kod kini dilakukan secara mudah dan automatik menggunakan aplikasi <strong>bestari_nizom_rph.exe</strong>. Letakkan fail ini dalam folder yang sama dengan fail tetapan pemasangan sekolah anda supaya sistem mengesan mod <em>Kemas Kini</em> secara automatik.
+                Kemas kini kod kini dilakukan secara mudah dan automatik menggunakan aplikasi <strong>bestari_nizom_rph.exe</strong>. Pastikan fail <code>tetapan-nizom-rph.json</code> berada dalam folder yang sama dengan aplikasi tersebut (atau gunakan butang <strong>Muat Fail Tetapan (.json)</strong> di dalam aplikasi jika disimpan di folder lain) supaya sistem mengesan mod <em>Kemas Kini</em> secara automatik.
               </p>
 
               <ol className="list-decimal pl-5 space-y-1 text-xs text-slate-700">
                 <li>Muat turun <code>bestari_nizom_rph.exe</code> melalui butang di bawah.</li>
+                <li>Jika fail <code>tetapan-nizom-rph.json</code> asal telah hilang atau tiada, klik <strong>Muat Turun tetapan-nizom-rph.json</strong> dan letakkan dalam folder yang sama dengan <code>bestari_nizom_rph.exe</code> (atau pilih fail tersebut melalui butang muat fail dalam aplikasi).</li>
                 <li>Jalankan aplikasi tersebut dan ikuti langkah Bestari hingga selesai (mod <strong>Kemas Kini</strong> akan dipilih secara automatik).</li>
                 <li>Selepas selesai, klik butang <strong>Pasca Redeploy Penuh</strong> di atas untuk menyelaraskan cache dan kebenaran fail sesi.</li>
               </ol>
@@ -7092,6 +7165,15 @@
                   <span>Muat Turun bestari_nizom_rph.exe</span>
                   <${Icons.OpenLink} />
                 </a>
+                <button
+                  type="button"
+                  onClick=${handleDownloadTetapanJson}
+                  disabled=${loading}
+                  className="px-4 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                >
+                  <${Icons.Copy} />
+                  <span>Muat Turun tetapan-nizom-rph.json</span>
+                </button>
                 <button
                   type="button"
                   onClick=${() => copyValue(installerUrl, 'Pautan muat turun bestari_nizom_rph.exe')}

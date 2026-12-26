@@ -1,0 +1,174 @@
+name: Terbitkan Keluaran Rasmi nizom RPH
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag nizom RPH keluaran v2.1.2'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  audit-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sediakan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Audit Statik JS, Duplikasi Fungsi & Skrip Inline HTML
+        run: |
+          node -e '
+            const fs = require("fs");
+            const vm = require("vm");
+            const jsFiles = fs.readdirSync(".").filter(f => f.endsWith(".js"));
+            let jsErrors = 0;
+            const fnMap = {};
+            for (const f of jsFiles) {
+              const code = fs.readFileSync(f, "utf8");
+              try {
+                new vm.Script(code, { filename: f });
+              } catch (e) {
+                console.error("JS SYNTAX ERROR in", f, e.message);
+                jsErrors++;
+              }
+              const re = /^function\s+([A-Za-z0-9_]+)\s*\(/gm;
+              let m;
+              while ((m = re.exec(code)) !== null) {
+                if (!fnMap[m[1]]) fnMap[m[1]] = [];
+                fnMap[m[1]].push(f);
+              }
+            }
+            const duplicates = Object.entries(fnMap).filter(([, list]) => list.length > 1);
+            if (duplicates.length > 0) {
+              console.error("DUPLICATE FUNCTIONS:", duplicates);
+            }
+            const htmlFiles = fs.readdirSync(".").filter(f => f.endsWith(".html"));
+            let htmlErrors = 0;
+            for (const hf of htmlFiles) {
+              const raw = fs.readFileSync(hf, "utf8");
+              const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+              let sm;
+              let idx = 0;
+              while ((sm = scriptRe.exec(raw)) !== null) {
+                const attrs = sm[1] || "";
+                if (/\bsrc\s*=|\btype\s*=\s*["\x27]application\/json["\x27]/i.test(attrs)) continue;
+                idx++;
+                const cleaned = sm[2]
+                  .replace(/<\?!=[\s\S]*?\?>/g, "null")
+                  .replace(/<\?=[\s\S]*?\?>/g, "\"\"")
+                  .replace(/<\?[\s\S]*?\?>/g, "");
+                try {
+                  new vm.Script(cleaned, { filename: `${hf}#script${idx}` });
+                } catch (he) {
+                  console.error("HTML SCRIPT ERROR in", hf, "block", idx, he.message);
+                  htmlErrors++;
+                }
+              }
+            }
+            console.log(`JS_ERRORS=${jsErrors} DUPLICATES=${duplicates.length} HTML_SCRIPT_ERRORS=${htmlErrors}`);
+            if (jsErrors > 0 || duplicates.length > 0 || htmlErrors > 0) process.exit(1);
+          '
+
+      - name: Bungkus Aset GAS & Jana release-manifest.json
+        id: build_assets
+        run: |
+          mkdir -p dist_release
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const crypto = require("crypto");
+            const { execSync } = require("child_process");
+
+            const tag = "${{ github.event.inputs.tag }}" || process.env.GITHUB_REF_NAME || "v2.1.2";
+            const repo = process.env.GITHUB_REPOSITORY || "zaimuddin/nizom-RPH";
+            const verSrc = fs.readFileSync("Code_Version.js", "utf8");
+            const verMatch = verSrc.match(/NIZOM_APP_VERSION\s*=\s*[\x27"]([^\x27"]+)[\x27"]/);
+            const schemaMatch = verSrc.match(/NIZOM_SCHEMA_VERSION\s*=\s*(\d+)/);
+            const version = verMatch ? verMatch[1] : tag.replace(/^v/i, "");
+            const schemaVersion = schemaMatch ? Number(schemaMatch[1]) : 2;
+
+            const rootFiles = fs.readdirSync(".").filter(f => {
+              if (!fs.statSync(f).isFile()) return false;
+              return f.endsWith(".js") || f.endsWith(".html") || /^appsscript(-ownerrelay|-uideployment)?\.json$/.test(f);
+            }).sort();
+
+            const stagingDir = path.join("dist_release", "bundle");
+            fs.mkdirSync(stagingDir, { recursive: true });
+
+            const manifestFiles = [];
+            for (const f of rootFiles) {
+              const buf = fs.readFileSync(f);
+              fs.copyFileSync(f, path.join(stagingDir, f));
+              const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+              const ext = path.extname(f).toLowerCase();
+              const gasType = ext === ".js" ? "SERVER_JS" : (ext === ".html" ? "HTML" : "JSON");
+              const gasName = ext === ".json" ? f : f.replace(/\.(js|html)$/i, "");
+              manifestFiles.push({
+                path: f,
+                gasName,
+                gasType,
+                sha256,
+                size: buf.length,
+                rawUrl: `https://raw.githubusercontent.com/${repo}/${tag}/${f}`
+              });
+            }
+
+            // Jana templat .clasp.json tanpa scriptId persendirian
+            const claspTemplate = {
+              scriptId: "",
+              rootDir: "",
+              scriptExtensions: [".js", ".gs"],
+              htmlExtensions: [".html"],
+              jsonExtensions: [".json"],
+              filePushOrder: []
+            };
+            fs.writeFileSync(path.join(stagingDir, ".clasp.template.json"), JSON.stringify(claspTemplate, null, 2));
+
+            execSync("zip -r ../nizom-rph-gas-bundle.zip .", { cwd: stagingDir, stdio: "inherit" });
+            const zipBuf = fs.readFileSync(path.join("dist_release", "nizom-rph-gas-bundle.zip"));
+            const bundleSha256 = crypto.createHash("sha256").update(zipBuf).digest("hex");
+
+            let changelog = [];
+            try {
+              const prevTag = execSync("git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true").toString().trim();
+              const range = prevTag ? `${prevTag}..HEAD` : "-n 10";
+              const logOut = execSync(`git log ${range} --pretty=format:%s`).toString().trim();
+              if (logOut) changelog = logOut.split(/\r?\n/).slice(0, 15);
+            } catch (e) {}
+
+            const manifest = {
+              version,
+              tag,
+              releasedAt: new Date().toISOString(),
+              schemaVersion,
+              priority: "normal",
+              requiresPostRedeployMaintenance: true,
+              changelog,
+              bundleUrl: `https://github.com/${repo}/releases/download/${tag}/nizom-rph-gas-bundle.zip`,
+              bundleSha256,
+              releaseUrl: `https://github.com/${repo}/releases/tag/${tag}`,
+              files: manifestFiles
+            };
+            fs.writeFileSync(path.join("dist_release", "release-manifest.json"), JSON.stringify(manifest, null, 2));
+            console.log(`Manifest dijana untuk ${tag} (${manifestFiles.length} fail, bundle SHA256=${bundleSha256})`);
+          '
+
+      - name: Terbitkan GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist_release/nizom-rph-gas-bundle.zip
+            dist_release/release-manifest.json
+          generate_release_notes: true

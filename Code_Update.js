@@ -281,6 +281,11 @@ function bentukRingkasanKemasKini_(rawState) {
     scriptId = String(ScriptApp.getScriptId() || '').trim();
   } catch (e3) {}
 
+  let masterSheetId = '';
+  try {
+    masterSheetId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
+  } catch (e4) {}
+
   const fallbackReleaseUrl = `https://github.com/${repo}/releases/latest`;
   const remoteSchema = Number(st.remoteSchemaVersion || skemaSemasa);
 
@@ -307,6 +312,8 @@ function bentukRingkasanKemasKini_(rawState) {
     checkedAt: st.checkedAt || '',
     error: st.error || '',
     githubRepo: repo,
+    masterSheetId,
+    sheetUrl: masterSheetId ? `https://docs.google.com/spreadsheets/d/${masterSheetId}/edit` : '',
     scriptId,
     gasUrl: sysInfo?.gas_url || (typeof getCurrentGasEditorUrl_ === 'function' ? getCurrentGasEditorUrl_() : ''),
     ownerRelayUrl: sysInfo?.owner_relay_url || '',
