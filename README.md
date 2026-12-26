@@ -186,7 +186,7 @@ Untuk pentadbir sekolah yang ingin membuat **pemasangan baharu** atau **mengemas
 
 ## Rujukan teknikal
 
-- **Versi semasa (`Code_Version.js`)**: `v2.1.2` (Tarikh bina: `2026-12-26`, Skema data: `v3`).
+- **Versi semasa (`Code_Version.js`)**: `v2.1.3` (Tarikh bina: `2026-12-26`, Skema data: `v3`).
 - [pemasangan/PanduanPemasangan.html](pemasangan/PanduanPemasangan.html) — Panduan lengkap pemasangan, kemas kini (`bestari_nizom_rph.exe`), `Bestari_Pemasangan.html`, `nRPH_Urusnizom.html`, dan `SharedClassStudentManager.html`.
 - [StrukturGoogleSheetMultiSesi.md](StrukturGoogleSheetMultiSesi.md) — Skema penuh Google Drive, Sheet Sistem (5 tabsheet), Sheet Sesi (10 tabsheet), Sheet Murid Berkongsi `MURID-<sesi>` (2 tabsheet), dan Sheet Persendirian Guru (5 tabsheet).
 - [AGENTS.md](AGENTS.md) — Panduan teknikal, peta fail repositori lengkap (25 `.js` + 33 `.html`), aliran Owner Relay, konvensyen ES6+ GAS V8, dan pengesahan statik/deployment.

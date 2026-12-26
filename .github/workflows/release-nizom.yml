@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag nizom RPH keluaran v2.1.2'
+        description: 'Tag keluaran (cth: v2.1.2). Kosongkan untuk guna versi daripada Code_Version.js'
         required: false
+        type: string
 
 permissions:
   contents: write
@@ -18,14 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repositori
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Sediakan Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Audit Statik JS, Duplikasi Fungsi & Skrip Inline HTML
         run: |
@@ -83,6 +84,8 @@ jobs:
 
       - name: Bungkus Aset GAS & Jana release-manifest.json
         id: build_assets
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           mkdir -p dist_release
           node -e '
@@ -91,11 +94,22 @@ jobs:
             const crypto = require("crypto");
             const { execSync } = require("child_process");
 
-            const tag = "${{ github.event.inputs.tag }}" || process.env.GITHUB_REF_NAME || "v2.1.2";
             const repo = process.env.GITHUB_REPOSITORY || "zaimuddin/nizom-RPH";
             const verSrc = fs.readFileSync("Code_Version.js", "utf8");
             const verMatch = verSrc.match(/NIZOM_APP_VERSION\s*=\s*[\x27"]([^\x27"]+)[\x27"]/);
             const schemaMatch = verSrc.match(/NIZOM_SCHEMA_VERSION\s*=\s*(\d+)/);
+
+            const inputTag = (process.env.INPUT_TAG || "").trim();
+            const refTag = process.env.GITHUB_REF_TYPE === "tag" ? (process.env.GITHUB_REF_NAME || "").trim() : "";
+            const fallbackTag = verMatch ? `v${verMatch[1]}` : "";
+            const tag = inputTag || refTag || fallbackTag;
+            if (!tag) {
+              throw new Error("Tag keluaran tidak dapat ditentukan daripada input, git tag, atau Code_Version.js.");
+            }
+            if (process.env.GITHUB_OUTPUT) {
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`);
+            }
+
             const version = verMatch ? verMatch[1] : tag.replace(/^v/i, "");
             const schemaVersion = schemaMatch ? Number(schemaMatch[1]) : 2;
 
@@ -166,8 +180,9 @@ jobs:
           '
 
       - name: Terbitkan GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.build_assets.outputs.tag }}
           files: |
             dist_release/nizom-rph-gas-bundle.zip
             dist_release/release-manifest.json
