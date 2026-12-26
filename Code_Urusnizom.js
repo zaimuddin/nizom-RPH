@@ -46,7 +46,9 @@ function apiGetSchoolSettings(userInfoJsonOptional) {
       let masterId = '';
       try {
         masterId = String(PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID') || '').trim();
-      } catch (pErr) { /* noop */ }
+      } catch (pErr) {
+        /* noop */
+      }
       if (!masterId && typeof getMasterSheetIds_ === 'function') {
         const ids = getMasterSheetIds_();
         if (ids && ids.length > 0) masterId = String(ids[0] || '').trim();
@@ -56,7 +58,9 @@ function apiGetSchoolSettings(userInfoJsonOptional) {
         res.data.sheet_sistem_url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(masterId)}/edit`;
       }
     }
-  } catch (enrichErr) { /* noop */ }
+  } catch (enrichErr) {
+    /* noop */
+  }
   return res;
 }
 
@@ -65,7 +69,9 @@ function getSystemParentFolder_() {
   try {
     const parents = DriveApp.getFileById(sysSs.getId()).getParents();
     if (parents.hasNext()) return parents.next();
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
   return DriveApp.getRootFolder();
 }
 
@@ -77,7 +83,9 @@ function ensureSystemSubfolder_(folderId, folderName) {
       if (existing && !existing.isTrashed?.()) {
         return cleanId;
       }
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   }
   const parent = getSystemParentFolder_();
   const iter = parent.getFoldersByName(folderName);
@@ -92,12 +100,16 @@ function ensureSystemSubfolder_(folderId, folderName) {
 }
 
 function saveSchoolInfoAsOwner_(p) {
-  const payload = typeof p === 'string' ? JSON.parse(p || '{}') : (p || {});
+  const payload = typeof p === 'string' ? JSON.parse(p || '{}') : p || {};
   const sheet = getTetapanAsasSheet_();
   const currentKv = readKeyValueSheet_(sheet).map;
 
-  let templateId = String(payload.id_gdoc_templat_rph !== undefined ? payload.id_gdoc_templat_rph : (currentKv.id_gdoc_templat_rph || '')).trim();
-  const currentLogoId = String(payload.id_logo_sekolah !== undefined ? payload.id_logo_sekolah : (currentKv.id_logo_sekolah || '')).trim();
+  let templateId = String(
+    payload.id_gdoc_templat_rph !== undefined ? payload.id_gdoc_templat_rph : currentKv.id_gdoc_templat_rph || '',
+  ).trim();
+  const currentLogoId = String(
+    payload.id_logo_sekolah !== undefined ? payload.id_logo_sekolah : currentKv.id_logo_sekolah || '',
+  ).trim();
 
   if (templateId) {
     try {
@@ -122,35 +134,35 @@ function saveSchoolInfoAsOwner_(p) {
   }
 
   let perkaraFolderId = String(
-    payload.id_folder_perkara_rph !== undefined ? payload.id_folder_perkara_rph : (currentKv.id_folder_perkara_rph || ''),
+    payload.id_folder_perkara_rph !== undefined ? payload.id_folder_perkara_rph : currentKv.id_folder_perkara_rph || '',
   ).trim();
   if (!perkaraFolderId) {
     perkaraFolderId = ensureSystemSubfolder_('', 'PerkaraRPH');
   }
 
   let fotoFolderId = String(
-    payload.id_folder_foto_guru !== undefined ? payload.id_folder_foto_guru : (currentKv.id_folder_foto_guru || ''),
+    payload.id_folder_foto_guru !== undefined ? payload.id_folder_foto_guru : currentKv.id_folder_foto_guru || '',
   ).trim();
   if (!fotoFolderId) {
     fotoFolderId = ensureSystemSubfolder_('', 'FotoGuru');
   }
 
   let arasKelasVal = String(
-    payload.aras_kelas !== undefined ? payload.aras_kelas : (currentKv.aras_kelas || 'Tingkatan'),
+    payload.aras_kelas !== undefined ? payload.aras_kelas : currentKv.aras_kelas || 'Tingkatan',
   ).trim();
   if (arasKelasVal !== 'Tingkatan' && arasKelasVal !== 'Tahun') {
     arasKelasVal = 'Tingkatan';
   }
 
   const currentExtra =
-    typeof parseTetapanTambahanNizom_ === 'function'
-      ? parseTetapanTambahanNizom_(currentKv.tetapan_tambahan_nizom)
-      : {
-          url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
-          semak_mikrofon_dalaman: true,
-          url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
-          aktifkan_webmcp: false,
-        };
+    typeof parseTetapanTambahanNizom_ === 'function' ?
+      parseTetapanTambahanNizom_(currentKv.tetapan_tambahan_nizom)
+    : {
+        url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
+        semak_mikrofon_dalaman: true,
+        url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+        aktifkan_webmcp: false,
+      };
 
   let incomingExtra = {};
   if (payload.tetapan_tambahan_nizom && typeof payload.tetapan_tambahan_nizom === 'object') {
@@ -165,23 +177,23 @@ function saveSchoolInfoAsOwner_(p) {
   }
 
   const rawUrlPerakam = String(
-    incomingExtra.url_perakam_suara !== undefined
-      ? incomingExtra.url_perakam_suara
-      : currentExtra.url_perakam_suara || '',
+    incomingExtra.url_perakam_suara !== undefined ?
+      incomingExtra.url_perakam_suara
+    : currentExtra.url_perakam_suara || '',
   ).trim();
   const urlPerakamVal =
     rawUrlPerakam ||
-    (typeof getDefaultUrlPerakamSuara_ === 'function'
-      ? getDefaultUrlPerakamSuara_()
-      : 'https://zaimuddin.github.io/perakam-nizomRPH/');
+    (typeof getDefaultUrlPerakamSuara_ === 'function' ? getDefaultUrlPerakamSuara_() : (
+      'https://zaimuddin.github.io/nizom-RPH/perakam/'
+    ));
   if (!/^https:\/\/[^\s]+$/i.test(urlPerakamVal)) {
     throw new Error('URL Perakam Suara mestilah URL HTTPS yang sah.');
   }
 
   const rawUrlWebMcp = String(
-    incomingExtra.url_webmcp_bridge !== undefined
-      ? incomingExtra.url_webmcp_bridge
-      : currentExtra.url_webmcp_bridge || '',
+    incomingExtra.url_webmcp_bridge !== undefined ?
+      incomingExtra.url_webmcp_bridge
+    : currentExtra.url_webmcp_bridge || '',
   ).trim();
   const urlWebMcpVal = rawUrlWebMcp || 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
   if (!/^https:\/\/[^\s]+$/i.test(urlWebMcpVal)) {
@@ -189,14 +201,12 @@ function saveSchoolInfoAsOwner_(p) {
   }
 
   const semakMikrofonVal =
-    incomingExtra.semak_mikrofon_dalaman !== undefined
-      ? Boolean(incomingExtra.semak_mikrofon_dalaman)
-      : currentExtra.semak_mikrofon_dalaman;
+    incomingExtra.semak_mikrofon_dalaman !== undefined ?
+      Boolean(incomingExtra.semak_mikrofon_dalaman)
+    : currentExtra.semak_mikrofon_dalaman;
 
   const aktifkanWebMcpVal =
-    incomingExtra.aktifkan_webmcp !== undefined
-      ? Boolean(incomingExtra.aktifkan_webmcp)
-      : currentExtra.aktifkan_webmcp;
+    incomingExtra.aktifkan_webmcp !== undefined ? Boolean(incomingExtra.aktifkan_webmcp) : currentExtra.aktifkan_webmcp;
 
   const tetapanTambahanObj = {
     url_perakam_suara: urlPerakamVal,
@@ -219,7 +229,9 @@ function saveSchoolInfoAsOwner_(p) {
   writeKeyValueSheet_(sheet, updates);
   try {
     PropertiesService.getScriptProperties().setProperty('TETAPAN_TAMBAHAN_NIZOM', tetapanTambahanStr);
-  } catch (urlPropErr) { /* noop */ }
+  } catch (urlPropErr) {
+    /* noop */
+  }
 
   const freshSys = loadSystemInfoFromSheet_();
   robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
@@ -260,14 +272,16 @@ function wujudkanDocTemplatRPH(logoIdParam) {
   const newDocName = 'Templat Gabungan RPH';
   const props = PropertiesService.getScriptProperties();
 
-  const applyTemplateSharing = (templateId) => {
+  const applyTemplateSharing = templateId => {
     try {
       const templateFile = DriveApp.getFileById(templateId);
       templateFile.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   };
 
-  const validateTemplateId = (id) => {
+  const validateTemplateId = id => {
     const cleanId = String(id || '').trim();
     if (!cleanId) return '';
 
@@ -281,7 +295,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     }
   };
 
-  const persistTemplateId = (templateId) => {
+  const persistTemplateId = templateId => {
     props.setProperty('ID_DOC_TEMPLATE_RPH', templateId);
     try {
       const sheet = getTetapanAsasSheet_();
@@ -289,7 +303,9 @@ function wujudkanDocTemplatRPH(logoIdParam) {
         writeKeyValueSheet_(sheet, { id_gdoc_templat_rph: templateId });
       }
       robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   };
 
   const getLogoId = () => {
@@ -301,12 +317,14 @@ function wujudkanDocTemplatRPH(logoIdParam) {
       try {
         const sysInfo = loadSystemInfoFromSheet_();
         id = String(sysInfo.id_logo_sekolah || '').trim();
-      } catch (e) { /* noop */ }
+      } catch (e) {
+        /* noop */
+      }
     }
     return id;
   };
 
-  const resizeInlineLogo = (inlineImg) => {
+  const resizeInlineLogo = inlineImg => {
     const origW = inlineImg.getWidth();
     const origH = inlineImg.getHeight();
     if (origW > 0 && origH > 0) {
@@ -384,7 +402,9 @@ function wujudkanDocTemplatRPH(logoIdParam) {
           return reusedTemplateId;
         }
       }
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   }
 
   // 3) Cipta template baharu jika belum ada
@@ -467,7 +487,9 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     if (typeof footerParagraph.appendPageNumber === 'function') {
       footerParagraph.appendPageNumber();
     }
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
 
   LINES_DATA.forEach((lineData, index) => {
     let newParagraph;
@@ -501,7 +523,9 @@ function wujudkanDocTemplatRPH(logoIdParam) {
     try {
       const file = DriveApp.getFileById(templateId);
       file.moveTo(parentFolder);
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   }
 
   persistTemplateId(templateId);
@@ -585,15 +609,7 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
   }
   try {
     const ss = getSessionSpreadsheet_(sesi);
-    const tabsToCheck = [
-      'SenaraiGSGuru',
-      'RPH',
-      'JadualGuru',
-      'RPT',
-      'PBD',
-      'KehadiranMurid',
-      'GoogleClassroom',
-    ];
+    const tabsToCheck = ['SenaraiGSGuru', 'RPH', 'JadualGuru', 'RPT', 'PBD', 'KehadiranMurid', 'GoogleClassroom'];
     for (const tabName of tabsToCheck) {
       const sh = ss.getSheetByName(tabName);
       if (sh && sh.getLastRow() > 1) {
@@ -603,7 +619,9 @@ function checkSessionEmptyForModify_(sesi, folderId, knownTeacherCount) {
         };
       }
     }
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
   return { empty: true, reason: '' };
 }
 
@@ -631,7 +649,9 @@ function ensureSenaraiGsGuruHeader_(shGsGuru) {
     if (shGsGuru.getLastColumn() < 5 || !String(shGsGuru.getRange(1, 5).getValue() || '').trim()) {
       shGsGuru.getRange(1, 5).setValue('tarikh_tamat_sesi');
     }
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
 }
 
 function ensureSenaraiGuruHeader_(shGuru) {
@@ -645,7 +665,9 @@ function ensureSenaraiGuruHeader_(shGuru) {
     if (shGuru.getLastColumn() < 13 || !String(shGuru.getRange(1, 13).getValue() || '').trim()) {
       shGuru.getRange(1, 13).setValue('tarikh_akhir_aktif');
     }
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
 }
 
 function getSafeOnTimeConfig_(rawCfg) {
@@ -675,14 +697,14 @@ function buildSessionBackupSummary_(sInfo, liveTriggerCount) {
   if (typeof parseBackupFolderIds_ === 'function') {
     folderCount = parseBackupFolderIds_(rawFolders).length;
   } else if (rawFolders) {
-    folderCount = rawFolders.split(/[|,\r\n]+/).filter((x) => String(x || '').trim().length > 0).length;
+    folderCount = rawFolders.split(/[|,\r\n]+/).filter(x => String(x || '').trim().length > 0).length;
   }
 
   const rawSandaran = info.tetapan_tambahan?.sandaran || {};
   const cfg =
-    typeof sanitizeBackupConfig_ === 'function'
-      ? sanitizeBackupConfig_(rawSandaran)
-      : {
+    typeof sanitizeBackupConfig_ === 'function' ?
+      sanitizeBackupConfig_(rawSandaran)
+    : {
         aktif: rawSandaran.aktif === true,
         mod: String(rawSandaran.mod || 'harian').toLowerCase() === 'mingguan' ? 'mingguan' : 'harian',
         selang_hari: Math.max(1, parseInt(rawSandaran.selang_hari, 10) || 1),
@@ -711,14 +733,20 @@ function buildSessionBackupSummary_(sInfo, liveTriggerCount) {
     }
   }
 
-  const trigCount = liveTriggerCount === null || liveTriggerCount === undefined ? null : Math.max(0, Number(liveTriggerCount) || 0);
+  const trigCount =
+    liveTriggerCount === null || liveTriggerCount === undefined ? null : Math.max(0, Number(liveTriggerCount) || 0);
   const isActive = trigCount === null ? Boolean(cfg.aktif) : Boolean(cfg.aktif && trigCount > 0);
 
   return {
     folderCount,
     aktif: isActive,
     configAktif: Boolean(cfg.aktif),
-    triggerCount: trigCount === null ? (cfg.aktif ? 1 : 0) : trigCount,
+    triggerCount:
+      trigCount === null ?
+        cfg.aktif ?
+          1
+        : 0
+      : trigCount,
     scheduleLabel,
   };
 }
@@ -747,7 +775,7 @@ function getSesiListAsOwner_() {
     backupTrigCountBySesi = null;
   }
 
-  sesiList.forEach((sesiKey) => {
+  sesiList.forEach(sesiKey => {
     const entry = reg[sesiKey] || {};
     let sInfo = {};
     try {
@@ -771,7 +799,7 @@ function getSesiListAsOwner_() {
     const teacherCount = Object.keys(gsMap).length;
     const folderId = sInfo.id_gdrive_folder_sesi_rph || entry.f || '';
     const emptyCheck = checkSessionEmptyForModify_(sesiKey, folderId, teacherCount);
-    const liveTrigCount = backupTrigCountBySesi === null ? null : (backupTrigCountBySesi[sesiKey] || 0);
+    const liveTrigCount = backupTrigCountBySesi === null ? null : backupTrigCountBySesi[sesiKey] || 0;
 
     items.push({
       sesi: sesiKey,
@@ -805,13 +833,17 @@ function getSesiListAsOwner_() {
 function validateSessionNameFormat_(name) {
   const clean = String(name || '').trim();
   if (!/^[A-Za-z0-9_-]{2,20}$/.test(clean)) {
-    throw new Error('Nama sesi mestilah 2 hingga 20 aksara (huruf, nombor, "-" atau "_" sahaja, tanpa ruang/simbol "|").');
+    throw new Error(
+      'Nama sesi mestilah 2 hingga 20 aksara (huruf, nombor, "-" atau "_" sahaja, tanpa ruang/simbol "|").',
+    );
   }
   return clean;
 }
 
 function parseYmdToDate_(ymdStr) {
-  const match = String(ymdStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const match = String(ymdStr || '')
+    .trim()
+    .match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -832,7 +864,7 @@ function createSessionAsOwner_(payload) {
   let createdSheetFile = null;
 
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const sesi = validateSessionNameFormat_(p.tahun_persekolahan || p.sesi);
     const hariCuti = String(p.hari_cuti_minggu || '').trim();
     const mulaStr = String(p.tarikh_mula_persekolahan || '').trim();
@@ -848,7 +880,7 @@ function createSessionAsOwner_(payload) {
     }
 
     const sysInfo = loadSystemInfoFromSheet_();
-    const existingLower = (sysInfo.senarai_sesi || []).map((s) => String(s).toLowerCase());
+    const existingLower = (sysInfo.senarai_sesi || []).map(s => String(s).toLowerCase());
     if (existingLower.includes(sesi.toLowerCase())) {
       throw new Error(`Sesi "${sesi}" sudah wujud dalam senarai_sesi.`);
     }
@@ -897,14 +929,14 @@ function createSessionAsOwner_(payload) {
     ]);
 
     const shGsGuru = ss.insertSheet('SenaraiGSGuru');
-    shGsGuru.getRange(1, 1, 1, 5).setValues([
-      ['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph', 'tarikh_tamat_sesi'],
-    ]);
+    shGsGuru
+      .getRange(1, 1, 1, 5)
+      .setValues([['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph', 'tarikh_tamat_sesi']]);
 
     const shKalendar = ss.insertSheet('KalendarCuti');
-    shKalendar.getRange(1, 1, 1, 5).setValues([
-      ['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan'],
-    ]);
+    shKalendar
+      .getRange(1, 1, 1, 5)
+      .setValues([['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan']]);
 
     const jadualHeaders = [
       'id',
@@ -944,9 +976,20 @@ function createSessionAsOwner_(payload) {
     shRph.getRange(1, 1, 1, rphHeaders.length).setValues([rphHeaders]);
 
     const shRpt = ss.insertSheet('RPT');
-    shRpt.getRange(1, 1, 1, 8).setValues([
-      ['id', 'id_mata_pelajaran', 'minggu', 'rpt', 'tarikh_suntingan', 'emel_penyunting', 'status_minggu', 'catatan_panitia'],
-    ]);
+    shRpt
+      .getRange(1, 1, 1, 8)
+      .setValues([
+        [
+          'id',
+          'id_mata_pelajaran',
+          'minggu',
+          'rpt',
+          'tarikh_suntingan',
+          'emel_penyunting',
+          'status_minggu',
+          'catatan_panitia',
+        ],
+      ]);
 
     const shPbd = ss.insertSheet('PBD');
     shPbd.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
@@ -958,9 +1001,25 @@ function createSessionAsOwner_(payload) {
       ensureGoogleClassroomSheet_(ss);
     } else {
       const shGc = ss.insertSheet('GoogleClassroom');
-      shGc.getRange(1, 1, 1, 13).setValues([
-        ['id_rekod', 'kunci_unik', 'sesi', 'emel_guru', 'mata_pelajaran', 'kelas', 'id_kursus_gc', 'kod_kelas', 'pautan_kursus', 'status_kursus', 'co_teachers', 'tarikh_cipta', 'tarikh_kemaskini'],
-      ]);
+      shGc
+        .getRange(1, 1, 1, 13)
+        .setValues([
+          [
+            'id_rekod',
+            'kunci_unik',
+            'sesi',
+            'emel_guru',
+            'mata_pelajaran',
+            'kelas',
+            'id_kursus_gc',
+            'kod_kelas',
+            'pautan_kursus',
+            'status_kursus',
+            'co_teachers',
+            'tarikh_cipta',
+            'tarikh_kemaskini',
+          ],
+        ]);
     }
 
     const defSheet = ss.getSheetByName('Sheet1');
@@ -1011,10 +1070,14 @@ function createSessionAsOwner_(payload) {
     // Rollback Drive artifacts if created before error
     try {
       if (createdSheetFile) createdSheetFile.setTrashed(true);
-    } catch (e1) { /* noop */ }
+    } catch (e1) {
+      /* noop */
+    }
     try {
       if (createdFolder) createdFolder.setTrashed(true);
-    } catch (e2) { /* noop */ }
+    } catch (e2) {
+      /* noop */
+    }
     throw err;
   } finally {
     lock.releaseLock();
@@ -1025,12 +1088,19 @@ function updateSessionAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const sesi = resolveValidSesi_(p.sesi || p.tahun_persekolahan);
     const hariCuti = String(p.hari_cuti_minggu || '').trim();
     const mulaStr = String(p.tarikh_mula_persekolahan || '').trim();
     const akhirStr = String(p.tarikh_akhir_persekolahan || '').trim();
-    const statusSesi = String(p.status_sesi || 'aktif').trim().toLowerCase() === 'arkib' ? 'arkib' : 'aktif';
+    const statusSesi =
+      (
+        String(p.status_sesi || 'aktif')
+          .trim()
+          .toLowerCase() === 'arkib'
+      ) ?
+        'arkib'
+      : 'aktif';
 
     if (!hariCuti || !mulaStr || !akhirStr) {
       throw new Error('Hari cuti minggu, tarikh mula, dan tarikh akhir wajib diisi.');
@@ -1046,15 +1116,18 @@ function updateSessionAsOwner_(payload) {
     if (!sheetTetapan) throw new Error('TetapanSesi tidak ditemui.');
 
     const currentKv = readKeyValueSheet_(sheetTetapan).map;
-    const oldStatusSesi = String(currentKv.status_sesi || 'aktif').trim().toLowerCase();
+    const oldStatusSesi = String(currentKv.status_sesi || 'aktif')
+      .trim()
+      .toLowerCase();
     const oldMulaYmd = kalendarDateCellToYmd_(currentKv.tarikh_mula_persekolahan);
     const oldAkhirYmd = kalendarDateCellToYmd_(currentKv.tarikh_akhir_persekolahan);
-    const normalizeWeekendSig_ = (raw) => String(raw || '')
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-      .sort()
-      .join(',');
+    const normalizeWeekendSig_ = raw =>
+      String(raw || '')
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean)
+        .sort()
+        .join(',');
     const calendarChanged =
       oldMulaYmd !== formatDateYMD(mulaDate) ||
       oldAkhirYmd !== formatDateYMD(akhirDate) ||
@@ -1081,7 +1154,9 @@ function updateSessionAsOwner_(payload) {
         if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
           extraObj = parsedExtra;
         }
-      } catch (parseErr) { /* noop */ }
+      } catch (parseErr) {
+        /* noop */
+      }
     }
 
     if (p.ketepatan_masa_rph && typeof p.ketepatan_masa_rph === 'object') {
@@ -1096,7 +1171,9 @@ function updateSessionAsOwner_(payload) {
       if (typeof syncSessionBackupTriggerAsOwner_ === 'function') {
         try {
           syncSessionBackupTriggerAsOwner_(sesi, extraObj.sandaran || {}, { disableOnly: true });
-        } catch (bkErr) { /* noop */ }
+        } catch (bkErr) {
+          /* noop */
+        }
       }
       if (extraObj.sandaran && typeof extraObj.sandaran === 'object' && extraObj.sandaran.aktif) {
         extraObj.sandaran.aktif = false;
@@ -1106,7 +1183,9 @@ function updateSessionAsOwner_(payload) {
       if (typeof deleteCalendarTriggersForSessionAsOwner_ === 'function') {
         try {
           deleteCalendarTriggersForSessionAsOwner_(sesi);
-        } catch (calDelErr) { /* noop */ }
+        } catch (calDelErr) {
+          /* noop */
+        }
       }
       if (extraObj.kalendar_pdp && typeof extraObj.kalendar_pdp === 'object' && extraObj.kalendar_pdp.aktif) {
         extraObj.kalendar_pdp.aktif = false;
@@ -1137,7 +1216,9 @@ function updateSessionAsOwner_(payload) {
       if (hasDepthVar) __CALENDAR_SCRIPT_LOCK_DEPTH__++;
       try {
         setupCalendarSyncTriggersAsOwner_(sesi, true);
-      } catch (calReErr) { /* noop */ } finally {
+      } catch (calReErr) {
+        /* noop */
+      } finally {
         if (hasDepthVar) __CALENDAR_SCRIPT_LOCK_DEPTH__ = Math.max(0, __CALENDAR_SCRIPT_LOCK_DEPTH__ - 1);
       }
     }
@@ -1150,7 +1231,10 @@ function updateSessionAsOwner_(payload) {
     const freshCutiList = typeof getCutiListAsOwner_ === 'function' ? getCutiListAsOwner_(sesi) : [];
     sessionCacheSet_(CACHE_KEY_CUTI_LIST, sesi, freshCutiList, CACHE_TTL_SECONDS);
 
-    if ((onTimeChanged || calendarChanged || oldStatusSesi !== statusSesi) && typeof invalidatePantauSessionCaches_ === 'function') {
+    if (
+      (onTimeChanged || calendarChanged || oldStatusSesi !== statusSesi) &&
+      typeof invalidatePantauSessionCaches_ === 'function'
+    ) {
       invalidatePantauSessionCaches_(sesi);
     }
 
@@ -1171,7 +1255,7 @@ function setSesiSemasaAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const targetSesi = String(p.sesi || '').trim();
     const sysInfo = loadSystemInfoFromSheet_();
     if (!targetSesi || !(sysInfo.senarai_sesi || []).includes(targetSesi)) {
@@ -1189,10 +1273,12 @@ function setSesiSemasaAsOwner_(payload) {
     if (oldDefault && oldDefault !== targetSesi) {
       const props = PropertiesService.getScriptProperties();
       [CACHE_KEY_CALENDAR_WEEKS, CACHE_KEY_REPLACEMENT_DAYS, CACHE_KEY_CLASS_LIST, CACHE_KEY_CUTI_LIST].forEach(
-        (baseKey) => {
+        baseKey => {
           try {
             props.deleteProperty(`CACHE_${getSessionCacheKey_(baseKey, oldDefault)}`);
-          } catch (e) { /* noop */ }
+          } catch (e) {
+            /* noop */
+          }
         },
       );
     }
@@ -1221,14 +1307,16 @@ function purgeSessionCachesAndProps_(sesi) {
   clearSessionGsGuruMap_(sesi);
   try {
     CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', sesi));
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
 }
 
 function renameSessionAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const oldSesi = String(p.oldSesi || '').trim();
     const newSesi = validateSessionNameFormat_(p.newSesi);
     if (!oldSesi) throw new Error('Nama sesi asal tidak sah.');
@@ -1237,7 +1325,7 @@ function renameSessionAsOwner_(payload) {
     const sysInfo = loadSystemInfoFromSheet_();
     const list = sysInfo.senarai_sesi || [];
     if (!list.includes(oldSesi)) throw new Error(`Sesi "${oldSesi}" tidak dijumpai.`);
-    const duplicate = list.some((item) => item.toLowerCase() === newSesi.toLowerCase() && item !== oldSesi);
+    const duplicate = list.some(item => item.toLowerCase() === newSesi.toLowerCase() && item !== oldSesi);
     if (duplicate) throw new Error(`Nama sesi "${newSesi}" sudah digunakan.`);
 
     const reg = sysInfo.peta_sesi || {};
@@ -1258,7 +1346,7 @@ function renameSessionAsOwner_(payload) {
       if (shTetapan) writeKeyValueSheet_(shTetapan, { tahun_persekolahan: newSesi });
     }
 
-    const updatedList = list.map((s) => (s === oldSesi ? newSesi : s));
+    const updatedList = list.map(s => (s === oldSesi ? newSesi : s));
     delete reg[oldSesi];
     reg[newSesi] = entry;
     const updatedDefault = sysInfo.sesi_semasa === oldSesi ? newSesi : sysInfo.sesi_semasa;
@@ -1296,7 +1384,7 @@ function deleteSessionAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const sesi = String(p.sesi || '').trim();
     const sysInfo = loadSystemInfoFromSheet_();
     const list = sysInfo.senarai_sesi || [];
@@ -1315,15 +1403,19 @@ function deleteSessionAsOwner_(payload) {
     if (entry.s) {
       try {
         DriveApp.getFileById(entry.s).setTrashed(true);
-      } catch (e1) { /* noop */ }
+      } catch (e1) {
+        /* noop */
+      }
     }
     if (entry.f) {
       try {
         DriveApp.getFolderById(entry.f).setTrashed(true);
-      } catch (e2) { /* noop */ }
+      } catch (e2) {
+        /* noop */
+      }
     }
 
-    const updatedList = list.filter((s) => s !== sesi);
+    const updatedList = list.filter(s => s !== sesi);
     delete reg[sesi];
     const updatedDefault = sysInfo.sesi_semasa === sesi ? updatedList[updatedList.length - 1] : sysInfo.sesi_semasa;
 
@@ -1379,8 +1471,10 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
       shGuru
         .getRange(2, 1, shGuru.getLastRow() - 1, 1)
         .getValues()
-        .forEach((r) => {
-          const em = String(r[0] || '').trim().toLowerCase();
+        .forEach(r => {
+          const em = String(r[0] || '')
+            .trim()
+            .toLowerCase();
           if (em) knownEmails[em] = true;
         });
     }
@@ -1398,8 +1492,10 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
       shGsGuru
         .getRange(2, 1, shGsGuru.getLastRow() - 1, readCols)
         .getValues()
-        .forEach((r) => {
-          const em = String(r[0] || '').trim().toLowerCase();
+        .forEach(r => {
+          const em = String(r[0] || '')
+            .trim()
+            .toLowerCase();
           if (em) {
             existingMap[em] = {
               s: String(r[1] || '').trim(),
@@ -1423,7 +1519,9 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
       if (sub.isTrashed?.()) continue;
       totalFolders++;
 
-      const folderNameLower = String(sub.getName() || '').trim().toLowerCase();
+      const folderNameLower = String(sub.getName() || '')
+        .trim()
+        .toLowerCase();
       if (!folderNameLower || !folderNameLower.includes('@')) {
         warnings.push(`Folder diabaikan (nama bukan emel): "${sub.getName()}"`);
         continue;
@@ -1449,12 +1547,12 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
 
       let detectedSheetId = '';
       // (a) ID sedia ada jika masih wujud dalam folder
-      if (prev.s && sheetCandidates.some((c) => c.id === prev.s)) {
+      if (prev.s && sheetCandidates.some(c => c.id === prev.s)) {
         detectedSheetId = prev.s;
       }
       // (b) Nama fail bermula dengan emel guru (konvensyen '<emel>,<nama>')
       if (!detectedSheetId) {
-        const byPrefix = sheetCandidates.find((c) => c.name.toLowerCase().startsWith(folderNameLower));
+        const byPrefix = sheetCandidates.find(c => c.name.toLowerCase().startsWith(folderNameLower));
         if (byPrefix) detectedSheetId = byPrefix.id;
       }
       // (c) Satu-satunya fail Google Sheet dalam folder
@@ -1470,7 +1568,9 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
               detectedSheetId = cand.id;
               break;
             }
-          } catch (openErr) { /* noop */ }
+          } catch (openErr) {
+            /* noop */
+          }
         }
       }
 
@@ -1491,12 +1591,14 @@ function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
 
     // Tulis semula rekod yang ditemui dari imbasan bersama Lajur E tarikh_tamat_sesi
     const sortedEmails = Object.keys(newMap).sort();
-    const rowsToWrite = sortedEmails.map((em) => [em, newMap[em].s, newMap[em].f, newMap[em].c, newMap[em].t]);
+    const rowsToWrite = sortedEmails.map(em => [em, newMap[em].s, newMap[em].f, newMap[em].c, newMap[em].t]);
 
     try {
       const activeFilter = shGsGuru.getFilter();
       if (activeFilter) activeFilter.remove();
-    } catch (fErr) { /* noop */ }
+    } catch (fErr) {
+      /* noop */
+    }
 
     ensureSheetMinColumns_(shGsGuru, 5);
     const targetLastRow = 1 + rowsToWrite.length;
@@ -1537,7 +1639,9 @@ function scanAndRepairPetaSesiAsOwner_(options) {
   let gotLock = false;
   try {
     gotLock = lock.tryLock(5000);
-  } catch (lockErr) { /* noop */ }
+  } catch (lockErr) {
+    /* noop */
+  }
 
   try {
     const ssSys = getSystemSpreadsheet_();
@@ -1566,7 +1670,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
       }
     };
 
-    const isValidFolder = (id) => {
+    const isValidFolder = id => {
       const cleanId = String(id || '').trim();
       if (!cleanId) return false;
       try {
@@ -1598,7 +1702,9 @@ function scanAndRepairPetaSesiAsOwner_(options) {
       let mime = '';
       try {
         mime = file.getMimeType();
-      } catch (mErr) { /* noop */ }
+      } catch (mErr) {
+        /* noop */
+      }
 
       if (mime === MimeType.GOOGLE_SHEETS) {
         const mSheet = fName.match(/^RPH-(.+)$/i);
@@ -1673,12 +1779,14 @@ function scanAndRepairPetaSesiAsOwner_(options) {
       try {
         const parsed = typeof kv.peta_sesi === 'string' ? JSON.parse(kv.peta_sesi) : kv.peta_sesi;
         if (parsed && typeof parsed === 'object') existingReg = parsed;
-      } catch (parseErr) { /* noop */ }
+      } catch (parseErr) {
+        /* noop */
+      }
     }
 
     const orderedKeys = [];
     const seenLower = {};
-    const pushUniqueKey = (k) => {
+    const pushUniqueKey = k => {
       const clean = String(k || '').trim();
       if (!clean) return;
       const low = clean.toLowerCase();
@@ -1692,10 +1800,10 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     Object.keys(existingReg).forEach(pushUniqueKey);
 
     const discoveredNewKeys = [];
-    Object.keys(scannedSheets).forEach((k) => {
+    Object.keys(scannedSheets).forEach(k => {
       if (!seenLower[k.toLowerCase()]) discoveredNewKeys.push(k);
     });
-    Object.keys(scannedFolders).forEach((k) => {
+    Object.keys(scannedFolders).forEach(k => {
       if (!seenLower[k.toLowerCase()] && !discoveredNewKeys.includes(k)) discoveredNewKeys.push(k);
     });
     discoveredNewKeys.sort();
@@ -1706,7 +1814,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     const missingSheets = [];
     const missingFolders = [];
 
-    orderedKeys.forEach((sKey) => {
+    orderedKeys.forEach(sKey => {
       const existingEntry = existingReg[sKey] || {};
       const curS = String(existingEntry.s || '').trim();
       const curF = String(existingEntry.f || '').trim();
@@ -1733,7 +1841,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     });
 
     // Pastikan senarai_sesi mengandungi semua sesi yang mempunyai aset atau telah didaftarkan
-    const repairedSesiList = orderedKeys.filter((k) => Boolean(repairedReg[k]) || existingList.includes(k));
+    const repairedSesiList = orderedKeys.filter(k => Boolean(repairedReg[k]) || existingList.includes(k));
 
     const currentSemasa = String(kv.sesi_semasa || '').trim();
     let validSemasa = currentSemasa && repairedReg[currentSemasa]?.s ? currentSemasa : '';
@@ -1778,7 +1886,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
 
     // 4. Selaraskan TetapanSesi bagi setiap Sheet Sesi yang dijumpai (jika belum lengkap)
     if (!opts.skipTetapanSesiSync) {
-      Object.keys(repairedReg).forEach((sKey) => {
+      Object.keys(repairedReg).forEach(sKey => {
         const entry = repairedReg[sKey];
         if (!entry?.s) return;
         try {
@@ -1837,7 +1945,9 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     if (gotLock) {
       try {
         lock.releaseLock();
-      } catch (e) { /* noop */ }
+      } catch (e) {
+        /* noop */
+      }
     }
   }
 }
@@ -1862,7 +1972,10 @@ function updateTeacherStatusBatchAsOwner_(payload) {
     throw new Error('Sistem sibuk mengemaskini peranan guru. Sila cuba sebentar lagi.');
   }
   try {
-    const updates = Array.isArray(payload) ? payload : (Array.isArray(payload?.updates) ? payload.updates : []);
+    const updates =
+      Array.isArray(payload) ? payload
+      : Array.isArray(payload?.updates) ? payload.updates
+      : [];
     const colMap = {
       ia_pengesah_rph: 7,
       ia_pentadbir_sekolah: 8,
@@ -1878,10 +1991,15 @@ function updateTeacherStatusBatchAsOwner_(payload) {
     let hadPengurusBefore = false;
 
     for (let i = 1; i < data.length; i++) {
-      const rowEmail = String(data[i][0] || '').trim().toLowerCase();
+      const rowEmail = String(data[i][0] || '')
+        .trim()
+        .toLowerCase();
       if (!rowEmail) continue;
       emailRowMap[rowEmail] = i + 1;
-      const isPeng = String(data[i][8] || '').trim().toLowerCase() === 'ya';
+      const isPeng =
+        String(data[i][8] || '')
+          .trim()
+          .toLowerCase() === 'ya';
       finalPengurusByEmail[rowEmail] = isPeng;
       if (isPeng) hadPengurusBefore = true;
     }
@@ -1898,7 +2016,11 @@ function updateTeacherStatusBatchAsOwner_(payload) {
         nextChanges.ia_pengesah_rph = false;
         nextChanges.ia_pentadbir_sekolah = false;
         nextChanges.ia_pengurus_nizom = false;
-      } else if (nextChanges.ia_pengesah_rph === true || nextChanges.ia_pentadbir_sekolah === true || nextChanges.ia_pengurus_nizom === true) {
+      } else if (
+        nextChanges.ia_pengesah_rph === true ||
+        nextChanges.ia_pentadbir_sekolah === true ||
+        nextChanges.ia_pengurus_nizom === true
+      ) {
         nextChanges.ia_pelawat = false;
       }
 
@@ -1928,10 +2050,12 @@ function updateTeacherStatusBatchAsOwner_(payload) {
       }
     }
 
-    touchedEmails.forEach((em) => {
+    touchedEmails.forEach(em => {
       try {
         refreshUserInfoCache(em);
-      } catch (e) { /* noop */ }
+      } catch (e) {
+        /* noop */
+      }
     });
 
     return { message: `${updateCount} status berjaya dikemaskini.` };
@@ -1958,7 +2082,9 @@ function generateInfrastructureBatchAsOwner_(payload) {
   const emailMap = {};
   data.forEach((r, i) => {
     if (i > 0) {
-      const em = String(r[0] || '').trim().toLowerCase();
+      const em = String(r[0] || '')
+        .trim()
+        .toLowerCase();
       if (em) emailMap[em] = { index: i + 1, name: r[1], row: r };
     }
   });
@@ -1967,8 +2093,10 @@ function generateInfrastructureBatchAsOwner_(payload) {
   const results = [];
   const errors = [];
 
-  emails.forEach((email) => {
-    const cleanEmail = String(email || '').trim().toLowerCase();
+  emails.forEach(email => {
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     const teacherInfo = emailMap[cleanEmail];
     if (teacherInfo) {
       const result = ensureTeacherInfrastructure(cleanEmail, teacherInfo.name, targetSesi);
@@ -1994,7 +2122,9 @@ function apiGenerateInfrastructureBatch(payloadJson) {
 }
 
 function registerTeacherAsOwner_(payload) {
-  const newEmail = String(payload?.email || '').trim().toLowerCase();
+  const newEmail = String(payload?.email || '')
+    .trim()
+    .toLowerCase();
   const newName = String(payload?.name || '').trim();
 
   if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
@@ -2004,7 +2134,11 @@ function registerTeacherAsOwner_(payload) {
   const data = sheet.getDataRange().getValues();
 
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0] || '').trim().toLowerCase() === newEmail) {
+    if (
+      String(data[i][0] || '')
+        .trim()
+        .toLowerCase() === newEmail
+    ) {
       throw new Error('Emel guru sudah wujud dalam sistem.');
     }
   }
@@ -2014,7 +2148,9 @@ function registerTeacherAsOwner_(payload) {
   appendRowExplicitSafe_(sheet, newRow);
   try {
     refreshUserInfoCache(newEmail);
-  } catch (cErr) { /* noop */ }
+  } catch (cErr) {
+    /* noop */
+  }
 
   let infraResult = null;
   const shouldIncludeInSession = payload?.includeInCurrentSession !== false;
@@ -2031,8 +2167,9 @@ function registerTeacherAsOwner_(payload) {
 
   const included = Boolean(shouldIncludeInSession && infraResult?.sheetId);
   return {
-    message: included
-      ? `Guru berjaya didaftarkan dan dimasukkan ke sesi ${targetSesi}.`
+    message:
+      included ?
+        `Guru berjaya didaftarkan dan dimasukkan ke sesi ${targetSesi}.`
       : 'Guru berjaya didaftarkan ke direktori induk guru.',
     sesi: shouldIncludeInSession ? targetSesi : '',
     includedInSession: included,
@@ -2049,13 +2186,15 @@ function apiUpdateTeacher(payloadJson) {
 }
 
 function deleteTeacherAsOwner_(payload) {
-  const targetEmail = String(payload?.email || '').trim().toLowerCase();
+  const targetEmail = String(payload?.email || '')
+    .trim()
+    .toLowerCase();
   const force = Boolean(payload?.force);
   if (!targetEmail) throw new Error('Emel guru diperlukan.');
 
   const reg = getSesiRegistryMap_(false);
   const sessionsWithInfra = [];
-  Object.keys(reg).forEach((sKey) => {
+  Object.keys(reg).forEach(sKey => {
     const gsMap = getSessionGsGuruMap_(sKey, true) || {};
     if (gsMap[targetEmail] && (gsMap[targetEmail].s || gsMap[targetEmail].f)) {
       sessionsWithInfra.push(sKey);
@@ -2074,10 +2213,18 @@ function deleteTeacherAsOwner_(payload) {
   let targetRowIndex = -1;
 
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][8] || '').trim().toLowerCase() === 'ya') {
+    if (
+      String(data[i][8] || '')
+        .trim()
+        .toLowerCase() === 'ya'
+    ) {
       pengurusCount++;
     }
-    if (String(data[i][0] || '').trim().toLowerCase() === targetEmail) {
+    if (
+      String(data[i][0] || '')
+        .trim()
+        .toLowerCase() === targetEmail
+    ) {
       targetRowIndex = i;
     }
   }
@@ -2086,7 +2233,10 @@ function deleteTeacherAsOwner_(payload) {
     throw new Error('Guru tidak dijumpai.');
   }
 
-  const isTargetPengurus = String(data[targetRowIndex][8] || '').trim().toLowerCase() === 'ya';
+  const isTargetPengurus =
+    String(data[targetRowIndex][8] || '')
+      .trim()
+      .toLowerCase() === 'ya';
   if (isTargetPengurus && pengurusCount <= 1) {
     throw new Error('Guru ini ialah satu-satunya Pengurus Aplikasi dan tidak boleh dipadamkan.');
   }
@@ -2096,7 +2246,9 @@ function deleteTeacherAsOwner_(payload) {
     if (typeof robustCacheInvalidate === 'function' && typeof getUserInfoCacheKey === 'function') {
       robustCacheInvalidate(getUserInfoCacheKey(targetEmail));
     }
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
   return { message: 'Guru dipadam dari senarai sistem.' };
 }
 
@@ -2110,7 +2262,9 @@ function apiDeleteTeacher(payloadJson) {
 
 function ensureTeacherInfrastructure(email, name, sesi) {
   try {
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
     const mainFolder = ensureMainRphFolder(targetSesi);
     const ssSesi = getSessionSpreadsheet_(targetSesi);
@@ -2155,7 +2309,9 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     }
     try {
       teacherFolder.addEditor(cleanEmail);
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
     teacherFolderId = teacherFolder.getId();
 
     // B. Semak / Cipta Sheet Peribadi Guru
@@ -2186,7 +2342,9 @@ function ensureTeacherInfrastructure(email, name, sesi) {
 
       try {
         teacherSheetFile.addEditor(cleanEmail);
-      } catch (e) { /* noop */ }
+      } catch (e) {
+        /* noop */
+      }
 
       const jadualHeaders = [
         'id',
@@ -2237,9 +2395,25 @@ function ensureTeacherInfrastructure(email, name, sesi) {
         ensureGoogleClassroomSheet_(newSs);
       } else {
         const gcSheet = newSs.insertSheet('GoogleClassroom');
-        gcSheet.getRange(1, 1, 1, 13).setValues([
-          ['id_rekod', 'kunci_unik', 'sesi', 'emel_guru', 'mata_pelajaran', 'kelas', 'id_kursus_gc', 'kod_kelas', 'pautan_kursus', 'status_kursus', 'co_teachers', 'tarikh_cipta', 'tarikh_kemaskini'],
-        ]);
+        gcSheet
+          .getRange(1, 1, 1, 13)
+          .setValues([
+            [
+              'id_rekod',
+              'kunci_unik',
+              'sesi',
+              'emel_guru',
+              'mata_pelajaran',
+              'kelas',
+              'id_kursus_gc',
+              'kod_kelas',
+              'pautan_kursus',
+              'status_kursus',
+              'co_teachers',
+              'tarikh_cipta',
+              'tarikh_kemaskini',
+            ],
+          ]);
       }
     }
     teacherSheetId = teacherSheetFile.getId();
@@ -2248,7 +2422,11 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     const gsValues = shGsGuru.getDataRange().getValues();
     let targetRow = -1;
     for (let i = 1; i < gsValues.length; i++) {
-      if (String(gsValues[i][0] || '').trim().toLowerCase() === cleanEmail) {
+      if (
+        String(gsValues[i][0] || '')
+          .trim()
+          .toLowerCase() === cleanEmail
+      ) {
         targetRow = i + 1;
         if (!calendarId) calendarId = String(gsValues[i][3] || '').trim();
         if (!tarikhTamat && gsValues[i].length >= 5 && typeof normalizeYmdValue_ === 'function') {
@@ -2270,7 +2448,9 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     if (isNewlyAddedToSession && typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { /* noop */ }
+      } catch (invErr) {
+        /* noop */
+      }
     }
 
     return {
@@ -2294,7 +2474,7 @@ function parseWeekendDayIndices_(hariCutiMingguStr) {
   String(hariCutiMingguStr || '')
     .toLowerCase()
     .split(',')
-    .forEach((d) => {
+    .forEach(d => {
       const trimmed = d.trim();
       if (dayMap[trimmed] !== undefined && !indices.includes(dayMap[trimmed])) {
         indices.push(dayMap[trimmed]);
@@ -2323,12 +2503,14 @@ function ensureKalendarDates(sesi) {
   try {
     const activeFilter = sheet.getFilter();
     if (activeFilter) activeFilter.remove();
-  } catch (eFilter) { /* noop */ }
+  } catch (eFilter) {
+    /* noop */
+  }
 
   ensureSheetMinColumns_(sheet, 5);
-  sheet.getRange(1, 1, 1, 5).setValues([
-    ['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan'],
-  ]);
+  sheet
+    .getRange(1, 1, 1, 5)
+    .setValues([['kod_minggu', 'hari', 'tarikh', 'keterangan_cuti', 'tarikh_ganti_persekolahan']]);
 
   const lastRow = sheet.getLastRow();
   const existingMap = {};
@@ -2336,7 +2518,7 @@ function ensureKalendarDates(sesi) {
 
   if (lastRow > 1) {
     const data = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
-    data.forEach((r) => {
+    data.forEach(r => {
       const ymd = kalendarDateCellToYmd_(r[2]);
       if (!ymd) return;
       const desc = String(r[3] || '').trim();
@@ -2372,13 +2554,7 @@ function ensureKalendarDates(sesi) {
     const existing = existingMap[ymdCurr] || { kod: '', desc: '', replace: '' };
     const dayName = getDayNameLocal(curr);
 
-    newRows.push([
-      existing.kod,
-      dayName,
-      new Date(curr),
-      existing.desc,
-      existing.replace,
-    ]);
+    newRows.push([existing.kod, dayName, new Date(curr), existing.desc, existing.replace]);
 
     curr.setDate(curr.getDate() + 1);
   }
@@ -2406,7 +2582,7 @@ function syncKalendarCutiWeekCodes_(sesi, precomputedWeeks) {
   const weeks = Array.isArray(precomputedWeeks) ? precomputedWeeks : generateCalendarWeeks(true, targetSesi);
   const dayWeekCodeMap = {};
 
-  (weeks || []).forEach((w) => {
+  (weeks || []).forEach(w => {
     if (!w) return;
     let weekCode = '';
     const mVal = String(w.value || '').match(/week-(\d+)/i);
@@ -2418,8 +2594,11 @@ function syncKalendarCutiWeekCodes_(sesi, precomputedWeeks) {
     }
     if (!weekCode) return;
 
-    const weekDays = Array.isArray(w.days) ? w.days : (Array.isArray(w.daysInWeek) ? w.daysInWeek : []);
-    weekDays.forEach((d) => {
+    const weekDays =
+      Array.isArray(w.days) ? w.days
+      : Array.isArray(w.daysInWeek) ? w.daysInWeek
+      : [];
+    weekDays.forEach(d => {
       if (d?.date) {
         dayWeekCodeMap[String(d.date).trim()] = weekCode;
       }
@@ -2432,7 +2611,7 @@ function syncKalendarCutiWeekCodes_(sesi, precomputedWeeks) {
 
   const dateCol = sheet.getRange(2, 3, lastRow - 1, 1).getValues();
   let mappedCount = 0;
-  const abRows = dateCol.map((r) => {
+  const abRows = dateCol.map(r => {
     const dObj = parseKalendarDateCell_(r[0]);
     if (!dObj) return ['', ''];
     const ymd = formatDateYMD(dObj);
@@ -2462,7 +2641,10 @@ function saveCutiAsOwner_(payload, sesiParam) {
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk.');
 
   try {
-    const rawSets = Array.isArray(payload) ? payload : (Array.isArray(payload?.sets) ? payload.sets : []);
+    const rawSets =
+      Array.isArray(payload) ? payload
+      : Array.isArray(payload?.sets) ? payload.sets
+      : [];
     const targetSesi = resolveValidSesi_(sesiParam || payload?.sesi || getDefaultSesi_());
     assertSessionWritable_(targetSesi);
 
@@ -2497,28 +2679,38 @@ function saveCutiAsOwner_(payload, sesiParam) {
         throw new Error(`${rowLabel} ("${desc}"): Tarikh Akhir (${eYmd}) tidak boleh sebelum Tarikh Mula (${sYmd}).`);
       }
       if ((startYmd && sYmd < startYmd) || (endYmd && eYmd > endYmd)) {
-        throw new Error(`${rowLabel} ("${desc}"): Tarikh cuti (${sYmd} → ${eYmd}) mesti berada dalam julat sesi (${startYmd} → ${endYmd}).`);
+        throw new Error(
+          `${rowLabel} ("${desc}"): Tarikh cuti (${sYmd} → ${eYmd}) mesti berada dalam julat sesi (${startYmd} → ${endYmd}).`,
+        );
       }
 
       if (rYmd) {
         if (eYmd !== sYmd) {
-          throw new Error(`${rowLabel} ("${desc}"): Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja. Cuti berbilang hari mesti didaftarkan sebagai baris cuti 1 hari yang berasingan jika mempunyai hari ganti.`);
+          throw new Error(
+            `${rowLabel} ("${desc}"): Tarikh Ganti hanya dibenarkan untuk cuti 1 hari sahaja. Cuti berbilang hari mesti didaftarkan sebagai baris cuti 1 hari yang berasingan jika mempunyai hari ganti.`,
+          );
         }
         const rDate = parseYmdToDate_(rYmd);
         if (!rDate) {
           throw new Error(`${rowLabel} ("${desc}"): Format Tarikh Ganti tidak sah.`);
         }
         if ((startYmd && rYmd < startYmd) || (endYmd && rYmd > endYmd)) {
-          throw new Error(`${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd}) mesti berada dalam julat sesi (${startYmd} → ${endYmd}).`);
+          throw new Error(
+            `${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd}) mesti berada dalam julat sesi (${startYmd} → ${endYmd}).`,
+          );
         }
         if (rYmd === sYmd) {
           throw new Error(`${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd}) tidak boleh sama dengan Tarikh Cuti.`);
         }
         if (weekendIndices.length > 0 && !weekendIndices.includes(rDate.getDay())) {
-          throw new Error(`${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd} - ${getDayNameLocal(rDate)}) mestilah jatuh pada hari cuti mingguan sekolah (${sessionInfo.hari_cuti_minggu || '-'}).`);
+          throw new Error(
+            `${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd} - ${getDayNameLocal(rDate)}) mestilah jatuh pada hari cuti mingguan sekolah (${sessionInfo.hari_cuti_minggu || '-'}).`,
+          );
         }
         if (seenRepDates[rYmd]) {
-          throw new Error(`${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd}) bertindih dengan Tarikh Ganti bagi "${seenRepDates[rYmd]}".`);
+          throw new Error(
+            `${rowLabel} ("${desc}"): Tarikh Ganti (${rYmd}) bertindih dengan Tarikh Ganti bagi "${seenRepDates[rYmd]}".`,
+          );
         }
         seenRepDates[rYmd] = desc;
       }
@@ -2527,7 +2719,9 @@ function saveCutiAsOwner_(payload, sesiParam) {
       while (curCheck <= eDate) {
         const curYmd = formatDateYMD(curCheck);
         if (holidayDateOwners[curYmd]) {
-          throw new Error(`${rowLabel} ("${desc}"): Tarikh ${curYmd} bertindih dengan cuti "${holidayDateOwners[curYmd]}".`);
+          throw new Error(
+            `${rowLabel} ("${desc}"): Tarikh ${curYmd} bertindih dengan cuti "${holidayDateOwners[curYmd]}".`,
+          );
         }
         holidayDateOwners[curYmd] = desc;
         curCheck.setDate(curCheck.getDate() + 1);
@@ -2537,9 +2731,11 @@ function saveCutiAsOwner_(payload, sesiParam) {
     }
 
     // Pastikan tiada Tarikh Ganti yang jatuh di atas mana-mana tarikh cuti
-    Object.keys(seenRepDates).forEach((repYmd) => {
+    Object.keys(seenRepDates).forEach(repYmd => {
       if (holidayDateOwners[repYmd]) {
-        throw new Error(`Tarikh Ganti (${repYmd}) bagi "${seenRepDates[repYmd]}" bertindih dengan tarikh cuti "${holidayDateOwners[repYmd]}".`);
+        throw new Error(
+          `Tarikh Ganti (${repYmd}) bagi "${seenRepDates[repYmd]}" bertindih dengan tarikh cuti "${holidayDateOwners[repYmd]}".`,
+        );
       }
     });
 
@@ -2561,10 +2757,10 @@ function saveCutiAsOwner_(payload, sesiParam) {
       }
     });
 
-    normalizedSets.forEach((s) => {
+    normalizedSets.forEach(s => {
       const start = parseYmdToDate_(s.startDate);
       const end = parseYmdToDate_(s.endDate) || start;
-      const repDateObj = s.repDate ? (parseYmdToDate_(s.repDate) || '') : '';
+      const repDateObj = s.repDate ? parseYmdToDate_(s.repDate) || '' : '';
 
       const curr = new Date(start);
       while (curr <= end) {
@@ -2587,7 +2783,12 @@ function saveCutiAsOwner_(payload, sesiParam) {
     const weeks = generateCalendarWeeks(true, targetSesi);
     syncKalendarCutiWeekCodes_(targetSesi, weeks);
     sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, weeks, CACHE_TTL_SECONDS);
-    sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, loadReplacementDaysFromSheet(targetSesi), CACHE_TTL_SECONDS);
+    sessionCacheSet_(
+      CACHE_KEY_REPLACEMENT_DAYS,
+      targetSesi,
+      loadReplacementDaysFromSheet(targetSesi),
+      CACHE_TTL_SECONDS,
+    );
     const savedCutiList = typeof getCutiListAsOwner_ === 'function' ? getCutiListAsOwner_(targetSesi) : normalizedSets;
     sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, savedCutiList, CACHE_TTL_SECONDS);
 
@@ -2597,7 +2798,7 @@ function saveCutiAsOwner_(payload, sesiParam) {
 
     try {
       const triggers = ScriptApp.getProjectTriggers();
-      const found = triggers.some((t) => t.getHandlerFunction() === 'dailyCacheRefresh');
+      const found = triggers.some(t => t.getHandlerFunction() === 'dailyCacheRefresh');
       if (!found) {
         ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
       }
@@ -2607,8 +2808,9 @@ function saveCutiAsOwner_(payload, sesiParam) {
 
     return {
       sesi: targetSesi,
-      message: normalizedSets.length === 0
-        ? `Semua tarikh cuti (${targetSesi}) telah dikosongkan & Takwim dikemaskini (${weeks.length} minggu).`
+      message:
+        normalizedSets.length === 0 ?
+          `Semua tarikh cuti (${targetSesi}) telah dikosongkan & Takwim dikemaskini (${weeks.length} minggu).`
         : `Cuti (${targetSesi}) disimpan & Takwim dikemaskini (${weeks.length} minggu).`,
       cutiList: savedCutiList,
       totalWeeks: weeks.length,
@@ -2663,14 +2865,12 @@ function saveAISettingsAsOwner_(payload) {
   let keys = [];
 
   if (Array.isArray(keysInput)) {
-    keys = keysInput
-      .filter((k) => k && String(k).trim().length > 0)
-      .map((k) => String(k).trim());
+    keys = keysInput.filter(k => k && String(k).trim().length > 0).map(k => String(k).trim());
   } else if (typeof keysInput === 'string') {
     keys = keysInput
       .split('\n')
-      .filter((k) => k && k.trim().length > 0)
-      .map((k) => k.trim());
+      .filter(k => k && k.trim().length > 0)
+      .map(k => k.trim());
   }
 
   if (keys.length === 0) {
@@ -2689,7 +2889,9 @@ function saveAISettingsAsOwner_(payload) {
       JSON.stringify(modelsConfig),
       AI_CONFIG_CACHE_TTL_SECONDS,
     );
-  } catch (mcErr) { /* noop */ }
+  } catch (mcErr) {
+    /* noop */
+  }
 
   try {
     const sheetAsas = getTetapanAsasSheet_();
@@ -2772,7 +2974,9 @@ function saveAISettingsAsOwner_(payload) {
     try {
       const activeFilter = sheet.getFilter();
       if (activeFilter) activeFilter.remove();
-    } catch (fErr) { /* noop */ }
+    } catch (fErr) {
+      /* noop */
+    }
 
     ensureSheetMinColumns_(sheet, 4);
     if (sheet.getMaxRows() < rowsToWrite.length) {
@@ -2821,14 +3025,18 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
     .trim()
     .toLowerCase();
 
-  const buildEditorSet = (ssObj) => {
+  const buildEditorSet = ssObj => {
     const set = new Set();
     try {
-      ssObj.getEditors().forEach((u) => {
-        const em = String(u.getEmail() || '').trim().toLowerCase();
+      ssObj.getEditors().forEach(u => {
+        const em = String(u.getEmail() || '')
+          .trim()
+          .toLowerCase();
         if (em) set.add(em);
       });
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
     return set;
   };
 
@@ -2839,7 +3047,9 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
   const allEmails = [];
 
   for (let i = 1; i < data.length; i++) {
-    const email = String(data[i][0] || '').trim().toLowerCase();
+    const email = String(data[i][0] || '')
+      .trim()
+      .toLowerCase();
     if (!email) continue;
     allEmails.push(email);
     if (ownerEmail && email === ownerEmail) continue;
@@ -2848,12 +3058,16 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
       try {
         ssSesi.removeEditor(email);
         removedCount++;
-      } catch (e) { /* noop */ }
+      } catch (e) {
+        /* noop */
+      }
     }
     if (sysEditors.has(email)) {
       try {
         ssSys.removeEditor(email);
-      } catch (e2) { /* noop */ }
+      } catch (e2) {
+        /* noop */
+      }
     }
   }
 
@@ -2897,11 +3111,11 @@ function auditAndSyncPermissionsAsOwner_(sesi) {
     muridSheetAudit.error = sAuditErr?.message || String(sAuditErr);
   }
 
-  const muridAuditNote = !muridSheetAudit.configured
-    ? ' Sheet Murid belum ditetapkan.'
-    : muridSheetAudit.status === 'OK'
-      ? ` Sheet Murid "${muridSheetAudit.name}" sihat (${muridSheetAudit.isExternalOwner ? 'Dikongsi Luaran' : 'Milik Pemilik'} • ${muridSheetAudit.accessLevel}; tiada editor diubah).`
-      : ` Amaran Sheet Murid: ${muridSheetAudit.error || muridSheetAudit.status}.`;
+  const muridAuditNote =
+    !muridSheetAudit.configured ? ' Sheet Murid belum ditetapkan.'
+    : muridSheetAudit.status === 'OK' ?
+      ` Sheet Murid "${muridSheetAudit.name}" sihat (${muridSheetAudit.isExternalOwner ? 'Dikongsi Luaran' : 'Milik Pemilik'} • ${muridSheetAudit.accessLevel}; tiada editor diubah).`
+    : ` Amaran Sheet Murid: ${muridSheetAudit.error || muridSheetAudit.status}.`;
 
   return {
     message: `Audit selesai (${targetSesi}). Tiada guru diberi editor pada Sheet Sistem/Sesi; ${removedCount} editor telah dinyahakses atau disahkan.${muridAuditNote}`,
@@ -2931,12 +3145,19 @@ function auditTeacherPrivateSheetSharingAsOwner_(sesi, options) {
     const shGuru = getSheetByNameSafe_('SenaraiGuru');
     const gRows = shGuru.getDataRange().getValues();
     for (let gi = 1; gi < gRows.length; gi++) {
-      const gEm = String(gRows[gi][0] || '').trim().toLowerCase();
+      const gEm = String(gRows[gi][0] || '')
+        .trim()
+        .toLowerCase();
       if (gEm) {
-        teacherActiveMap[gEm] = String(gRows[gi][11] || '').trim().toLowerCase() === 'ya';
+        teacherActiveMap[gEm] =
+          String(gRows[gi][11] || '')
+            .trim()
+            .toLowerCase() === 'ya';
       }
     }
-  } catch (gErr) { /* noop */ }
+  } catch (gErr) {
+    /* noop */
+  }
 
   const report = {
     sesi: targetSesi,
@@ -2970,7 +3191,11 @@ function auditTeacherPrivateSheetSharingAsOwner_(sesi, options) {
 
     try {
       const teacherFile = DriveApp.getFileById(privateSheetId);
-      const editorEmails = teacherFile.getEditors().map((user) => String(user.getEmail() || '').trim().toLowerCase());
+      const editorEmails = teacherFile.getEditors().map(user =>
+        String(user.getEmail() || '')
+          .trim()
+          .toLowerCase(),
+      );
 
       if (isTeacherActiveInSession) {
         if (!editorEmails.includes(teacherEmail)) {
@@ -3059,8 +3284,10 @@ function truncateTeacherJadualAtDate_(sheet, teacherEmailLower, cutoffYmd, isPri
 
   for (const rawRow of rows) {
     const r = rawRow.slice();
-    const rowEmail = String(r[1] || '').trim().toLowerCase();
-    const isTarget = isPrivateSheet ? (!rowEmail || rowEmail === teacherEmailLower) : (rowEmail === teacherEmailLower);
+    const rowEmail = String(r[1] || '')
+      .trim()
+      .toLowerCase();
+    const isTarget = isPrivateSheet ? !rowEmail || rowEmail === teacherEmailLower : rowEmail === teacherEmailLower;
 
     if (!isTarget) {
       keptRows.push(r);
@@ -3090,7 +3317,9 @@ function truncateTeacherJadualAtDate_(sheet, teacherEmailLower, cutoffYmd, isPri
   try {
     const activeFilter = sheet.getFilter();
     if (activeFilter) activeFilter.remove();
-  } catch (fErr) { /* noop */ }
+  } catch (fErr) {
+    /* noop */
+  }
 
   const targetLastRow = 1 + keptRows.length;
   if (sheet.getMaxRows() < targetLastRow) {
@@ -3119,7 +3348,9 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
       if (policy === 'viewer') {
         try {
           targetObj.removeEditor(teacherEmailLower);
-        } catch (eRem) { /* noop */ }
+        } catch (eRem) {
+          /* noop */
+        }
         try {
           targetObj.addViewer(teacherEmailLower);
           applied.push(`${label}: Viewer`);
@@ -3129,10 +3360,14 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
       } else if (policy === 'remove') {
         try {
           targetObj.removeEditor(teacherEmailLower);
-        } catch (eRemEd) { /* noop */ }
+        } catch (eRemEd) {
+          /* noop */
+        }
         try {
           targetObj.removeViewer(teacherEmailLower);
-        } catch (eRemVw) { /* noop */ }
+        } catch (eRemVw) {
+          /* noop */
+        }
         applied.push(`${label}: Akses Dibuang`);
       } else if (policy === 'editor') {
         try {
@@ -3174,7 +3409,11 @@ function updateSenaraiGsGuruTamatDate_(sesi, emailLower, tarikhTamatValue) {
     if (lastRow > 1) {
       const emails = shGsGuru.getRange(2, 1, lastRow - 1, 1).getValues();
       for (let i = 0; i < emails.length; i++) {
-        if (String(emails[i][0] || '').trim().toLowerCase() === emailLower) {
+        if (
+          String(emails[i][0] || '')
+            .trim()
+            .toLowerCase() === emailLower
+        ) {
           shGsGuru.getRange(i + 2, 5).setValue(tarikhTamatValue || '');
           break;
         }
@@ -3193,10 +3432,14 @@ function deactivateTeacherAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
-    const cleanEmail = String(p.email || '').trim().toLowerCase();
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
+    const cleanEmail = String(p.email || '')
+      .trim()
+      .toLowerCase();
     const cutoffYmd = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(p.tarikh_akhir_aktif) : '';
-    let drivePolicy = String(p.driveAccessPolicy || 'viewer').trim().toLowerCase();
+    let drivePolicy = String(p.driveAccessPolicy || 'viewer')
+      .trim()
+      .toLowerCase();
     if (drivePolicy !== 'viewer' && drivePolicy !== 'keep' && drivePolicy !== 'remove') {
       drivePolicy = 'viewer';
     }
@@ -3210,7 +3453,11 @@ function deactivateTeacherAsOwner_(payload) {
     let teacherRowIdx = -1;
     let teacherName = cleanEmail;
     for (let i = 1; i < guruRows.length; i++) {
-      if (String(guruRows[i][0] || '').trim().toLowerCase() === cleanEmail) {
+      if (
+        String(guruRows[i][0] || '')
+          .trim()
+          .toLowerCase() === cleanEmail
+      ) {
         teacherRowIdx = i + 1;
         teacherName = String(guruRows[i][1] || cleanEmail).trim();
         break;
@@ -3223,21 +3470,28 @@ function deactivateTeacherAsOwner_(payload) {
     const requestedSessions = Array.isArray(p.sessions) && p.sessions.length > 0 ? p.sessions : null;
 
     const targetSessions = [];
-    allSessions.forEach((sKey) => {
+    allSessions.forEach(sKey => {
       if (requestedSessions && !requestedSessions.includes(sKey)) return;
       try {
         const sInfo = getSessionInfo(sKey, true) || {};
-        if (String(sInfo.status_sesi || 'aktif').trim().toLowerCase() === 'arkib') return;
+        if (
+          String(sInfo.status_sesi || 'aktif')
+            .trim()
+            .toLowerCase() === 'arkib'
+        )
+          return;
         const gsMap = getSessionGsGuruMap_(sKey, true) || {};
         if (gsMap[cleanEmail] && (gsMap[cleanEmail].s || gsMap[cleanEmail].f)) {
           targetSessions.push(sKey);
         }
-      } catch (sErr) { /* noop */ }
+      } catch (sErr) {
+        /* noop */
+      }
     });
 
     const sessionReports = [];
 
-    targetSessions.forEach((sKey) => {
+    targetSessions.forEach(sKey => {
       const sRep = {
         sesi: sKey,
         jadualTruncated: 0,
@@ -3336,7 +3590,9 @@ function deactivateTeacherAsOwner_(payload) {
       if (typeof invalidatePantauSessionCaches_ === 'function') {
         try {
           invalidatePantauSessionCaches_(sKey);
-        } catch (invErr) { /* noop */ }
+        } catch (invErr) {
+          /* noop */
+        }
       }
 
       sessionReports.push(sRep);
@@ -3346,7 +3602,9 @@ function deactivateTeacherAsOwner_(payload) {
     shGuru.getRange(teacherRowIdx, 12, 1, 2).setValues([['', cutoffYmd]]);
     try {
       refreshUserInfoCache(cleanEmail);
-    } catch (cErr) { /* noop */ }
+    } catch (cErr) {
+      /* noop */
+    }
 
     return {
       email: cleanEmail,
@@ -3367,8 +3625,10 @@ function reactivateTeacherAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
-    const cleanEmail = String(p.email || '').trim().toLowerCase();
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
+    const cleanEmail = String(p.email || '')
+      .trim()
+      .toLowerCase();
     if (!cleanEmail) throw new Error('Emel guru diperlukan.');
 
     const shGuru = getSheetByNameSafe_('SenaraiGuru');
@@ -3377,7 +3637,11 @@ function reactivateTeacherAsOwner_(payload) {
     let teacherRowIdx = -1;
     let teacherName = cleanEmail;
     for (let i = 1; i < guruRows.length; i++) {
-      if (String(guruRows[i][0] || '').trim().toLowerCase() === cleanEmail) {
+      if (
+        String(guruRows[i][0] || '')
+          .trim()
+          .toLowerCase() === cleanEmail
+      ) {
         teacherRowIdx = i + 1;
         teacherName = String(guruRows[i][1] || cleanEmail).trim();
         break;
@@ -3394,11 +3658,16 @@ function reactivateTeacherAsOwner_(payload) {
     const restoredSessions = [];
     let warnings = [];
 
-    allSessions.forEach((sKey) => {
+    allSessions.forEach(sKey => {
       try {
         const sInfo = getSessionInfo(sKey, true) || {};
         // Sesi arkib kekal memelihara tarikh_tamat_sesi sebagai rekod sejarah
-        if (String(sInfo.status_sesi || 'aktif').trim().toLowerCase() === 'arkib') return;
+        if (
+          String(sInfo.status_sesi || 'aktif')
+            .trim()
+            .toLowerCase() === 'arkib'
+        )
+          return;
 
         const gsMap = getSessionGsGuruMap_(sKey, true) || {};
         const gsEntry = gsMap[cleanEmail];
@@ -3420,7 +3689,9 @@ function reactivateTeacherAsOwner_(payload) {
 
     try {
       refreshUserInfoCache(cleanEmail);
-    } catch (cErr) { /* noop */ }
+    } catch (cErr) {
+      /* noop */
+    }
 
     const curGsMap = currentSesi ? getSessionGsGuruMap_(currentSesi, true) || {} : {};
     const inCurrentSession = Boolean(curGsMap[cleanEmail]?.s && curGsMap[cleanEmail]?.f);
@@ -3433,9 +3704,9 @@ function reactivateTeacherAsOwner_(payload) {
       restoredSessions,
       warnings,
       message: `${teacherName} telah diaktifkan semula dan tarikh akhir aktif dipadamkan.${
-        !inCurrentSession && currentSesi
-          ? ` Guru ini belum berada dalam sesi semasa (${currentSesi}) — anda boleh membawanya masuk melalui Guru Sesi.`
-          : ''
+        !inCurrentSession && currentSesi ?
+          ` Guru ini belum berada dalam sesi semasa (${currentSesi}) — anda boleh membawanya masuk melalui Guru Sesi.`
+        : ''
       }`,
     };
   } finally {
@@ -3447,8 +3718,10 @@ function removeTeacherFromSessionAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
-    const cleanEmail = String(p.email || '').trim().toLowerCase();
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
+    const cleanEmail = String(p.email || '')
+      .trim()
+      .toLowerCase();
     const targetSesi = assertSessionWritable_(p.sesi || getDefaultSesi_());
     if (!cleanEmail) throw new Error('Emel guru diperlukan.');
 
@@ -3460,7 +3733,12 @@ function removeTeacherFromSessionAsOwner_(payload) {
       const colVals = sheet.getRange(2, emailColIdx, sheet.getLastRow() - 1, 1).getValues();
       let cnt = 0;
       for (const row of colVals) {
-        if (String(row[0] || '').trim().toLowerCase() === cleanEmail) cnt++;
+        if (
+          String(row[0] || '')
+            .trim()
+            .toLowerCase() === cleanEmail
+        )
+          cnt++;
       }
       return cnt;
     };
@@ -3491,13 +3769,15 @@ function removeTeacherFromSessionAsOwner_(payload) {
         if (metaMsg.includes('not found') || metaMsg.includes('no item with the given id')) {
           privFileTrashedOrMissing = true;
         } else {
-          throw new Error(`Tidak dapat menyemak fail Sheet Peribadi guru (${gsEntry.s}) kerana ralat akses/Drive: ${metaErr?.message || metaErr}. Pengeluaran dibatalkan demi keselamatan data.`);
+          throw new Error(
+            `Tidak dapat menyemak fail Sheet Peribadi guru (${gsEntry.s}) kerana ralat akses/Drive: ${metaErr?.message || metaErr}. Pengeluaran dibatalkan demi keselamatan data.`,
+          );
         }
       }
 
       if (!privFileTrashedOrMissing) {
         const privSs = SpreadsheetApp.openById(gsEntry.s);
-        const checkPrivCount = (tabName) => {
+        const checkPrivCount = tabName => {
           const sh = privSs.getSheetByName(tabName);
           return sh ? Math.max(0, sh.getLastRow() - 1) : 0;
         };
@@ -3517,12 +3797,16 @@ function removeTeacherFromSessionAsOwner_(payload) {
     if (gsEntry.s) {
       try {
         DriveApp.getFileById(gsEntry.s).setTrashed(true);
-      } catch (eFile) { /* noop */ }
+      } catch (eFile) {
+        /* noop */
+      }
     }
     if (gsEntry.f) {
       try {
         DriveApp.getFolderById(gsEntry.f).setTrashed(true);
-      } catch (eFld) { /* noop */ }
+      } catch (eFld) {
+        /* noop */
+      }
     }
 
     // 4. Padam baris daripada SenaraiGSGuru & kemas kini cache (selamat terhadap baris beku & penapis)
@@ -3531,11 +3815,18 @@ function removeTeacherFromSessionAsOwner_(payload) {
       try {
         const activeFilter = shGsGuru.getFilter();
         if (activeFilter) activeFilter.remove();
-      } catch (fErr) { /* noop */ }
+      } catch (fErr) {
+        /* noop */
+      }
 
       const readCols = Math.max(shGsGuru.getLastColumn(), 5);
       const gsRows = shGsGuru.getRange(2, 1, shGsGuru.getLastRow() - 1, readCols).getValues();
-      const remainingRows = gsRows.filter((r) => String(r[0] || '').trim().toLowerCase() !== cleanEmail);
+      const remainingRows = gsRows.filter(
+        r =>
+          String(r[0] || '')
+            .trim()
+            .toLowerCase() !== cleanEmail,
+      );
       if (remainingRows.length !== gsRows.length) {
         const targetLastRow = 1 + remainingRows.length;
         if (remainingRows.length > 0) {
@@ -3550,7 +3841,9 @@ function removeTeacherFromSessionAsOwner_(payload) {
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { /* noop */ }
+      } catch (invErr) {
+        /* noop */
+      }
     }
 
     return {
@@ -3564,7 +3857,7 @@ function removeTeacherFromSessionAsOwner_(payload) {
 }
 
 function getWaktuPdpSesiAsOwner_(payload) {
-  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
   const targetSesi = resolveValidSesi_(p?.sesi || getDefaultSesi_());
   const sInfo = getSessionInfo(targetSesi, true) || {};
   const extra = sInfo?.tetapan_tambahan && typeof sInfo.tetapan_tambahan === 'object' ? sInfo.tetapan_tambahan : {};
@@ -3574,23 +3867,29 @@ function getWaktuPdpSesiAsOwner_(payload) {
   const allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
   const importableSessions = [];
 
-  allSessions.forEach((otherSesi) => {
+  allSessions.forEach(otherSesi => {
     if (otherSesi === targetSesi) return;
     try {
       const oInfo = getSessionInfo(otherSesi, false) || {};
-      const oExtra = oInfo?.tetapan_tambahan && typeof oInfo.tetapan_tambahan === 'object' ? oInfo.tetapan_tambahan : {};
+      const oExtra =
+        oInfo?.tetapan_tambahan && typeof oInfo.tetapan_tambahan === 'object' ? oInfo.tetapan_tambahan : {};
       if (Array.isArray(oExtra.waktu_pdp) && oExtra.waktu_pdp.length > 0) {
         importableSessions.push({
           sesi: otherSesi,
           sets: oExtra.waktu_pdp,
         });
       }
-    } catch (e) { /* noop */ }
+    } catch (e) {
+      /* noop */
+    }
   });
 
   return {
     sesi: targetSesi,
-    isArchived: String(sInfo.status_sesi || 'aktif').trim().toLowerCase() === 'arkib',
+    isArchived:
+      String(sInfo.status_sesi || 'aktif')
+        .trim()
+        .toLowerCase() === 'arkib',
     waktu_pdp: waktuPdp,
     importableSessions,
   };
@@ -3600,7 +3899,7 @@ function saveWaktuPdpSesiAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
   try {
-    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+    const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
     const targetSesi = resolveValidSesi_(p?.sesi || getDefaultSesi_());
     assertSessionWritable_(targetSesi);
 
@@ -3617,7 +3916,9 @@ function saveWaktuPdpSesiAsOwner_(payload) {
         if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
           extraObj = parsedExtra;
         }
-      } catch (parseErr) { /* noop */ }
+      } catch (parseErr) {
+        /* noop */
+      }
     }
 
     const existingSets = Array.isArray(extraObj.waktu_pdp) ? extraObj.waktu_pdp : [];
@@ -3634,7 +3935,9 @@ function saveWaktuPdpSesiAsOwner_(payload) {
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { /* noop */ }
+      } catch (invErr) {
+        /* noop */
+      }
     }
 
     return {
@@ -3649,7 +3952,7 @@ function saveWaktuPdpSesiAsOwner_(payload) {
 }
 
 function checkWaktuPdpUsageAsOwner_(payload) {
-  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
   const targetSesi = resolveValidSesi_(p?.sesi || getDefaultSesi_());
   const targetSetId = normalizeIdSetWaktu_(p?.id_set_waktu || p?.id);
 
@@ -3680,11 +3983,13 @@ function checkWaktuPdpUsageAsOwner_(payload) {
   const teachersSet = new Set();
   const schedulesSet = new Set();
 
-  rows.forEach((r) => {
+  rows.forEach(r => {
     const rowSetId = normalizeIdSetWaktu_(r[10]);
     if (rowSetId === targetSetId) {
       totalSlots++;
-      const em = String(r[1] || '').trim().toLowerCase();
+      const em = String(r[1] || '')
+        .trim()
+        .toLowerCase();
       const schName = String(r[2] || '').trim();
       if (em) teachersSet.add(em);
       if (em || schName) schedulesSet.add(`${em}|${schName}`);
@@ -3731,18 +4036,48 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 1,
       aktif: true,
       labels: {
-        BM: 'Tema', Jawi: 'تيما', BA: 'المِحْور', BI: 'Theme', BC: '主题', BT: 'கருத்து',
-        IBN: 'Tema', KDZ: 'Tema', SEM: 'Tema', FR: 'Thème', JP: 'テーマ', DE: 'Thema', KR: '주제',
+        BM: 'Tema',
+        Jawi: 'تيما',
+        BA: 'المِحْور',
+        BI: 'Theme',
+        BC: '主题',
+        BT: 'கருத்து',
+        IBN: 'Tema',
+        KDZ: 'Tema',
+        SEM: 'Tema',
+        FR: 'Thème',
+        JP: 'テーマ',
+        DE: 'Thema',
+        KR: '주제',
       },
-      aliases: ['Tema / Tajuk', 'Tema & Tajuk', 'Theme & Topic', 'Tema / Tajok', 'Thème & Leçon', 'Thema & Lektion', 'المحور / الوحدة'],
+      aliases: [
+        'Tema / Tajuk',
+        'Tema & Tajuk',
+        'Theme & Topic',
+        'Tema / Tajok',
+        'Thème & Leçon',
+        'Thema & Lektion',
+        'المحور / الوحدة',
+      ],
     },
     {
       kod_konsep: 'BIDANG',
       susunan: 2,
       aktif: true,
       labels: {
-        BM: 'Bidang', Jawi: 'بيدڠ', BA: 'المَجال', BI: 'Domain', BC: '领域', BT: 'துறை',
-        IBN: 'Bidang', KDZ: 'Boogian', SEM: 'Bidang', FR: 'Domaine', JP: '領域', DE: 'Bereich', KR: '영역',
+        BM: 'Bidang',
+        Jawi: 'بيدڠ',
+        BA: 'المَجال',
+        BI: 'Domain',
+        BC: '领域',
+        BT: 'துறை',
+        IBN: 'Bidang',
+        KDZ: 'Boogian',
+        SEM: 'Bidang',
+        FR: 'Domaine',
+        JP: '領域',
+        DE: 'Bereich',
+        KR: '영역',
       },
       aliases: ['교과목 및 영역'],
     },
@@ -3751,8 +4086,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 3,
       aktif: true,
       labels: {
-        BM: 'Tajuk', Jawi: 'تاجوق', BA: 'العُنْوان', BI: 'Title', BC: '题目', BT: 'தலைப்பு',
-        IBN: 'Tajuk', KDZ: 'Uhu', SEM: 'Tajok', FR: 'Titre', JP: '題目', DE: 'Titel', KR: '제목',
+        BM: 'Tajuk',
+        Jawi: 'تاجوق',
+        BA: 'العُنْوان',
+        BI: 'Title',
+        BC: '题目',
+        BT: 'தலைப்பு',
+        IBN: 'Tajuk',
+        KDZ: 'Uhu',
+        SEM: 'Tajok',
+        FR: 'Titre',
+        JP: '題目',
+        DE: 'Titel',
+        KR: '제목',
       },
       aliases: ['பாடம் / தொகுதி / தலைப்பு'],
     },
@@ -3761,8 +4107,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 4,
       aktif: true,
       labels: {
-        BM: 'Topik', Jawi: 'توڤيک', BA: 'المَوضوع', BI: 'Topic', BC: '课题', BT: 'பாடப்பகுப்பு',
-        IBN: 'Topik', KDZ: 'Topik', SEM: 'Topik', FR: 'Leçon', JP: '課題', DE: 'Lektion', KR: '단원 및 제재',
+        BM: 'Topik',
+        Jawi: 'توڤيک',
+        BA: 'المَوضوع',
+        BI: 'Topic',
+        BC: '课题',
+        BT: 'பாடப்பகுப்பு',
+        IBN: 'Topik',
+        KDZ: 'Topik',
+        SEM: 'Topik',
+        FR: 'Leçon',
+        JP: '課題',
+        DE: 'Lektion',
+        KR: '단원 및 제재',
       },
       aliases: ['单元 / 课题', 'الموضوع'],
     },
@@ -3771,8 +4128,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 5,
       aktif: true,
       labels: {
-        BM: 'Kemahiran', Jawi: 'كماهيرن', BA: 'المهارات اللغوية', BI: 'Skill', BC: '技能', BT: 'திறன்',
-        IBN: 'Fokus Pengelandik', KDZ: 'Kabaalan', SEM: 'Cenempet', FR: 'Compétences ciblées', JP: '重点技能', DE: 'Fertigkeitsschwerpunkt', KR: '중점 기능',
+        BM: 'Kemahiran',
+        Jawi: 'كماهيرن',
+        BA: 'المهارات اللغوية',
+        BI: 'Skill',
+        BC: '技能',
+        BT: 'திறன்',
+        IBN: 'Fokus Pengelandik',
+        KDZ: 'Kabaalan',
+        SEM: 'Cenempet',
+        FR: 'Compétences ciblées',
+        JP: '重点技能',
+        DE: 'Fertigkeitsschwerpunkt',
+        KR: '중점 기능',
       },
       aliases: ['Kemahiran Fokus', 'Skill Focus', '技能焦点', 'المهارة المركزة', 'الوحدات اللغوية'],
     },
@@ -3781,13 +4149,35 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 6,
       aktif: true,
       labels: {
-        BM: 'Standard Kandungan', Jawi: 'ستندرد کاندوڠن', BA: 'مِعيار المُحتَوى', BI: 'Content Standard', BC: '内容标准', BT: 'உள்ளடக்கத் தரநிலை',
-        IBN: 'Standard Isi', KDZ: 'Standard Ponuangan', SEM: 'Standard Kenandung', FR: 'Standards de Contenu', JP: '内容基準', DE: 'DSKP Inhaltsstandard', KR: '성취 내용 기준',
+        BM: 'Standard Kandungan',
+        Jawi: 'ستندرد کاندوڠن',
+        BA: 'مِعيار المُحتَوى',
+        BI: 'Content Standard',
+        BC: '内容标准',
+        BT: 'உள்ளடக்கத் தரநிலை',
+        IBN: 'Standard Isi',
+        KDZ: 'Standard Ponuangan',
+        SEM: 'Standard Kenandung',
+        FR: 'Standards de Contenu',
+        JP: '内容基準',
+        DE: 'DSKP Inhaltsstandard',
+        KR: '성취 내용 기준',
       },
       aliases: [
-        'Standard Kandungan (SK)', 'Content Standards', '内容标准（SK）', 'உள்ளடக்கத் தரம் (SK)', 'உள்ளடக்கத் தரம்',
-        'معيار المحتوى', 'معيار المحتوى (SK)', 'Standard Isi (SK)', 'Standard Ponuangan (SK)',
-        'Standards de Contenu (SK)', '内容基準（SK）', 'DSKP Inhaltsstandard (SK)', '성취 내용 기준 (SK)', 'ستندرد كاندوڠن',
+        'Standard Kandungan (SK)',
+        'Content Standards',
+        '内容标准（SK）',
+        'உள்ளடக்கத் தரம் (SK)',
+        'உள்ளடக்கத் தரம்',
+        'معيار المحتوى',
+        'معيار المحتوى (SK)',
+        'Standard Isi (SK)',
+        'Standard Ponuangan (SK)',
+        'Standards de Contenu (SK)',
+        '内容基準（SK）',
+        'DSKP Inhaltsstandard (SK)',
+        '성취 내용 기준 (SK)',
+        'ستندرد كاندوڠن',
       ],
     },
     {
@@ -3795,13 +4185,34 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 7,
       aktif: true,
       labels: {
-        BM: 'Standard Pembelajaran', Jawi: 'ستندرد ڤمبلاجرن', BA: 'مِعيار التعلّم', BI: 'Learning Standard', BC: '学习标准', BT: 'கற்றல் தரநிலை',
-        IBN: 'Standard Pelajar', KDZ: 'Standard Pambalajalan', SEM: 'Standard Pembelajaran', FR: "Standards d'Apprentissage", JP: '学習基準', DE: 'DSKP Lernstandard', KR: '학습 기준',
+        BM: 'Standard Pembelajaran',
+        Jawi: 'ستندرد ڤمبلاجرن',
+        BA: 'مِعيار التعلّم',
+        BI: 'Learning Standard',
+        BC: '学习标准',
+        BT: 'கற்றல் தரநிலை',
+        IBN: 'Standard Pelajar',
+        KDZ: 'Standard Pambalajalan',
+        SEM: 'Standard Pembelajaran',
+        FR: "Standards d'Apprentissage",
+        JP: '学習基準',
+        DE: 'DSKP Lernstandard',
+        KR: '학습 기준',
       },
       aliases: [
-        'Standard Pembelajaran (SP)', 'Learning Standards', '学习标准（SP）', 'கற்றல் தரம் (SP)', 'கற்றல் தரம்',
-        'معيار التعلم', 'معيار التعلم (SP)', 'Standard Pelajar (SP)', 'Standard Pambalajalan (SP)',
-        "Standards d'Apprentissage (SP)", '学習基準（SP）', 'DSKP Lernstandard (SP)', '학습 기준 (SP)',
+        'Standard Pembelajaran (SP)',
+        'Learning Standards',
+        '学习标准（SP）',
+        'கற்றல் தரம் (SP)',
+        'கற்றல் தரம்',
+        'معيار التعلم',
+        'معيار التعلم (SP)',
+        'Standard Pelajar (SP)',
+        'Standard Pambalajalan (SP)',
+        "Standards d'Apprentissage (SP)",
+        '学習基準（SP）',
+        'DSKP Lernstandard (SP)',
+        '학습 기준 (SP)',
       ],
     },
     {
@@ -3809,8 +4220,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 8,
       aktif: true,
       labels: {
-        BM: 'Catatan Standard Pembelajaran', Jawi: 'چاتتن ستندرد ڤمبلاجرن', BA: 'مُلاحَظات مِعيار التعلّم', BI: 'Learning Standard Notes', BC: '学习标准备注', BT: 'கற்றல் தரநிலைக் குறிப்புகள்',
-        IBN: 'Nota Standard Pelajar', KDZ: 'Nuut Standard Pambalajalan', SEM: 'Catatan Standard Pembelajaran', FR: "Notes sur les Standards d'Apprentissage", JP: '学習基準備考', DE: 'Hinweise zum Lernstandard', KR: '학습 기준 비고',
+        BM: 'Catatan Standard Pembelajaran',
+        Jawi: 'چاتتن ستندرد ڤمبلاجرن',
+        BA: 'مُلاحَظات مِعيار التعلّم',
+        BI: 'Learning Standard Notes',
+        BC: '学习标准备注',
+        BT: 'கற்றல் தரநிலைக் குறிப்புகள்',
+        IBN: 'Nota Standard Pelajar',
+        KDZ: 'Nuut Standard Pambalajalan',
+        SEM: 'Catatan Standard Pembelajaran',
+        FR: "Notes sur les Standards d'Apprentissage",
+        JP: '学習基準備考',
+        DE: 'Hinweise zum Lernstandard',
+        KR: '학습 기준 비고',
       },
       aliases: [],
     },
@@ -3819,22 +4241,59 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 9,
       aktif: true,
       labels: {
-        BM: 'Standard Prestasi', Jawi: 'ستندرد ڤريستاسي', BA: 'مِعيار الانجازات', BI: 'Performance Standard', BC: '表现标准', BT: 'செயல்திறன் தரநிலை',
-        IBN: 'Standard Prestasi', KDZ: 'Standard Prestasi', SEM: 'Standard Prestasi', FR: 'Standards de Performance', JP: '到達基準', DE: 'Leistungsstandard', KR: '수행 기준',
+        BM: 'Standard Prestasi',
+        Jawi: 'ستندرد ڤريستاسي',
+        BA: 'مِعيار الانجازات',
+        BI: 'Performance Standard',
+        BC: '表现标准',
+        BT: 'செயல்திறன் தரநிலை',
+        IBN: 'Standard Prestasi',
+        KDZ: 'Standard Prestasi',
+        SEM: 'Standard Prestasi',
+        FR: 'Standards de Performance',
+        JP: '到達基準',
+        DE: 'Leistungsstandard',
+        KR: '수행 기준',
       },
-      aliases: ['مِعيار الأداء', 'معيار الأداء', 'مِعيار التقويم', 'معيار التقويم', 'معيار الإنجازات', 'معيار الانجازات'],
+      aliases: [
+        'مِعيار الأداء',
+        'معيار الأداء',
+        'مِعيار التقويم',
+        'معيار التقويم',
+        'معيار الإنجازات',
+        'معيار الانجازات',
+      ],
     },
     {
       kod_konsep: 'OBJEKTIF',
       susunan: 10,
       aktif: true,
       labels: {
-        BM: 'Objektif', Jawi: 'اوبجيکتيف', BA: 'الأهداف', BI: 'Objectives', BC: '目标', BT: 'நோக்கங்கள்',
-        IBN: 'Objektif Pelajar', KDZ: 'Objektif Pambalajalan', SEM: 'Objektif Pembelajaran', FR: "Objectifs d'apprentissage", JP: '学習目標', DE: 'Lernziele', KR: '학습 목표',
+        BM: 'Objektif',
+        Jawi: 'اوبجيکتيف',
+        BA: 'الأهداف',
+        BI: 'Objectives',
+        BC: '目标',
+        BT: 'நோக்கங்கள்',
+        IBN: 'Objektif Pelajar',
+        KDZ: 'Objektif Pambalajalan',
+        SEM: 'Objektif Pembelajaran',
+        FR: "Objectifs d'apprentissage",
+        JP: '学習目標',
+        DE: 'Lernziele',
+        KR: '학습 목표',
       },
       aliases: [
-        'Objektif Pembelajaran', 'Objektif Pembelajaran (OP)', 'Learning Objectives', 'Learning Objective',
-        '学习目标', 'பாட நோக்கம்', 'الأهداف التعليمية', 'نتاج التعلم / الأهداف', 'أهداف التعلم', '학습 목표 (Objektif)',
+        'Objektif Pembelajaran',
+        'Objektif Pembelajaran (OP)',
+        'Learning Objectives',
+        'Learning Objective',
+        '学习目标',
+        'பாட நோக்கம்',
+        'الأهداف التعليمية',
+        'نتاج التعلم / الأهداف',
+        'أهداف التعلم',
+        '학습 목표 (Objektif)',
       ],
     },
     {
@@ -3842,28 +4301,73 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 11,
       aktif: true,
       labels: {
-        BM: 'Kemahiran Berfikir Aras Tinggi', Jawi: 'كماهيرن برفيکير ارس تيڠݢي', BA: 'مهارات التفكير العُليا', BI: 'Higher Order Thinking Skills', BC: '高层次思维技能', BT: 'உயர் நிலை சிந்தனை திறன்கள்',
-        IBN: 'Pengelandik Bepikir', KDZ: 'Kabaalan Mamarati Aras Takawas (KBAT)', SEM: 'Kemahiran Berfikir Aras Tinggi', FR: "Compétences de pensée d'ordre supérieur", JP: '高次思考スキル', DE: 'Höhere Denkfähigkeiten', KR: '고차원적 사고 기능',
+        BM: 'Kemahiran Berfikir Aras Tinggi',
+        Jawi: 'كماهيرن برفيکير ارس تيڠݢي',
+        BA: 'مهارات التفكير العُليا',
+        BI: 'Higher Order Thinking Skills',
+        BC: '高层次思维技能',
+        BT: 'உயர் நிலை சிந்தனை திறன்கள்',
+        IBN: 'Pengelandik Bepikir',
+        KDZ: 'Kabaalan Mamarati Aras Takawas (KBAT)',
+        SEM: 'Kemahiran Berfikir Aras Tinggi',
+        FR: "Compétences de pensée d'ordre supérieur",
+        JP: '高次思考スキル',
+        DE: 'Höhere Denkfähigkeiten',
+        KR: '고차원적 사고 기능',
       },
-      aliases: ['KBAT', 'HOTS', 'உயர்நிலைச் சிந்தனை (KBAT)', 'مهارات التفكير العليا (KBAT)', 'Pengelandik Bepikir (PBTT)'],
+      aliases: [
+        'KBAT',
+        'HOTS',
+        'உயர்நிலைச் சிந்தனை (KBAT)',
+        'مهارات التفكير العليا (KBAT)',
+        'Pengelandik Bepikir (PBTT)',
+      ],
     },
     {
       kod_konsep: 'PAK21',
       susunan: 12,
       aktif: true,
       labels: {
-        BM: 'Pembelajaran Abad Ke-21', Jawi: 'ڤمبلاجرن ابد ک-٢١', BA: 'التعلّم لِلقَرن الحادي والعِشرين', BI: '21st Century Learning', BC: '21世纪学习', BT: '21ஆம் நூற்றாண்டு கற்றல்',
-        IBN: 'Pelajar Abad Ke-21', KDZ: 'Pambalajalan Abad Ko-21 (PAK-21)', SEM: 'Pembelajaran Abad Ke-21', FR: 'Apprentissage du XXIe siècle', JP: '21世紀型学習', DE: 'Lernen im 21. Jahrhundert', KR: '21세기 학습',
+        BM: 'Pembelajaran Abad Ke-21',
+        Jawi: 'ڤمبلاجرن ابد ک-٢١',
+        BA: 'التعلّم لِلقَرن الحادي والعِشرين',
+        BI: '21st Century Learning',
+        BC: '21世纪学习',
+        BT: '21ஆம் நூற்றாண்டு கற்றல்',
+        IBN: 'Pelajar Abad Ke-21',
+        KDZ: 'Pambalajalan Abad Ko-21 (PAK-21)',
+        SEM: 'Pembelajaran Abad Ke-21',
+        FR: 'Apprentissage du XXIe siècle',
+        JP: '21世紀型学習',
+        DE: 'Lernen im 21. Jahrhundert',
+        KR: '21세기 학습',
       },
-      aliases: ['PAK-21', '21世纪教学法（PAK-21）', '21-ஆம் நூற்றாண்டுக் கற்றல்', 'مهارات القرن الـ21 والوسائل', 'PAK-21 / BBM'],
+      aliases: [
+        'PAK-21',
+        '21世纪教学法（PAK-21）',
+        '21-ஆம் நூற்றாண்டுக் கற்றல்',
+        'مهارات القرن الـ21 والوسائل',
+        'PAK-21 / BBM',
+      ],
     },
     {
       kod_konsep: 'STRATEGI_PDP',
       susunan: 13,
       aktif: true,
       labels: {
-        BM: 'Strategi Pengajaran dan Pembelajaran', Jawi: 'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن', BA: 'استراتيجيّات التدريس والتعلّم', BI: 'Teaching and Learning Strategies', BC: '教学与学习策略', BT: 'கற்பித்தல் மற்றும் கற்றல் முறைகள்',
-        IBN: 'Strategi Ngajar enggau Belajar', KDZ: "Strategi Pongia'an om Pambalajalan", SEM: 'Strategi Pengajaran ru Pembelajaran', FR: 'Approches Pédagogiques', JP: '指導・学習方略', DE: 'Lehr- und Lernstrategien', KR: '교수·학습 전략',
+        BM: 'Strategi Pengajaran dan Pembelajaran',
+        Jawi: 'ستراتيݢي ڤڠاجرن دان ڤمبلاجرن',
+        BA: 'استراتيجيّات التدريس والتعلّم',
+        BI: 'Teaching and Learning Strategies',
+        BC: '教学与学习策略',
+        BT: 'கற்பித்தல் மற்றும் கற்றல் முறைகள்',
+        IBN: 'Strategi Ngajar enggau Belajar',
+        KDZ: "Strategi Pongia'an om Pambalajalan",
+        SEM: 'Strategi Pengajaran ru Pembelajaran',
+        FR: 'Approches Pédagogiques',
+        JP: '指導・学習方略',
+        DE: 'Lehr- und Lernstrategien',
+        KR: '교수·학습 전략',
       },
       aliases: ['Strategi PdP', 'Strategi PdPc'],
     },
@@ -3872,13 +4376,32 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 14,
       aktif: true,
       labels: {
-        BM: 'Elemen Merentas Kurikulum', Jawi: 'ايليمن مرنتس کوريکولوم', BA: 'العناصِر عِبْر المناهج', BI: 'Cross-Curricular Elements', BC: '跨课程元素', BT: 'பாடத்தடை தாண்டிய கூறுகள்',
-        IBN: 'Elemen Ngerentas Kurikulum', KDZ: 'Elemen Merentas Kurikulum (EMK)', SEM: 'Elemen Merentas Kurikulum', FR: 'Éléments Transversaux', JP: 'カリキュラム横断要素', DE: 'Fächerübergreifende Elemente', KR: '교육과정 횡단 요소',
+        BM: 'Elemen Merentas Kurikulum',
+        Jawi: 'ايليمن مرنتس کوريکولوم',
+        BA: 'العناصِر عِبْر المناهج',
+        BI: 'Cross-Curricular Elements',
+        BC: '跨课程元素',
+        BT: 'பாடத்தடை தாண்டிய கூறுகள்',
+        IBN: 'Elemen Ngerentas Kurikulum',
+        KDZ: 'Elemen Merentas Kurikulum (EMK)',
+        SEM: 'Elemen Merentas Kurikulum',
+        FR: 'Éléments Transversaux',
+        JP: 'カリキュラム横断要素',
+        DE: 'Fächerübergreifende Elemente',
+        KR: '교육과정 횡단 요소',
       },
       aliases: [
-        'EMK', 'CCE & Values', '跨课程元素（EMK）', '跨课程元素 / 教学技能', 'விரவிவரும் கூறுகள் (EMK)',
-        'عناصر عبر المنهج (EMK)', 'Elemen Ngerentas Kurikulum (ENK)', 'EMK / PAK-21 / KBAT',
-        'EMK / Nilai Manah', 'Éléments Transversaux (EMK)', 'ايليمن مرنتسکوريکولوم',
+        'EMK',
+        'CCE & Values',
+        '跨课程元素（EMK）',
+        '跨课程元素 / 教学技能',
+        'விரவிவரும் கூறுகள் (EMK)',
+        'عناصر عبر المنهج (EMK)',
+        'Elemen Ngerentas Kurikulum (ENK)',
+        'EMK / PAK-21 / KBAT',
+        'EMK / Nilai Manah',
+        'Éléments Transversaux (EMK)',
+        'ايليمن مرنتسکوريکولوم',
       ],
     },
     {
@@ -3886,13 +4409,32 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 15,
       aktif: true,
       labels: {
-        BM: 'Aktiviti', Jawi: 'اکتيۏيتي', BA: 'الأنشطة', BI: 'Activities', BC: '活动', BT: 'செயற்பாடுகள்',
-        IBN: 'Aktiviti PdPc', KDZ: "Aktiviti Pongia'an om Pambalajalan", SEM: 'Ektiviti Pembelajaran', FR: 'Déroulement de la leçon', JP: '学習活動の流れ', DE: 'Unterrichtsverlauf', KR: '교수·학습 활동',
+        BM: 'Aktiviti',
+        Jawi: 'اکتيۏيتي',
+        BA: 'الأنشطة',
+        BI: 'Activities',
+        BC: '活动',
+        BT: 'செயற்பாடுகள்',
+        IBN: 'Aktiviti PdPc',
+        KDZ: "Aktiviti Pongia'an om Pambalajalan",
+        SEM: 'Ektiviti Pembelajaran',
+        FR: 'Déroulement de la leçon',
+        JP: '学習活動の流れ',
+        DE: 'Unterrichtsverlauf',
+        KR: '교수·학습 활동',
       },
       aliases: [
-        'Aktiviti PdPc', 'Aktiviti PdP', 'Lesson Delivery Outline', '教学步骤', '教学步骤（续）',
-        'கற்றல் கற்பித்தல் நடவடிக்கைகள்', 'خطوات التدريس', 'الأنشطة التعليمية والتعلمية (PdPc)',
-        'أنشطة التعلم', '교수·학습 활동 (Aktiviti)', 'اكتيۏيتي',
+        'Aktiviti PdPc',
+        'Aktiviti PdP',
+        'Lesson Delivery Outline',
+        '教学步骤',
+        '教学步骤（续）',
+        'கற்றல் கற்பித்தல் நடவடிக்கைகள்',
+        'خطوات التدريس',
+        'الأنشطة التعليمية والتعلمية (PdPc)',
+        'أنشطة التعلم',
+        '교수·학습 활동 (Aktiviti)',
+        'اكتيۏيتي',
       ],
     },
     {
@@ -3900,12 +4442,30 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 16,
       aktif: true,
       labels: {
-        BM: 'Refleksi', Jawi: 'ريفليکسي', BA: 'المُلاحَظَة الذَاتِيّة', BI: 'Reflection', BC: '反思', BT: 'பரிசீலனை',
-        IBN: 'Refleksyen', KDZ: 'Refleksi', SEM: 'Refleksi', FR: "Réflexion de l'enseignant", JP: '授業の振り返り・省察', DE: 'Reflexion der Lehrkraft', KR: '교사 성찰',
+        BM: 'Refleksi',
+        Jawi: 'ريفليکسي',
+        BA: 'المُلاحَظَة الذَاتِيّة',
+        BI: 'Reflection',
+        BC: '反思',
+        BT: 'பரிசீலனை',
+        IBN: 'Refleksyen',
+        KDZ: 'Refleksi',
+        SEM: 'Refleksi',
+        FR: "Réflexion de l'enseignant",
+        JP: '授業の振り返り・省察',
+        DE: 'Reflexion der Lehrkraft',
+        KR: '교사 성찰',
       },
       aliases: [
-        'Refleksi / Impak', 'Teacher Reflection', '教学反思', 'சிந்தனை மீட்சி (Refleksi)',
-        'التأمّل', 'التأمل', 'الملاحظة الذاتية', 'الملاحظة الذاتية / الانعكاس', '교사 성찰 (Refleksi)',
+        'Refleksi / Impak',
+        'Teacher Reflection',
+        '教学反思',
+        'சிந்தனை மீட்சி (Refleksi)',
+        'التأمّل',
+        'التأمل',
+        'الملاحظة الذاتية',
+        'الملاحظة الذاتية / الانعكاس',
+        '교사 성찰 (Refleksi)',
       ],
     },
     {
@@ -3913,8 +4473,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 17,
       aktif: true,
       labels: {
-        BM: 'Intervensi', Jawi: 'اينترۏينسي', BA: 'التدخل', BI: 'Intervention', BC: '干预', BT: 'இடையூறு நடவடிக்கை',
-        IBN: 'Intervensyen', KDZ: 'Intervensi', SEM: 'Intervensi', FR: 'Intervention', JP: '支援・介入', DE: 'Intervention', KR: '보충·중재 지도',
+        BM: 'Intervensi',
+        Jawi: 'اينترۏينسي',
+        BA: 'التدخل',
+        BI: 'Intervention',
+        BC: '干预',
+        BT: 'இடையூறு நடவடிக்கை',
+        IBN: 'Intervensyen',
+        KDZ: 'Intervensi',
+        SEM: 'Intervensi',
+        FR: 'Intervention',
+        JP: '支援・介入',
+        DE: 'Intervention',
+        KR: '보충·중재 지도',
       },
       aliases: [],
     },
@@ -3923,23 +4494,62 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 18,
       aktif: true,
       labels: {
-        BM: 'Bahan Bantu Mengajar', Jawi: 'باهن بنتو مڠاجر', BA: 'مَوادّ المُساعدة التعليميّة', BI: 'Teaching Aids', BC: '教学辅助材料', BT: 'கற்பித்தல் உதவி பொருட்கள்',
-        IBN: 'Perengka Bantu Belajar', KDZ: "Kakamot Mongingia'", SEM: 'Bahan Bantu Mengajar', FR: 'Supports pédagogiques', JP: '教材・教具', DE: 'Lehrmittel', KR: '교수·학습 자료',
+        BM: 'Bahan Bantu Mengajar',
+        Jawi: 'باهن بنتو مڠاجر',
+        BA: 'مَوادّ المُساعدة التعليميّة',
+        BI: 'Teaching Aids',
+        BC: '教学辅助材料',
+        BT: 'கற்பித்தல் உதவி பொருட்கள்',
+        IBN: 'Perengka Bantu Belajar',
+        KDZ: "Kakamot Mongingia'",
+        SEM: 'Bahan Bantu Mengajar',
+        FR: 'Supports pédagogiques',
+        JP: '教材・教具',
+        DE: 'Lehrmittel',
+        KR: '교수·학습 자료',
       },
-      aliases: ['BBM', 'Teaching Aids & PAK-21', '教具（BBM）', 'பயிற்றுத் துணைப்பொருள்கள்', 'وسائل معينة', 'Perengka Bantu Belajar (BBM)', "Kakamot Mongingia' (BBM)"],
+      aliases: [
+        'BBM',
+        'Teaching Aids & PAK-21',
+        '教具（BBM）',
+        'பயிற்றுத் துணைப்பொருள்கள்',
+        'وسائل معينة',
+        'Perengka Bantu Belajar (BBM)',
+        "Kakamot Mongingia' (BBM)",
+      ],
     },
     {
       kod_konsep: 'PBD',
       susunan: 19,
       aktif: true,
       labels: {
-        BM: 'Pentaksiran Bilik Darjah', Jawi: 'ڤنتکسيرن بيليق درجه', BA: 'التقييم في الصفّ', BI: 'Classroom Assessment', BC: '课堂评估', BT: 'வகுப்பு மதிப்பீடு',
-        IBN: 'Tisih Bilik Darjah', KDZ: 'Ponipangan', SEM: 'Pentaksiran (PBD)', FR: 'Évaluation en classe', JP: '教室内評価', DE: 'Klassenraumbewertung', KR: '교실 내 평가',
+        BM: 'Pentaksiran Bilik Darjah',
+        Jawi: 'ڤنتکسيرن بيليق درجه',
+        BA: 'التقييم في الصفّ',
+        BI: 'Classroom Assessment',
+        BC: '课堂评估',
+        BT: 'வகுப்பு மதிப்பீடு',
+        IBN: 'Tisih Bilik Darjah',
+        KDZ: 'Ponipangan',
+        SEM: 'Pentaksiran (PBD)',
+        FR: 'Évaluation en classe',
+        JP: '教室内評価',
+        DE: 'Klassenraumbewertung',
+        KR: '교실 내 평가',
       },
       aliases: [
-        'Pentaksiran Bilik Darjah (PBD)', 'Assessment & PBD Level', '课堂评估（PBD）', 'மதிப்பீடு (PBD)',
-        'التقييم الصفي', 'التقييم الصفي (PBD)', 'Tisih Bilik Darjah (PBD)', 'Ponipangan (PBD)',
-        'Évaluation en classe (PBD)', '教室内評価（PBD）', 'Klassenraumbewertung (PBD)', '교실 내 평가 (PBD)',
+        'Pentaksiran Bilik Darjah (PBD)',
+        'Assessment & PBD Level',
+        '课堂评估（PBD）',
+        'மதிப்பீடு (PBD)',
+        'التقييم الصفي',
+        'التقييم الصفي (PBD)',
+        'Tisih Bilik Darjah (PBD)',
+        'Ponipangan (PBD)',
+        'Évaluation en classe (PBD)',
+        '教室内評価（PBD）',
+        'Klassenraumbewertung (PBD)',
+        '교실 내 평가 (PBD)',
       ],
     },
     {
@@ -3947,8 +4557,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 20,
       aktif: true,
       labels: {
-        BM: 'Muka Surat Buku Teks', Jawi: 'موک سورت بوكو تيکس', BA: 'رقم صَفْحَة الكِتاب المَدرسيّ', BI: 'Textbook Page Number', BC: '课本页码', BT: 'பாடநூல் பக்க எண்',
-        IBN: 'Lambar Bup Teks', KDZ: 'Bolikan Buuk Teks', SEM: 'Muka Surat Buku Teks', FR: 'Page du manuel', JP: '教科書ページ', DE: 'Lehrbuchseite', KR: '교과서 쪽수',
+        BM: 'Muka Surat Buku Teks',
+        Jawi: 'موک سورت بوكو تيکس',
+        BA: 'رقم صَفْحَة الكِتاب المَدرسيّ',
+        BI: 'Textbook Page Number',
+        BC: '课本页码',
+        BT: 'பாடநூல் பக்க எண்',
+        IBN: 'Lambar Bup Teks',
+        KDZ: 'Bolikan Buuk Teks',
+        SEM: 'Muka Surat Buku Teks',
+        FR: 'Page du manuel',
+        JP: '教科書ページ',
+        DE: 'Lehrbuchseite',
+        KR: '교과서 쪽수',
       },
       aliases: ['موک سورت بوكو تيک س'],
     },
@@ -3957,8 +4578,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 21,
       aktif: true,
       labels: {
-        BM: 'Unit', Jawi: 'اونيت', BA: 'الوحدة', BI: 'Unit', BC: '单元', BT: 'தொகுதி',
-        IBN: 'Unit', KDZ: 'Unit', SEM: 'Unit', FR: 'Unité', JP: '単元', DE: 'Einheit', KR: '단원',
+        BM: 'Unit',
+        Jawi: 'اونيت',
+        BA: 'الوحدة',
+        BI: 'Unit',
+        BC: '单元',
+        BT: 'தொகுதி',
+        IBN: 'Unit',
+        KDZ: 'Unit',
+        SEM: 'Unit',
+        FR: 'Unité',
+        JP: '単元',
+        DE: 'Einheit',
+        KR: '단원',
       },
       aliases: ['يونيت', '科目・単元'],
     },
@@ -3967,8 +4599,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 22,
       aktif: true,
       labels: {
-        BM: 'Kriteria Kejayaan', Jawi: 'کريتيريا کجاياءن', BA: 'معايير النجاح', BI: 'Success Criteria', BC: '成功标准', BT: 'வெற்றிக் கூறுகள்',
-        IBN: 'Kriteria Pemujur', KDZ: 'Kriteria Kalantayan', SEM: 'Kriteria Kejayaan', FR: 'Critères de réussite', JP: '達成基準（成功基準）', DE: 'Erfolgskriterien', KR: '성취 기준',
+        BM: 'Kriteria Kejayaan',
+        Jawi: 'کريتيريا کجاياءن',
+        BA: 'معايير النجاح',
+        BI: 'Success Criteria',
+        BC: '成功标准',
+        BT: 'வெற்றிக் கூறுகள்',
+        IBN: 'Kriteria Pemujur',
+        KDZ: 'Kriteria Kalantayan',
+        SEM: 'Kriteria Kejayaan',
+        FR: 'Critères de réussite',
+        JP: '達成基準（成功基準）',
+        DE: 'Erfolgskriterien',
+        KR: '성취 기준',
       },
       aliases: ['Kriteria Kejayaan (KK)', '성취 기준 (Kriteria Kejayaan)', 'کريتيريا kejayaan'],
     },
@@ -3977,8 +4620,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 23,
       aktif: true,
       labels: {
-        BM: 'Nilai Murni', Jawi: 'نيلاي مورني', BA: 'القيم النبيلة', BI: 'Moral Values', BC: '道德价值', BT: 'பண்புக்கூறுகள்',
-        IBN: 'Ukur Pemanah', KDZ: 'Woyo Toluud', SEM: 'Nilai Manah', FR: 'Valeurs morales', JP: '道徳的価値', DE: 'Moralische Werte', KR: '도덕적 가치',
+        BM: 'Nilai Murni',
+        Jawi: 'نيلاي مورني',
+        BA: 'القيم النبيلة',
+        BI: 'Moral Values',
+        BC: '道德价值',
+        BT: 'பண்புக்கூறுகள்',
+        IBN: 'Ukur Pemanah',
+        KDZ: 'Woyo Toluud',
+        SEM: 'Nilai Manah',
+        FR: 'Valeurs morales',
+        JP: '道徳的価値',
+        DE: 'Moralische Werte',
+        KR: '도덕적 가치',
       },
       aliases: ['Nilai'],
     },
@@ -3987,8 +4641,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 24,
       aktif: true,
       labels: {
-        BM: 'Fokus Bahasa / Tatabahasa', Jawi: 'فوکوس بهاس / تاتابهاس', BA: 'التركيز اللغوي والنحوي', BI: 'Language / Grammar Focus', BC: '核心字词与句型', BT: 'மொழி / இலக்கணக் கவனம்',
-        IBN: 'Fokus Jaku / Jalai Jaku', KDZ: 'Fokus Boros / Tataboros', SEM: 'Fokus Engrok / Tatabahase', FR: 'Focus linguistique et grammatical', JP: '言語・文法フォーカス', DE: 'Sprach- und Grammatikfokus', KR: '언어 및 문법 초점',
+        BM: 'Fokus Bahasa / Tatabahasa',
+        Jawi: 'فوکوس بهاس / تاتابهاس',
+        BA: 'التركيز اللغوي والنحوي',
+        BI: 'Language / Grammar Focus',
+        BC: '核心字词与句型',
+        BT: 'மொழி / இலக்கணக் கவனம்',
+        IBN: 'Fokus Jaku / Jalai Jaku',
+        KDZ: 'Fokus Boros / Tataboros',
+        SEM: 'Fokus Engrok / Tatabahase',
+        FR: 'Focus linguistique et grammatical',
+        JP: '言語・文法フォーカス',
+        DE: 'Sprach- und Grammatikfokus',
+        KR: '언어 및 문법 초점',
       },
       aliases: ['Tatabahasa', 'Grammar Focus'],
     },
@@ -3997,8 +4662,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 25,
       aktif: true,
       labels: {
-        BM: 'Pengetahuan Sedia Ada', Jawi: 'ڤڠتاهوان سديا اد', BA: 'المعرفة السابقة', BI: 'Prior Knowledge', BC: '已有知识', BT: 'முன்னறிவு',
-        IBN: 'Penemu Sedia Bisi', KDZ: 'Toilaan Di Pogulu', SEM: 'Penanei de Mong', FR: 'Prérequis', JP: '既習知識', DE: 'Vorwissen', KR: '선수 지식',
+        BM: 'Pengetahuan Sedia Ada',
+        Jawi: 'ڤڠتاهوان سديا اد',
+        BA: 'المعرفة السابقة',
+        BI: 'Prior Knowledge',
+        BC: '已有知识',
+        BT: 'முன்னறிவு',
+        IBN: 'Penemu Sedia Bisi',
+        KDZ: 'Toilaan Di Pogulu',
+        SEM: 'Penanei de Mong',
+        FR: 'Prérequis',
+        JP: '既習知識',
+        DE: 'Vorwissen',
+        KR: '선수 지식',
       },
       aliases: [],
     },
@@ -4007,8 +4683,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 26,
       aktif: true,
       labels: {
-        BM: 'Strategi Pembezaan', Jawi: 'ستراتيݢي ڤمبيذاءن', BA: 'استراتيجية التمايز', BI: 'Differentiation Strategy', BC: '差异化教学策略', BT: 'வேறுபட்ட கற்பித்தல் உத்தி',
-        IBN: 'Strategi Pemedaan', KDZ: 'Strategi Pisuaian', SEM: 'Strategi Pembezaan', FR: 'Stratégie de différenciation', JP: '個別最適化・差別化方略', DE: 'Differenzierungsstrategie', KR: '수준별 차별화 전략',
+        BM: 'Strategi Pembezaan',
+        Jawi: 'ستراتيݢي ڤمبيذاءن',
+        BA: 'استراتيجية التمايز',
+        BI: 'Differentiation Strategy',
+        BC: '差异化教学策略',
+        BT: 'வேறுபட்ட கற்பித்தல் உத்தி',
+        IBN: 'Strategi Pemedaan',
+        KDZ: 'Strategi Pisuaian',
+        SEM: 'Strategi Pembezaan',
+        FR: 'Stratégie de différenciation',
+        JP: '個別最適化・差別化方略',
+        DE: 'Differenzierungsstrategie',
+        KR: '수준별 차별화 전략',
       },
       aliases: [],
     },
@@ -4017,8 +4704,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 27,
       aktif: true,
       labels: {
-        BM: 'Pengisian Kurikulum', Jawi: 'ڤڠيسين کوريکولوم', BA: 'العناصر التكميلية', BI: 'Curriculum Content Elements', BC: '课程充实元素', BT: 'பாடத்திட்ட உள்ளடக்கக் கூறுகள்',
-        IBN: 'Pengisi Kurikulum', KDZ: 'Ponuangan Kurikulum', SEM: 'Pengisian Kurikulum', FR: 'Contenu curriculaire complémentaire', JP: '教育的付加価値', DE: 'Pädagogische Elemente', KR: '교육과정 연계 요소',
+        BM: 'Pengisian Kurikulum',
+        Jawi: 'ڤڠيسين کوريکولوم',
+        BA: 'العناصر التكميلية',
+        BI: 'Curriculum Content Elements',
+        BC: '课程充实元素',
+        BT: 'பாடத்திட்ட உள்ளடக்கக் கூறுகள்',
+        IBN: 'Pengisi Kurikulum',
+        KDZ: 'Ponuangan Kurikulum',
+        SEM: 'Pengisian Kurikulum',
+        FR: 'Contenu curriculaire complémentaire',
+        JP: '教育的付加価値',
+        DE: 'Pädagogische Elemente',
+        KR: '교육과정 연계 요소',
       },
       aliases: [],
     },
@@ -4027,8 +4725,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 28,
       aktif: true,
       labels: {
-        BM: 'Nota Penjajaran / Konteks', Jawi: 'نوتا ڤنجاجرن / کونتکس', BA: 'ملاحظة المواءمة والسياق', BI: 'Pacing / Context Note', BC: '教学进度与背景备注', BT: 'கற்றல் சூழல் குறிப்பு',
-        IBN: 'Nota Penyelaras / Konteks', KDZ: 'Nuut Ponulidan / Konteks', SEM: 'Nota Penjajaran / Konteks', FR: 'Note de rythme / contexte', JP: '進度・文脈メモ', DE: 'Kontext- und Fortschrittshinweis', KR: '진도 및 맥락 비고',
+        BM: 'Nota Penjajaran / Konteks',
+        Jawi: 'نوتا ڤنجاجرن / کونتکس',
+        BA: 'ملاحظة المواءمة والسياق',
+        BI: 'Pacing / Context Note',
+        BC: '教学进度与背景备注',
+        BT: 'கற்றல் சூழல் குறிப்பு',
+        IBN: 'Nota Penyelaras / Konteks',
+        KDZ: 'Nuut Ponulidan / Konteks',
+        SEM: 'Nota Penjajaran / Konteks',
+        FR: 'Note de rythme / contexte',
+        JP: '進度・文脈メモ',
+        DE: 'Kontext- und Fortschrittshinweis',
+        KR: '진도 및 맥락 비고',
       },
       aliases: ['Nota Penjajaran SK', 'Nota Penjajaran SJK'],
     },
@@ -4037,8 +4746,19 @@ function getDefaultBahasaPerkaraConcepts_() {
       susunan: 29,
       aktif: true,
       labels: {
-        BM: 'Tindakan Susulan', Jawi: 'تيندقن سوسولن', BA: 'الإجراءات اللاحقة', BI: 'Follow-up Action', BC: '跟进措施', BT: 'தொடர் நடவடிக்கை',
-        IBN: 'Pengawa Nitihka', KDZ: 'Laang Koponusulan', SEM: 'Tindakan Senusol', FR: 'Suivi pédagogique', JP: 'フォローアップ措置', DE: 'Folgemaßnahmen', KR: '후속 조치',
+        BM: 'Tindakan Susulan',
+        Jawi: 'تيندقن سوسولن',
+        BA: 'الإجراءات اللاحقة',
+        BI: 'Follow-up Action',
+        BC: '跟进措施',
+        BT: 'தொடர் நடவடிக்கை',
+        IBN: 'Pengawa Nitihka',
+        KDZ: 'Laang Koponusulan',
+        SEM: 'Tindakan Senusol',
+        FR: 'Suivi pédagogique',
+        JP: 'フォローアップ措置',
+        DE: 'Folgemaßnahmen',
+        KR: '후속 조치',
       },
       aliases: [],
     },
@@ -4076,13 +4796,15 @@ function ensureBahasaPerkaraSheetAsOwner_(sysSs, seedDefaultsIfCreated) {
   try {
     sheet.setFrozenRows(1);
     sheet.setFrozenColumns(4);
-  } catch (frErr) { /* noop */ }
+  } catch (frErr) {
+    /* noop */
+  }
 
   if (created && seedDefaultsIfCreated) {
     const defaults = getDefaultBahasaPerkaraConcepts_();
     const seedRows = defaults.map((c, idx) => {
       const row = [c.kod_konsep, idx + 1, c.aktif !== false];
-      ALL_SUPPORTED_LANGUAGE_CODES_.forEach((code) => {
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(code => {
         row.push(sanitizeLanguageConceptCellText_(c.labels?.[code] || ''));
       });
       row.push(sanitizeLanguageConceptCellText_((c.aliases || []).join('|')));
@@ -4111,9 +4833,8 @@ function getLanguagePerkaraAdminConfigAsOwner_() {
   const bpSheet = sysSs.getSheetByName(BAHASA_PERKARA_SHEET_NAME);
   const sheetExists = Boolean(bpSheet);
   const sheetGid = bpSheet ? bpSheet.getSheetId() : '';
-  const concepts = Array.isArray(cfg.concepts) && cfg.concepts.length > 0
-    ? cfg.concepts
-    : getDefaultBahasaPerkaraConcepts_();
+  const concepts =
+    Array.isArray(cfg.concepts) && cfg.concepts.length > 0 ? cfg.concepts : getDefaultBahasaPerkaraConcepts_();
 
   return {
     sheetExists,
@@ -4125,7 +4846,7 @@ function getLanguagePerkaraAdminConfigAsOwner_() {
 }
 
 function saveLanguagePerkaraConfigAsOwner_(payload) {
-  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
+  const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) {
     throw new Error('Sistem sibuk mengemaskini konfigurasi bahasa. Sila cuba sebentar lagi.');
@@ -4170,13 +4891,11 @@ function saveLanguagePerkaraConfigAsOwner_(payload) {
         throw new Error(`Label Bahasa Melayu (BM) bagi konsep "${kod}" tidak boleh kosong.`);
       }
 
-      ALL_SUPPORTED_LANGUAGE_CODES_.forEach((code) => {
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(code => {
         cleanLabels[code] = String(srcLabels[code] ?? '').trim();
       });
 
-      const rawAliases = Array.isArray(item.aliases)
-        ? item.aliases
-        : String(item.alias_tambahan || '').split('|');
+      const rawAliases = Array.isArray(item.aliases) ? item.aliases : String(item.alias_tambahan || '').split('|');
       const aliasSeen = new Set();
       const cleanAliases = [];
       for (const rawAl of rawAliases) {
@@ -4189,7 +4908,8 @@ function saveLanguagePerkaraConfigAsOwner_(payload) {
         }
       }
 
-      const isAktif = item.aktif !== false && String(item.aktif).toLowerCase() !== 'false' && String(item.aktif) !== '0';
+      const isAktif =
+        item.aktif !== false && String(item.aktif).toLowerCase() !== 'false' && String(item.aktif) !== '0';
       cleanConcepts.push({
         kod_konsep: kod,
         susunan: cleanConcepts.length + 1,
@@ -4205,7 +4925,7 @@ function saveLanguagePerkaraConfigAsOwner_(payload) {
     const matrixRows = [BAHASA_PERKARA_HEADERS_];
     cleanConcepts.forEach((c, idx) => {
       const row = [sanitizeLanguageConceptCellText_(c.kod_konsep), idx + 1, c.aktif !== false];
-      ALL_SUPPORTED_LANGUAGE_CODES_.forEach((code) => {
+      ALL_SUPPORTED_LANGUAGE_CODES_.forEach(code => {
         row.push(sanitizeLanguageConceptCellText_(c.labels[code] || ''));
       });
       row.push(sanitizeLanguageConceptCellText_(c.aliases.join('|')));

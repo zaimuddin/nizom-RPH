@@ -85,31 +85,72 @@ function parseAnalyticsDate_(raw) {
  * @param {string} eventType - Jenis event (contoh: 'rph_sv', 'ai_call')
  * @param {number} [count=1] - Bilangan untuk ditambah
  */
+const ANALYTICS_ALLOWED_EVENTS_ = new Set([
+  'entri_s',
+  'rph_sv',
+  'ai_call',
+  'rekod_s',
+  'sync',
+  'doc',
+  'email',
+]);
+
+function pruneExpiredUserAnalyticsLazy_(props, todayYmd) {
+  try {
+    const lastPurgeKey = 'ANLY_LAST_PURGE_YMD';
+    if (props.getProperty(lastPurgeKey) === todayYmd) return;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - ANALYTICS_RETENTION_DAYS);
+    const cutoffStr = formatDateYMD(cutoff).replace(/-/g, '');
+    const allUserProps = props.getProperties();
+    Object.keys(allUserProps).forEach((k) => {
+      if (k.startsWith(ANALYTICS_KEY_PREFIX)) {
+        const dp = k.slice(ANALYTICS_KEY_PREFIX.length);
+        if (/^\d{8}$/.test(dp) && dp < cutoffStr) {
+          props.deleteProperty(k);
+        }
+      }
+    });
+    props.setProperty(lastPurgeKey, todayYmd);
+  } catch (pErr) {
+    Logger.log(`pruneExpiredUserAnalyticsLazy_ warning: ${pErr?.message || pErr}`);
+  }
+}
+
 function trackAnalyticsEvent(eventType, count = 1) {
   try {
-    if (!eventType || typeof eventType !== 'string') return;
+    const cleanEvent = typeof eventType === 'string' ? eventType.trim() : '';
+    if (!cleanEvent || !ANALYTICS_ALLOWED_EVENTS_.has(cleanEvent)) return;
     const validCount = typeof count === 'number' && Number.isFinite(count) && count > 0
-      ? Math.min(count, 1000)
+      ? Math.min(Math.floor(count), 1000)
       : 1;
     const today = formatDateYMD(new Date()).replace(/-/g, ''); // YYYYMMDD
     if (!today) return;
     const key = `${ANALYTICS_KEY_PREFIX}${today}`;
 
-    const props = PropertiesService.getUserProperties();
-    const raw = props.getProperty(key);
-    let data = {};
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          data = parsed;
+    const lock = LockService.getUserLock();
+    const locked = lock.tryLock(3000);
+    try {
+      const props = PropertiesService.getUserProperties();
+      const raw = props.getProperty(key);
+      let data = {};
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            data = parsed;
+          }
+        } catch (e) {
+          Logger.log(`trackAnalyticsEvent JSON parse warning: ${e?.message || e}`);
+          data = {};
         }
-      } catch (e) {
-        data = {};
       }
+      data[cleanEvent] = (Number(data[cleanEvent]) || 0) + validCount;
+      props.setProperty(key, JSON.stringify(data));
+      pruneExpiredUserAnalyticsLazy_(props, today);
+    } finally {
+      if (locked) lock.releaseLock();
     }
-    data[eventType] = (Number(data[eventType]) || 0) + validCount;
-    props.setProperty(key, JSON.stringify(data));
   } catch (e) {
     // Silent — telemetry MESTI tidak mengganggu aliran utama
     Logger.log(`Analytics track (silent): ${e.message}`);
@@ -126,12 +167,12 @@ function trackAnalyticsEvent(eventType, count = 1) {
  */
 function apiGetPersonalAnalytics(sesi) {
   try {
-    const email = Session.getActiveUser().getEmail();
-    const targetSesi = getActiveSesiForUser_(sesi);
     const userInfo = getUserInfoLightweight();
     if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
 
     const weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
     const usageStats = getUserUsageStats_(7);
@@ -156,12 +197,12 @@ function apiGetPersonalAnalytics(sesi) {
  */
 function apiGetDashboardStats(sesi) {
   try {
-    const email = Session.getActiveUser().getEmail();
-    const targetSesi = getActiveSesiForUser_(sesi);
     const userInfo = getUserInfoLightweight();
     if (!userInfo?.authorized) {
       return { success: false, error: 'Akses ditolak.' };
     }
+    const email = Session.getActiveUser().getEmail();
+    const targetSesi = getActiveSesiForUser_(sesi);
 
     const weeklyStats = computeWeeklyRPHStats_(email, targetSesi);
     const usageStats = getUserUsageStats_(7);
@@ -202,7 +243,9 @@ function apiGetDashboardStats(sesi) {
         try {
           const schoolData = JSON.parse(cached);
           result.school = schoolData?.currentWeekStats || null;
-        } catch (e) {}
+        } catch (e) {
+          Logger.log(`apiGetDashboardStats cache parse warning: ${e?.message || e}`);
+        }
       }
     }
 
@@ -248,7 +291,9 @@ function apiGetSchoolAnalytics(sesi) {
     if (cached) {
       try {
         return { success: true, sesi: targetSesi, data: JSON.parse(cached), source: 'cache' };
-      } catch (e) {}
+      } catch (e) {
+        Logger.log(`apiGetSchoolAnalytics cache parse warning: ${e?.message || e}`);
+      }
     }
 
     if (typeof apiRelayOwnerOperation === 'function') {
@@ -261,11 +306,18 @@ function apiGetSchoolAnalytics(sesi) {
       if (relayResponse?.success && relayResponse.data) {
         return { success: true, sesi: targetSesi, data: relayResponse.data, source: 'relay' };
       }
+      return {
+        success: false,
+        sesi: targetSesi,
+        error: relayResponse?.error || 'Gagal mendapatkan statistik sekolah melalui Owner Relay.',
+      };
     }
 
-    // computeSchoolSummary_ hanya menulis cache jika data guru aktif berjaya dibaca
-    const summary = computeSchoolSummary_(targetSesi);
-    return { success: true, sesi: targetSesi, data: summary, source: 'fresh' };
+    return {
+      success: false,
+      sesi: targetSesi,
+      error: 'Perkhidmatan Owner Relay tidak tersedia untuk statistik sekolah.',
+    };
   } catch (e) {
     Logger.log(`apiGetSchoolAnalytics error: ${e.message}`);
     return { success: false, error: e.message };
@@ -352,6 +404,28 @@ function computeWeeklyRPHStats_(email, sesi) {
     }
     const rawJadual = sheetJadual ? sheetJadual.getDataRange().getValues().slice(1) : [];
 
+    // Muat set tarikh cuti sesi daripada cache KalendarCuti supaya minggu cuti ditolak daripada expectedSlots
+    const holidayDateSet = new Set();
+    try {
+      const cutiList = typeof sessionCacheGet_ === 'function' && typeof CACHE_KEY_CUTI_LIST === 'string'
+        ? (sessionCacheGet_(CACHE_KEY_CUTI_LIST, targetSesi) || [])
+        : [];
+      if (Array.isArray(cutiList)) {
+        cutiList.forEach((c) => {
+          const sDt = parseAnalyticsDate_(c?.startDate);
+          const eDt = parseAnalyticsDate_(c?.endDate || c?.startDate);
+          if (!sDt || !eDt) return;
+          sDt.setHours(0, 0, 0, 0);
+          eDt.setHours(0, 0, 0, 0);
+          for (let d = new Date(sDt); d <= eDt; d.setDate(d.getDate() + 1)) {
+            holidayDateSet.add(formatDateYMD(d));
+          }
+        });
+      }
+    } catch (cutiErr) {
+      Logger.log(`computeWeeklyRPHStats_ holiday cache warning (${targetSesi}): ${cutiErr?.message || cutiErr}`);
+    }
+
     // Definisi siap: ada kandungan (r[8]) ATAU penangguhan (r[9]) ATAU catatan (r[10]) + tarikh_hantar (r[11])
     const hasRphOrNote = (r) => !!(
       (r[8] && String(r[8]).trim()) ||
@@ -369,7 +443,7 @@ function computeWeeklyRPHStats_(email, sesi) {
       wStart.setHours(0, 0, 0, 0);
       wEnd.setHours(23, 59, 59, 999);
 
-      const expectedSlots = countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, emailLower);
+      const expectedSlots = countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, emailLower, holidayDateSet);
 
       const weekRPH = rawRPH.filter((r) => {
         if (String(r[2] || '').trim().toLowerCase() !== emailLower) return false;
@@ -377,16 +451,20 @@ function computeWeeklyRPHStats_(email, sesi) {
         return !!(d && d >= wStart && d <= wEnd && r[0]);
       });
 
-      const completed = weekRPH.filter(hasRphOrNote).length;
-      const submitted = weekRPH.filter((r) => hasRphOrNote(r) && r[11] && String(r[11]).trim()).length;
+      const completedRows = weekRPH.filter(hasRphOrNote);
+      const completed = completedRows.length;
+      const submittedRows = completedRows.filter((r) => r[11] && String(r[11]).trim());
+      const submitted = submittedRows.length;
       const verified = weekRPH.filter((r) => !!(r[12] && String(r[12]).trim())).length;
 
-      // On-time: tarikh_hantar dalam lingkungan minggu yang sama
-      const onTime = weekRPH.filter((r) => {
+      // On-time: tarikh_hantar dalam lingkungan minggu yang sama (daripada set submitted sahaja)
+      const onTime = submittedRows.filter((r) => {
         const sentDate = parseAnalyticsDate_(r[11]);
         return !!(sentDate && sentDate >= wStart && sentDate <= wEnd);
       }).length;
 
+      const rawCompRate = expectedSlots > 0 ? submitted / expectedSlots : 0;
+      const rawOnTimeRate = submitted > 0 ? onTime / submitted : 0;
       const weekStats = {
         weekValue: week.value,
         weekLabel: week.label || week.value,
@@ -394,8 +472,8 @@ function computeWeeklyRPHStats_(email, sesi) {
         completed,
         submitted,
         verified,
-        completionRate: expectedSlots > 0 ? Math.round((submitted / expectedSlots) * 100) / 100 : 0,
-        onTimeRate: submitted > 0 ? Math.round((onTime / submitted) * 100) / 100 : 0,
+        completionRate: Math.min(1, Math.round(rawCompRate * 100) / 100),
+        onTimeRate: Math.min(1, Math.round(rawOnTimeRate * 100) / 100),
         isCurrentWeek: w === currentIdx,
       };
 
@@ -415,14 +493,15 @@ function computeWeeklyRPHStats_(email, sesi) {
 
 /**
  * Kira bilangan slot pengajaran yang dijangkakan bagi sesuatu minggu
- * berdasarkan jadual guru (satu slot = satu hari pengajaran bagi satu jadual row).
+ * berdasarkan jadual guru (tolak hari cuti dalam KalendarCuti jika dibekalkan).
  */
-function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email) {
+function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email, holidayDateSetOptional) {
   const emailLower = String(email || '').trim().toLowerCase();
   if (!emailLower || !Array.isArray(rawJadual) || !(wStart instanceof Date) || !(wEnd instanceof Date)) {
     return 0;
   }
 
+  const holidaySet = holidayDateSetOptional instanceof Set ? holidayDateSetOptional : null;
   let count = 0;
   const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
 
@@ -441,9 +520,12 @@ function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email) {
     const schedDay = String(r[5] || '').trim().toUpperCase();
     if (!schedDay) return;
 
-    // Semak hari dalam minggu yang sepadan
+    // Semak hari dalam minggu yang sepadan dan bukan hari cuti
     for (let d = new Date(wStart); d <= wEnd; d.setDate(d.getDate() + 1)) {
       if (dayNames[d.getDay()] === schedDay) {
+        if (holidaySet && holidaySet.has(formatDateYMD(d))) {
+          break;
+        }
         count++;
         break; // satu jadual row = satu slot per minggu
       }
@@ -455,12 +537,23 @@ function countExpectedSlotsForWeek_(rawJadual, wStart, wEnd, email) {
 
 /**
  * Kira streak minggu berturut-turut dengan kadar pematuhan >= 80%
+ * menggunakan isihan nombor minggu secara menurun (elak ralat 'week-9' > 'week-10').
  */
 function computeStreak_(weeklyData) {
+  if (!Array.isArray(weeklyData) || weeklyData.length === 0) return 0;
+  const extractWeekNum_ = (val) => {
+    const m = String(val || '').match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : -1;
+  };
   let streak = 0;
-  const sorted = [...weeklyData].sort((a, b) => String(b.weekValue || '').localeCompare(String(a.weekValue || '')));
+  const sorted = [...weeklyData].sort((a, b) => {
+    const na = extractWeekNum_(a?.weekValue);
+    const nb = extractWeekNum_(b?.weekValue);
+    if (na !== -1 && nb !== -1 && na !== nb) return nb - na;
+    return String(b?.weekValue || '').localeCompare(String(a?.weekValue || ''));
+  });
   for (const item of sorted) {
-    if (item.completionRate >= 0.8) {
+    if (Number(item?.completionRate) >= 0.8) {
       streak++;
     } else {
       break;
@@ -507,7 +600,9 @@ function getUserUsageStats_(days) {
         statKeys.forEach((k) => {
           if (dayData[k]) stats[k] += parseInt(dayData[k], 10) || 0;
         });
-      } catch (e) {}
+      } catch (e) {
+        Logger.log(`getUserUsageStats_ parse warning (${key}): ${e?.message || e}`);
+      }
     }
   } catch (e) {
     Logger.log(`getUserUsageStats_ warning: ${e.message}`);
@@ -538,11 +633,11 @@ function computeGamificationScore_(weeklyStats, usageStats) {
     const current = weeklyStats?.currentWeek || {};
     const streak = weeklyStats?.streak || 0;
 
-    // 1. Komponen pematuhan (40 mata)
-    const completionScore = Math.round((current.completionRate || 0) * 40);
+    // 1. Komponen pematuhan (40 mata, disekat maksimum 100%)
+    const completionScore = Math.round(Math.min(1, Math.max(0, Number(current.completionRate) || 0)) * 40);
 
-    // 2. Komponen ketepatan masa (25 mata)
-    const onTimeScore = Math.round((current.onTimeRate || 0) * 25);
+    // 2. Komponen ketepatan masa (25 mata, disekat maksimum 100%)
+    const onTimeScore = Math.round(Math.min(1, Math.max(0, Number(current.onTimeRate) || 0)) * 25);
 
     // 3. Komponen konsistensi/streak (20 mata, max 4 minggu berturut)
     const streakScore = Math.min(streak * 5, 20);
@@ -849,13 +944,17 @@ function computeSchoolSummary_(sesi) {
     wStart.setHours(0, 0, 0, 0);
     wEnd.setHours(23, 59, 59, 999);
 
-    // Guru aktif sesi pada minggu sasaran (berasaskan SenaraiGSGuru jika tersedia + tarikh tamat)
+    // Guru aktif sesi pada minggu sasaran (berasaskan SenaraiGSGuru jika tersedia + tarikh tamat, kecualikan ia_pelawat)
     const weekStartYmd = formatDateYMD(wStart);
-    const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, false) || {}) : {};
+    summary.weekValue = currentWeek.value || '';
+    summary.weekLabel = currentWeek.label || currentWeek.value || '';
+    const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, true) || {}) : {};
     const hasGsMap = Object.keys(gsMap).length > 0;
     const activeTeachers = guruData.filter((r) => {
       const emailLower = String(r[0] || '').trim().toLowerCase();
       if (!emailLower) return false;
+      const isPelawat = String(r[9] || '').trim().toLowerCase() === 'ya';
+      if (isPelawat) return false;
       const isAktifGlobal = String(r[11] || '').trim().toLowerCase() === 'ya';
       const tarikhAkhirGlobal = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
       if (hasGsMap) {
@@ -1053,10 +1152,15 @@ function getWeekKeyForDate_(date) {
 /**
  * Sediakan trigger analitik.
  * Rollup sudah termasuk dalam processAllQueues (setiap 5 minit).
- * Hanya perlu cipta trigger harian untuk purge.
- * Panggil sekali dari Admin console Apps Script.
+ * Trigger harian hanya membersihkan ScriptProperties (ANLY_SCH_*) dan UserProperties pemilik trigger;
+ * kunci UserProperties guru lain dibersihkan secara malas dalam trackAnalyticsEvent.
  */
 function setupAnalyticsTriggers() {
+  if (typeof ensurePemilikAtauPengurusBootstrap_ === 'function') {
+    ensurePemilikAtauPengurusBootstrap_();
+  } else if (typeof ensurePengurusNizomAccess_ === 'function') {
+    ensurePengurusNizomAccess_();
+  }
   const triggers = ScriptApp.getProjectTriggers();
   const hasPurge = triggers.some((t) => t.getHandlerFunction() === 'purgeOldAnalytics');
 

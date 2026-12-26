@@ -408,7 +408,7 @@ function hantarEmelNotifikasiKemasKini_(info) {
       `Pautan Release GitHub: ${info.releaseUrl}`,
       ...(urusUrl ? [`Panel Kemas Kini Urusnizom: ${urusUrl}`, ''] : ['']),
       'Sila kemas kini sistem menggunakan aplikasi bestari_nizom_rph.exe ' +
-        `(muat turun: https://github.com/${repo}/raw/main/pemasangan/bestari_nizom_rph.exe), kemudian jalankan "Pasca Redeploy Penuh".`,
+        `(muat turun: https://github.com/${repo}/raw/main/pemasangan/bestari_nizom_rph.exe), kemudian jalankan "Selaras Sistem Pasca-Kemas Kini" dalam modul nizom Pengurusan Aplikasi.`,
       '',
     ].join('\n');
 
@@ -619,7 +619,7 @@ function binaHtmlModalKemasKiniSheet_(info) {
   const statusBanner = d.hasUpdate
     ? `<div style="padding:12px 16px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;margin-bottom:14px;">` +
       `<strong>&#127381; Versi Baharu Tersedia: v${escapeHtml_(d.latestVersion)}</strong> (Semasa: v${escapeHtml_(d.currentVersion)})` +
-      `${d.schemaChanged ? '<div style="margin-top:4px;font-size:12px;color:#b45309;font-weight:700;">Perubahan skema sheet dikesan &mdash; jalankan Bestari Pemasangan &amp; "Pasca Redeploy Penuh" selepas kemas kini.</div>' : ''}` +
+      `${d.schemaChanged ? '<div style="margin-top:4px;font-size:12px;color:#b45309;font-weight:700;">Perubahan skema sheet dikesan &mdash; jalankan Bestari Pemasangan &amp; "Selaras Sistem Pasca-Kemas Kini" selepas kemas kini.</div>' : ''}` +
       `</div>`
     : `<div style="padding:12px 16px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;margin-bottom:14px;">` +
       `<strong>&#10003; Sistem Anda Adalah Versi Terkini (v${escapeHtml_(d.currentVersion)})</strong>` +
@@ -643,7 +643,7 @@ ${statusBanner}
   <ol>
     <li>Muat turun aplikasi <strong>bestari_nizom_rph.exe</strong> melalui butang di bawah.</li>
     <li>Letakkan fail tersebut dalam folder yang sama dengan tetapan pemasangan sekolah anda, kemudian jalankan aplikasi itu.</li>
-    <li>Selepas kemas kini selesai, buka <strong>Urusnizom &rarr; Diagnostik Sistem</strong> dan klik <strong>Pasca Redeploy Penuh</strong>.</li>
+    <li>Selepas kemas kini selesai, buka <strong>Urusnizom &rarr; Diagnostik Sistem</strong> dan klik <strong>Selaras Sistem Pasca-Kemas Kini</strong>.</li>
   </ol>
   <a class="btn btn-primary" href="${escapeHtml_(installerUrl)}" target="_blank" rel="noopener noreferrer">Muat Turun bestari_nizom_rph.exe &#8599;</a>
   <a class="btn" href="${escapeHtml_(safeReleaseUrl)}" target="_blank" rel="noopener noreferrer">Lihat GitHub Release &#8599;</a>

@@ -19,12 +19,12 @@ const AI_MODELS_CATALOG_CACHE_KEY = 'AI_MODELS_CATALOG_V1';
 const AI_GESAAN_CFG_CACHE_KEY = 'AI_GESAAN_CFG_V1';
 const AI_CONFIG_CACHE_TTL_SECONDS = 21600;
 
-const DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/perakam-nizomRPH/';
+const DEFAULT_URL_PERAKAM_SUARA = 'https://zaimuddin.github.io/nizom-RPH/perakam/';
 const DEFAULT_URL_WEBMCP_BRIDGE = 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
 
 const AI_DEFAULT_MODELS_CONFIG = {
   modelRphTeks: 'gemini-flash-lite-latest',
-  modelPanitiaDskp: 'gemini-flash-latest',
+  modelPanitiaDskp: 'gemini-flash-lite-latest',
   modelTranskripsi: 'gemini-3.5-transcribe',
   modelGeminiLive: 'gemini-4-live',
 };
@@ -214,7 +214,7 @@ const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
     tajuk: 'Sapaan Awal Perbualan Langsung Gemini 4 Live',
     placeholders: ['sapaan', 'panggilan', 'namaGuru', 'subjectName', 'classNameVal', 'targetLanguage'],
     gesaanUtamaLalai:
-      '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
+      'Saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
   },
   {
     kod: 'PANITIA_PROCESS_PERKARA_JSON',
@@ -356,24 +356,15 @@ function parseTetapanTambahanNizom_(rawValue) {
   }
 
   const rawUrlPerakam = String(obj.url_perakam_suara || '').trim();
-  const urlPerakam = /^https:\/\/[^\s]+$/i.test(rawUrlPerakam)
-    ? rawUrlPerakam
-    : defaults.url_perakam_suara;
+  const urlPerakam = /^https:\/\/[^\s]+$/i.test(rawUrlPerakam) ? rawUrlPerakam : defaults.url_perakam_suara;
 
   const rawUrlWebMcp = String(obj.url_webmcp_bridge || '').trim();
-  const urlWebMcp = /^https:\/\/[^\s]+$/i.test(rawUrlWebMcp)
-    ? rawUrlWebMcp
-    : defaults.url_webmcp_bridge;
+  const urlWebMcp = /^https:\/\/[^\s]+$/i.test(rawUrlWebMcp) ? rawUrlWebMcp : defaults.url_webmcp_bridge;
 
   const semakMikrofon =
-    obj.semak_mikrofon_dalaman !== undefined
-      ? Boolean(obj.semak_mikrofon_dalaman)
-      : defaults.semak_mikrofon_dalaman;
+    obj.semak_mikrofon_dalaman !== undefined ? Boolean(obj.semak_mikrofon_dalaman) : defaults.semak_mikrofon_dalaman;
 
-  const aktifkanWebMcp =
-    obj.aktifkan_webmcp !== undefined
-      ? Boolean(obj.aktifkan_webmcp)
-      : defaults.aktifkan_webmcp;
+  const aktifkanWebMcp = obj.aktifkan_webmcp !== undefined ? Boolean(obj.aktifkan_webmcp) : defaults.aktifkan_webmcp;
 
   return {
     url_perakam_suara: urlPerakam,
@@ -432,7 +423,7 @@ function getAllGeminiApiKeys_() {
     throw new Error('GEMINI_API_KEYS bukan array yang sah atau kosong.');
   }
 
-  const cleanKeys = keys.map((key) => String(key || '').trim()).filter((key) => key.length > 0);
+  const cleanKeys = keys.map(key => String(key || '').trim()).filter(key => key.length > 0);
 
   if (cleanKeys.length === 0) {
     throw new Error('GEMINI_API_KEYS tidak mempunyai API key yang sah.');
@@ -512,8 +503,7 @@ function getDeterministicApiKeyIndex(keyCount) {
     email = '';
   }
 
-  const seed =
-    email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuching', 'yyyy-MM-dd');
+  const seed = email || Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuching', 'yyyy-MM-dd');
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 2147483647;
@@ -597,7 +587,7 @@ function extractGeminiTextFromResponseData(data) {
   if (!data) return '';
 
   if (Array.isArray(data)) {
-    return data.map((chunk) => getGeminiCandidateText(chunk)).join('');
+    return data.map(chunk => getGeminiCandidateText(chunk)).join('');
   }
 
   return getGeminiCandidateText(data);
@@ -641,9 +631,9 @@ function getConfiguredGeminiModels_() {
       const sysInfo = getSystemInfo(false);
       if (sysInfo?.tetapan_model_ai) {
         const fromSys =
-          typeof sysInfo.tetapan_model_ai === 'string'
-            ? JSON.parse(sysInfo.tetapan_model_ai)
-            : sysInfo.tetapan_model_ai;
+          typeof sysInfo.tetapan_model_ai === 'string' ?
+            JSON.parse(sysInfo.tetapan_model_ai)
+          : sysInfo.tetapan_model_ai;
         const sanitized = sanitizeGeminiModelsConfig_(fromSys);
         try {
           PropertiesService.getScriptProperties().setProperty(AI_MODELS_CONFIG_PROP, JSON.stringify(sanitized));
@@ -704,14 +694,15 @@ function buildGroupedModelsCatalogFromList_(rawModels) {
   const seen = {};
   const cleanModels = [];
 
-  (rawModels || []).forEach((m) => {
+  (rawModels || []).forEach(m => {
     if (!m?.name) return;
     const id = normalizeGeminiModelId_(m.name);
     if (!id || seen[id]) return;
     seen[id] = true;
 
-    const methods = Array.isArray(m.supportedGenerationMethods)
-      ? m.supportedGenerationMethods.map((x) => String(x || '').trim()).filter(Boolean)
+    const methods =
+      Array.isArray(m.supportedGenerationMethods) ?
+        m.supportedGenerationMethods.map(x => String(x || '').trim()).filter(Boolean)
       : [];
 
     cleanModels.push({
@@ -728,21 +719,21 @@ function buildGroupedModelsCatalogFromList_(rawModels) {
   cleanModels.sort((a, b) => a.id.localeCompare(b.id));
 
   const groupsByMethod = {};
-  cleanModels.forEach((m) => {
+  cleanModels.forEach(m => {
     const methods = m.supportedGenerationMethods;
     if (!methods || methods.length === 0) {
       if (!groupsByMethod.lain_lain) groupsByMethod.lain_lain = [];
       groupsByMethod.lain_lain.push(m);
       return;
     }
-    methods.forEach((methodName) => {
+    methods.forEach(methodName => {
       if (!groupsByMethod[methodName]) groupsByMethod[methodName] = [];
       groupsByMethod[methodName].push(m);
     });
   });
 
   const genList = (groupsByMethod.generateContent || []).slice().sort((a, b) => {
-    const score = (id) => {
+    const score = id => {
       const l = id.toLowerCase();
       if (l.includes('lite')) return 1;
       if (l.includes('flash')) return 2;
@@ -761,13 +752,13 @@ function buildGroupedModelsCatalogFromList_(rawModels) {
       if (aTrans !== bTrans) return aTrans - bTrans;
       return a.id.localeCompare(b.id);
     })
-    .map((m) => ({
+    .map(m => ({
       ...m,
       isTranscribeSpecialist: m.id.toLowerCase().includes('transcribe'),
     }));
 
   const liveList = (groupsByMethod.bidiGenerateContent || []).slice().sort((a, b) => {
-    const score = (id) => {
+    const score = id => {
       const l = id.toLowerCase();
       if (l === 'gemini-4-live') return 0;
       if (l.includes('gemini-4') && l.includes('live')) return 1;
@@ -795,11 +786,11 @@ function fetchGeminiModelsCatalogAsOwner_(payload) {
   let apiKeys = [];
 
   if (Array.isArray(p.apiKeys)) {
-    apiKeys = p.apiKeys.map((k) => String(k || '').trim()).filter(Boolean);
+    apiKeys = p.apiKeys.map(k => String(k || '').trim()).filter(Boolean);
   } else if (typeof p.apiKeys === 'string') {
     apiKeys = p.apiKeys
       .split('\n')
-      .map((k) => k.trim())
+      .map(k => k.trim())
       .filter(Boolean);
   }
 
@@ -876,9 +867,18 @@ function ensureAIPromptSheetSchema_(sheet) {
   }
 
   const existingValues = sheet.getRange(1, 1, lastRow, Math.max(lastCol, 2)).getValues();
-  const headerA = String(existingValues[0][0] || '').trim().toLowerCase();
-  const headerB = String(existingValues[0][1] || '').trim().toLowerCase();
-  const headerC = existingValues[0].length > 2 ? String(existingValues[0][2] || '').trim().toLowerCase() : '';
+  const headerA = String(existingValues[0][0] || '')
+    .trim()
+    .toLowerCase();
+  const headerB = String(existingValues[0][1] || '')
+    .trim()
+    .toLowerCase();
+  const headerC =
+    existingValues[0].length > 2 ?
+      String(existingValues[0][2] || '')
+        .trim()
+        .toLowerCase()
+    : '';
 
   const isLegacyTwoCol =
     lastCol < 4 || headerA === 'fungsi' || headerB === 'maklumat tambahan untuk ai' || headerC !== 'gesaan_utama';
@@ -981,8 +981,14 @@ function styleAIPromptSheet_(sheet, totalRows) {
     sheet.setColumnWidth(4, 380);
     sheet.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
     if (totalRows > 1) {
-      sheet.getRange(2, 1, totalRows - 1, 1).setFontWeight('bold').setBackground('#f1f5f9');
-      sheet.getRange(2, 1, totalRows - 1, 4).setVerticalAlignment('top').setWrap(true);
+      sheet
+        .getRange(2, 1, totalRows - 1, 1)
+        .setFontWeight('bold')
+        .setBackground('#f1f5f9');
+      sheet
+        .getRange(2, 1, totalRows - 1, 4)
+        .setVerticalAlignment('top')
+        .setWrap(true);
     }
   } catch (styleErr) {}
 }
@@ -1582,8 +1588,7 @@ function apiPrepareExternalVoiceSession(payloadJson) {
 
     const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
     const sessionId =
-      String(p.sessionId || '').trim() ||
-      `rec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+      String(p.sessionId || '').trim() || `rec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
     const recorderUrl = getUrlPerakamSuara_();
     let callbackUrl = '';
@@ -1617,7 +1622,14 @@ function apiPrepareExternalVoiceSession(payloadJson) {
       arasKelas: String(p.arasKelas || 'Tingkatan').trim(),
       language: String(p.language || 'BM').trim(),
       targetLanguage: String(p.targetLanguage || p.language || 'Bahasa Melayu').trim(),
-      temaWarna: String(p.temaWarna || userInfo.tema_ui || 'cerah').trim().toLowerCase() === 'gelap' ? 'gelap' : 'cerah',
+      temaWarna:
+        (
+          String(p.temaWarna || userInfo.tema_ui || 'cerah')
+            .trim()
+            .toLowerCase() === 'gelap'
+        ) ?
+          'gelap'
+        : 'cerah',
       initialMode: String(p.initialMode || 'voice').trim(),
       soalanPanduanKonteks: p.soalanPanduanKonteks || null,
       geminiLive: {
@@ -1710,11 +1722,18 @@ function handleSaveLiveTranscriptWebhook_(body) {
     const transcript = String(body?.transcript || '').trim();
     const turns = body && Array.isArray(body.turns) ? body.turns : [];
 
-    if (!sessionId) {
+    if (!sessionId || !/^[A-Za-z0-9_-]{8,128}$/.test(sessionId)) {
       return { success: false, error: 'Session ID tidak sah atau kosong.' };
+    }
+    const ctxExists = readChunkedScriptCache_('vctx', sessionId, false);
+    if (!ctxExists) {
+      return { success: false, error: 'Sesi konteks telah tamat tempoh atau tidak dijumpai.' };
     }
     if (!transcript) {
       return { success: false, error: 'Transkripsi perbualan kosong.' };
+    }
+    if (transcript.length > 200000) {
+      return { success: false, error: 'Saiz transkripsi melebihi had maksimum sementara pelayan.' };
     }
 
     writeChunkedScriptCache_(
@@ -1759,7 +1778,9 @@ function translatePerkaraConceptAsOwner_(payload) {
   const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : payload || {};
   let sourceLang = String(p.sourceLang || 'BM').trim() || 'BM';
   let sourceLabel = String(p.sourceLabel || '').trim();
-  const kodKonsep = String(p.kodKonsep || '').trim().toUpperCase();
+  const kodKonsep = String(p.kodKonsep || '')
+    .trim()
+    .toUpperCase();
   const existingLabels = p.existingLabels && typeof p.existingLabels === 'object' ? p.existingLabels : {};
   const notes = String(p.notes || '').trim();
 
@@ -1780,14 +1801,14 @@ function translatePerkaraConceptAsOwner_(payload) {
   };
 
   const allCodes =
-    typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
-      ? ALL_SUPPORTED_LANGUAGE_CODES_
-      : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+    typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined' ? ALL_SUPPORTED_LANGUAGE_CODES_ : (
+      ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR']
+    );
 
   const requestedTargets =
-    Array.isArray(p.targetLangs) && p.targetLangs.length > 0
-      ? p.targetLangs.filter((c) => allCodes.includes(c))
-      : allCodes.slice();
+    Array.isArray(p.targetLangs) && p.targetLangs.length > 0 ?
+      p.targetLangs.filter(c => allCodes.includes(c))
+    : allCodes.slice();
 
   if (!sourceLabel) {
     for (const code of allCodes) {
@@ -1804,9 +1825,7 @@ function translatePerkaraConceptAsOwner_(payload) {
     throw new Error('Sila isi sekurang-kurangnya satu istilah sumber sebelum menggunakan Auto-Terjemah AI.');
   }
 
-  const targetGuideLines = requestedTargets
-    .map((code) => `- "${code}": ${langDescriptions[code] || code}`)
-    .join('\n');
+  const targetGuideLines = requestedTargets.map(code => `- "${code}": ${langDescriptions[code] || code}`).join('\n');
 
   const promptLines = [
     'Anda ialah pakar kurikulum Kementerian Pendidikan Malaysia (KPM) dan penterjemah terminologi Rancangan Pengajaran Harian (RPH) berbilang bahasa.',
@@ -1816,9 +1835,9 @@ function translatePerkaraConceptAsOwner_(payload) {
     `- Kod Konsep: ${kodKonsep || '(baharu)'}`,
     `- Bahasa Sumber (${sourceLang}): "${sourceLabel}"`,
     notes ? `- Catatan konteks tambahan: ${notes}` : '',
-    Object.keys(existingLabels).length > 0
-      ? `- Rujukan istilah sedia ada yang telah diisi: ${JSON.stringify(existingLabels)}`
-      : '',
+    Object.keys(existingLabels).length > 0 ?
+      `- Rujukan istilah sedia ada yang telah diisi: ${JSON.stringify(existingLabels)}`
+    : '',
     '',
     'Bahasa sasaran yang diperlukan:',
     targetGuideLines,
@@ -1837,7 +1856,7 @@ function translatePerkaraConceptAsOwner_(payload) {
     modelName,
     endpointSuffix: ':streamGenerateContent',
     maxAttempts: 4,
-    payloadBuilder: (includeThinking) => {
+    payloadBuilder: includeThinking => {
       const genCfg = {
         responseMimeType: 'application/json',
         temperature: 0.2,
@@ -1878,10 +1897,9 @@ function translatePerkaraConceptAsOwner_(payload) {
 
   const rawTranslations = aiJson.translations && typeof aiJson.translations === 'object' ? aiJson.translations : aiJson;
   const cleanTranslations = {};
-  requestedTargets.forEach((code) => {
-    const val = rawTranslations[code] !== undefined && rawTranslations[code] !== null
-      ? String(rawTranslations[code]).trim()
-      : '';
+  requestedTargets.forEach(code => {
+    const val =
+      rawTranslations[code] !== undefined && rawTranslations[code] !== null ? String(rawTranslations[code]).trim() : '';
     if (val) {
       cleanTranslations[code] = val;
     }

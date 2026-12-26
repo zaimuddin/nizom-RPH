@@ -10,13 +10,7 @@
  * 4. API & pembantu untuk Bestari_Pemasangan.html (Langkah 0 hingga 5).
  */
 
-const TAB_RASMI_SISTEM_ = [
-  'TetapanAsas',
-  'SenaraiGuru',
-  'MataPelajaran',
-  'AIPrompt',
-  'BahasaPerkara',
-];
+const TAB_RASMI_SISTEM_ = ['TetapanAsas', 'SenaraiGuru', 'MataPelajaran', 'AIPrompt', 'BahasaPerkara'];
 
 const SENARAI_GURU_HEADERS_ = [
   'emel_guru',
@@ -105,11 +99,15 @@ function tetapkanPerlindunganAmaran_(range, keterangan) {
           protItem.setWarningOnly(true);
           return;
         }
-      } catch (innerErr) { /* noop */ }
+      } catch (innerErr) {
+        /* noop */
+      }
     }
     const prot = range.protect().setDescription(keterangan);
     prot.setWarningOnly(true);
-  } catch (err) { /* noop */ }
+  } catch (err) {
+    /* noop */
+  }
 }
 
 /**
@@ -124,14 +122,16 @@ function binaHtmlPanduanTetapanSemulaOAuth_(konteks) {
   try {
     const sys = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
     appUrl = String(sys?.webapp_url || '').trim();
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
 
   const safeAppUrl = /^https?:\/\//i.test(appUrl) ? appUrl : '';
-  const actionBtn = safeAppUrl
-    ? `<a class="btn-retry" href="${escapeHtml_(safeAppUrl)}" target="_top">Buka Semula nizom RPH</a>`
-    : (isWebApp
-      ? '<button class="btn-retry" type="button" onclick="window.top.location.reload()">Muat Semula Aplikasi</button>'
-      : '<button class="btn-retry" type="button" onclick="google.script.host.close()">Tutup &amp; Cuba Semula</button>');
+  const actionBtn =
+    safeAppUrl ? `<a class="btn-retry" href="${escapeHtml_(safeAppUrl)}" target="_top">Buka Semula nizom RPH</a>`
+    : isWebApp ?
+      '<button class="btn-retry" type="button" onclick="window.top.location.reload()">Muat Semula Aplikasi</button>'
+    : '<button class="btn-retry" type="button" onclick="google.script.host.close()">Tutup &amp; Cuba Semula</button>';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -202,7 +202,9 @@ function semakKebenaranOAuthPenuh_(authModeOptional) {
         authMode: String(authModeOptional),
       };
     }
-  } catch (modeErr) { /* noop */ }
+  } catch (modeErr) {
+    /* noop */
+  }
 
   try {
     const authInfo = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
@@ -268,22 +270,28 @@ function dapatkanInfoPemilikSheetSistem_(ssOptional) {
   try {
     const owner = ss.getOwner();
     if (owner?.getEmail) {
-      email = String(owner.getEmail() || '').trim().toLowerCase();
+      email = String(owner.getEmail() || '')
+        .trim()
+        .toLowerCase();
     }
-  } catch (ownerErr) { /* noop */ }
+  } catch (ownerErr) {
+    /* noop */
+  }
 
   if (!email) {
     try {
       email = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
         .trim()
         .toLowerCase();
-    } catch (sessErr) { /* noop */ }
+    } catch (sessErr) {
+      /* noop */
+    }
   }
 
   const localPart = email ? email.split('@')[0] : 'pengurus';
   const fallbackName = localPart
     .replace(/[._-]+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\b\w/g, c => c.toUpperCase())
     .trim();
 
   return {
@@ -308,8 +316,14 @@ function semakAdaPengurusAktifDalamSheet_(ss) {
   const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, numCols).getValues();
   for (const row of rows) {
     const email = String(row[0] || '').trim();
-    const isPengurus = String(row[8] || '').trim().toLowerCase() === 'ya';
-    const isAktif = String(row[11] || '').trim().toLowerCase() === 'ya';
+    const isPengurus =
+      String(row[8] || '')
+        .trim()
+        .toLowerCase() === 'ya';
+    const isAktif =
+      String(row[11] || '')
+        .trim()
+        .toLowerCase() === 'ya';
     if (email && isPengurus && isAktif) {
       return true;
     }
@@ -337,17 +351,21 @@ function ensurePemilikAtauPengurusBootstrap_() {
     return ensurePengurusNizomAccess_();
   }
 
-  let activeEmail = '';
-  try {
-    activeEmail = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
-      .trim()
-      .toLowerCase();
-  } catch (e) { /* noop */ }
+  const activeEmail = (() => {
+    try {
+      return String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
+        .trim()
+        .toLowerCase();
+    } catch (e) {
+      Logger.log(`ensurePemilikAtauPengurusBootstrap_ email check warning: ${e?.message || e}`);
+      return '';
+    }
+  })();
 
   const ownerInfo = dapatkanInfoPemilikSheetSistem_(ss);
-  if (ownerInfo.email && activeEmail && ownerInfo.email !== activeEmail) {
+  if (!activeEmail || !ownerInfo.email || ownerInfo.email !== activeEmail) {
     throw new Error(
-      `Akses Bootstrap Ditolak. Hanya pemilik Google Sheet (${ownerInfo.email}) dibenarkan memulakan pemasangan awal.`,
+      `Akses Bootstrap Ditolak. Hanya pemilik Google Sheet${ownerInfo.email ? ` (${ownerInfo.email})` : ''} yang dapat disahkan dibenarkan memulakan pemasangan awal.`,
     );
   }
 
@@ -379,7 +397,9 @@ function semakStatusPemasanganRingkas_(ssOptional) {
     status.adaSenaraiGuru = Boolean(ss.getSheetByName('SenaraiGuru'));
     status.adaPengurusAktif = semakAdaPengurusAktifDalamSheet_(ss);
     status.sudahDipasang = status.adaTetapanAsas && status.adaPengurusAktif;
-  } catch (e) { /* noop */ }
+  } catch (e) {
+    /* noop */
+  }
   return status;
 }
 
@@ -403,7 +423,8 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
   let existingKv = readKeyValueSheet_(sheet);
   const existingMap = existingKv.map || {};
   const versiSemasa = typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0';
-  const repoLalai = typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH';
+  const repoLalai =
+    typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH';
   const gasUrlLalai = typeof getCurrentGasEditorUrl_ === 'function' ? getCurrentGasEditorUrl_() : '';
 
   let defaultModelsJson = '{}';
@@ -411,54 +432,75 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     if (typeof getConfiguredGeminiModels_ === 'function') {
       defaultModelsJson = JSON.stringify(getConfiguredGeminiModels_());
     }
-  } catch (mErr) { /* noop */ }
+  } catch (mErr) {
+    /* noop */
+  }
 
   const senaraiBahasaLalai =
-    typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
-      ? ALL_SUPPORTED_LANGUAGE_CODES_.join('|')
-      : 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR';
+    typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined' ?
+      ALL_SUPPORTED_LANGUAGE_CODES_.join('|')
+    : 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR';
 
+  const selamatTeks_ = v => {
+    if (typeof escapeSheetValue === 'function') return escapeSheetValue(v);
+    const s = String(v ?? '');
+    return /^[=+\-@]/.test(s) ? `'${s}` : s;
+  };
   const definisiBaris = [
     // 1. Identiti Sekolah (Baris 1–4)
     {
       key: 'nama_sekolah',
-      nilai: opts.nama_sekolah !== undefined ? String(opts.nama_sekolah).trim() : String(existingMap.nama_sekolah || ''),
+      nilai: selamatTeks_(
+        opts.nama_sekolah !== undefined ? String(opts.nama_sekolah).trim() : String(existingMap.nama_sekolah || ''),
+      ),
       nota: 'Nama rasmi sekolah yang dipaparkan pada kepala aplikasi & Templat RPH',
     },
     {
       key: 'emel_sekolah',
-      nilai: opts.emel_sekolah !== undefined ? String(opts.emel_sekolah).trim() : String(existingMap.emel_sekolah || ''),
+      nilai: selamatTeks_(
+        opts.emel_sekolah !== undefined ? String(opts.emel_sekolah).trim() : String(existingMap.emel_sekolah || ''),
+      ),
       nota: 'Emel rasmi sekolah (pentadbiran & pemberitahuan sistem)',
     },
     {
       key: 'id_logo_sekolah',
-      nilai: opts.id_logo_sekolah !== undefined ? String(opts.id_logo_sekolah).trim() : String(existingMap.id_logo_sekolah || ''),
+      nilai:
+        opts.id_logo_sekolah !== undefined ?
+          String(opts.id_logo_sekolah).trim()
+        : String(existingMap.id_logo_sekolah || ''),
       nota: 'ID fail imej PNG/JPG logo rasmi sekolah dalam Google Drive',
     },
     {
       key: 'aras_kelas',
       nilai:
-        opts.aras_kelas === 'Tahun' || opts.aras_kelas === 'Tingkatan'
-          ? opts.aras_kelas
-          : String(existingMap.aras_kelas || '').trim() === 'Tahun'
-            ? 'Tahun'
-            : 'Tingkatan',
+        opts.aras_kelas === 'Tahun' || opts.aras_kelas === 'Tingkatan' ? opts.aras_kelas
+        : String(existingMap.aras_kelas || '').trim() === 'Tahun' ? 'Tahun'
+        : 'Tingkatan',
       nota: 'Aras kelas sekolah: "Tingkatan" (menengah) atau "Tahun" (rendah)',
     },
     // 2. Sesi & Pemetaan (Baris 5–7)
     {
       key: 'senarai_sesi',
-      nilai: existingMap.senarai_sesi !== undefined && String(existingMap.senarai_sesi).trim() !== '' ? String(existingMap.senarai_sesi) : '',
+      nilai:
+        existingMap.senarai_sesi !== undefined && String(existingMap.senarai_sesi).trim() !== '' ?
+          String(existingMap.senarai_sesi)
+        : '',
       nota: 'Senarai sesi persekolahan dipisahkan paip | (cth: 2026|2027)',
     },
     {
       key: 'sesi_semasa',
-      nilai: existingMap.sesi_semasa !== undefined && String(existingMap.sesi_semasa).trim() !== '' ? String(existingMap.sesi_semasa) : '',
+      nilai:
+        existingMap.sesi_semasa !== undefined && String(existingMap.sesi_semasa).trim() !== '' ?
+          String(existingMap.sesi_semasa)
+        : '',
       nota: 'Sesi aktif lalai apabila aplikasi dibuka',
     },
     {
       key: 'peta_sesi',
-      nilai: existingMap.peta_sesi !== undefined && String(existingMap.peta_sesi).trim() !== '' ? String(existingMap.peta_sesi) : '{}',
+      nilai:
+        existingMap.peta_sesi !== undefined && String(existingMap.peta_sesi).trim() !== '' ?
+          String(existingMap.peta_sesi)
+        : '{}',
       nota: 'JSON pemetaan ID Sheet & Folder setiap sesi: {"2026":{"s":"...","f":"..."}}',
     },
     // 3. Aset Global Drive (Baris 8–10)
@@ -481,14 +523,17 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     {
       key: 'gas_url',
       nilai:
-        opts.gas_url !== undefined && String(opts.gas_url).trim() !== ''
-          ? String(opts.gas_url).trim()
-          : String(existingMap.gas_url || '').trim() || gasUrlLalai,
+        opts.gas_url !== undefined && String(opts.gas_url).trim() !== '' ?
+          String(opts.gas_url).trim()
+        : String(existingMap.gas_url || '').trim() || gasUrlLalai,
       nota: 'URL Editor Google Apps Script (untuk mengekstrak Script ID bagi pemasangan & kemas kini)',
     },
     {
       key: 'owner_relay_url',
-      nilai: opts.owner_relay_url !== undefined ? String(opts.owner_relay_url).trim() : String(existingMap.owner_relay_url || ''),
+      nilai:
+        opts.owner_relay_url !== undefined ?
+          String(opts.owner_relay_url).trim()
+        : String(existingMap.owner_relay_url || ''),
       nota: 'URL /exec Pautan Pengurus / Owner Relay (https://script.google.com/macros/s/<ID>/exec)',
     },
     {
@@ -498,7 +543,10 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     },
     {
       key: 'github_repo',
-      nilai: opts.github_repo !== undefined && String(opts.github_repo).trim() ? String(opts.github_repo).trim() : String(existingMap.github_repo || '').trim() || repoLalai,
+      nilai:
+        opts.github_repo !== undefined && String(opts.github_repo).trim() ?
+          String(opts.github_repo).trim()
+        : String(existingMap.github_repo || '').trim() || repoLalai,
       nota: 'Repositori GitHub rasmi untuk pengesanan kemas kini versi terkini',
     },
     {
@@ -510,9 +558,9 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     {
       key: 'bahasa_rph_aktif',
       nilai:
-        opts.bahasa_rph_aktif !== undefined && String(opts.bahasa_rph_aktif).trim()
-          ? String(opts.bahasa_rph_aktif).trim()
-          : String(existingMap.bahasa_rph_aktif || '').trim() || senaraiBahasaLalai,
+        opts.bahasa_rph_aktif !== undefined && String(opts.bahasa_rph_aktif).trim() ?
+          String(opts.bahasa_rph_aktif).trim()
+        : String(existingMap.bahasa_rph_aktif || '').trim() || senaraiBahasaLalai,
       nota: 'Senarai kod bahasa penulisan RPH aktif dipisahkan paip |',
     },
     {
@@ -522,19 +570,25 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
     },
     {
       key: 'tetapan_tambahan_nizom',
-      nilai: String(existingMap.tetapan_tambahan_nizom || '').trim() || JSON.stringify({
-        url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
-        semak_mikrofon_dalaman: true,
-        url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
-        aktifkan_webmcp: false,
-      }),
+      nilai:
+        String(existingMap.tetapan_tambahan_nizom || '').trim() ||
+        JSON.stringify({
+          url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
+          semak_mikrofon_dalaman: true,
+          url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
+          aktifkan_webmcp: false,
+        }),
       nota: 'JSON tetapan tambahan peringkat sistem (perakam suara luaran, semakan mikrofon dalaman, dan WebMCP Bridge)',
     },
   ];
 
   // Susun atau tambah kunci tanpa memadam kunci tersuai tambahan yang mungkin ditambah sekolah
   if (sheet.getLastRow() === 0) {
-    const rowsBaru = definisiBaris.map((d) => [d.key, d.nilai, d.nota]);
+    const rowsBaru = definisiBaris.map(d => [d.key, d.nilai, d.nota]);
+    if (sheet.getMaxRows() < rowsBaru.length) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), rowsBaru.length - sheet.getMaxRows());
+    }
+    sheet.getRange(1, 2, rowsBaru.length, 1).setNumberFormat('@');
     tulisJulatSelamat_(sheet, 1, 1, rowsBaru);
   } else {
     const kemaskiniObj = {};
@@ -544,14 +598,20 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       // Hanya tulis nilai jika sel belum ada, nilai kosong, atau diberi eksplisit dalam pilihanAwal, atau versi_sistem
       const sediaAda = existingMap[item.key];
       const adaEksplisit = opts[item.key] !== undefined && String(opts[item.key]).trim() !== '';
-      if (existingKv.rowMap[item.key] === undefined || String(sediaAda || '').trim() === '' || adaEksplisit || item.key === 'versi_sistem') {
+      if (
+        existingKv.rowMap[item.key] === undefined ||
+        String(sediaAda || '').trim() === '' ||
+        adaEksplisit ||
+        item.key === 'versi_sistem'
+      ) {
         kemaskiniObj[item.key] = item.nilai;
       }
     }
+    const praBaris = Math.max(sheet.getLastRow(), definisiBaris.length);
+    sheet.getRange(1, 2, praBaris, 1).setNumberFormat('@');
     writeKeyValueSheet_(sheet, kemaskiniObj);
 
     // Kemaskini Lajur C keterangan bagi semua baris kunci rasmi
-    const kvSelepas = readKeyValueSheet_(sheet);
     const totalBaris = Math.max(sheet.getLastRow(), definisiBaris.length);
     if (sheet.getMaxColumns() < 3) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), 3 - sheet.getMaxColumns());
@@ -563,7 +623,6 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       return [notaByKey[kNama] || String(sediaNota[r][0] || '')];
     });
     sheet.getRange(1, 3, totalBaris, 1).setValues(notaKolum);
-    existingKv = kvSelepas;
   }
 
   const jumlahBaris = Math.max(sheet.getLastRow(), definisiBaris.length);
@@ -607,7 +666,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
         .setFontColor('#065f46')
         .setFontWeight('bold');
     }
-    ['gas_url', 'webapp_url', 'owner_relay_url'].forEach((urlKey) => {
+    ['gas_url', 'webapp_url', 'owner_relay_url'].forEach(urlKey => {
       const rNum = kvAkhir.rowMap[urlKey];
       const uVal = rNum ? String(kvAkhir.map[urlKey] || '').trim() : '';
       if (rNum && /^https?:\/\//i.test(uVal)) {
@@ -615,12 +674,16 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
           sheet
             .getRange(rNum, 2)
             .setRichTextValue(SpreadsheetApp.newRichTextValue().setText(uVal).setLinkUrl(uVal).build());
-        } catch (rtErr) { /* noop */ }
+        } catch (rtErr) {
+          /* noop */
+        }
       }
     });
 
     tetapkanPerlindunganAmaran_(julatA, 'Kunci sistem TetapanAsas — jangan ubah nama kunci.');
-  } catch (styleErr) { /* noop */ }
+  } catch (styleErr) {
+    /* noop */
+  }
 
   return {
     namaTab: 'TetapanAsas',
@@ -661,20 +724,27 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
       }
     }
     if (headerNeedsFix) {
-      sheet.getRange(1, 1, 1, SENARAI_GURU_HEADERS_.length).setValues([curHeaders.slice(0, SENARAI_GURU_HEADERS_.length)]);
+      sheet
+        .getRange(1, 1, 1, SENARAI_GURU_HEADERS_.length)
+        .setValues([curHeaders.slice(0, SENARAI_GURU_HEADERS_.length)]);
     }
   }
 
   let disemaiPengurus = false;
   const pemilik = infoPemilik && typeof infoPemilik === 'object' ? infoPemilik : dapatkanInfoPemilikSheetSistem_(ss);
   if (sheet.getLastRow() <= 1 && pemilik.email) {
+    const selamatGuru_ = v => {
+      if (typeof escapeSheetValue === 'function') return escapeSheetValue(v);
+      const s = String(v ?? '');
+      return /^[=+\-@]/.test(s) ? `'${s}` : s;
+    };
     const barisPengurus = [
       [
         pemilik.email,
-        pemilik.name || 'Pengurus nizom',
-        pemilik.panggilan || 'Cikgu',
-        pemilik.jawatan || 'Pengurus nizom RPH',
-        pemilik.sapaan || 'Assalamualaikum / Salam Sejahtera',
+        selamatGuru_(pemilik.name || 'Pengurus nizom'),
+        selamatGuru_(pemilik.panggilan || 'Cikgu'),
+        selamatGuru_(pemilik.jawatan || 'Pengurus nizom RPH'),
+        selamatGuru_(pemilik.sapaan || 'Assalamualaikum / Salam Sejahtera'),
         '',
         pemilik.ia_pengesah_rph ? 'ya' : '',
         pemilik.ia_pentadbir_sekolah ? 'ya' : '',
@@ -722,7 +792,10 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
     }
 
     const dvYa = SpreadsheetApp.newDataValidation().requireValueInList(['ya'], true).setAllowInvalid(true).build();
-    const dvTema = SpreadsheetApp.newDataValidation().requireValueInList(['cerah', 'gelap'], true).setAllowInvalid(false).build();
+    const dvTema = SpreadsheetApp.newDataValidation()
+      .requireValueInList(['cerah', 'gelap'], true)
+      .setAllowInvalid(false)
+      .build();
     sheet.getRange(2, 7, maxDataRows - 1, 4).setDataValidation(dvYa);
     sheet.getRange(2, 11, maxDataRows - 1, 1).setDataValidation(dvTema);
     sheet.getRange(2, 12, maxDataRows - 1, 1).setDataValidation(dvYa);
@@ -761,7 +834,9 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
     if (!sheet.getFilter()) {
       sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), SENARAI_GURU_HEADERS_.length).createFilter();
     }
-  } catch (styleErr) { /* noop */ }
+  } catch (styleErr) {
+    /* noop */
+  }
 
   return {
     namaTab: 'SenaraiGuru',
@@ -800,7 +875,9 @@ function siapkanTabsheetMataPelajaran_(ss) {
       }
     }
     if (changed) {
-      sheet.getRange(1, 1, 1, MATA_PELAJARAN_HEADERS_.length).setValues([curHeaders.slice(0, MATA_PELAJARAN_HEADERS_.length)]);
+      sheet
+        .getRange(1, 1, 1, MATA_PELAJARAN_HEADERS_.length)
+        .setValues([curHeaders.slice(0, MATA_PELAJARAN_HEADERS_.length)]);
     }
   }
 
@@ -826,7 +903,9 @@ function siapkanTabsheetMataPelajaran_(ss) {
     sheet.getRange('E1').setNote('Senarai kolum Perkara RPH dipisahkan paip | (diurus menerusi modul Panitia).');
     sheet.getRange('F1').setNote('Senarai kolum Perkara RPT dipisahkan paip | (diurus menerusi modul Panitia).');
     sheet.getRange('G1').setNote('Status keaktifan: 1 atau kosong = aktif; 0 = dinyahaktifkan.');
-    sheet.getRange('H1').setNote('Objek JSON tetapan tersuai Analisis RPH (perkaraMap, excludedFromDefault, meaningful).');
+    sheet
+      .getRange('H1')
+      .setNote('Objek JSON tetapan tersuai Analisis RPH (perkaraMap, excludedFromDefault, meaningful).');
 
     const maxDataRows = Math.max(sheet.getLastRow(), 50);
     if (sheet.getMaxRows() < maxDataRows) {
@@ -834,15 +913,30 @@ function siapkanTabsheetMataPelajaran_(ss) {
     }
 
     const langList =
-      typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
-        ? ALL_SUPPORTED_LANGUAGE_CODES_
-        : ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+      typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined' ? ALL_SUPPORTED_LANGUAGE_CODES_ : (
+        ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR']
+      );
     const dvLang = SpreadsheetApp.newDataValidation().requireValueInList(langList, true).setAllowInvalid(true).build();
-    const dvAktif = SpreadsheetApp.newDataValidation().requireValueInList(['1', '0'], true).setAllowInvalid(true).build();
-    sheet.getRange(2, 4, maxDataRows - 1, 1).setDataValidation(dvLang).setHorizontalAlignment('center');
-    sheet.getRange(2, 7, maxDataRows - 1, 1).setDataValidation(dvAktif).setHorizontalAlignment('center');
-    sheet.getRange(2, 5, maxDataRows - 1, 2).setWrap(true).setVerticalAlignment('top');
-    sheet.getRange(2, 8, maxDataRows - 1, 1).setWrap(true).setVerticalAlignment('top');
+    const dvAktif = SpreadsheetApp.newDataValidation()
+      .requireValueInList(['1', '0'], true)
+      .setAllowInvalid(true)
+      .build();
+    sheet
+      .getRange(2, 4, maxDataRows - 1, 1)
+      .setDataValidation(dvLang)
+      .setHorizontalAlignment('center');
+    sheet
+      .getRange(2, 7, maxDataRows - 1, 1)
+      .setDataValidation(dvAktif)
+      .setHorizontalAlignment('center');
+    sheet
+      .getRange(2, 5, maxDataRows - 1, 2)
+      .setWrap(true)
+      .setVerticalAlignment('top');
+    sheet
+      .getRange(2, 8, maxDataRows - 1, 1)
+      .setWrap(true)
+      .setVerticalAlignment('top');
 
     const rules = [
       SpreadsheetApp.newConditionalFormatRule()
@@ -857,7 +951,9 @@ function siapkanTabsheetMataPelajaran_(ss) {
     if (!sheet.getFilter()) {
       sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), MATA_PELAJARAN_HEADERS_.length).createFilter();
     }
-  } catch (styleErr) { /* noop */ }
+  } catch (styleErr) {
+    /* noop */
+  }
 
   return {
     namaTab: 'MataPelajaran',
@@ -896,7 +992,9 @@ function siapkanTabsheetAIPrompt_(ss) {
       sheet.setRowHeights(2, lastR - 1, 72);
       tetapkanPerlindunganAmaran_(sheet.getRange(2, 1, lastR - 1, 1), 'Kod fungsi AIPrompt — jangan ubah.');
     }
-  } catch (styleErr) { /* noop */ }
+  } catch (styleErr) {
+    /* noop */
+  }
 
   return {
     namaTab: 'AIPrompt',
@@ -937,11 +1035,17 @@ function siapkanTabsheetBahasaPerkara_(ss) {
       const lastR = Math.max(sheet.getLastRow(), 2);
       if (lastR > 1) {
         sheet.getRange(2, 2, lastR - 1, 1).setHorizontalAlignment('center');
-        sheet.getRange(2, 3, lastR - 1, 1).insertCheckboxes().setHorizontalAlignment('center');
+        sheet
+          .getRange(2, 3, lastR - 1, 1)
+          .insertCheckboxes()
+          .setHorizontalAlignment('center');
         // Lajur E (Jawi) & F (BA) dijajar ke kanan (RTL)
         sheet.getRange(2, 5, lastR - 1, 2).setHorizontalAlignment('right');
         sheet.getRange(2, 17, lastR - 1, 1).setWrap(true);
-        sheet.getRange(2, 1, lastR - 1, 1).setFontWeight('bold').setBackground('#ecfeff');
+        sheet
+          .getRange(2, 1, lastR - 1, 1)
+          .setFontWeight('bold')
+          .setBackground('#ecfeff');
 
         const rules = [
           SpreadsheetApp.newConditionalFormatRule()
@@ -954,7 +1058,9 @@ function siapkanTabsheetBahasaPerkara_(ss) {
         sheet.setConditionalFormatRules(rules);
         tetapkanPerlindunganAmaran_(sheet.getRange(2, 1, lastR - 1, 1), 'Kod konsep BahasaPerkara — jangan ubah.');
       }
-    } catch (styleErr) { /* noop */ }
+    } catch (styleErr) {
+      /* noop */
+    }
   }
 
   return {
@@ -985,7 +1091,9 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
 
     const pemilikAsal = dapatkanInfoPemilikSheetSistem_(ss);
     const infoPemilik = {
-      email: String(opts.pemilik_email || pemilikAsal.email || '').trim().toLowerCase(),
+      email: String(opts.pemilik_email || pemilikAsal.email || '')
+        .trim()
+        .toLowerCase(),
       name: String(opts.pemilik_nama || pemilikAsal.name || 'Pengurus nizom').trim(),
       panggilan: String(opts.pemilik_panggilan || pemilikAsal.panggilan || 'Cikgu').trim(),
       jawatan: String(opts.pemilik_jawatan || pemilikAsal.jawatan || 'Pengurus nizom RPH').trim(),
@@ -1004,7 +1112,13 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
 
     // Kekalkan tab "nizom RPH" di posisi pertama (jika wujud), susun 5 tab rasmi selepasnya
     const allSheets = ss.getSheets();
-    const nizomTab = allSheets.find((sh) => String(sh.getName() || '').trim().toLowerCase() === 'nizom rph') || null;
+    const nizomTab =
+      allSheets.find(
+        sh =>
+          String(sh.getName() || '')
+            .trim()
+            .toLowerCase() === 'nizom rph',
+      ) || null;
 
     let posisi = 1;
     if (nizomTab) {
@@ -1012,7 +1126,9 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
         ss.setActiveSheet(nizomTab);
         ss.moveActiveSheet(posisi);
         posisi++;
-      } catch (mvErr) { /* noop */ }
+      } catch (mvErr) {
+        /* noop */
+      }
     }
 
     for (const tabName of TAB_RASMI_SISTEM_) {
@@ -1022,24 +1138,23 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
           ss.setActiveSheet(shObj);
           ss.moveActiveSheet(posisi);
           posisi++;
-        } catch (mvErr2) { /* noop */ }
+        } catch (mvErr2) {
+          /* noop */
+        }
       }
     }
 
     // Padam Sheet1/Helaian1 HANYA jika wujud, bukan "nizom RPH", dan kosong sepenuhnya
     const dipadamTabKosong = [];
-    ['Sheet1', 'Helaian1'].forEach((namaLalai) => {
+    ['Sheet1', 'Helaian1'].forEach(namaLalai => {
       const shKosong = ss.getSheetByName(namaLalai);
-      if (
-        shKosong &&
-        shKosong.getLastRow() === 0 &&
-        shKosong.getLastColumn() === 0 &&
-        ss.getSheets().length > 1
-      ) {
+      if (shKosong && shKosong.getLastRow() === 0 && shKosong.getLastColumn() === 0 && ss.getSheets().length > 1) {
         try {
           ss.deleteSheet(shKosong);
           dipadamTabKosong.push(namaLalai);
-        } catch (delErr) { /* noop */ }
+        } catch (delErr) {
+          /* noop */
+        }
       }
     });
 
@@ -1047,7 +1162,9 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
     if (nizomTab) {
       try {
         ss.setActiveSheet(nizomTab);
-      } catch (actErr) { /* noop */ }
+      } catch (actErr) {
+        /* noop */
+      }
     } else {
       const shTetapan = ss.getSheetByName('TetapanAsas');
       if (shTetapan) ss.setActiveSheet(shTetapan);
@@ -1065,7 +1182,9 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
       if (infoPemilik.email && typeof refreshUserInfoCache === 'function') {
         refreshUserInfoCache(infoPemilik.email);
       }
-    } catch (syncErr) { /* noop */ }
+    } catch (syncErr) {
+      /* noop */
+    }
 
     return {
       success: true,
@@ -1147,57 +1266,67 @@ function disediakanAsetDriveValidateFolder_(id) {
  * @returns {object}
  */
 function sediakanAsetDriveSistem_() {
-  const ss = getSystemSpreadsheet_();
-  const shTetapan = ss.getSheetByName('TetapanAsas');
-  if (!shTetapan) {
-    throw new Error('Tabsheet TetapanAsas belum wujud. Sila jalankan Langkah 1 terlebih dahulu.');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    throw new Error('Sistem sibuk menyediakan aset Google Drive. Sila cuba sebentar lagi.');
   }
+  try {
+    const ss = getSystemSpreadsheet_();
+    const shTetapan = ss.getSheetByName('TetapanAsas');
+    if (!shTetapan) {
+      throw new Error('Tabsheet TetapanAsas belum wujud. Sila jalankan Langkah 1 terlebih dahulu.');
+    }
 
-  const kv = readKeyValueSheet_(shTetapan).map;
-  const perkaraId = ensureSystemSubfolder_(kv.id_folder_perkara_rph || '', 'PerkaraRPH');
-  const fotoId = ensureSystemSubfolder_(kv.id_folder_foto_guru || '', 'FotoGuru');
-  let templateId = String(kv.id_gdoc_templat_rph || '').trim();
+    const kv = readKeyValueSheet_(shTetapan).map;
+    const perkaraId = ensureSystemSubfolder_(kv.id_folder_perkara_rph || '', 'PerkaraRPH');
+    const fotoId = ensureSystemSubfolder_(kv.id_folder_foto_guru || '', 'FotoGuru');
+    let templateId = String(kv.id_gdoc_templat_rph || '').trim();
 
-  let templatSah = false;
-  if (templateId) {
-    try {
-      const docFile = DriveApp.getFileById(templateId);
-      if (docFile && !docFile.isTrashed() && docFile.getMimeType() === MimeType.GOOGLE_DOCS) {
-        templatSah = true;
+    let templatSah = false;
+    if (templateId) {
+      try {
+        const docFile = DriveApp.getFileById(templateId);
+        if (docFile && !docFile.isTrashed() && docFile.getMimeType() === MimeType.GOOGLE_DOCS) {
+          templatSah = true;
+        }
+      } catch (e) {
+        Logger.log(`sediakanAsetDriveSistem_ template check warning: ${e?.message || e}`);
       }
-    } catch (e) { /* noop */ }
+    }
+    if (!templatSah) {
+      templateId = wujudkanDocTemplatRPH(kv.id_logo_sekolah || '');
+    }
+
+    writeKeyValueSheet_(shTetapan, {
+      id_folder_perkara_rph: perkaraId,
+      id_folder_foto_guru: fotoId,
+      id_gdoc_templat_rph: templateId,
+    });
+
+    const props = PropertiesService.getScriptProperties();
+    props.setProperties(
+      {
+        ID_FOLDER_PERKARA_RPH: perkaraId,
+        ID_FOLDER_FOTO_GURU: fotoId,
+        ID_DOC_TEMPLATE_RPH: templateId,
+      },
+      false,
+    );
+
+    const freshSys = loadSystemInfoFromSheet_();
+    if (typeof robustCacheSet === 'function') {
+      robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    }
+
+    return {
+      id_folder_perkara_rph: perkaraId,
+      id_folder_foto_guru: fotoId,
+      id_gdoc_templat_rph: templateId,
+      mesej: 'Aset global Google Drive (PerkaraRPH, FotoGuru, Templat Gabungan RPH) berjaya disahkan/dijana.',
+    };
+  } finally {
+    lock.releaseLock();
   }
-  if (!templatSah) {
-    templateId = wujudkanDocTemplatRPH(kv.id_logo_sekolah || '');
-  }
-
-  writeKeyValueSheet_(shTetapan, {
-    id_folder_perkara_rph: perkaraId,
-    id_folder_foto_guru: fotoId,
-    id_gdoc_templat_rph: templateId,
-  });
-
-  const props = PropertiesService.getScriptProperties();
-  props.setProperties(
-    {
-      ID_FOLDER_PERKARA_RPH: perkaraId,
-      ID_FOLDER_FOTO_GURU: fotoId,
-      ID_DOC_TEMPLATE_RPH: templateId,
-    },
-    false,
-  );
-
-  const freshSys = loadSystemInfoFromSheet_();
-  if (typeof robustCacheSet === 'function') {
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
-  }
-
-  return {
-    id_folder_perkara_rph: perkaraId,
-    id_folder_foto_guru: fotoId,
-    id_gdoc_templat_rph: templateId,
-    mesej: 'Aset global Google Drive (PerkaraRPH, FotoGuru, Templat Gabungan RPH) berjaya disahkan/dijana.',
-  };
 }
 
 /**
@@ -1234,7 +1363,9 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
       let parsed = null;
       try {
         parsed = JSON.parse(txt);
-      } catch (jsonErr) { /* noop */ }
+      } catch (jsonErr) {
+        /* noop */
+      }
 
       if (code >= 200 && code < 300 && parsed && typeof parsed.success !== 'undefined') {
         return {
@@ -1246,12 +1377,14 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
         };
       }
 
-      if (txt.includes('accounts.google.com') || txt.includes('<html')) {
+      const txtLower = txt.toLowerCase();
+      if (txtLower.includes('accounts.google.com') || txtLower.includes('<html')) {
         return {
           lulus: false,
           statusCode: code,
           urlDiuji: fetchUrl,
-          mesej: 'Owner Relay memulangkan halaman log masuk HTML — pastikan "Who has access" ditetapkan kepada "Anyone" (bukan Domain atau Only myself).',
+          mesej:
+            'Owner Relay memulangkan halaman log masuk HTML — pastikan "Who has access" ditetapkan kepada "Anyone" (bukan Domain atau Only myself).',
         };
       }
       lastFetchErr = `HTTP ${code} — respons bukan JSON yang sah.`;
@@ -1263,8 +1396,9 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
   return {
     lulus: false,
     statusCode: 0,
-    mesej: lastFetchErr
-      ? `Ralat sambungan ke Owner Relay: ${lastFetchErr}`
+    mesej:
+      lastFetchErr ?
+        `Ralat sambungan ke Owner Relay: ${lastFetchErr}`
       : 'Owner Relay tidak memberikan respons JSON yang sah.',
   };
 }
@@ -1277,52 +1411,71 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
  * @returns {object}
  */
 function daftarDanSahkanKeduaDeployment_(payload) {
-  const p = payload && typeof payload === 'object' ? payload : {};
-  const ss = getSystemSpreadsheet_();
-  let shTetapan = ss.getSheetByName('TetapanAsas');
-  if (!shTetapan) {
-    siapkanTabsheetTetapanAsas_(ss, {});
-    shTetapan = ss.getSheetByName('TetapanAsas');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    throw new Error('Sistem sibuk mengemas kini pautan deployment. Sila cuba sebentar lagi.');
   }
+  try {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const ss = getSystemSpreadsheet_();
+    let shTetapan = ss.getSheetByName('TetapanAsas');
+    if (!shTetapan) {
+      siapkanTabsheetTetapanAsas_(ss, {});
+      shTetapan = ss.getSheetByName('TetapanAsas');
+    }
 
-  const gasUrl = String(p.gas_url || '').trim() || getCurrentGasEditorUrl_();
-  const uiUrl = String(p.webapp_url || '').trim();
-  const relayUrl = String(p.owner_relay_url || '').trim();
+    const gasUrl = String(p.gas_url || '').trim() || getCurrentGasEditorUrl_();
+    const uiUrl = String(p.webapp_url || '').trim();
+    const relayUrl = String(p.owner_relay_url || '').trim();
 
-  if (!relayUrl || !isValidOwnerRelayExecUrl_(relayUrl)) {
-    throw new Error('Pautan Akses Pengurus (owner_relay_url) mestilah alamat /exec yang sah (cth: https://script.google.com/macros/s/.../exec).');
+    if (gasUrl && !/^https:\/\/script\.google\.com\//i.test(gasUrl)) {
+      throw new Error('URL Editor Google Apps Script (gas_url) tidak sah.');
+    }
+    if (!relayUrl || !isValidOwnerRelayExecUrl_(relayUrl)) {
+      throw new Error(
+        'Pautan Akses Pengurus (owner_relay_url) mestilah alamat /exec yang sah (cth: https://script.google.com/macros/s/.../exec).',
+      );
+    }
+    if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl)) {
+      throw new Error(
+        'Pautan Aplikasi Guru (webapp_url) mestilah alamat /exec yang sah (cth: https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec).',
+      );
+    }
+
+    writeKeyValueSheet_(shTetapan, {
+      gas_url: gasUrl,
+      owner_relay_url: relayUrl,
+      webapp_url: uiUrl,
+    });
+
+    if (gasUrl) {
+      PropertiesService.getScriptProperties().setProperty('GAS_URL', gasUrl);
+    }
+
+    const uiReg = registerUiDeploymentFromSheet_();
+    const relaySetup =
+      typeof setupOwnerRelayDeployment_ === 'function' ?
+        setupOwnerRelayDeployment_(relayUrl)
+      : setupOwnerRelayDeployment(relayUrl);
+    if (!relaySetup?.success) {
+      throw new Error(relaySetup?.error || 'Gagal menyimpan pautan akses pengurus.');
+    }
+
+    const pingResult = ujiPingOwnerRelayLangsung_(relayUrl);
+    const statusRelay =
+      typeof getOwnerRelayStatus_ === 'function' ? getOwnerRelayStatus_(null) : apiGetOwnerRelayStatus();
+
+    return {
+      gasUrl,
+      scriptId: extractScriptIdFromGasUrl_(gasUrl) || String(ScriptApp.getScriptId() || '').trim(),
+      uiDeployment: uiReg,
+      ownerRelay: relaySetup.data,
+      pingResult,
+      relayStatus: statusRelay?.success ? statusRelay.data : null,
+    };
+  } finally {
+    lock.releaseLock();
   }
-  if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl)) {
-    throw new Error('Pautan Aplikasi Guru (webapp_url) mestilah alamat /exec yang sah (cth: https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec).');
-  }
-
-  writeKeyValueSheet_(shTetapan, {
-    gas_url: gasUrl,
-    owner_relay_url: relayUrl,
-    webapp_url: uiUrl,
-  });
-
-  if (gasUrl) {
-    PropertiesService.getScriptProperties().setProperty('GAS_URL', gasUrl);
-  }
-
-  const uiReg = registerUiDeploymentFromSheet_();
-  const relaySetup = setupOwnerRelayDeployment(relayUrl);
-  if (!relaySetup?.success) {
-    throw new Error(relaySetup?.error || 'Gagal menyimpan pautan akses pengurus.');
-  }
-
-  const pingResult = ujiPingOwnerRelayLangsung_(relayUrl);
-  const statusRelay = apiGetOwnerRelayStatus();
-
-  return {
-    gasUrl,
-    scriptId: extractScriptIdFromGasUrl_(gasUrl) || String(ScriptApp.getScriptId() || '').trim(),
-    uiDeployment: uiReg,
-    ownerRelay: relaySetup.data,
-    pingResult,
-    relayStatus: statusRelay?.success ? statusRelay.data : null,
-  };
 }
 
 /**
@@ -1346,8 +1499,8 @@ function pasangSemuaTriggerSistem_() {
   }
 
   const triggers = ScriptApp.getProjectTriggers();
-  const adaDailyRefresh = triggers.some((t) => t.getHandlerFunction() === 'dailyCacheRefresh');
-  const adaGithubCheck = triggers.some((t) => t.getHandlerFunction() === 'semakKemasKiniGitHubBerkala');
+  const adaDailyRefresh = triggers.some(t => t.getHandlerFunction() === 'dailyCacheRefresh');
+  const adaGithubCheck = triggers.some(t => t.getHandlerFunction() === 'semakKemasKiniGitHubBerkala');
 
   if (!adaDailyRefresh) {
     ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
@@ -1361,9 +1514,11 @@ function pasangSemuaTriggerSistem_() {
   let adaCalendarWeekly = false;
   let adaCalendarDaily = false;
   const defaultSesi =
-    typeof getDefaultSesi_ === 'function'
-      ? (typeof resolveValidSesi_ === 'function' ? resolveValidSesi_(getDefaultSesi_()) : getDefaultSesi_())
-      : '';
+    typeof getDefaultSesi_ === 'function' ?
+      typeof resolveValidSesi_ === 'function' ?
+        resolveValidSesi_(getDefaultSesi_())
+      : getDefaultSesi_()
+    : '';
 
   if (typeof inspectCalendarTriggersForSession_ === 'function' && defaultSesi) {
     const defaultCalInsp = inspectCalendarTriggersForSession_(defaultSesi);
@@ -1382,7 +1537,8 @@ function pasangSemuaTriggerSistem_() {
   }
 
   if (typeof setupCalendarSyncTriggersAsOwner_ === 'function' && defaultSesi) {
-    const defaultExtra = typeof readKalendarPdpExtraFromSesi_ === 'function' ? readKalendarPdpExtraFromSesi_(defaultSesi) : null;
+    const defaultExtra =
+      typeof readKalendarPdpExtraFromSesi_ === 'function' ? readKalendarPdpExtraFromSesi_(defaultSesi) : null;
     const defaultIsArchived = String(defaultExtra?.sInfo?.status_sesi || '').toLowerCase() === 'arkib';
     const defaultExplicitOff = defaultExtra?.cfg?.aktif === false;
 
@@ -1394,7 +1550,7 @@ function pasangSemuaTriggerSistem_() {
       } else {
         try {
           setupCalendarSyncTriggersAsOwner_(defaultSesi, true);
-          keputusan.calendarSync = (adaCalendarWeekly || adaCalendarDaily) ? 'dibaiki' : 'dicipta_baharu';
+          keputusan.calendarSync = adaCalendarWeekly || adaCalendarDaily ? 'dibaiki' : 'dicipta_baharu';
         } catch (calTrigErr) {
           keputusan.calendarSync = `ralat: ${calTrigErr.message}`;
         }
@@ -1403,7 +1559,9 @@ function pasangSemuaTriggerSistem_() {
       if (typeof ensureCalendarTriggersMappedForSessionAsOwner_ === 'function') {
         try {
           ensureCalendarTriggersMappedForSessionAsOwner_(defaultSesi);
-        } catch (mapErr) { /* noop */ }
+        } catch (mapErr) {
+          /* noop */
+        }
       }
       keputusan.calendarSync = 'sedia_ada';
     }
@@ -1419,7 +1577,7 @@ function pasangSemuaTriggerSistem_() {
     try {
       const sysInfo = getSystemInfo(false) || {};
       const allSesi = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
-      allSesi.forEach((sKey) => {
+      allSesi.forEach(sKey => {
         if (!sKey || sKey === defaultSesi) return;
         try {
           const sInfoOther = getSessionInfo(sKey, true) || {};
@@ -1433,9 +1591,13 @@ function pasangSemuaTriggerSistem_() {
           } else if (typeof ensureCalendarTriggersMappedForSessionAsOwner_ === 'function') {
             ensureCalendarTriggersMappedForSessionAsOwner_(sKey);
           }
-        } catch (otherErr) { /* noop */ }
+        } catch (otherErr) {
+          /* noop */
+        }
       });
-    } catch (sysErr) { /* noop */ }
+    } catch (sysErr) {
+      /* noop */
+    }
   }
 
   keputusan.calendarSyncDetail = {
@@ -1455,38 +1617,46 @@ function pasangSemuaTriggerSistem_() {
  * @returns {object}
  */
 function aktifkanRuntimePemasanganAwal_(opsi) {
-  const opts = opsi && typeof opsi === 'object' ? opsi : {};
-  const ss = getSystemSpreadsheet_();
-  PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', ss.getId());
-
-  const sysInfo = loadSystemInfoFromSheet_();
-  let triggersRes = null;
-  if (opts.pasangTrigger !== false) {
-    triggersRes = pasangSemuaTriggerSistem_();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    throw new Error('Sistem sibuk mengaktifkan runtime awal. Sila cuba sebentar lagi.');
   }
+  try {
+    const opts = opsi && typeof opsi === 'object' ? opsi : {};
+    const ss = getSystemSpreadsheet_();
+    PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', ss.getId());
 
-  let sesiDicipta = null;
-  if (opts.ciptaSesi && opts.sesiBaharu?.tahun_persekolahan) {
-    const sesiBaru = String(opts.sesiBaharu.tahun_persekolahan || '').trim();
-    const sudahAda = (sysInfo.senarai_sesi || []).some((s) => String(s).toLowerCase() === sesiBaru.toLowerCase());
-    if (!sudahAda) {
-      sesiDicipta = createSessionAsOwner_(opts.sesiBaharu);
-      if (typeof setSesiSemasaAsOwner_ === 'function') {
-        setSesiSemasaAsOwner_({ sesi: sesiBaru });
+    const sysInfo = loadSystemInfoFromSheet_();
+    let triggersRes = null;
+    if (opts.pasangTrigger !== false) {
+      triggersRes = pasangSemuaTriggerSistem_();
+    }
+
+    let sesiDicipta = null;
+    if (opts.ciptaSesi && opts.sesiBaharu?.tahun_persekolahan) {
+      const sesiBaru = String(opts.sesiBaharu.tahun_persekolahan || '').trim();
+      const sudahAda = (sysInfo.senarai_sesi || []).some(s => String(s).toLowerCase() === sesiBaru.toLowerCase());
+      if (!sudahAda) {
+        sesiDicipta = createSessionAsOwner_(opts.sesiBaharu);
+        if (typeof setSesiSemasaAsOwner_ === 'function') {
+          setSesiSemasaAsOwner_({ sesi: sesiBaru });
+        }
       }
     }
+
+    const cacheRes = typeof refreshAllCaches === 'function' ? refreshAllCaches() : null;
+    const userCacheRes = typeof refreshAllUserCaches === 'function' ? refreshAllUserCaches() : null;
+
+    return {
+      triggers: triggersRes,
+      sesiDicipta,
+      cacheSistem: cacheRes,
+      cacheGuru: userCacheRes,
+      statusKesihatan: semakKeadaanPemasanganAsas_(),
+    };
+  } finally {
+    lock.releaseLock();
   }
-
-  const cacheRes = typeof refreshAllCaches === 'function' ? refreshAllCaches() : null;
-  const userCacheRes = typeof refreshAllUserCaches === 'function' ? refreshAllUserCaches() : null;
-
-  return {
-    triggers: triggersRes,
-    sesiDicipta,
-    cacheSistem: cacheRes,
-    cacheGuru: userCacheRes,
-    statusKesihatan: semakKeadaanPemasanganAsas_(),
-  };
 }
 
 /**
@@ -1502,9 +1672,9 @@ function semakKeadaanPemasanganAsas_() {
     }
   })();
   const fallbackGasUrl =
-    typeof buildGasEditorUrl_ === 'function'
-      ? buildGasEditorUrl_(fallbackScriptId)
-      : (fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit` : '');
+    typeof buildGasEditorUrl_ === 'function' ? buildGasEditorUrl_(fallbackScriptId)
+    : fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit`
+    : '';
 
   const ss = getSystemSpreadsheet_();
   let diRootMyDrive = true;
@@ -1544,7 +1714,9 @@ function semakKeadaanPemasanganAsas_() {
     try {
       const tf = DriveApp.getFileById(String(kv.id_gdoc_templat_rph).trim());
       templatOk = Boolean(tf && !tf.isTrashed() && tf.getMimeType() === MimeType.GOOGLE_DOCS);
-    } catch (tErr) { /* noop */ }
+    } catch (tErr) {
+      /* noop */
+    }
   }
 
   const relayUrl = String(kv.owner_relay_url || '').trim();
@@ -1558,11 +1730,14 @@ function semakKeadaanPemasanganAsas_() {
   let triggers = [];
   let triggerError = '';
   try {
-    triggers = ScriptApp.getProjectTriggers().map((t) => t.getHandlerFunction());
+    triggers = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
   } catch (trErr) {
     triggerError = String(trErr?.message || trErr || '');
   }
-  const triggerOk = triggers.includes('processAllQueues') && triggers.includes('dailyCacheRefresh');
+  const triggerOk =
+    triggers.includes('processAllQueues') &&
+    triggers.includes('dailyCacheRefresh') &&
+    triggers.includes('semakKemasKiniGitHubBerkala');
 
   const senaraiSesi = typeof parseSenaraiSesi_ === 'function' ? parseSenaraiSesi_(kv.senarai_sesi) : [];
   const sesiSemasa = String(kv.sesi_semasa || '').trim();
@@ -1587,23 +1762,33 @@ function semakKeadaanPemasanganAsas_() {
       kod: 'FOLDER_INDUK',
       label: 'Fail Utama Disusun dalam Folder Khusus Drive',
       lulus: !driveAccessError && !diRootMyDrive && Boolean(masterProp),
-      butiran: driveAccessError
-        ? 'Memerlukan semakan kebenaran Google Drive'
-        : (diRootMyDrive ? 'Masih di ruang utama My Drive' : parentFolderName),
+      butiran:
+        driveAccessError ? 'Memerlukan semakan kebenaran Google Drive'
+        : diRootMyDrive ? 'Masih di ruang utama My Drive'
+        : parentFolderName,
     },
     {
       kod: 'TABSHEET_DAN_PENGURUS',
       label: '5 Helaian Asas Sistem & Pentadbir Pertama Aktif',
       lulus: semuaTabWujud && adaPengurus,
-      butiran: semuaTabWujud ? (adaPengurus ? '5/5 helaian & pentadbir aktif' : '5/5 helaian, pentadbir belum didaftar') : 'Helaian belum lengkap',
+      butiran:
+        semuaTabWujud ?
+          adaPengurus ? '5/5 helaian & pentadbir aktif'
+          : '5/5 helaian, pentadbir belum didaftar'
+        : 'Helaian belum lengkap',
     },
     {
       kod: 'ASET_DRIVE',
       label: 'Folder & Templat Google Drive (PerkaraRPH, FotoGuru, Templat RPH)',
       lulus: perkaraOk && fotoOk && templatOk,
-      butiran: driveAccessError
-        ? 'Menunggu kebenaran Google Drive'
-        : [perkaraOk ? 'PerkaraRPH✓' : 'PerkaraRPH✗', fotoOk ? 'FotoGuru✓' : 'FotoGuru✗', templatOk ? 'Templat✓' : 'Templat✗'].join(' · '),
+      butiran:
+        driveAccessError ?
+          'Menunggu kebenaran Google Drive'
+        : [
+            perkaraOk ? 'PerkaraRPH✓' : 'PerkaraRPH✗',
+            fotoOk ? 'FotoGuru✓' : 'FotoGuru✗',
+            templatOk ? 'Templat✓' : 'Templat✗',
+          ].join(' · '),
     },
     {
       kod: 'TRIGGER_DAN_CACHE',
@@ -1619,7 +1804,7 @@ function semakKeadaanPemasanganAsas_() {
     },
   ];
 
-  const bilLulus = senaraiSemak.filter((item) => item.lulus).length;
+  const bilLulus = senaraiSemak.filter(item => item.lulus).length;
 
   return {
     scriptId: extractScriptIdFromGasUrl_(gasUrl) || fallbackScriptId,
@@ -1646,15 +1831,17 @@ function semakKeadaanPemasanganAsas_() {
       nama_sekolah: String(kv.nama_sekolah || ''),
       emel_sekolah: String(kv.emel_sekolah || ''),
       aras_kelas: String(kv.aras_kelas || 'Tingkatan'),
-      bahasa_rph_aktif:
-        String(kv.bahasa_rph_aktif || '').trim() || 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR',
+      bahasa_rph_aktif: String(kv.bahasa_rph_aktif || '').trim() || 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR',
       gas_url: gasUrl,
       owner_relay_url: relayUrl,
       webapp_url: uiUrl,
       deployment_id: derivedUiDepId,
       owner_relay_deployment_id: derivedRelayDepId,
       versi_sistem: String(kv.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0')),
-      github_repo: String(kv.github_repo || (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH')),
+      github_repo: String(
+        kv.github_repo ||
+          (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
+      ),
       senarai_sesi: senaraiSesi,
       sesi_semasa: sesiSemasa,
     },
@@ -1676,10 +1863,12 @@ function apiBestariDapatkanStatus() {
   try {
     fallbackScriptId = String(ScriptApp.getScriptId() || '').trim();
     fallbackGasUrl =
-      typeof buildGasEditorUrl_ === 'function'
-        ? buildGasEditorUrl_(fallbackScriptId)
-        : (fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit` : '');
-  } catch (idErr) { /* noop */ }
+      typeof buildGasEditorUrl_ === 'function' ? buildGasEditorUrl_(fallbackScriptId)
+      : fallbackScriptId ? `https://script.google.com/home/projects/${fallbackScriptId}/edit`
+      : '';
+  } catch (idErr) {
+    /* noop */
+  }
 
   let stage = 'ensurePemilikAtauPengurusBootstrap_';
   try {
@@ -1693,7 +1882,9 @@ function apiBestariDapatkanStatus() {
       if (info && info.getAuthorizationUrl) {
         authUrl = String(info.getAuthorizationUrl() || '');
       }
-    } catch (aiErr) { /* noop */ }
+    } catch (aiErr) {
+      /* noop */
+    }
     return {
       success: false,
       data: {
@@ -1724,7 +1915,7 @@ function apiBestariPindahFolderInduk(namaFolder) {
 function apiBestariInisialisasiSheet(payloadJson) {
   try {
     ensurePemilikAtauPengurusBootstrap_();
-    const opts = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+    const opts = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : payloadJson || {};
     const res = inisialisasiSheetSistemLengkap_(opts);
     return {
       success: true,
@@ -1753,7 +1944,7 @@ function apiBestariSediaAsetDrive() {
 function apiBestariDaftarDanUjiDeployment(payloadJson) {
   try {
     ensurePemilikAtauPengurusBootstrap_();
-    const p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+    const p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : payloadJson || {};
     const res = daftarDanSahkanKeduaDeployment_(p);
     return {
       success: true,
@@ -1768,7 +1959,7 @@ function apiBestariDaftarDanUjiDeployment(payloadJson) {
 function apiBestariAktifkanRuntime(payloadJson) {
   try {
     ensurePemilikAtauPengurusBootstrap_();
-    const p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+    const p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : payloadJson || {};
     const res = aktifkanRuntimePemasanganAwal_(p);
     return { success: true, data: res, error: null };
   } catch (err) {

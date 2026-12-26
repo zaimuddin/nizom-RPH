@@ -304,8 +304,8 @@ function getEmelLaporanQuotaInfoAsOwner_(payload) {
 }
 
 function enqueueEmelLaporanAsOwner_(payload, actorUser) {
-  if (!actorUser?.authorized || !actorUser?.aktif) {
-    throw new Error('Akses ditolak.');
+  if (!actorUser?.authorized || !actorUser?.aktif || actorUser?.ia_pelawat) {
+    throw new Error('Akses ditolak. Akaun pelawat atau tidak aktif tidak dibenarkan menghantar emel laporan.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());

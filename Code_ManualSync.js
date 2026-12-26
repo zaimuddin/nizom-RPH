@@ -37,6 +37,9 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
     }
 
     const targetSesi = getActiveSesiForUser_(sesi);
+    if (typeof assertSessionWritable_ === 'function') {
+      assertSessionWritable_(targetSesi);
+    }
     // Call owner relay to perform sync
     return callOwnerRelayDispatcher('syncTeacherJadualAsOwner_', {
       teacherEmail,
@@ -78,6 +81,9 @@ function apiManualSyncRphForTeacher(teacherEmail, sesi) {
     }
 
     const targetSesi = getActiveSesiForUser_(sesi);
+    if (typeof assertSessionWritable_ === 'function') {
+      assertSessionWritable_(targetSesi);
+    }
     // Call owner relay to perform sync
     return callOwnerRelayDispatcher('syncTeacherRphAsOwner_', {
       teacherEmail,
@@ -195,6 +201,14 @@ function trimExtraRowsSafe_(sheet, targetLastRow, colCount) {
  * Owner relay function: Sync all jadual for specific teacher (single-pass diff-aware)
  */
 function syncTeacherJadualAsOwner_(params) {
+  const skipLock = Boolean(params?.skipLock);
+  const lock = skipLock ? null : LockService.getScriptLock();
+  if (lock && !lock.tryLock(25000)) {
+    return {
+      success: false,
+      error: 'Sistem sibuk menyegerakkan jadual. Sila cuba sebentar lagi.',
+    };
+  }
   try {
     const teacherEmail = String(params?.teacherEmail || '').trim();
     const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
@@ -218,7 +232,6 @@ function syncTeacherJadualAsOwner_(params) {
     const sheetData = teacherSheet.getDataRange().getValues().slice(1); // Skip header
     const teacherEntries = [];
     const scheduleNameMap = {};
-    const newJadualIds = {};
     const colCount = JADUAL_SHEET_HEADERS.length;
 
     for (let i = 0; i < sheetData.length; i++) {
@@ -231,23 +244,10 @@ function syncTeacherJadualAsOwner_(params) {
         normalizedRow[1] = teacherEmailLower;
         teacherEntries.push(normalizedRow);
         scheduleNameMap[jadualName] = true;
-        const normId = String(normalizedRow[0] ?? '').trim();
-        if (normId) {
-          newJadualIds[normId] = true;
-        }
       }
     }
 
     const syncedCount = Object.keys(scheduleNameMap).length;
-    if (teacherEntries.length === 0) {
-      return {
-        success: true,
-        sesi: targetSesi,
-        message: `Tiada jadual untuk disinkronisasi bagi ${teacherEmail} (${targetSesi})`,
-        syncedCount: 0,
-      };
-    }
-
     const containerSheet = getContainerSheetJadual(targetSesi);
     ensureJadualSheetHeaders_(containerSheet);
     ensureSheetMinColumns_(containerSheet, colCount);
@@ -256,15 +256,18 @@ function syncTeacherJadualAsOwner_(params) {
     const header = JADUAL_SHEET_HEADERS.slice();
     const existingContainerData = containerValues.slice(1).map(normalizeJadualRowLength_);
 
+    // Hanya buang baris milik teacherEmailLower sahaja (cegah padam rekod guru lain jika ID bertindih)
     const filteredContainer = existingContainerData.filter((row) => {
       const rowEmail = String(row[1] || '').trim().toLowerCase();
-      const rowId = String(row[0] ?? '').trim();
-      if (rowEmail === teacherEmailLower) return false;
-      if (rowId && newJadualIds[rowId]) return false;
-      return true;
+      return rowEmail !== teacherEmailLower;
     });
 
-    const allContainerData = filteredContainer.concat(teacherEntries);
+    const allContainerData = filteredContainer.concat(teacherEntries).sort((a, b) => {
+      const ea = String(a[1] || '').trim().toLowerCase();
+      const eb = String(b[1] || '').trim().toLowerCase();
+      if (ea !== eb) return ea.localeCompare(eb);
+      return String(a[0] || '').trim().localeCompare(String(b[0] || '').trim());
+    });
 
     let isChanged = (containerValues.length - 1) !== allContainerData.length ||
       !containerValues[0] || containerValues[0].length < colCount;
@@ -281,7 +284,9 @@ function syncTeacherJadualAsOwner_(params) {
       try {
         const activeFilter = containerSheet.getFilter();
         if (activeFilter) activeFilter.remove();
-      } catch (filterErr) { /* noop */ }
+      } catch (filterErr) {
+        Logger.log(`syncTeacherJadualAsOwner_ remove filter warning: ${filterErr?.message || filterErr}`);
+      }
 
       const targetTotalRows = 1 + allContainerData.length;
       const maxRows = containerSheet.getMaxRows();
@@ -302,7 +307,11 @@ function syncTeacherJadualAsOwner_(params) {
     return {
       success: true,
       sesi: targetSesi,
-      message: `Berjaya segerak ${syncedCount} jadual untuk ${teacherEmail} (${targetSesi})`,
+      message: syncedCount > 0
+        ? `Berjaya segerak ${syncedCount} jadual untuk ${teacherEmail} (${targetSesi})`
+        : (isChanged
+          ? `Rekod jadual lama bagi ${teacherEmail} (${targetSesi}) telah dibersihkan.`
+          : `Tiada jadual untuk disegerakkan bagi ${teacherEmail} (${targetSesi})`),
       syncedCount,
     };
   } catch (e) {
@@ -311,6 +320,8 @@ function syncTeacherJadualAsOwner_(params) {
       success: false,
       error: `Ralat segerak jadual: ${e.message}`,
     };
+  } finally {
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -374,10 +385,18 @@ function createSharedKehadiranSyncContext_(sesi) {
  * Owner relay function: Sync all RPH for specific teacher (single-pass diff-aware)
  */
 function syncTeacherRphAsOwner_(params) {
+  const sharedCtx = params?.sharedCtx;
+  const skipLock = Boolean(params?.skipLock || sharedCtx);
+  const lock = skipLock ? null : LockService.getScriptLock();
+  if (lock && !lock.tryLock(25000)) {
+    return {
+      success: false,
+      error: 'Sistem sibuk menyegerakkan RPH. Sila cuba sebentar lagi.',
+    };
+  }
   try {
     const teacherEmail = String(params?.teacherEmail || '').trim();
     const targetSesi = resolveValidSesi_(params?.sesi || getDefaultSesi_());
-    const sharedCtx = params?.sharedCtx;
 
     if (!teacherEmail) {
       return {
@@ -444,6 +463,16 @@ function syncTeacherRphAsOwner_(params) {
         continue;
       }
 
+      const hasContentOrNote = Boolean(
+        String(row[8] || '').trim() ||
+        String(row[9] || '').trim() ||
+        String(row[10] || '').trim(),
+      );
+      if (!hasContentOrNote && !row[11]) {
+        // Jangan cop tarikh_hantar pada baris draf kosong
+        continue;
+      }
+
       totalRows++;
       const dateBucket = rphDate instanceof Date ? formatDateYMD(rphDate) : String(rphDate).trim();
       if (dateBucket) dateBuckets[dateBucket] = true;
@@ -452,20 +481,36 @@ function syncTeacherRphAsOwner_(params) {
       for (let col = 0; col < numCols; col++) {
         newContainerRow.push(row[col] !== undefined && row[col] !== null ? row[col] : '');
       }
-      if (!rowEmail) {
-        newContainerRow[2] = teacherEmailLower;
-      }
+      newContainerRow[2] = teacherEmailLower;
 
       const cRowIndex = containerIdMap[pId];
       if (cRowIndex) {
         const cRowOriginal = dataContainer[cRowIndex - 1] || [];
+        const cRowOwner = String(cRowOriginal[2] || '').trim().toLowerCase();
+        if (cRowOwner && cRowOwner !== teacherEmailLower) {
+          Logger.log(`syncTeacherRphAsOwner_ OWNER MISMATCH skipped (id=${pId}, actor=${teacherEmailLower}, owner=${cRowOwner})`);
+          continue;
+        }
         const privateSentDate = row[11] ? row[11] : '';
         const containerSentDate = cRowOriginal[11] ? cRowOriginal[11] : '';
-        const sentDateToUse = containerSentDate || privateSentDate || now;
+        const sentDateToUse = hasContentOrNote ? (containerSentDate || privateSentDate || now) : (containerSentDate || privateSentDate || '');
 
         newContainerRow[11] = sentDateToUse;
-        const verifiedDate = cRowOriginal[12] !== undefined && cRowOriginal[12] !== null ? cRowOriginal[12] : '';
-        const verifiedBy = cRowOriginal[13] !== undefined && cRowOriginal[13] !== null ? cRowOriginal[13] : '';
+        let verifiedDate = cRowOriginal[12] !== undefined && cRowOriginal[12] !== null ? cRowOriginal[12] : '';
+        let verifiedBy = cRowOriginal[13] !== undefined && cRowOriginal[13] !== null ? cRowOriginal[13] : '';
+
+        // Kosongkan pengesahan jika medan teras RPH (tarikh, masa, kelas, mata_pelajaran, rph) diubah
+        const coreChanged =
+          String(newContainerRow[3] ?? '').trim() !== String(cRowOriginal[3] ?? '').trim() ||
+          String(newContainerRow[4] ?? '').trim() !== String(cRowOriginal[4] ?? '').trim() ||
+          String(newContainerRow[5] ?? '').trim() !== String(cRowOriginal[5] ?? '').trim() ||
+          String(newContainerRow[6] ?? '').trim() !== String(cRowOriginal[6] ?? '').trim() ||
+          String(newContainerRow[7] ?? '').trim() !== String(cRowOriginal[7] ?? '').trim() ||
+          String(newContainerRow[8] ?? '').trim() !== String(cRowOriginal[8] ?? '').trim();
+        if (coreChanged && (verifiedDate || verifiedBy)) {
+          verifiedDate = '';
+          verifiedBy = '';
+        }
 
         newContainerRow[12] = verifiedDate;
         newContainerRow[13] = verifiedBy;
@@ -487,13 +532,13 @@ function syncTeacherRphAsOwner_(params) {
           });
         }
       } else {
-        const sentDateToUse = row[11] ? row[11] : now;
+        const sentDateToUse = hasContentOrNote ? (row[11] ? row[11] : now) : (row[11] || '');
         newContainerRow[11] = sentDateToUse;
         newContainerRow[12] = '';
         newContainerRow[13] = '';
         containerAppends.push(newContainerRow);
 
-        if (!row[11]) {
+        if (hasContentOrNote && !row[11]) {
           privateUpdates.push({
             rowIndex: i + 1,
             data: [sentDateToUse, row[12] || '', row[13] || ''],
@@ -552,6 +597,9 @@ function syncTeacherRphAsOwner_(params) {
 
     if (!sharedCtx?.deferFlush && (containerUpdates.length > 0 || containerAppends.length > 0 || privateUpdates.length > 0)) {
       SpreadsheetApp.flush();
+      if (typeof invalidatePantauSessionCaches_ === 'function') {
+        invalidatePantauSessionCaches_(targetSesi);
+      }
     }
 
     return {
@@ -569,6 +617,8 @@ function syncTeacherRphAsOwner_(params) {
       success: false,
       error: `Ralat segerak RPH: ${e.message}`,
     };
+  } finally {
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -693,15 +743,16 @@ function syncTeacherKehadiranAsOwner_(params) {
 // ==========================================
 
 function resolveBatchSyncTeacherEmails_(targetSesi) {
-  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
-  const emails = Object.keys(gsMap).filter((em) => Boolean(gsMap[em] && (gsMap[em].s || gsMap[em].id_gsheet_rph)));
+  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, true) || {}) : {};
+  const emails = Object.keys(gsMap).filter((em) => Boolean(gsMap[em]?.s));
 
   if (emails.length === 0) {
     const senaraiGuruSheet = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
     if (senaraiGuruSheet) {
       senaraiGuruSheet.getDataRange().getValues().slice(1).forEach((row) => {
         const em = String(row[0] || '').trim().toLowerCase();
-        if (em && String(row[11] || '').trim().toLowerCase() === 'ya') emails.push(em);
+        const isPelawat = String(row[9] || '').trim().toLowerCase() === 'ya';
+        if (em && !isPelawat && String(row[11] || '').trim().toLowerCase() === 'ya') emails.push(em);
       });
     }
   }
@@ -711,9 +762,9 @@ function resolveBatchSyncTeacherEmails_(targetSesi) {
 }
 
 /**
- * Admin function: Manual segerak semua guru jadual bagi sesi sasaran (menyokong chunking)
+ * Fungsi dalaman: Manual segerak semua guru jadual bagi sesi sasaran (menyokong chunking)
  */
-function adminManualSyncAllTeachersJadual(sesi, options) {
+function adminManualSyncAllTeachersJadual_(sesi, options) {
   try {
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
     const opts = options && typeof options === 'object' ? options : {};
@@ -753,10 +804,12 @@ function adminManualSyncAllTeachersJadual(sesi, options) {
     }
 
     const processedCount = nextIndex - startIndex;
-    if (!partial && typeof invalidatePantauSessionCaches_ === 'function') {
+    if (processedCount > 0 && typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { /* noop */ }
+      } catch (invErr) {
+        Logger.log(`adminManualSyncAllTeachersJadual_ cache invalidation warning: ${invErr?.message || invErr}`);
+      }
     }
 
     return {
@@ -776,7 +829,7 @@ function adminManualSyncAllTeachersJadual(sesi, options) {
       errors,
     };
   } catch (e) {
-    Logger.log(`Error in adminManualSyncAllTeachersJadual: ${e.message}`);
+    Logger.log(`Error in adminManualSyncAllTeachersJadual_: ${e.message}`);
     return {
       success: false,
       error: e.message,
@@ -784,10 +837,29 @@ function adminManualSyncAllTeachersJadual(sesi, options) {
   }
 }
 
+function adminManualSyncAllTeachersJadual(sesi, options) {
+  const userInfo = getUserInfoLightweight();
+  if (!userInfo?.ia_pengurus_nizom) {
+    return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+  }
+  const targetSesi = getActiveSesiForUser_(sesi);
+  if (typeof assertSessionWritable_ === 'function') {
+    assertSessionWritable_(targetSesi);
+  }
+  return adminManualSyncAllTeachersJadual_(targetSesi, options);
+}
+
 /**
- * Admin function: Manual segerak semua guru RPH & PBD bagi sesi sasaran (menyokong chunking)
+ * Fungsi dalaman: Manual segerak semua guru RPH & PBD bagi sesi sasaran (menyokong chunking)
  */
-function adminManualSyncAllTeachersRph(sesi, options) {
+function adminManualSyncAllTeachersRph_(sesi, options) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    return {
+      success: false,
+      error: 'Sistem sibuk menjalankan operasi penyegerakan lain. Sila cuba sebentar lagi.',
+    };
+  }
   try {
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
     const opts = options && typeof options === 'object' ? options : {};
@@ -891,12 +963,13 @@ function adminManualSyncAllTeachersRph(sesi, options) {
     const processedCount = nextIndex - startIndex;
     if (processedCount > 0) {
       SpreadsheetApp.flush();
-    }
-
-    if (!partial && typeof invalidatePantauSessionCaches_ === 'function') {
-      try {
-        invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) { /* noop */ }
+      if (typeof invalidatePantauSessionCaches_ === 'function') {
+        try {
+          invalidatePantauSessionCaches_(targetSesi);
+        } catch (invErr) {
+          Logger.log(`adminManualSyncAllTeachersRph_ cache invalidation warning: ${invErr?.message || invErr}`);
+        }
+      }
     }
 
     return {
@@ -933,10 +1006,24 @@ function adminManualSyncAllTeachersRph(sesi, options) {
       errors,
     };
   } catch (e) {
-    Logger.log(`Error in adminManualSyncAllTeachersRph: ${e.message}`);
+    Logger.log(`Error in adminManualSyncAllTeachersRph_: ${e.message}`);
     return {
       success: false,
       error: e.message,
     };
+  } finally {
+    lock.releaseLock();
   }
+}
+
+function adminManualSyncAllTeachersRph(sesi, options) {
+  const userInfo = getUserInfoLightweight();
+  if (!userInfo?.ia_pengurus_nizom) {
+    return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+  }
+  const targetSesi = getActiveSesiForUser_(sesi);
+  if (typeof assertSessionWritable_ === 'function') {
+    assertSessionWritable_(targetSesi);
+  }
+  return adminManualSyncAllTeachersRph_(targetSesi, options);
 }

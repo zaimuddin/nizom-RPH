@@ -1282,8 +1282,8 @@ function apiGetKehadiranDashboardData(payloadJson, sesi) {
 // ==========================================
 
 function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
-    throw new Error('Akses ditolak. Hanya pengguna aktif dibenarkan menyegerakkan kehadiran.');
+  if (!actorUser || !actorUser.authorized || !actorUser.aktif || actorUser.ia_pelawat) {
+    throw new Error('Akses ditolak. Hanya pengguna aktif (bukan pelawat) dibenarkan menyegerakkan kehadiran.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = assertSessionWritable_(p.sesi || getDefaultSesi_());
@@ -1486,8 +1486,8 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
 }
 
 function deleteKehadiranRecordInSessionAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
-    throw new Error('Akses ditolak.');
+  if (!actorUser || !actorUser.authorized || !actorUser.aktif || actorUser.ia_pelawat) {
+    throw new Error('Akses ditolak. Akaun pelawat atau tidak aktif tidak dibenarkan memadam rekod kehadiran.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = assertSessionWritable_(p.sesi || getDefaultSesi_());

@@ -5737,7 +5737,7 @@
         const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
         const [uploadingLogo, setUploadingLogo] = useState(false);
         const DEFAULT_EXTRA_SETTINGS = {
-          url_perakam_suara: 'https://zaimuddin.github.io/perakam-nizomRPH/',
+          url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
           semak_mikrofon_dalaman: true,
           url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
           aktifkan_webmcp: false,
@@ -6154,7 +6154,7 @@
                         type="url"
                         value=${urlPerakamSuara}
                         onChange=${e => setUrlPerakamSuara(e.target.value)}
-                        placeholder="https://zaimuddin.github.io/perakam-nizomRPH/"
+                        placeholder="https://zaimuddin.github.io/nizom-RPH/perakam/"
                         required
                         className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                       />
@@ -7111,7 +7111,7 @@
 
             ${d.schemaChanged && html`
               <div className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
-                Keluaran v${d.latestVersion} mengandungi perubahan skema (Skema v${d.remoteSchemaVersion}). Selepas kemas kini kod, buka menu Sheet "nizom RPH &rarr; Bestari Pemasangan &amp; Kesihatan" dan jalankan "Pasca Redeploy Penuh".
+                Keluaran v${d.latestVersion} mengandungi perubahan skema (Skema v${d.remoteSchemaVersion}). Selepas operasi kemas kini, buka modul nizom Pengurusan Aplikasi dan jalankan "Selaras Sistem Pasca-Kemas Kini".
               </div>
             `}
 
@@ -7152,7 +7152,7 @@
                 <li>Muat turun <code>bestari_nizom_rph.exe</code> melalui butang di bawah.</li>
                 <li>Jika fail <code>tetapan-nizom-rph.json</code> asal telah hilang atau tiada, klik <strong>Muat Turun tetapan-nizom-rph.json</strong> dan letakkan dalam folder yang sama dengan <code>bestari_nizom_rph.exe</code> (atau pilih fail tersebut melalui butang muat fail dalam aplikasi).</li>
                 <li>Jalankan aplikasi tersebut dan ikuti langkah Bestari hingga selesai (mod <strong>Kemas Kini</strong> akan dipilih secara automatik).</li>
-                <li>Selepas selesai, klik butang <strong>Pasca Redeploy Penuh</strong> di atas untuk menyelaraskan cache dan kebenaran fail sesi.</li>
+                <li>Selepas selesai, klik butang <strong>Selaras Sistem Pasca-Kemas Kini</strong> di atas untuk menyelaraskan cache dan kebenaran fail sesi.</li>
               </ol>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -7246,7 +7246,7 @@
                   ${maintenanceLoadingKey === 'processQueues' ? 'Memproses Queue...' : 'Proses Semua Queue'}
                 </button>
                 <button type="button" onClick=${() => handleRuntimeMaintenance('postRedeploy')} disabled=${!!maintenanceLoadingKey} className="urusnizom-diag-btn-rose px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors disabled:opacity-60">
-                  ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Pasca Redeploy Penuh'}
+                  ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Selaras Sistem Pasca-Kemas Kini'}
                 </button>
               </div>
             </div>
@@ -8835,7 +8835,7 @@
               payload: { sesi: cleanSesi, repairSystemStructure: false, syncUiDeployment: false, syncOwnerRelay: false, refreshCoreCaches: false, refreshUserCaches: false, auditPermissions: false, processQueuesAfterSetup: true }
             },
             postRedeploy: {
-              title: 'Jalankan Penyenggaraan Pasca Redeploy Penuh?',
+              title: 'Jalankan Penyelarasan Sistem Pasca-Kemas Kini?',
               text: `Menjalankan imbasan struktur sesi, penyelarasan pautan deployment, penyegaran semua cache serta audit kebenaran fail sesi (${cleanSesi || '-'}).`,
               btn: 'Ya, Jalankan Penuh',
               payload: { sesi: cleanSesi, repairSystemStructure: true, syncUiDeployment: true, syncOwnerRelay: true, refreshCoreCaches: true, refreshUserCaches: true, auditPermissions: true, auditPrivateSheetsSharing: true }

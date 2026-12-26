@@ -36,26 +36,26 @@ Sheet Sistem menyimpan konfigurasi global merentas semua sesi/tahun persekolahan
 
 Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual dan semakan. Nilai `deployment_id` dan `owner_relay_deployment_id` **tidak lagi disimpan** kerana diekstrak secara dinamik daripada `webapp_url` dan `owner_relay_url` melalui `extractDeploymentIdFromUrl_(url)`.
 
-| Baris | Kumpulan | Lajur A (Kunci) | Lajur B (Contoh / Penerangan Nilai) |
-| :---: | :--- | :--- | :--- |
-| 1 | Identiti Sekolah | `nama_sekolah` | SMK Padang Pak Amat, Pasir Puteh, Kelantan |
-| 2 | Identiti Sekolah | `emel_sekolah` | sekolah-3249-pgb@moe-dl.edu.my |
-| 3 | Identiti Sekolah | `id_logo_sekolah` | ID fail imej PNG logo rasmi sekolah dalam Google Drive |
-| 4 | Identiti Sekolah | `aras_kelas` | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun` |
-| 5 | Sesi & Pemetaan | `senarai_sesi` | Senarai sesi dipisahkan paip, cth: `2026\|2027\|2028` |
-| 6 | Sesi & Pemetaan | `sesi_semasa` | Nama sesi aktif lalai/semasa, cth: `2027` |
-| 7 | Sesi & Pemetaan | `peta_sesi` | JSON pemetaan ID Sheet & Folder bagi setiap sesi: `{"2026":{"s":"<id_gsheet_sesi_rph>","f":"<id_gdrive_folder_sesi_rph>"}}` |
-| 8 | Aset Global Drive | `id_gdoc_templat_rph` | ID Google Doc `Templat Gabungan RPH` untuk kegunaan semua sesi |
-| 9 | Aset Global Drive | `id_folder_perkara_rph` | ID folder `PerkaraRPH` untuk kegunaan semua sesi |
-| 10 | Aset Global Drive | `id_folder_foto_guru` | ID folder `FotoGuru` simpanan imej profil guru merentas sesi |
-| 11 | Deployment & Versi | `gas_url` | URL Editor Google Apps Script (`https://script.google.com/home/projects/<SCRIPT_ID>/edit`) untuk ekstrak Script ID bagi `clasp` |
-| 12 | Deployment & Versi | `owner_relay_url` | URL Web App Owner Relay GAS rasmi (`/exec`), cth: `https://script.google.com/macros/s/<ID>/exec` |
-| 13 | Deployment & Versi | `webapp_url` | URL Web App UI GAS rasmi (`/exec`), cth: `https://script.google.com/a/macros/moe-dl.edu.my/s/<ID>/exec` |
-| 14 | Deployment & Versi | `github_repo` | Repositori GitHub rasmi untuk pengesanan kemas kini release terkini (lalai: `zaimuddin/nizom-RPH`) |
-| 15 | Deployment & Versi | `versi_sistem` | Versi kod GAS `nizom RPH` yang dipasang dalam projek ini (dipadankan dengan `Code_Version.js`) |
-| 16 | Konfigurasi Sistem & AI | `bahasa_rph_aktif` | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR` |
-| 17 | Konfigurasi Sistem & AI | `tetapan_model_ai` | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`) |
-| 18 | Konfigurasi Sistem & AI | `tetapan_tambahan_nizom` | JSON tetapan tambahan peringkat sistem: `{"url_perakam_suara":"https://zaimuddin.github.io/perakam-nizomRPH/","semak_mikrofon_dalaman":true,"url_webmcp_bridge":"https://zaimuddin.github.io/nizom-RPH/webmcp/","aktifkan_webmcp":false}` |
+| Baris | Kumpulan                | Lajur A (Kunci)          | Lajur B (Contoh / Penerangan Nilai)                                                                                                                                                                                                        |
+| :---: | :---------------------- | :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|   1   | Identiti Sekolah        | `nama_sekolah`           | SMK Padang Pak Amat, Pasir Puteh, Kelantan                                                                                                                                                                                                 |
+|   2   | Identiti Sekolah        | `emel_sekolah`           | sekolah-3249-pgb@moe-dl.edu.my                                                                                                                                                                                                             |
+|   3   | Identiti Sekolah        | `id_logo_sekolah`        | ID fail imej PNG logo rasmi sekolah dalam Google Drive                                                                                                                                                                                     |
+|   4   | Identiti Sekolah        | `aras_kelas`             | Penentuan aras kelas sekolah: `Tingkatan` atau `Tahun`                                                                                                                                                                                     |
+|   5   | Sesi & Pemetaan         | `senarai_sesi`           | Senarai sesi dipisahkan paip, cth: `2026\|2027\|2028`                                                                                                                                                                                      |
+|   6   | Sesi & Pemetaan         | `sesi_semasa`            | Nama sesi aktif lalai/semasa, cth: `2027`                                                                                                                                                                                                  |
+|   7   | Sesi & Pemetaan         | `peta_sesi`              | JSON pemetaan ID Sheet & Folder bagi setiap sesi: `{"2026":{"s":"<id_gsheet_sesi_rph>","f":"<id_gdrive_folder_sesi_rph>"}}`                                                                                                                |
+|   8   | Aset Global Drive       | `id_gdoc_templat_rph`    | ID Google Doc `Templat Gabungan RPH` untuk kegunaan semua sesi                                                                                                                                                                             |
+|   9   | Aset Global Drive       | `id_folder_perkara_rph`  | ID folder `PerkaraRPH` untuk kegunaan semua sesi                                                                                                                                                                                           |
+|  10   | Aset Global Drive       | `id_folder_foto_guru`    | ID folder `FotoGuru` simpanan imej profil guru merentas sesi                                                                                                                                                                               |
+|  11   | Deployment & Versi      | `gas_url`                | URL Editor Google Apps Script (`https://script.google.com/home/projects/<SCRIPT_ID>/edit`) untuk ekstrak Script ID bagi `clasp`                                                                                                            |
+|  12   | Deployment & Versi      | `owner_relay_url`        | URL Web App Owner Relay GAS rasmi (`/exec`), cth: `https://script.google.com/macros/s/<ID>/exec`                                                                                                                                           |
+|  13   | Deployment & Versi      | `webapp_url`             | URL Web App UI GAS rasmi (`/exec`), cth: `https://script.google.com/a/macros/moe-dl.edu.my/s/<ID>/exec`                                                                                                                                    |
+|  14   | Deployment & Versi      | `github_repo`            | Repositori GitHub rasmi untuk pengesanan kemas kini release terkini (lalai: `zaimuddin/nizom-RPH`)                                                                                                                                         |
+|  15   | Deployment & Versi      | `versi_sistem`           | Versi kod GAS `nizom RPH` yang dipasang dalam projek ini (dipadankan dengan `Code_Version.js`)                                                                                                                                             |
+|  16   | Konfigurasi Sistem & AI | `bahasa_rph_aktif`       | Senarai kod bahasa penulisan RPH yang aktif di sekolah dipisahkan paip `\|`, cth: `BM\|Jawi\|BA\|BI\|BC\|BT\|IBN\|KDZ\|SEM\|FR\|JP\|DE\|KR`                                                                                                |
+|  17   | Konfigurasi Sistem & AI | `tetapan_model_ai`       | JSON 4 penetapan model Gemini berpusat (`modelRphTeks`, `modelPanitiaDskp`, `modelTranskripsi`, `modelGeminiLive`)                                                                                                                         |
+|  18   | Konfigurasi Sistem & AI | `tetapan_tambahan_nizom` | JSON tetapan tambahan peringkat sistem: `{"url_perakam_suara":"https://zaimuddin.github.io/nizom-RPH/perakam/","semak_mikrofon_dalaman":true,"url_webmcp_bridge":"https://zaimuddin.github.io/nizom-RPH/webmcp/","aktifkan_webmcp":false}` |
 
 > **Nota**: Pengekstrakan Script ID daripada `gas_url` dikendalikan oleh `extractScriptIdFromGasUrl_(url)` (dan `buildGasEditorUrl_(scriptId)`), manakala ID deployment diekstrak terus daripada `owner_relay_url` dan `webapp_url` melalui `extractDeploymentIdFromUrl_(url)`. Di halaman `nRPH_Urusnizom.html` → tab **Kecerdasan Buatan**, panel kanan di sebelah ruangan **1. Senarai Kunci API Gemini** memaparkan panduan langkah demi langkah mendapatkan kunci API rasmi daripada `https://aistudio.google.com/api-keys`.
 
@@ -78,29 +78,29 @@ Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual da
 
 ### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–D)
 
-| Baris / Kod | Lajur A (`kod_fungsi`) | Lajur B (`tajuk_gesaan`) | Lajur C (`gesaan_utama`) | Lajur D (`arahan_tambahan`) |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | `kod_fungsi` | `tajuk_gesaan` | `gesaan_utama` | `arahan_tambahan` |
-| 2 | `handleGenerateAI` | Penjanaan Cadangan Butiran Perkara RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
-| 3 | `handleTranslateDay` | Terjemahan & Semakan Bahasa Butiran RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
-| 4 | `handleMergeProcess` | Penggabungan & Penyusunan Teks Mentah RPH | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
-| 5 | `handleVoiceGenerateRPH` | Penjanaan RPH daripada Transkripsi Suara / Gemini Live | Templat gesaan utama dengan placeholder `{{...}}` | Arahan tambahan khusus sekolah |
-| 6 | `handleTranscribeAudio` | Transkripsi Verbatim Rakaman Suara Guru | Templat gesaan utama transkripsi verbatim | Arahan tambahan khusus sekolah |
-| 7 | `handleGeminiLiveSystem` | Arahan Sistem Perbualan Langsung Gemini 4 Live | Templat `systemInstruction` dwibahasa (mula dalam `{{targetLanguage}}`; bersedia bertukar ke Bahasa Melayu Malaysia jika guru membalas dalam BM) | Arahan tambahan khusus sekolah |
-| 8 | `handleGeminiLiveGreeting` | Sapaan Awal Perbualan Langsung Gemini 4 Live | Templat sapaan awal (`turnComplete: true`) dalam `{{targetLanguage}}` dengan persediaan tukar ke Bahasa Melayu Malaysia | — |
-| 9 | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP | Arahan tambahan khusus sekolah |
+| Baris / Kod | Lajur A (`kod_fungsi`)         | Lajur B (`tajuk_gesaan`)                                  | Lajur C (`gesaan_utama`)                                                                                                                         | Lajur D (`arahan_tambahan`)    |
+| :---------: | :----------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------- |
+|      1      | `kod_fungsi`                   | `tajuk_gesaan`                                            | `gesaan_utama`                                                                                                                                   | `arahan_tambahan`              |
+|      2      | `handleGenerateAI`             | Penjanaan Cadangan Butiran Perkara RPH                    | Templat gesaan utama dengan placeholder `{{...}}`                                                                                                | Arahan tambahan khusus sekolah |
+|      3      | `handleTranslateDay`           | Terjemahan & Semakan Bahasa Butiran RPH                   | Templat gesaan utama dengan placeholder `{{...}}`                                                                                                | Arahan tambahan khusus sekolah |
+|      4      | `handleMergeProcess`           | Penggabungan & Penyusunan Teks Mentah RPH                 | Templat gesaan utama dengan placeholder `{{...}}`                                                                                                | Arahan tambahan khusus sekolah |
+|      5      | `handleVoiceGenerateRPH`       | Penjanaan RPH daripada Transkripsi Suara / Gemini Live    | Templat gesaan utama dengan placeholder `{{...}}`                                                                                                | Arahan tambahan khusus sekolah |
+|      6      | `handleTranscribeAudio`        | Transkripsi Verbatim Rakaman Suara Guru                   | Templat gesaan utama transkripsi verbatim                                                                                                        | Arahan tambahan khusus sekolah |
+|      7      | `handleGeminiLiveSystem`       | Arahan Sistem Perbualan Langsung Gemini 4 Live            | Templat `systemInstruction` dwibahasa (mula dalam `{{targetLanguage}}`; bersedia bertukar ke Bahasa Melayu Malaysia jika guru membalas dalam BM) | Arahan tambahan khusus sekolah |
+|      8      | `handleGeminiLiveGreeting`     | Sapaan Awal Perbualan Langsung Gemini 4 Live              | Templat sapaan awal (`turnComplete: true`) dalam `{{targetLanguage}}` dengan persediaan tukar ke Bahasa Melayu Malaysia                          | —                              |
+|      9      | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP                                                                                                          | Arahan tambahan khusus sekolah |
 
 > **Nota Kemas Kini Gesaan Lalai Gemini Live**: Sekolah yang telah menyimpan teks lama `handleGeminiLiveSystem` atau `handleGeminiLiveGreeting` dalam tabsheet `AIPrompt` boleh menekan butang **Pulih Lalai** bagi kedua-dua gesaan tersebut di `nRPH_Urusnizom.html` → **Kecerdasan Buatan** → Bahagian 3, kemudian klik **Simpan Tetapan AI** untuk mengguna pakai templat dwibahasa baharu.
 
 ### 2.5 `BahasaPerkara` (Baris 1 Pengepala, Lajur A–Q)
 
-| Lajur | Nama Medan | Contoh / Penerangan |
-| :---: | :--- | :--- |
-| A | `kod_konsep` | Kunci unik konsep sejajar 1-ke-1 (cth: `TEMA`, `SK`, `SP`, `STANDARD_PRESTASI`, `UNIT`) |
-| B | `susunan` | Nombor turutan paparan dalam `sidebarPerkara` (`1, 2, 3...`) |
-| C | `aktif` | Boolean (`TRUE` / `FALSE`) bagi mengawal paparan konsep pada sidebar UI |
-| D–P | `BM`, `Jawi`, `BA`, `BI`, `BC`, `BT`, `IBN`, `KDZ`, `SEM`, `FR`, `JP`, `DE`, `KR` | Padanan istilah label sidebar bagi kesemua 13 bahasa |
-| Q | `alias_tambahan` | Variasi / sinonim istilah merentas bahasa dipisahkan paip `\|` untuk penukaran bahasa pintar & padanan dropdown DSKP |
+| Lajur | Nama Medan                                                                        | Contoh / Penerangan                                                                                                  |
+| :---: | :-------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+|   A   | `kod_konsep`                                                                      | Kunci unik konsep sejajar 1-ke-1 (cth: `TEMA`, `SK`, `SP`, `STANDARD_PRESTASI`, `UNIT`)                              |
+|   B   | `susunan`                                                                         | Nombor turutan paparan dalam `sidebarPerkara` (`1, 2, 3...`)                                                         |
+|   C   | `aktif`                                                                           | Boolean (`TRUE` / `FALSE`) bagi mengawal paparan konsep pada sidebar UI                                              |
+|  D–P  | `BM`, `Jawi`, `BA`, `BI`, `BC`, `BT`, `IBN`, `KDZ`, `SEM`, `FR`, `JP`, `DE`, `KR` | Padanan istilah label sidebar bagi kesemua 13 bahasa                                                                 |
+|   Q   | `alias_tambahan`                                                                  | Variasi / sinonim istilah merentas bahasa dipisahkan paip `\|` untuk penukaran bahasa pintar & padanan dropdown DSKP |
 
 - Jika tabsheet `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `nRPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
 
@@ -112,21 +112,22 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 ### 3.1 `TetapanSesi` (Lajur A–B, Key-Value, 11 baris)
 
-| Baris | Lajur A (Kunci) | Lajur B (Penerangan Nilai) |
-| :---: | :--- | :--- |
-| 1 | `tahun_persekolahan` | Nama pendek / tahun sesi (satu nilai daripada `senarai_sesi`), cth: `2026` |
-| 2 | `status_sesi` | `aktif` (boleh ditulis/sunting) atau `arkib` (baca sahaja merentas UI & API) |
-| 3 | `hari_cuti_minggu` | Hari cuti hujung minggu dipisahkan koma, cth: `Jumaat, Sabtu` |
-| 4 | `tarikh_mula_persekolahan` | Tarikh mula sesi persekolahan (`Date` Google Sheet) |
-| 5 | `tarikh_akhir_persekolahan` | Tarikh akhir sesi persekolahan (`Date` Google Sheet) |
-| 6 | `id_gsheet_sesi_rph` | ID Google Sheet Sesi (`RPH-<sesi>`) ini |
-| 7 | `id_gdrive_folder_sesi_rph` | ID folder Drive sesi ini (`RPH-<sesi>`) |
-| 8 | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`) |
-| 9 | `id_gcalendar_rph` | ID Google Calendar sesi (pilihan/global sesi) |
-| 10 | `tetapan_tambahan` | Objek JSON tetapan tambahan sesi: `ketepatan_masa_rph`, `waktu_pdp`, `sandaran` (jadual GAS Trigger, `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 log ringkas), serta `kalendar_pdp` (status trigger mingguan & harian, peta `langganan` guru, dan ringkasan larian `terakhir`) |
-| 11 | `id_gsheet_sesi_murid` | ID Google Sheet Murid berkongsi (contoh: `MURID-2026`) bagi sesi ini. Sumber kebenaran tunggal untuk capaian `KelasMurid` dan `Murid` merentas Web App |
+| Baris | Lajur A (Kunci)                 | Lajur B (Penerangan Nilai)                                                                                                                                                                                                                                                                  |
+| :---: | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|   1   | `tahun_persekolahan`            | Nama pendek / tahun sesi (satu nilai daripada `senarai_sesi`), cth: `2026`                                                                                                                                                                                                                  |
+|   2   | `status_sesi`                   | `aktif` (boleh ditulis/sunting) atau `arkib` (baca sahaja merentas UI & API)                                                                                                                                                                                                                |
+|   3   | `hari_cuti_minggu`              | Hari cuti hujung minggu dipisahkan koma, cth: `Jumaat, Sabtu`                                                                                                                                                                                                                               |
+|   4   | `tarikh_mula_persekolahan`      | Tarikh mula sesi persekolahan (`Date` Google Sheet)                                                                                                                                                                                                                                         |
+|   5   | `tarikh_akhir_persekolahan`     | Tarikh akhir sesi persekolahan (`Date` Google Sheet)                                                                                                                                                                                                                                        |
+|   6   | `id_gsheet_sesi_rph`            | ID Google Sheet Sesi (`RPH-<sesi>`) ini                                                                                                                                                                                                                                                     |
+|   7   | `id_gdrive_folder_sesi_rph`     | ID folder Drive sesi ini (`RPH-<sesi>`)                                                                                                                                                                                                                                                     |
+|   8   | `id_gdrive_folder_sesi_salinan` | Satu atau lebih ID folder Google Drive sasaran sandaran sesi dipisahkan paip `\|` (maksimum 5 folder; parser turut menerima koma `,`)                                                                                                                                                       |
+|   9   | `id_gcalendar_rph`              | ID Google Calendar sesi (pilihan/global sesi)                                                                                                                                                                                                                                               |
+|  10   | `tetapan_tambahan`              | Objek JSON tetapan tambahan sesi: `ketepatan_masa_rph`, `waktu_pdp`, `sandaran` (jadual GAS Trigger, `maks_salinan`, notifikasi kegagalan, `terakhir`, dan 25 log ringkas), serta `kalendar_pdp` (status trigger mingguan & harian, peta `langganan` guru, dan ringkasan larian `terakhir`) |
+|  11   | `id_gsheet_sesi_murid`          | ID Google Sheet Murid berkongsi (contoh: `MURID-2026`) bagi sesi ini. Sumber kebenaran tunggal untuk capaian `KelasMurid` dan `Murid` merentas Web App                                                                                                                                      |
 
 #### Kunci `ScriptProperties` & `ScriptCache` Berkaitan Sandaran, Kalendar PdP, Emel, Panitia & Kemas Kini
+
 - **`BACKUP_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": "<sesi>" }` bagi memetakan GAS Time Trigger sandaran kepada sesinya.
 - **`BACKUP_MIRROR_MAP`**: Cermin pemulihan bencana (`{ "<sesi>": { "folderIds": [...], "updatedAt": "...", "lastBackup": {...}, "maks_salinan": 14, "log": [...] } }`) yang dihadkan secara progresif agar kekal di bawah 9KB (had `ScriptProperties`).
 - **`CALENDAR_SYNC_TRIGGER_MAP`**: Peta JSON `{ "<triggerUid>": { "sesi": "<sesi>", "kind": "weekly"|"daily"|"cont" } }`.
@@ -233,6 +234,7 @@ Fail Sheet Murid mengandungi **tepat 2 tabsheet**:
 - **`emel_murid`** (Lajur G): Alamat emel murid (pilihan, huruf kecil) bagi penghantaran laporan Kehadiran & PBD.
 
 ### 4.3 Kontrak Perkongsian Rentas Web App & Keselamatan
+
 - **Penetapan ID**: `id_gsheet_sesi_murid` dalam `TetapanSesi` ialah sumber kebenaran tunggal (boleh diwujudkan baharu sebagai `MURID-<sesi>` di folder induk atau dipautkan kepada Sheet sedia ada — termasuk milik akaun lain yang dikongsi sebagai **Editor** kepada Pemilik Relay).
 - **Lajur Teras Tidak Boleh Diubah**: Web App lain tidak boleh memadam atau menamakan semula 4 lajur teras `KelasMurid` (A–D) dan 7 lajur teras `Murid` (A–G). Sebarang lajur tambahan khusus bagi web app lain mesti diletakkan di sebelah kanan lajur D (`KelasMurid`) atau lajur G (`Murid`); penyelarasan `nizom RPH` memelihara lajur tambahan tersebut.
 - **Perlindungan Data Berkongsi**:
@@ -245,6 +247,7 @@ Fail Sheet Murid mengandungi **tepat 2 tabsheet**:
 ## 5. Google Sheet Persendirian Guru (Dalam Folder `RPH-<sesi>/<emel_guru>/`)
 
 Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang disertainya dengan **5 tabsheet**:
+
 - **`JadualGuru`** (Lajur A–K): Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`** (Lajur A–P): Rekod RPH persendirian guru (termasuk `pbd` dan `kehadiran`).
 - **`PBD`** (Lajur A–O): Rekod PBD persendirian guru (selaras dengan `PBD_SHEET_HEADERS`, termasuk `tidak_terlibat` di Lajur O).
@@ -276,11 +279,11 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
 ## 7. Ringkasan Perkembangan Terbaharu Codebase (`v2.1.0` / Skema `v3`)
 
 - **Jumlah fail semasa**: **25 fail `.js`** + **33 fail `.html`** (tarikh bina rujukan `Code_Version.js`: `2026-12-18`).
-- **Modul Baharu `nizom Rekod Murid` (`nRPH_RekodMurid.html`, `Code_RekodMurid.js`)**: Akses guru aktif bukan pelawat (`authorized && aktif && !ia_pelawat`), tema **Indigo Diraja**, sumber terus daripada **Sheet Sesi** (`KehadiranMurid`, `PBD`, `QueueEmelLaporan`) dan **Sheet Murid Berkongsi** (`MURID-<sesi>`) melalui 5 operasi **Owner Relay** (`REKOD_MURID_GET_BOOTSTRAP`, `REKOD_MURID_GET_KEHADIRAN`, `REKOD_MURID_GET_PBD`, `REKOD_MURID_GET_PELAPORAN`, `REKOD_MURID_GET_EMEL_PREVIEW`). Cache bootstrap `RM_BOOT_V2_*`, paparan MyKad penuh rasmi (`000000-00-0000`), padanan dalaman berasaskan *hash* MyKad, lencana status **`H`** / **`TH`**, pengesan anomali ponteng slot PdP, pratonton emel *on-demand* terkunci butang Tutup, cetakan/PDF rasmi berkepala surat sekolah & eksport CSV.
+- **Modul Baharu `nizom Rekod Murid` (`nRPH_RekodMurid.html`, `Code_RekodMurid.js`)**: Akses guru aktif bukan pelawat (`authorized && aktif && !ia_pelawat`), tema **Indigo Diraja**, sumber terus daripada **Sheet Sesi** (`KehadiranMurid`, `PBD`, `QueueEmelLaporan`) dan **Sheet Murid Berkongsi** (`MURID-<sesi>`) melalui 5 operasi **Owner Relay** (`REKOD_MURID_GET_BOOTSTRAP`, `REKOD_MURID_GET_KEHADIRAN`, `REKOD_MURID_GET_PBD`, `REKOD_MURID_GET_PELAPORAN`, `REKOD_MURID_GET_EMEL_PREVIEW`). Cache bootstrap `RM_BOOT_V2_*`, paparan MyKad penuh rasmi (`000000-00-0000`), padanan dalaman berasaskan _hash_ MyKad, lencana status **`H`** / **`TH`**, pengesan anomali ponteng slot PdP, pratonton emel _on-demand_ terkunci butang Tutup, cetakan/PDF rasmi berkepala surat sekolah & eksport CSV.
 - **Penambahbaikan Modul Pentaksiran & Analisis PBD (`nRPH_Pentaksiran.html`, `SharedPanitiaPbdAnalisis.html`)**: Kumpulan `TD` memaparkan label **`Tidak Ditaksir`** (arah teks `ltr`); bar penapis utama menggabungkan penapis **`Mata Pelajaran di Kelas`** dengan lalai minggu terkini/semasa; tab **Analisis PBD** menggunakan susun atur 2 baris dengan penapis **Minggu Persekolahan multiselect** (lalai: Semua Minggu) tanpa menghilangkan jadual apabila minggu dipilih tiada rekod.
 - **Sheet Murid Berkongsi (`MURID-<sesi>`)**: Pengasingan penuh `KelasMurid` & `Murid` daripada `RPH-<sesi>` melalui `id_gsheet_sesi_murid`, lengkap dengan komponen `SharedStudentSheetSetup.html` (cipta baharu / semak & paut ID/URL sedia ada) dan semakan kesihatan baca-sahaja dalam audit perkongsian.
 - **Katalog GitHub `zaimuddin/PerkaraRPH` & Editor Mod Dalaman (`nRPH_Panitia.html`, `Code_Panitia.js`)**: Sub-paparan `editor` / `github` / `merge` / `kelompok` tanpa modal bertindih, perbandingan & penggabungan pintar butiran JSON serta cache `PANITIA_GH_PERKARA_CATALOG_V2`.
-- **Segerak Pintar (Delta Sync) RPH (`Code.js`, `Code_Entri.js`, `Code_Rekod.js`, `nRPH_Rekod.html`)**: Perbandingan hash kandungan 16 lajur, sync terus via Owner Relay (`SYNC_MY_RPH_WEEK_NOW`) dengan sandaran *queue*, serta penyelarasan polisi RPH Yatim dan duplikasi.
+- **Segerak Pintar (Delta Sync) RPH (`Code.js`, `Code_Entri.js`, `Code_Rekod.js`, `nRPH_Rekod.html`)**: Perbandingan hash kandungan 16 lajur, sync terus via Owner Relay (`SYNC_MY_RPH_WEEK_NOW`) dengan sandaran _queue_, serta penyelarasan polisi RPH Yatim dan duplikasi.
 - **Modul Kongsi Dokumen RPH 2-Tab (`SharedRphDocModal.html`)**: Menyatukan UI & logik Dokumen & Muat Turun / Hantar Emel antara `nRPH_Pantau.html` dan `nRPH_Rekod.html` dengan penapisan ketat `isRphEligibleForDoc_` (`v2_eligible_no_note`).
 - **Pengurusan Murid Google Classroom (`Code_Classroom.js`, `nRPH_Jadual.html`)**: Semakan roster & jemputan murid kelas berdasarkan emel aktif daripada `MURID-<sesi>`.
 - **Reka Bentuk Semula `nRPH_Profil.html` & Penyegaran Tema (`Tema_Cerah.html`, `Tema_Gelap.html`)**: Kad identiti moden dan konsistensi kontras tinggi merentas semua modul termasuk `nRPH_Pantau`, `nRPH_Rekod`, `nRPH_Panitia`, `nRPH_Jadual`, dan `nRPH_Urusnizom`.

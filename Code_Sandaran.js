@@ -513,7 +513,14 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
   try {
     const sInfo = getSessionInfo(cleanSesi, false);
     isArchived = !!(sInfo && sInfo.status_sesi === 'arkib');
-  } catch (e) {}
+  } catch (e) {
+    Logger.log(`syncSessionBackupTriggerAsOwner_ session status check warning (${cleanSesi}): ${e?.message || e}`);
+    // Fail-safe: jangan cipta trigger baharu jika status sesi tidak dapat disahkan
+    if (!opts.disableOnly) {
+      saveBackupTriggerMap_(trigMap);
+      return '';
+    }
+  }
   if (isArchived) {
     saveBackupTriggerMap_(trigMap);
     return '';
@@ -914,6 +921,9 @@ function backupSaveConfigAsOwner_(payload) {
   try {
     const p = payload && typeof payload === 'object' ? payload : {};
     const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    if (typeof assertSessionWritable_ === 'function') {
+      assertSessionWritable_(targetSesi);
+    }
     const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) {
       throw new Error('Fail Sheet Sesi RPH-' + targetSesi + ' tidak ditemui. Sila pulihkan fail Sheet Sesi terlebih dahulu.');
@@ -1005,6 +1015,9 @@ function backupClearLogsAsOwner_(payload) {
   try {
     const p = payload && typeof payload === 'object' ? payload : {};
     const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+    if (typeof assertSessionWritable_ === 'function') {
+      assertSessionWritable_(targetSesi);
+    }
     const health = checkSessionSheetHealth_(targetSesi);
     if (!health.exists) throw new Error('Fail Sheet Sesi tidak ditemui.');
 
@@ -1622,47 +1635,60 @@ function backupRestoreFullFileAsOwner_(payload) {
     }
 
     const testSs = SpreadsheetApp.openById(fileId);
-    if (!testSs.getSheetByName('TetapanSesi') || !testSs.getSheetByName('RPH') || !testSs.getSheetByName('JadualGuru')) {
+    const testTetapanSh = testSs.getSheetByName('TetapanSesi');
+    if (!testTetapanSh || !testSs.getSheetByName('RPH') || !testSs.getSheetByName('JadualGuru')) {
       throw new Error('Struktur fail sandaran tidak lengkap (mesti mengandungi TetapanSesi, JadualGuru dan RPH).');
     }
 
-    const sysSs = getSystemSpreadsheet_();
+    const backupTetapanKv = readKeyValueSheet_(testTetapanSh).map;
+    const backupYear = String(backupTetapanKv.tahun_persekolahan || '').trim();
+    if (backupYear && backupYear !== targetSesi && p.allowSessionMismatch !== true) {
+      throw new Error(
+        `Fail sandaran ini milik sesi "${backupYear}", bukan "${targetSesi}". Tetapkan allowSessionMismatch untuk memulihkan silang sesi secara sengaja.`,
+      );
+    }
+
     const parentFolder = getSystemParentFolder_();
     const reg = getSesiRegistryMap_(false) || {};
     const prevEntry = reg[targetSesi] || {};
     const mirrorEntry = (readBackupMirrorMap_()[targetSesi]) || {};
     const stamp = formatBackupTimestamp_(new Date(), 'yyyy-MM-dd_HHmm');
 
-    // Laksana makeCopy() & sahkan fail baharu SEBELUM menamakan semula fail asal (elak kehilangan nama jika makeCopy/openById gagal)
-    const newTitle = 'RPH-' + targetSesi;
-    const restoredFile = backupFile.makeCopy(newTitle, parentFolder);
-    const newSheetId = restoredFile.getId();
-    const newSs = SpreadsheetApp.openById(newSheetId);
-
-    // Simpan id_gsheet_sesi_murid aktif sebelum fail asal dinamakan semula (elak pautan Sheet Murid berkongsi hilang)
+    // Simpan id_gsheet_sesi_murid dan status_sesi aktif SEBELUM pemulihan
     let prevMuridSheetId = '';
+    let prevStatusSesi = '';
     if (prevEntry.s) {
       try {
         const prevSs = SpreadsheetApp.openById(prevEntry.s);
         const prevTetapan = prevSs.getSheetByName('TetapanSesi');
         if (prevTetapan) {
-          prevMuridSheetId = String(readKeyValueSheet_(prevTetapan).map.id_gsheet_sesi_murid || '').trim();
+          const prevKv = readKeyValueSheet_(prevTetapan).map;
+          prevMuridSheetId = String(prevKv.id_gsheet_sesi_murid || '').trim();
+          prevStatusSesi = String(prevKv.status_sesi || '').trim().toLowerCase();
         }
-      } catch (pmErr) { /* noop */ }
+      } catch (pmErr) {
+        Logger.log(`backupRestoreFullFileAsOwner_ read live metadata warning (${targetSesi}): ${pmErr?.message || pmErr}`);
+      }
+    }
+    if (!prevStatusSesi) {
+      try {
+        const sInfoLive = getSessionInfo(targetSesi, false);
+        prevStatusSesi = String(sInfoLive?.status_sesi || '').trim().toLowerCase();
+      } catch (sErr) {
+        Logger.log(`backupRestoreFullFileAsOwner_ getSessionInfo warning (${targetSesi}): ${sErr?.message || sErr}`);
+      }
+    }
+    if (prevStatusSesi === 'arkib' && p.confirmArkibOverride !== true) {
+      throw new Error(
+        `Sesi ${targetSesi} berstatus arkib. Sahkan pemulihan bencana pada sesi arkib (confirmArkibOverride) sebelum meneruskan.`,
+      );
     }
 
-    // Namakan semula fail asal jika masih wujud & tidak di Trash (simpan selamat, bukan padam)
-    let renamedOldFile = null;
-    if (prevEntry.s && prevEntry.s !== newSheetId) {
-      try {
-        const oldFile = DriveApp.getFileById(prevEntry.s);
-        if (oldFile && (!oldFile.isTrashed || !oldFile.isTrashed())) {
-          const renamedTitle = 'RPH-' + targetSesi + '_PRA-PULIH_' + stamp;
-          oldFile.setName(renamedTitle);
-          renamedOldFile = { id: oldFile.getId(), name: renamedTitle };
-        }
-      } catch (oldErr) {}
-    }
+    // Laksana makeCopy() & sahkan fail baharu
+    const newTitle = 'RPH-' + targetSesi;
+    const restoredFile = backupFile.makeCopy(newTitle, parentFolder);
+    const newSheetId = restoredFile.getId();
+    const newSs = SpreadsheetApp.openById(newSheetId);
 
     // Selaraskan TetapanSesi dalam fail baharu
     const shTetapan = newSs.getSheetByName('TetapanSesi');
@@ -1674,6 +1700,10 @@ function backupRestoreFullFileAsOwner_(payload) {
 
     const extraObj = readTetapanTambahanObj_(restoredKv.tetapan_tambahan);
     const cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
+    if (prevStatusSesi === 'arkib') {
+      cfg.aktif = false;
+      cfg.id_trigger = '';
+    }
     const logItem = sanitizeBackupLogEntry_({
       t: formatBackupTimestamp_(new Date(), 'yyyy-MM-dd HH:mm'),
       p: 'pulih_penuh',
@@ -1697,6 +1727,9 @@ function backupRestoreFullFileAsOwner_(payload) {
         id_gdrive_folder_sesi_salinan: finalSalinanIds.join('|'),
         tetapan_tambahan: JSON.stringify(extraObj),
       };
+      if (prevStatusSesi === 'arkib') {
+        tetapanRestoreUpdates.status_sesi = 'arkib';
+      }
       const keptMuridId = prevMuridSheetId || String(restoredKv.id_gsheet_sesi_murid || '').trim();
       if (keptMuridId) {
         tetapanRestoreUpdates.id_gsheet_sesi_murid = keptMuridId;
@@ -1704,7 +1737,7 @@ function backupRestoreFullFileAsOwner_(payload) {
       writeKeyValueSheet_(shTetapan, tetapanRestoreUpdates);
     }
 
-    // Kemas kini peta_sesi dalam TetapanAsas Sheet Sistem
+    // Kemas kini peta_sesi dalam TetapanAsas Sheet Sistem SEBELUM menamakan semula fail lama
     const sheetAsas = getTetapanAsasSheet_();
     const sysInfo = loadSystemInfoFromSheet_();
     const nextReg = sysInfo.peta_sesi || {};
@@ -1721,9 +1754,37 @@ function backupRestoreFullFileAsOwner_(payload) {
       peta_sesi: JSON.stringify(nextReg),
     });
 
-    // Selaraskan cache, cermin bencana, dan kebenaran
+    // Namakan semula fail asal selepas peta_sesi berjaya dikomit (elak fail asal hilang nama jika komit gagal)
+    let renamedOldFile = null;
+    if (prevEntry.s && prevEntry.s !== newSheetId) {
+      try {
+        const oldFile = DriveApp.getFileById(prevEntry.s);
+        if (oldFile && (!oldFile.isTrashed || !oldFile.isTrashed())) {
+          const renamedTitle = 'RPH-' + targetSesi + '_PRA-PULIH_' + stamp;
+          oldFile.setName(renamedTitle);
+          renamedOldFile = { id: oldFile.getId(), name: renamedTitle };
+        }
+      } catch (oldErr) {
+        Logger.log(`backupRestoreFullFileAsOwner_ rename old file warning (${targetSesi}): ${oldErr?.message || oldErr}`);
+      }
+    }
+
+    // Selaraskan cache, cermin bencana, trigger sandaran, dan kebenaran
     saveSesiRegistryMap_(nextReg);
     saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
+    try {
+      const trigUid = syncSessionBackupTriggerAsOwner_(targetSesi, cfg, {
+        disableOnly: prevStatusSesi === 'arkib' || !cfg.aktif,
+      });
+      if (shTetapan && trigUid !== cfg.id_trigger) {
+        cfg.id_trigger = trigUid || '';
+        extraObj.sandaran = cfg;
+        writeKeyValueSheet_(shTetapan, { tetapan_tambahan: JSON.stringify(extraObj) });
+        saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
+      }
+    } catch (trErr) {
+      Logger.log(`backupRestoreFullFileAsOwner_ trigger resync warning (${targetSesi}): ${trErr?.message || trErr}`);
+    }
     if (typeof purgeSessionCachesAndProps_ === 'function') {
       purgeSessionCachesAndProps_(targetSesi);
     }
@@ -1786,16 +1847,44 @@ function getBackupTabRowKey_(tabName, row) {
     }
     return String(d || '').trim();
   }
-  if (tabName === 'Murid') {
-    const mykad = String(row[4] || '').trim().toLowerCase();
-    const kelas = String(row[3] || '').trim().toLowerCase();
-    const aktif = String(row[1] || '').trim();
-    const nama = String(row[2] || '').trim().toLowerCase();
-    if (!mykad && !nama) return '';
-    return [mykad, kelas, aktif, nama].join('|');
-  }
-  // JadualGuru, RPH, RPT, KelasMurid, PBD menggunakan Lajur A ('id')
+  // JadualGuru, RPH, RPT, PBD, KehadiranMurid, GoogleClassroom menggunakan Lajur A ('id')
   return String(row[0] || '').trim();
+}
+
+function remapRowByHeaders_(srcRow, srcHeader, targetHeader) {
+  const srcIdxByName = {};
+  for (let i = 0; i < srcHeader.length; i++) {
+    const k = String(srcHeader[i] || '').trim().toLowerCase();
+    if (k && srcIdxByName[k] === undefined) srcIdxByName[k] = i;
+  }
+  const out = [];
+  for (let j = 0; j < targetHeader.length; j++) {
+    const tk = String(targetHeader[j] || '').trim().toLowerCase();
+    if (tk && srcIdxByName[tk] !== undefined) {
+      const val = srcRow[srcIdxByName[tk]];
+      out.push(val !== undefined && val !== null ? val : '');
+    } else if (srcIdxByName[tk] === undefined && j < srcRow.length && !tk) {
+      out.push(srcRow[j] !== undefined && srcRow[j] !== null ? srcRow[j] : '');
+    } else {
+      out.push('');
+    }
+  }
+  return out;
+}
+
+function buildMergedHeader_(dstHeader, srcHeader) {
+  const out = [];
+  const seen = {};
+  const add = (h) => {
+    const raw = String(h || '').trim();
+    const key = raw.toLowerCase();
+    if (!raw || seen[key]) return;
+    seen[key] = true;
+    out.push(raw);
+  };
+  (dstHeader || []).forEach(add);
+  (srcHeader || []).forEach(add);
+  return out.length > 0 ? out : (srcHeader || []);
 }
 
 function padRowToCols_(row, numCols) {
@@ -1873,8 +1962,18 @@ function backupRestoreTabsAsOwner_(payload) {
     if (backupFile.isTrashed && backupFile.isTrashed()) {
       throw new Error('Fail sandaran berada dalam Trash.');
     }
+    if (backupFile.getMimeType() !== MimeType.GOOGLE_SHEETS) {
+      throw new Error('Fail sandaran yang dipilih bukan Google Sheets yang sah.');
+    }
     const backupSs = SpreadsheetApp.openById(fileId);
     const liveSs = SpreadsheetApp.openById(health.sheetId);
+    const liveTetapanSh = liveSs.getSheetByName('TetapanSesi');
+    const liveStatus = liveTetapanSh ? String(readKeyValueSheet_(liveTetapanSh).map.status_sesi || '').trim().toLowerCase() : '';
+    if (liveStatus === 'arkib' && p.confirmArkibOverride !== true) {
+      throw new Error(
+        `Sesi ${targetSesi} berstatus arkib. Sahkan pemulihan tab bencana (confirmArkibOverride) sebelum meneruskan.`,
+      );
+    }
 
     // Langkah Wajib: Pra-Sandaran Keselamatan Automatik sebelum meminda data hidup
     const preRestoreCopy = createPreRestoreSafetyCopy_(targetSesi, health.sheetId);
@@ -1911,12 +2010,12 @@ function backupRestoreTabsAsOwner_(payload) {
       const dstValues = dstSh.getLastRow() > 0 ? dstSh.getDataRange().getValues() : [];
       const srcHeader = srcValues[0] || [];
       const dstHeader = dstValues[0] || [];
-      const numCols = Math.max(srcHeader.length, dstHeader.length, 1);
+      const targetHeader = buildMergedHeader_(dstHeader, srcHeader);
+      const numCols = Math.max(targetHeader.length, srcHeader.length, dstHeader.length, 1);
 
       if (mode === 'replace_all') {
-        const headerRow = srcHeader.length > 0 ? srcHeader : dstHeader;
-        const srcDataRows = srcValues.slice(1);
-        writeSheetRowsSafe_(dstSh, 1, [headerRow], numCols);
+        const srcDataRows = srcValues.slice(1).map((r) => remapRowByHeaders_(r, srcHeader, targetHeader));
+        writeSheetRowsSafe_(dstSh, 1, [targetHeader], numCols);
         if (srcDataRows.length > 0) {
           writeSheetRowsSafe_(dstSh, 2, srcDataRows, numCols);
         }
@@ -1931,26 +2030,25 @@ function backupRestoreTabsAsOwner_(payload) {
           totalRows: srcDataRows.length,
         });
       } else {
-        // merge_missing
-        if (dstValues.length === 0) {
-          writeSheetRowsSafe_(dstSh, 1, [srcHeader], numCols);
+        // merge_missing (pemetaan mengikut nama pengepala supaya selamat merentas versi skema)
+        if (dstValues.length === 0 || targetHeader.length > dstHeader.length) {
+          writeSheetRowsSafe_(dstSh, 1, [targetHeader], numCols);
         }
         const existingKeys = {};
         for (let d = 1; d < dstValues.length; d++) {
-          const dk = getBackupTabRowKey_(tabName, dstValues[d]);
+          const dk = getBackupTabRowKey_(tabName, remapRowByHeaders_(dstValues[d], dstHeader, targetHeader));
           if (dk) existingKeys[dk] = true;
         }
 
         const rowsToAppend = [];
         for (let s = 1; s < srcValues.length; s++) {
-          const sRow = srcValues[s];
-          const sk = getBackupTabRowKey_(tabName, sRow);
+          const mappedRow = remapRowByHeaders_(srcValues[s], srcHeader, targetHeader);
+          const sk = getBackupTabRowKey_(tabName, mappedRow);
           if (sk && !existingKeys[sk]) {
             existingKeys[sk] = true;
-            rowsToAppend.push(sRow);
+            rowsToAppend.push(mappedRow);
           } else if (!sk) {
-            // Baris tanpa kunci unik hanya disalin jika tab sasaran kosong sebelumnya
-            if (dstValues.length <= 1) rowsToAppend.push(sRow);
+            if (dstValues.length <= 1) rowsToAppend.push(mappedRow);
           }
         }
 
@@ -1976,7 +2074,9 @@ function backupRestoreTabsAsOwner_(payload) {
     if (restoredTabNames.indexOf('SenaraiGSGuru') !== -1 && typeof loadSessionGsGuruFromSheet_ === 'function') {
       try {
         loadSessionGsGuruFromSheet_(targetSesi);
-      } catch (e1) {}
+      } catch (e1) {
+        Logger.log(`backupRestoreTabsAsOwner_ refresh SenaraiGSGuru warning (${targetSesi}): ${e1?.message || e1}`);
+      }
     }
     if (restoredTabNames.indexOf('KalendarCuti') !== -1) {
       try {
@@ -1992,12 +2092,29 @@ function backupRestoreTabsAsOwner_(payload) {
         if (typeof getCutiListAsOwner_ === 'function') {
           sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, getCutiListAsOwner_(targetSesi), CACHE_TTL_SECONDS);
         }
-      } catch (e2) {}
+      } catch (e2) {
+        Logger.log(`backupRestoreTabsAsOwner_ refresh KalendarCuti warning (${targetSesi}): ${e2?.message || e2}`);
+      }
+    }
+    if (restoredTabNames.indexOf('KehadiranMurid') !== -1 || restoredTabNames.indexOf('PBD') !== -1) {
+      try {
+        const rmPrefix = typeof REKOD_MURID_BOOTSTRAP_CACHE_PREFIX === 'string'
+          ? REKOD_MURID_BOOTSTRAP_CACHE_PREFIX
+          : 'RM_BOOT_V2_';
+        CacheService.getScriptCache().remove(`${rmPrefix}${targetSesi}`);
+        if (typeof robustCacheInvalidate === 'function') {
+          robustCacheInvalidate(`${rmPrefix}${targetSesi}`);
+        }
+      } catch (e3) {
+        Logger.log(`backupRestoreTabsAsOwner_ invalidate RM_BOOT warning (${targetSesi}): ${e3?.message || e3}`);
+      }
     }
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
-      } catch (e4) {}
+      } catch (e4) {
+        Logger.log(`backupRestoreTabsAsOwner_ invalidate Pantau warning (${targetSesi}): ${e4?.message || e4}`);
+      }
     }
 
     return {
@@ -2075,8 +2192,15 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
   let backupMap = {};
   if (backupFileId) {
     try {
-      backupMap = readGsGuruMapFromSpreadsheet_(SpreadsheetApp.openById(backupFileId));
-    } catch (bErr) {}
+      const bf = DriveApp.getFileById(backupFileId);
+      if (bf && (!bf.isTrashed || !bf.isTrashed()) && bf.getMimeType() === MimeType.GOOGLE_SHEETS) {
+        backupMap = readGsGuruMapFromSpreadsheet_(SpreadsheetApp.openById(backupFileId));
+      } else {
+        Logger.log(`backupAuditPersonalSheetsAsOwner_ invalid backup file skipped: ${backupFileId}`);
+      }
+    } catch (bErr) {
+      Logger.log(`backupAuditPersonalSheetsAsOwner_ open backup warning: ${bErr?.message || bErr}`);
+    }
   }
 
   const mergedEmailSet = {};
@@ -2133,9 +2257,10 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     let hasRphTab = false;
     let hasPbdTab = false;
     let hasKehadiranTab = false;
+    let hasGoogleClassroomTab = false;
     let hasEditorAccess = false;
     let isSheetOwner = false;
-    const tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0, KehadiranMurid: 0 };
+    const tabCounts = { JadualGuru: 0, RPH: 0, PBD: 0, KehadiranMurid: 0, GoogleClassroom: 0 };
 
     if (sheetId) {
       try {
@@ -2150,14 +2275,17 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
           const shR = pSs.getSheetByName('RPH');
           const shP = pSs.getSheetByName('PBD');
           const shK = pSs.getSheetByName('KehadiranMurid');
+          const shGc = pSs.getSheetByName('GoogleClassroom');
           hasJadualTab = !!shJ;
           hasRphTab = !!shR;
           hasPbdTab = !!shP;
           hasKehadiranTab = !!shK;
+          hasGoogleClassroomTab = !!shGc;
           tabCounts.JadualGuru = shJ ? Math.max(0, shJ.getLastRow() - 1) : 0;
           tabCounts.RPH = shR ? Math.max(0, shR.getLastRow() - 1) : 0;
           tabCounts.PBD = shP ? Math.max(0, shP.getLastRow() - 1) : 0;
           tabCounts.KehadiranMurid = shK ? Math.max(0, shK.getLastRow() - 1) : 0;
+          tabCounts.GoogleClassroom = shGc ? Math.max(0, shGc.getLastRow() - 1) : 0;
 
           isSheetOwner = isDriveItemOwnedBy_(sFile, email);
 
@@ -2206,13 +2334,14 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
     } else if (!folderExists) {
       status = 'FOLDER_HILANG';
       issueSummary = 'Fail Sheet wujud tetapi folder peribadi guru tiada.';
-    } else if (!hasJadualTab || !hasRphTab || !hasPbdTab || !hasKehadiranTab) {
+    } else if (!hasJadualTab || !hasRphTab || !hasPbdTab || !hasKehadiranTab || !hasGoogleClassroomTab) {
       status = 'TAB_TIDAK_LENGKAP';
       const missingTabs = [];
       if (!hasJadualTab) missingTabs.push('JadualGuru');
       if (!hasRphTab) missingTabs.push('RPH');
       if (!hasPbdTab) missingTabs.push('PBD');
       if (!hasKehadiranTab) missingTabs.push('KehadiranMurid');
+      if (!hasGoogleClassroomTab) missingTabs.push('GoogleClassroom');
       issueSummary = 'Tabsheet hilang: ' + missingTabs.join(', ');
     } else if (isActiveInSession && !hasEditorAccess) {
       status = 'AKSES_TERPUTUS';
@@ -2238,6 +2367,7 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
       hasRphTab: hasRphTab,
       hasPbdTab: hasPbdTab,
       hasKehadiranTab: hasKehadiranTab,
+      hasGoogleClassroomTab: hasGoogleClassroomTab,
       hasEditorAccess: hasEditorAccess,
       isSheetOwner: isSheetOwner,
       tabCounts: tabCounts,
@@ -2378,10 +2508,24 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
       throw new Error('Fail Sheet Sesi RPH-' + targetSesi + ' tidak ditemui.');
     }
     const liveSs = SpreadsheetApp.openById(health.sheetId);
+    const liveTetapanSh = liveSs.getSheetByName('TetapanSesi');
+    const liveStatus = liveTetapanSh ? String(readKeyValueSheet_(liveTetapanSh).map.status_sesi || '').trim().toLowerCase() : '';
+    if (liveStatus === 'arkib' && p.confirmArkibOverride !== true) {
+      throw new Error(
+        `Sesi ${targetSesi} berstatus arkib. Sahkan pemulihan Sheet Peribadi bencana (confirmArkibOverride) sebelum meneruskan.`,
+      );
+    }
 
     let sourceSs = liveSs;
     if (sourceType === 'backup_file') {
       if (!backupFileId) throw new Error('Fail sandaran sumber diperlukan apabila memilih sumber Fail Sandaran.');
+      const srcFile = DriveApp.getFileById(backupFileId);
+      if (srcFile.isTrashed && srcFile.isTrashed()) {
+        throw new Error('Fail sandaran sumber berada dalam Trash.');
+      }
+      if (srcFile.getMimeType() !== MimeType.GOOGLE_SHEETS) {
+        throw new Error('Fail sandaran sumber bukan Google Sheets yang sah.');
+      }
       sourceSs = SpreadsheetApp.openById(backupFileId);
     }
 
@@ -2513,64 +2657,40 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
           personalFile.moveTo(teacherFolder);
           wasRecreated = true;
           recreatedCount++;
-
-          writePersonalTabDataSafe_(personalSs, 'JadualGuru', [], 'recreate_or_replace');
-          writePersonalTabDataSafe_(personalSs, 'RPH', [], 'recreate_or_replace');
-          writePersonalTabDataSafe_(personalSs, 'PBD', [], 'recreate_or_replace');
-          writePersonalTabDataSafe_(personalSs, 'KehadiranMurid', [], 'recreate_or_replace');
-          writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', [], 'recreate_or_replace');
-          const defSheet = personalSs.getSheetByName('Sheet1');
-          if (defSheet) {
-            try {
-              personalSs.deleteSheet(defSheet);
-            } catch (delS1Err) {}
-          }
         }
 
         if (isTeacherActiveInSession && personalFile && !isDriveItemOwnedBy_(personalFile, email)) {
           try {
             personalFile.addEditor(email);
-          } catch (edErr2) {}
+          } catch (edErr2) {
+            Logger.log(`backupRestorePersonalSheetsAsOwner_ addEditor warning (${email}): ${edErr2?.message || edErr2}`);
+          }
         }
 
         const personalSheetId = personalSs.getId();
 
-        // 3. Salin data JadualGuru, RPH & PBD milik guru berkenaan
-        const addedJ = writePersonalTabDataSafe_(
-          personalSs,
-          'JadualGuru',
-          idxJadual.byEmail[email] || [],
-          wasRecreated ? 'recreate_or_replace' : restoreMode,
-        );
-        const addedR = writePersonalTabDataSafe_(
-          personalSs,
-          'RPH',
-          idxRph.byEmail[email] || [],
-          wasRecreated ? 'recreate_or_replace' : restoreMode,
-        );
-        const addedP = writePersonalTabDataSafe_(
-          personalSs,
-          'PBD',
-          idxPbd.byEmail[email] || [],
-          wasRecreated ? 'recreate_or_replace' : restoreMode,
-        );
+        // 3. Salin data 5 tab milik guru berkenaan (sekali sahaja, tanpa penulisan berganda semasa bina semula)
+        const targetMode = wasRecreated ? 'recreate_or_replace' : restoreMode;
+        const addedJ = writePersonalTabDataSafe_(personalSs, 'JadualGuru', idxJadual.byEmail[email] || [], targetMode);
+        const addedR = writePersonalTabDataSafe_(personalSs, 'RPH', idxRph.byEmail[email] || [], targetMode);
+        const addedP = writePersonalTabDataSafe_(personalSs, 'PBD', idxPbd.byEmail[email] || [], targetMode);
         let addedK = 0;
-        if ((idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) || personalSs.getSheetByName('KehadiranMurid')) {
-          addedK = writePersonalTabDataSafe_(
-            personalSs,
-            'KehadiranMurid',
-            idxKehadiran.byEmail[email] || [],
-            wasRecreated ? 'recreate_or_replace' : restoreMode,
-          );
+        if (wasRecreated || (idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) || personalSs.getSheetByName('KehadiranMurid')) {
+          addedK = writePersonalTabDataSafe_(personalSs, 'KehadiranMurid', idxKehadiran.byEmail[email] || [], targetMode);
         }
         let addedGc = 0;
-        if ((idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) || personalSs.getSheetByName('GoogleClassroom')) {
-          addedGc = writePersonalTabDataSafe_(
-            personalSs,
-            'GoogleClassroom',
-            idxGc.byEmail[email] || [],
-            wasRecreated ? 'recreate_or_replace' : restoreMode,
-          );
+        if (wasRecreated || (idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) || personalSs.getSheetByName('GoogleClassroom')) {
+          addedGc = writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', idxGc.byEmail[email] || [], targetMode);
+        }
+        if (wasRecreated) {
+          const defSheet = personalSs.getSheetByName('Sheet1');
+          if (defSheet) {
+            try {
+              personalSs.deleteSheet(defSheet);
+            } catch (delS1Err) {
+              Logger.log(`backupRestorePersonalSheetsAsOwner_ delete Sheet1 warning (${email}): ${delS1Err?.message || delS1Err}`);
+            }
+          }
         }
 
         restoredRows.jadual += addedJ;
