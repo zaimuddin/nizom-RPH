@@ -128,12 +128,135 @@
       border-color: #1d4ed8;
     }
   }
+
+  /* Mod Sebab Tidak Hadir (SharedKehadiranModal) */
+  .kehad-sebab-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.65rem;
+    border-radius: 0.75rem;
+    border-width: 1.5px;
+    border-style: solid;
+    font-size: 11px;
+    font-weight: 800;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .kehad-sebab-toggle-btn.is-off {
+    background-color: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  .kehad-sebab-toggle-btn.is-off:hover:not(:disabled) {
+    background-color: #fef3c7;
+    border-color: #f59e0b;
+    color: #78350f;
+  }
+  .kehad-sebab-toggle-btn.is-on {
+    background: linear-gradient(135deg, #d97706 0%, #e11d48 100%);
+    border-color: #b45309;
+    color: #ffffff;
+    box-shadow: 0 3px 10px -2px rgba(217, 119, 6, 0.35);
+  }
+  .kehad-sebab-toggle-btn.is-on:hover:not(:disabled) {
+    background: linear-gradient(135deg, #b45309 0%, #be123c 100%);
+    border-color: #92400e;
+  }
+  .kehad-sebab-row {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 0.625rem 0.75rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kehad-sebab-row:focus-within {
+    border-color: #f43f5e;
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);
+  }
+  .kehad-sebab-input-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 0.65rem;
+    background-color: #ffffff;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kehad-sebab-input-wrap:focus-within {
+    border-color: #e11d48;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.14);
+  }
+  .kehad-sebab-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #0f172a;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+  .kehad-sebab-input::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .kehad-sebab-chevron-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.55rem;
+    border-left: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    color: #475569;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
+  }
+  .kehad-sebab-chevron-btn:hover:not(:disabled) {
+    background-color: #fff1f2;
+    color: #be123c;
+  }
+  .kehad-sebab-menu {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.85rem;
+    box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28), 0 4px 12px -2px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+  }
+  .kehad-sebab-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #1e293b;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+  .kehad-sebab-menu-item:hover {
+    background-color: #fff1f2;
+    color: #9f1239;
+  }
 </style>
 
 <script>
   ((global) => {
     const CACHE_PREFIX = 'nRPH_kehadiran_students_v1_';
     const TT_PREF_CACHE_PREFIX = 'nRPH_tt_pref_v1_';
+    const SEBAB_TH_CACHE_KEY = 'nRPH_sebab_th_list_v1';
+    const DEFAULT_SEBAB_TH_PRESETS = [
+      'Demam / Cuti Sakit',
+      'Urusan Keluarga',
+      'Aktiviti / Wakil Sekolah',
+      'Temujanji Klinik / Hospital',
+      'Kematian Keluarga',
+      'Tiada Makluman',
+    ];
     const CACHE_TTL_MS = 30 * 60 * 1000;
     const pendingStudentFetches = {};
 
@@ -141,6 +264,120 @@
     const normalizeSpaceTrim = (val) => String(val || '').replace(/\s+/g, ' ').trim();
     const isJadualGantiSubjectClient = (mp) =>
       normalizeSpaceTrim(mp).toLowerCase() === 'jadual ganti';
+
+    const isLikelyMykadToken = (token) => {
+      const clean = String(token || '').replace(/\s+/g, '').trim().toUpperCase();
+      return Boolean(clean && /\d/.test(clean) && /^[0-9A-Z-]{5,24}$/.test(clean));
+    };
+
+    const normalizeReasonKeyClient = (rawKey) => {
+      const clean = normalizeSpaceUpper(rawKey);
+      if (!clean) return '';
+      const noSpace = clean.replace(/\s+/g, '');
+      if (isLikelyMykadToken(noSpace)) return noSpace;
+      return clean;
+    };
+
+    const extractStudentReasonKey = (studentOrStr) => {
+      if (!studentOrStr) return '';
+      if (typeof studentOrStr === 'object') {
+        const mk = String(studentOrStr.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
+        if (isLikelyMykadToken(mk)) return mk;
+        const rawVal = normalizeSpaceTrim(studentOrStr.value || studentOrStr.nama || '');
+        if (!rawVal) return '';
+        return extractStudentReasonKey(rawVal);
+      }
+      const clean = normalizeSpaceTrim(studentOrStr);
+      if (!clean) return '';
+      const idx = clean.lastIndexOf(' ');
+      if (idx > 0) {
+        const maybeId = clean.substring(idx + 1).replace(/\s+/g, '').trim().toUpperCase();
+        if (isLikelyMykadToken(maybeId)) return maybeId;
+      }
+      return clean.toUpperCase();
+    };
+
+    const parseBersebabJsonClient = (rawVal) => {
+      const out = {};
+      if (!rawVal) return out;
+      let obj = null;
+      if (typeof rawVal === 'object' && !Array.isArray(rawVal)) {
+        obj = rawVal;
+      } else {
+        const str = String(rawVal || '').trim();
+        if (!str || str.charAt(0) !== '{') return out;
+        try {
+          const parsed = JSON.parse(str);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            obj = parsed;
+          }
+        } catch (e) {
+          return out;
+        }
+      }
+      if (!obj) return out;
+      Object.keys(obj).forEach((k) => {
+        const normKey = normalizeReasonKeyClient(k);
+        const reason = normalizeSpaceTrim(obj[k]).slice(0, 200);
+        if (normKey && reason) {
+          out[normKey] = reason;
+        }
+      });
+      return out;
+    };
+
+    const getStudentReasonFromMap = (bersebabRaw, studentOrStr) => {
+      const map = parseBersebabJsonClient(bersebabRaw);
+      const keys = Object.keys(map);
+      if (keys.length === 0) return '';
+      const primaryKey = extractStudentReasonKey(studentOrStr);
+      if (primaryKey && map[primaryKey]) return map[primaryKey];
+      const fallbackStr = typeof studentOrStr === 'object'
+        ? normalizeSpaceUpper(studentOrStr.value || studentOrStr.nama || '')
+        : normalizeSpaceUpper(studentOrStr);
+      if (fallbackStr && map[fallbackStr]) return map[fallbackStr];
+      return '';
+    };
+
+    const dedupeSebabThListClient = (list) => {
+      const seen = {};
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((item) => {
+        const clean = normalizeSpaceTrim(item).slice(0, 200);
+        if (!clean) return;
+        const k = clean.toLowerCase();
+        if (!seen[k]) {
+          seen[k] = true;
+          out.push(clean);
+        }
+      });
+      return out.slice(0, 60);
+    };
+
+    const mergeSebabThTextsClient = (newTexts, existingList) =>
+      dedupeSebabThListClient([...(Array.isArray(newTexts) ? newTexts : []), ...(Array.isArray(existingList) ? existingList : [])]);
+
+    const getCachedSebabThList = () => {
+      try {
+        const raw = localStorage.getItem(SEBAB_TH_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return null;
+        return dedupeSebabThListClient(parsed);
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const setCachedSebabThList = (list) => {
+      try {
+        const clean = dedupeSebabThListClient(list);
+        localStorage.setItem(SEBAB_TH_CACHE_KEY, JSON.stringify(clean));
+        return clean;
+      } catch (e) {
+        return dedupeSebabThListClient(list);
+      }
+    };
 
     const getTtPrefMapKey = (mp, kelas) => {
       const m = normalizeSpaceUpper(mp);
@@ -186,13 +423,17 @@
     const parseNameAndMykadClient = (rawEntry) => {
       const s = normalizeSpaceTrim(rawEntry);
       if (!s) return { value: '', nama: '', mykad: '' };
-      const match = s.match(/^(.+?)\s+([0-9A-Za-z-]{6,20})$/);
-      if (match) {
-        return {
-          value: `${normalizeSpaceTrim(match[1])} ${match[2].trim()}`,
-          nama: normalizeSpaceTrim(match[1]),
-          mykad: match[2].trim().toUpperCase(),
-        };
+      const idx = s.lastIndexOf(' ');
+      if (idx > 0) {
+        const maybeId = s.substring(idx + 1).trim();
+        const maybeName = normalizeSpaceTrim(s.substring(0, idx));
+        if (maybeName && isLikelyMykadToken(maybeId)) {
+          return {
+            value: `${maybeName} ${maybeId}`,
+            nama: maybeName,
+            mykad: maybeId.toUpperCase(),
+          };
+        }
       }
       return { value: s, nama: s, mykad: '' };
     };
@@ -382,9 +623,11 @@
       loading: false,
       error: '',
       activeTab: 'tidak_hadir', // Lalai kiri: 'Tanda Tidak Hadir ( <count> )'
+      showSebabMode: false,
       students: [],
       absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
       ttMap: {}, // key: value.toUpperCase() => true jika Tidak Terlibat
+      reasonsMap: {}, // key: reasonKey (MyKad / fallback nama) => teks sebab
       autoPrefilledTtCount: 0,
       recordId: '',
       idRph: '',
@@ -417,6 +660,11 @@
             const k = normalizeSpaceUpper(entry);
             if (k && !ttMap[k]) absentMap[k] = true;
           });
+          const reasonsMap =
+            action.bersebabJson !== undefined
+              ? parseBersebabJsonClient(action.bersebabJson)
+              : state.reasonsMap;
+          const absentCount = Object.keys(absentMap).length;
           return {
             ...state,
             loading: false,
@@ -424,6 +672,8 @@
             students,
             absentMap,
             ttMap,
+            reasonsMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
             autoPrefilledTtCount: Number(action.autoPrefilledTtCount) || 0,
             recordId: action.recordId !== undefined ? action.recordId : state.recordId,
             idRph: action.idRph !== undefined ? action.idRph : state.idRph,
@@ -435,16 +685,42 @@
           Object.keys(nextTtMap).forEach((k) => {
             delete nextAbsentMap[k];
           });
+          const absentCount = Object.keys(nextAbsentMap).length;
           return {
             ...state,
             ttMap: nextTtMap,
             absentMap: nextAbsentMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
             autoPrefilledTtCount: Object.keys(nextTtMap).length,
           };
         }
         case 'SET_TAB': {
           const valid = ['tidak_hadir', 'hadir', 'tidak_terlibat'];
-          return { ...state, activeTab: valid.includes(action.tab) ? action.tab : 'tidak_hadir' };
+          const nextTab = valid.includes(action.tab) ? action.tab : 'tidak_hadir';
+          return {
+            ...state,
+            activeTab: nextTab,
+            showSebabMode: nextTab === 'tidak_hadir' ? state.showSebabMode : false,
+          };
+        }
+        case 'TOGGLE_SEBAB_MODE': {
+          if (state.activeTab !== 'tidak_hadir') return { ...state, showSebabMode: false };
+          const hasAbsent = Object.keys(state.absentMap).length > 0;
+          if (!hasAbsent) return { ...state, showSebabMode: false };
+          const nextVal = action.value !== undefined ? Boolean(action.value) : !state.showSebabMode;
+          return { ...state, showSebabMode: nextVal };
+        }
+        case 'SET_STUDENT_REASON': {
+          const rKey = normalizeReasonKeyClient(action.reasonKey);
+          if (!rKey) return state;
+          const nextReasons = { ...state.reasonsMap };
+          const rawVal = String(action.value || '').slice(0, 200);
+          if (rawVal === '') {
+            delete nextReasons[rKey];
+          } else {
+            nextReasons[rKey] = rawVal;
+          }
+          return { ...state, reasonsMap: nextReasons };
         }
         case 'TOGGLE_ABSENT': {
           const key = normalizeSpaceUpper(action.key);
@@ -455,7 +731,12 @@
           } else {
             nextMap[key] = true;
           }
-          return { ...state, absentMap: nextMap };
+          const absentCount = Object.keys(nextMap).length;
+          return {
+            ...state,
+            absentMap: nextMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
+          };
         }
         case 'TOGGLE_TT': {
           const key = normalizeSpaceUpper(action.key);
@@ -469,7 +750,13 @@
             // Apabila dipindahkan ke Tidak Terlibat, kosongkan tanda TH supaya jika dinyahpilih nanti kembali Hadir
             delete nextAbsentMap[key];
           }
-          return { ...state, ttMap: nextTtMap, absentMap: nextAbsentMap };
+          const absentCount = Object.keys(nextAbsentMap).length;
+          return {
+            ...state,
+            ttMap: nextTtMap,
+            absentMap: nextAbsentMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
+          };
         }
         case 'SET_ALL_IN_ACTIVE_TAB': {
           const markChecked = Boolean(action.checked);
@@ -488,7 +775,12 @@
               if (k && !state.ttMap[k]) nextMap[k] = true;
             });
           }
-          return { ...state, absentMap: nextMap };
+          const absentCount = Object.keys(nextMap).length;
+          return {
+            ...state,
+            absentMap: nextMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
+          };
         }
         default:
           return state;
@@ -505,12 +797,56 @@
       initialRecord = null,
       initialStudents = null,
       tidakTerlibatPrefsMap = null,
+      sebabThList = null,
+      onSebabThListChange = null,
       managementUrl = '',
     }) => {
-      const { useReducer, useEffect, useMemo, useCallback, useRef } = global.React;
+      const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
       const html = global.html || global.htm.bind(global.React.createElement);
       const [state, dispatch] = useReducer(kehadiranModalReducer, undefined, getInitialModalState);
+      const [savedSebabList, setSavedSebabList] = useState(() => {
+        if (Array.isArray(sebabThList)) return dedupeSebabThListClient(sebabThList);
+        return getCachedSebabThList() || [];
+      });
+      const [openMenuInfo, setOpenMenuInfo] = useState(null); // { reasonKey, top, left, width, maxHeight }
+      const [deletingReasonText, setDeletingReasonText] = useState('');
+      const menuPortalRef = useRef(null);
       const userTouchedTtRef = useRef(false);
+
+      useEffect(() => {
+        if (Array.isArray(sebabThList)) {
+          const clean = setCachedSebabThList(sebabThList);
+          setSavedSebabList(clean);
+        }
+      }, [sebabThList]);
+
+      // Tutup menu chevron apabila modal ditutup, keluar mod Sebab, klik luar, atau tatal/ubah saiz
+      useEffect(() => {
+        if (!isOpen || !state.showSebabMode) {
+          setOpenMenuInfo(null);
+        }
+      }, [isOpen, state.showSebabMode]);
+
+      useEffect(() => {
+        if (!openMenuInfo) return undefined;
+        const handleOutsideMouseDown = (ev) => {
+          if (menuPortalRef.current && menuPortalRef.current.contains(ev.target)) return;
+          if (ev.target && ev.target.closest && ev.target.closest('[data-sebab-chevron-trigger="true"]')) return;
+          setOpenMenuInfo(null);
+        };
+        const handleKeyDown = (ev) => {
+          if (ev.key === 'Escape') setOpenMenuInfo(null);
+        };
+        const handleViewportChange = () => setOpenMenuInfo(null);
+        document.addEventListener('mousedown', handleOutsideMouseDown);
+        document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('resize', handleViewportChange);
+        return () => {
+          document.removeEventListener('mousedown', handleOutsideMouseDown);
+          document.removeEventListener('keydown', handleKeyDown);
+          window.removeEventListener('resize', handleViewportChange);
+        };
+      }, [openMenuInfo]);
 
       const safeContext = context || {};
       const className = normalizeSpaceTrim(safeContext.kelas || (initialRecord && initialRecord.kelas) || '');
@@ -526,6 +862,21 @@
         if (!isOpen) return undefined;
         let cancelled = false;
         userTouchedTtRef.current = false;
+
+        // Segerak senarai teks sebab daripada UserProperties pelayan (untuk konsistensi merentas peranti)
+        const cachedReasons = Array.isArray(sebabThList) ? dedupeSebabThListClient(sebabThList) : getCachedSebabThList();
+        if (Array.isArray(cachedReasons)) {
+          setSavedSebabList(cachedReasons);
+        }
+        callGasKehadiranModal('apiGetTeacherSebabThList')
+          .then((res) => {
+            if (!cancelled && res?.success && Array.isArray(res.list)) {
+              const clean = setCachedSebabThList(res.list);
+              setSavedSebabList(clean);
+              if (typeof onSebabThListChange === 'function') onSebabThListChange(clean);
+            }
+          })
+          .catch(() => { });
 
         const isNewEntry = !targetKehadiranId && !initialRecord;
         const ttMapKey = getTtPrefMapKey(subjectName, className);
@@ -555,6 +906,7 @@
             students: mergedImmediate,
             tidakHadirList: initialRecord.tidak_hadir || [],
             tidakTerlibatList: isJadualGanti ? [] : (initialRecord.tidak_terlibat || []),
+            bersebabJson: initialRecord.bersebab_json || {},
             autoPrefilledTtCount: 0,
             recordId: initialRecord.id || targetKehadiranId,
             idRph: initialRecord.id_rph || targetRphId,
@@ -573,6 +925,7 @@
             students: mergedImmediate,
             tidakHadirList: [],
             tidakTerlibatList: canAutoPrefillTt ? immediatePrefList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+            bersebabJson: {},
             autoPrefilledTtCount: autoMatched.length,
             recordId: '',
             idRph: targetRphId,
@@ -626,6 +979,7 @@
                   students: finalStudents,
                   tidakHadirList: fetchedRecord.tidak_hadir || [],
                   tidakTerlibatList: isJadualGanti ? [] : (fetchedRecord.tidak_terlibat || []),
+                  bersebabJson: fetchedRecord.bersebab_json || {},
                   autoPrefilledTtCount: 0,
                   recordId: fetchedRecord.id || targetKehadiranId,
                   idRph: fetchedRecord.id_rph || targetRphId,
@@ -639,6 +993,7 @@
                     students: finalStudents,
                     tidakHadirList: [],
                     tidakTerlibatList: canAutoPrefillTt ? autoList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+                    bersebabJson: {},
                     autoPrefilledTtCount: autoMatched.length,
                     recordId: '',
                     idRph: targetRphId,
@@ -742,6 +1097,79 @@
         return { hadir, tidakHadir, tidakTerlibat, terlibat, jumlah: terlibat };
       }, [state.students, state.absentMap, state.ttMap]);
 
+      const absentStudentsList = useMemo(() => {
+        const list = (state.students || []).filter((stu) => {
+          const k = stu.value.toUpperCase();
+          return !state.ttMap[k] && Boolean(state.absentMap[k]);
+        });
+        return list.sort((a, b) =>
+          String(a.nama || '').localeCompare(String(b.nama || ''), 'ms', { sensitivity: 'base' }),
+        );
+      }, [state.students, state.absentMap, state.ttMap]);
+
+      const filledReasonCount = useMemo(() => {
+        let filled = 0;
+        absentStudentsList.forEach((stu) => {
+          const rKey = extractStudentReasonKey(stu);
+          if (rKey && normalizeSpaceTrim(state.reasonsMap[rKey])) {
+            filled += 1;
+          }
+        });
+        return filled;
+      }, [absentStudentsList, state.reasonsMap]);
+
+      const filteredDefaultPresets = useMemo(() => {
+        const savedLowerSet = new Set(savedSebabList.map((s) => s.toLowerCase()));
+        return DEFAULT_SEBAB_TH_PRESETS.filter((p) => !savedLowerSet.has(p.toLowerCase()));
+      }, [savedSebabList]);
+
+      const handleOpenReasonMenu = useCallback((ev, reasonKey) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (openMenuInfo && openMenuInfo.reasonKey === reasonKey) {
+          setOpenMenuInfo(null);
+          return;
+        }
+        const triggerEl = ev.currentTarget;
+        const wrapEl = triggerEl.closest('.kehad-sebab-input-wrap') || triggerEl;
+        const rect = wrapEl.getBoundingClientRect();
+        const viewportH = window.innerHeight || 720;
+        const viewportW = window.innerWidth || 1024;
+        const spaceBelow = viewportH - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const desiredH = 260;
+        const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+        const maxHeight = Math.max(130, Math.min(desiredH, openUp ? spaceAbove : spaceBelow));
+        const width = Math.max(220, Math.min(rect.width, viewportW - 24));
+        const left = Math.max(12, Math.min(rect.left, viewportW - width - 12));
+        const top = openUp ? Math.max(12, rect.top - maxHeight - 4) : rect.bottom + 4;
+        setOpenMenuInfo({ reasonKey, top, left, width, maxHeight, openUp });
+      }, [openMenuInfo]);
+
+      const handleDeleteSavedReason = useCallback((ev, text) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const targetLower = normalizeSpaceTrim(text).toLowerCase();
+        if (!targetLower) return;
+        const optimistic = savedSebabList.filter((item) => item.toLowerCase() !== targetLower);
+        setSavedSebabList(optimistic);
+        setCachedSebabThList(optimistic);
+        if (typeof onSebabThListChange === 'function') onSebabThListChange(optimistic);
+        setDeletingReasonText(text);
+        callGasKehadiranModal('apiDeleteTeacherSebabThItem', text)
+          .then((res) => {
+            setDeletingReasonText('');
+            if (res?.success && Array.isArray(res.list)) {
+              const clean = setCachedSebabThList(res.list);
+              setSavedSebabList(clean);
+              if (typeof onSebabThListChange === 'function') onSebabThListChange(clean);
+            }
+          })
+          .catch(() => {
+            setDeletingReasonText('');
+          });
+      }, [savedSebabList, onSebabThListChange]);
+
       const handleToggleStudent = useCallback(
         (stuValue) => {
           if (isArchived) return;
@@ -760,12 +1188,18 @@
         const hadirArr = [];
         const tidakHadirArr = [];
         const tidakTerlibatArr = [];
+        const bersebabObj = {};
         state.students.forEach((stu) => {
           const k = stu.value.toUpperCase();
           if (!isJadualGanti && state.ttMap[k]) {
             tidakTerlibatArr.push(stu.value);
           } else if (state.absentMap[k]) {
             tidakHadirArr.push(stu.value);
+            const rKey = extractStudentReasonKey(stu);
+            const cleanReason = normalizeSpaceTrim(state.reasonsMap[rKey] || '').slice(0, 200);
+            if (rKey && cleanReason) {
+              bersebabObj[rKey] = cleanReason;
+            }
           } else {
             hadirArr.push(stu.value);
           }
@@ -780,6 +1214,14 @@
           setCachedTtPref(targetSesi, subjectName, className, tidakTerlibatArr);
         }
 
+        // Kemas kini cache tempatan teks sebab tidak hadir guru
+        const newReasons = Object.values(bersebabObj);
+        if (newReasons.length > 0) {
+          const mergedList = setCachedSebabThList(mergeSebabThTextsClient(newReasons, savedSebabList));
+          setSavedSebabList(mergedList);
+          if (typeof onSebabThListChange === 'function') onSebabThListChange(mergedList);
+        }
+
         const payload = {
           id: state.recordId || targetKehadiranId || '',
           id_rph: state.idRph || targetRphId || '',
@@ -790,6 +1232,7 @@
           hadir: hadirArr,
           tidak_hadir: tidakHadirArr,
           tidak_terlibat: tidakTerlibatArr,
+          bersebab_json: bersebabObj,
           jumlah_hadir: hadirArr.length,
           jumlah_tidak_hadir: tidakHadirArr.length,
           sesi: targetSesi,
@@ -807,8 +1250,11 @@
         state.students,
         state.absentMap,
         state.ttMap,
+        state.reasonsMap,
         state.recordId,
         state.idRph,
+        savedSebabList,
+        onSebabThListChange,
         targetKehadiranId,
         targetRphId,
         tarikhPdp,
@@ -959,7 +1405,10 @@
             `}
 
             <!-- 3. Satu Panel Utama dengan Satu Scrollbar Menegak Bersaiz Standard Sahaja -->
-            <div className="kehad-main-scroll kehad-main-panel custom-scrollbar flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4 bg-slate-50/40">
+            <div
+              className="kehad-main-scroll kehad-main-panel custom-scrollbar flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4 bg-slate-50/40"
+              onScroll=${() => { if (openMenuInfo) setOpenMenuInfo(null); }}
+            >
               ${state.loading
                 ? html`
                     <div className="h-full min-h-[220px] flex flex-col items-center justify-center gap-2.5 text-slate-500">
@@ -1002,6 +1451,140 @@
                           </svg>
                         </a>
                       `}
+                    </div>
+                  `
+                : state.activeTab === 'tidak_hadir' && state.showSebabMode && absentStudentsList.length > 0
+                ? html`
+                    <div className="kehad-sebab-panel space-y-2.5">
+                      <div className="kehad-sebab-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/80">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-amber-500 text-white inline-flex items-center justify-center shrink-0">
+                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                          </span>
+                          <span className="text-xs font-extrabold text-amber-900">
+                            ${`Sebab Ketidakhadiran (${absentStudentsList.length} Murid)`}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/90 text-amber-800 border border-amber-300 tabular-nums">
+                            ${`${filledReasonCount}/${absentStudentsList.length} diisi`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'TOGGLE_SEBAB_MODE', value: false })}
+                          className="kehad-sebab-back-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 transition-colors cursor-pointer"
+                        >
+                          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M15 18l-6-6 6-6" />
+                          </svg>
+                          <span>Senarai Murid</span>
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        ${absentStudentsList.map((stu, idx) => {
+                          const rKey = extractStudentReasonKey(stu);
+                          const currentReason = state.reasonsMap[rKey] || '';
+                          const isMenuOpen = Boolean(openMenuInfo && openMenuInfo.reasonKey === rKey);
+                          const g = inferJantinaSmart(stu);
+                          return html`
+                            <div
+                              key=${stu.value}
+                              className="kehad-sebab-row flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"
+                            >
+                              <div className="flex items-center gap-2 sm:w-[40%] lg:w-[38%] min-w-0 shrink-0">
+                                <span className="kehad-sebab-idx w-6 h-6 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 tabular-nums">
+                                  ${idx + 1}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="kehad-sebab-name text-xs font-extrabold text-slate-800 leading-snug break-words">
+                                    ${stu.nama}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    ${stu.mykad &&
+                                    html`<span className="text-[10px] font-semibold text-slate-400 tabular-nums">${stu.mykad}</span>`}
+                                    ${g &&
+                                    html`
+                                      <span
+                                        className=${`px-1.5 py-0 rounded text-[9.5px] font-bold ${
+                                          g === 'Lelaki' ? 'bg-sky-50 text-sky-700' : 'bg-pink-50 text-pink-700'
+                                        }`}
+                                      >
+                                        ${g === 'Lelaki' ? 'L' : 'P'}
+                                      </span>
+                                    `}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="kehad-sebab-input-wrap flex-1 min-w-0">
+                                <input
+                                  type="text"
+                                  value=${currentReason}
+                                  disabled=${isArchived}
+                                  maxLength="200"
+                                  placeholder="Taip atau pilih sebab tidak hadir..."
+                                  aria-label=${`Sebab tidak hadir bagi ${stu.nama}`}
+                                  onChange=${(e) =>
+                                    dispatch({
+                                      type: 'SET_STUDENT_REASON',
+                                      reasonKey: rKey,
+                                      value: e.target.value,
+                                    })}
+                                  className="kehad-sebab-input"
+                                />
+                                ${!isArchived && currentReason &&
+                                html`
+                                  <button
+                                    type="button"
+                                    title="Kosongkan sebab"
+                                    aria-label="Kosongkan sebab"
+                                    onClick=${() =>
+                                      dispatch({
+                                        type: 'SET_STUDENT_REASON',
+                                        reasonKey: rKey,
+                                        value: '',
+                                      })}
+                                    className="kehad-sebab-clear-btn inline-flex items-center justify-center px-1.5 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
+                                  >
+                                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <path d="M18 6 6 18M6 6l12 12" />
+                                    </svg>
+                                  </button>
+                                `}
+                                ${!isArchived &&
+                                html`
+                                  <button
+                                    type="button"
+                                    data-sebab-chevron-trigger="true"
+                                    aria-expanded=${isMenuOpen}
+                                    aria-haspopup="listbox"
+                                    title="Pilih daripada senarai sebab tersimpan & cadangan"
+                                    aria-label=${`Pilih sebab tersimpan bagi ${stu.nama}`}
+                                    onClick=${(ev) => handleOpenReasonMenu(ev, rKey)}
+                                    className=${`kehad-sebab-chevron-btn ${isMenuOpen ? 'is-open' : ''}`}
+                                  >
+                                    <svg
+                                      className=${`w-4 h-4 transition-transform duration-150 ${isMenuOpen ? 'rotate-180' : ''}`}
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2.4"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M6 9l6 6 6-6" />
+                                    </svg>
+                                  </button>
+                                `}
+                              </div>
+                            </div>
+                          `;
+                        })}
+                      </div>
                     </div>
                   `
                 : genderGroups.length === 0
@@ -1121,10 +1704,10 @@
                   `}
             </div>
 
-            <!-- 4. Tindakan Pukal Panel (Kiri) + Butang Batal & Simpan (Kanan) -->
+            <!-- 4. Tindakan Pukal Panel + Togol Sebab (Kiri) + Butang Batal & Simpan (Kanan) -->
             <div className="kehad-modal-footer px-3 sm:px-5 py-2.5 sm:py-3 border-t border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                ${!isArchived && !state.loading && state.students.length > 0 && (() => {
+              <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                ${!isArchived && !state.loading && state.students.length > 0 && !state.showSebabMode && (() => {
                   const isTtTab = state.activeTab === 'tidak_terlibat';
                   const isAbsentTab = state.activeTab === 'tidak_hadir';
                   const activeCount = isTtTab ? counts.tidakTerlibat : isAbsentTab ? counts.tidakHadir : counts.hadir;
@@ -1175,6 +1758,41 @@
                     </div>
                   `;
                 })()}
+                ${!state.loading &&
+                state.students.length > 0 &&
+                state.activeTab === 'tidak_hadir' &&
+                counts.tidakHadir > 0 &&
+                (!isArchived || filledReasonCount > 0) &&
+                html`
+                  <button
+                    type="button"
+                    aria-pressed=${state.showSebabMode}
+                    onClick=${() => dispatch({ type: 'TOGGLE_SEBAB_MODE' })}
+                    title=${state.showSebabMode
+                      ? 'Kembali ke paparan senarai murid'
+                      : isArchived
+                        ? 'Lihat sebab ketidakhadiran murid'
+                        : 'Rekod sebab ketidakhadiran bagi murid yang tidak hadir'}
+                    className=${`kehad-sebab-toggle-btn ${state.showSebabMode ? 'is-on' : 'is-off'}`}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                    </svg>
+                    <span className="whitespace-nowrap">Sebab</span>
+                    <span
+                      className=${`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tabular-nums ${
+                        state.showSebabMode
+                          ? 'bg-white/25 text-white'
+                          : filledReasonCount > 0
+                            ? 'bg-amber-200/80 text-amber-900'
+                            : 'bg-amber-100 text-amber-700'
+                      }`}
+                    >
+                      ${`${filledReasonCount}/${counts.tidakHadir}`}
+                    </span>
+                  </button>
+                `}
                 ${!isArchived && !state.loading && state.students.length > 0 && counts.terlibat === 0 &&
                 html`
                   <span className="text-[11px] font-bold text-rose-600">
@@ -1205,6 +1823,100 @@
               </div>
             </div>
           </div>
+
+          ${openMenuInfo &&
+          global.ReactDOM &&
+          global.ReactDOM.createPortal(
+            html`
+              <div
+                ref=${menuPortalRef}
+                role="listbox"
+                aria-label="Senarai sebab tidak hadir"
+                className="kehad-sebab-menu custom-scrollbar"
+                style=${{
+                  position: 'fixed',
+                  top: `${openMenuInfo.top}px`,
+                  left: `${openMenuInfo.left}px`,
+                  width: `${openMenuInfo.width}px`,
+                  maxHeight: `${openMenuInfo.maxHeight}px`,
+                  overflowY: 'auto',
+                  zIndex: 10090,
+                }}
+              >
+                ${savedSebabList.length > 0 &&
+                html`
+                  <div className="kehad-sebab-menu-section">
+                    <div className="kehad-sebab-menu-heading px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50/80 border-b border-rose-100 flex items-center justify-between">
+                      <span>Tersimpan Saya</span>
+                      <span className="tabular-nums opacity-75">${savedSebabList.length}</span>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      ${savedSebabList.map((reasonText) => html`
+                        <div key=${`saved-${reasonText}`} className="kehad-sebab-menu-item">
+                          <button
+                            type="button"
+                            onClick=${() => {
+                              dispatch({
+                                type: 'SET_STUDENT_REASON',
+                                reasonKey: openMenuInfo.reasonKey,
+                                value: reasonText,
+                              });
+                              setOpenMenuInfo(null);
+                            }}
+                            className="flex-1 text-left truncate cursor-pointer py-0.5"
+                            title=${reasonText}
+                          >
+                            ${reasonText}
+                          </button>
+                          <button
+                            type="button"
+                            disabled=${deletingReasonText === reasonText}
+                            onClick=${(ev) => handleDeleteSavedReason(ev, reasonText)}
+                            title="Padam teks ini daripada senarai tersimpan saya"
+                            aria-label=${`Padam ${reasonText}`}
+                            className="kehad-sebab-del-btn w-5 h-5 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                          >
+                            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M18 6 6 18M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      `)}
+                    </div>
+                  </div>
+                `}
+                ${filteredDefaultPresets.length > 0 &&
+                html`
+                  <div className="kehad-sebab-menu-section">
+                    <div className="kehad-sebab-menu-heading px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50 border-y border-slate-100">
+                      Cadangan Lalai
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      ${filteredDefaultPresets.map((presetText) => html`
+                        <button
+                          key=${`preset-${presetText}`}
+                          type="button"
+                          onClick=${() => {
+                            dispatch({
+                              type: 'SET_STUDENT_REASON',
+                              reasonKey: openMenuInfo.reasonKey,
+                              value: presetText,
+                            });
+                            setOpenMenuInfo(null);
+                          }}
+                          className="kehad-sebab-menu-item text-left cursor-pointer"
+                          title=${presetText}
+                        >
+                          <span className="truncate">${presetText}</span>
+                        </button>
+                      `)}
+                    </div>
+                  </div>
+                `}
+              </div>
+            `,
+            document.body,
+          )}
         </div>
       `;
     }
@@ -1213,6 +1925,16 @@
       normalizeSpaceUpper,
       normalizeSpaceTrim,
       isJadualGantiSubjectClient,
+      isLikelyMykadToken,
+      normalizeReasonKeyClient,
+      extractStudentReasonKey,
+      parseBersebabJsonClient,
+      getStudentReasonFromMap,
+      DEFAULT_SEBAB_TH_PRESETS,
+      dedupeSebabThListClient,
+      mergeSebabThTextsClient,
+      getCachedSebabThList,
+      setCachedSebabThList,
       getTtPrefMapKey,
       getCachedTtPref,
       setCachedTtPref,

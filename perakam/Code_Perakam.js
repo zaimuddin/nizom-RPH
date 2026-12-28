@@ -16,7 +16,7 @@ function isValidPerakamCallbackUrl_(rawUrl) {
   if (!clean) return false;
   if (!/^https:\/\/script\.(google|googleusercontent)\.com\//i.test(clean)) return false;
   if (/^https:\/\/script\.google\.com\//i.test(clean)) {
-    return /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[A-Za-z0-9_-]+\/(exec|dev)(\/?|\?.*)$/i.test(clean);
+    return /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)(u\/\d+\/)?s\/[A-Za-z0-9_-]+\/(exec|dev)(\/?|\?.*)$/i.test(clean);
   }
   return true;
 }
@@ -55,7 +55,7 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag(
       'viewport',
-      'width=device-width, initial-scale=1, minimum-scale=0.5, maximum-scale=2, user-scalable=yes',
+      'width=device-width, initial-scale=1, viewport-fit=cover',
     )
     .setFaviconUrl('https://www.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png');
 }

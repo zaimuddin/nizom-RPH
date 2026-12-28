@@ -15450,6 +15450,9 @@
               if (saveRes.record) {
                 setKehadiranSlotStatusMap(prev => ({ ...prev, [slotKey]: saveRes.record }));
               }
+              if (Array.isArray(saveRes.sebabThList) && window.nRphKehadiranUtils && window.nRphKehadiranUtils.setCachedSebabThList) {
+                window.nRphKehadiranUtils.setCachedSebabThList(saveRes.sebabThList);
+              }
 
               {
                 const baseCols = [...(dayColumnsRef.current || dayColumns || [])];

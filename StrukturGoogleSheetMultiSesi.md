@@ -196,11 +196,12 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 
 ### 3.9 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–O)
 
-`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `tidak_terlibat` | `muktamad` | `tarikh_muktamad`
+`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `tidak_terlibat` | `bersebab_json` | `muktamad_json`
 
 - **`tarikh_pdp` & `masa`** (Lajur D–E): Disimpan dalam format teks (`@`) bagi mengelakkan penukaran automatik tarikh/nombor oleh Google Sheets.
 - **`tidak_terlibat`** (Lajur M): Senarai murid **Tidak Terlibat** (mata pelajaran pilihan/elektif) format `NAMA MURID MYKAD|NAMA MURID MYKAD`. Rekod yang mempunyai nilai dalam lajur ini dikecualikan daripada pemilihan automatik atau manual sebagai rekod Kehadiran Sekolah / Muktamad.
-- **`muktamad` & `tarikh_muktamad`** (Lajur N–O): Emel pengguna yang memuktamadkan rekod rasmi hari/kelas dan cop masanya (hanya untuk rekod tanpa `tidak_terlibat`; dikosongkan secara automatik jika rekod disunting menambah `tidak_terlibat`).
+- **`bersebab_json`** (Lajur N): Objek JSON padat `{"<MYKAD>":"<Sebab>", ...}` (*fallback* nama penuh jika murid tiada MyKad; kosong `""` jika tiada sebab direkodkan). Memori teks sebab unik guru turut disimpan dalam `UserProperties` (`KEHADIRAN_SEBAB_TH_LIST_V1`) untuk pilihan semula melalui menu *chevron* modal.
+- **`muktamad_json`** (Lajur O): Objek JSON padat `{"emel":"...","tarikh":"yyyy-MM-dd HH:mm:ss"}` bagi emel pengguna yang memuktamadkan rekod rasmi hari/kelas serta cop masanya (kosong `""` jika tiada penetapan; dikosongkan secara automatik jika rekod disunting menambah `tidak_terlibat`). Apabila status muktamad diubah di Sheet Sesi melalui Owner Relay, nilai `muktamad_json` disegerakkan secara dwi-arah automatik ke baris sepadan dalam Sheet Persendirian guru, manakala Sheet Sesi kekal sebagai *Source of Truth* semasa penyegerakan rekod guru.
 
 ### 3.10 `QueueEmelLaporan` (Baris 1 Pengepala, Lajur A–O)
 
@@ -251,7 +252,7 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
 - **`JadualGuru`** (Lajur A–K): Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`** (Lajur A–P): Rekod RPH persendirian guru (termasuk `pbd` dan `kehadiran`).
 - **`PBD`** (Lajur A–O): Rekod PBD persendirian guru (selaras dengan `PBD_SHEET_HEADERS`, termasuk `tidak_terlibat` di Lajur O).
-- **`KehadiranMurid`** (Lajur A–M): Rekod kehadiran murid persendirian guru (seragam dengan lajur A–M Sheet Sesi termasuk `tidak_terlibat` di Lajur M, tanpa lajur pentadbiran `muktamad`/`tarikh_muktamad` di Lajur N–O).
+- **`KehadiranMurid`** (Lajur A–O): Rekod kehadiran murid persendirian guru (seragam 15 lajur dengan Sheet Sesi termasuk `tidak_terlibat` di Lajur M, `bersebab_json` di Lajur N, dan `muktamad_json` di Lajur O yang diselaraskan secara automatik oleh Owner Relay apabila status muktamad diubah).
 - **`GoogleClassroom`** (Lajur A–M): Rekod Google Classroom yang dijana oleh guru bagi sesi berkenaan.
 
 ---

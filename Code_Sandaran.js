@@ -89,6 +89,8 @@ const BACKUP_PERSONAL_HEADERS = {
     'jumlah_hadir',
     'jumlah_tidak_hadir',
     'tidak_terlibat',
+    'bersebab_json',
+    'muktamad_json',
   ],
   GoogleClassroom: [
     'id_rekod',

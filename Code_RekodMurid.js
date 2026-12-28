@@ -549,8 +549,12 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     const tarikhLaporan = rmFormatTimestampMY_(row[5]);
     const mp = rmNormalizeSpaces_(row[6]);
     const hasTidakTerlibat = numCols >= 13 && String(row[12] || '').trim() !== '';
-    const muktamadEmail = numCols >= 14 ? String(row[13] || '').trim().toLowerCase() : '';
-    const tarikhMuktamad = numCols >= 15 ? rmFormatTimestampMY_(row[14]) : '';
+    const muktamadObj =
+      numCols >= 15 && typeof parseKehadiranMuktamadJson_ === 'function'
+        ? parseKehadiranMuktamadJson_(row[14])
+        : { emel: '', tarikh: '' };
+    const muktamadEmail = muktamadObj.emel;
+    const tarikhMuktamad = muktamadObj.tarikh ? rmFormatTimestampMY_(muktamadObj.tarikh) : '';
 
     const dcKey = `${tarikhPdp}|${kelas.toUpperCase()}`;
     if (!hasTidakTerlibat) {
@@ -593,6 +597,10 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     if (!relevantDateClassKeys.has(dcKey)) continue;
 
     if (!candidatesByDateClass[dcKey]) candidatesByDateClass[dcKey] = [];
+    const candMuktamadObj =
+      numCols >= 15 && typeof parseKehadiranMuktamadJson_ === 'function'
+        ? parseKehadiranMuktamadJson_(row[14])
+        : { emel: '', tarikh: '' };
     candidatesByDateClass[dcKey].push({
       rowIdx: i + 2,
       id,
@@ -601,8 +609,8 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
       mata_pelajaran: rmNormalizeSpaces_(row[6]),
       tarikh_laporan: rmFormatTimestampMY_(row[5]),
       hasTidakTerlibat: false,
-      muktamad: numCols >= 14 ? String(row[13] || '').trim().toLowerCase() : '',
-      tarikh_muktamad: numCols >= 15 ? rmFormatTimestampMY_(row[14]) : '',
+      muktamad: candMuktamadObj.emel,
+      tarikh_muktamad: candMuktamadObj.tarikh ? rmFormatTimestampMY_(candMuktamadObj.tarikh) : '',
     });
   }
 

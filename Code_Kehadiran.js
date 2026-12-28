@@ -8,8 +8,135 @@
 const KEHADIRAN_CACHE_PREFIX = 'KEHADIRAN_LIST_';
 const KEHADIRAN_PENDING_CACHE_PREFIX = 'KEHADIRAN_PENDING_SYNC_';
 const KEHADIRAN_KELAS_GENDER_CACHE_PREFIX = 'KELAS_MURID_GENDER_MAP_';
+const KEHADIRAN_SEBAB_TH_PROP_KEY = 'KEHADIRAN_SEBAB_TH_LIST_V1';
+const KEHADIRAN_SEBAB_TH_MAX_ITEMS = 60;
 const KEHADIRAN_CACHE_TTL_SECONDS = 21600; // 6 jam
 const KEHADIRAN_KELAS_CACHE_TTL_SECONDS = 900; // 15 minit
+
+function normalizeSebabThText_(val) {
+  return String(val || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+function getTeacherSebabThList_() {
+  try {
+    const raw = PropertiesService.getUserProperties().getProperty(KEHADIRAN_SEBAB_TH_PROP_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = {};
+    const out = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const item = normalizeSebabThText_(parsed[i]);
+      if (!item) continue;
+      const k = item.toLowerCase();
+      if (!seen[k]) {
+        seen[k] = true;
+        out.push(item);
+      }
+      if (out.length >= KEHADIRAN_SEBAB_TH_MAX_ITEMS) break;
+    }
+    return out;
+  } catch (e) {
+    Logger.log(`getTeacherSebabThList_ warning: ${e.toString()}`);
+    return [];
+  }
+}
+
+function saveTeacherSebabThTexts_(textsArr) {
+  const existing = getTeacherSebabThList_();
+  const incoming = Array.isArray(textsArr) ? textsArr : [];
+  if (incoming.length === 0) return existing;
+
+  const seen = {};
+  const merged = [];
+  const pushUnique = (raw) => {
+    const clean = normalizeSebabThText_(raw);
+    if (!clean) return;
+    const k = clean.toLowerCase();
+    if (!seen[k]) {
+      seen[k] = true;
+      merged.push(clean);
+    }
+  };
+
+  // Teks baharu diletakkan di bahagian atas senarai supaya terkini mudah dipilih
+  for (let i = 0; i < incoming.length; i++) {
+    pushUnique(incoming[i]);
+  }
+  for (let j = 0; j < existing.length; j++) {
+    pushUnique(existing[j]);
+  }
+
+  let trimmed = merged.slice(0, KEHADIRAN_SEBAB_TH_MAX_ITEMS);
+  let json = JSON.stringify(trimmed);
+  while (json.length > 8200 && trimmed.length > 1) {
+    trimmed = trimmed.slice(0, trimmed.length - 1);
+    json = JSON.stringify(trimmed);
+  }
+
+  try {
+    const props = PropertiesService.getUserProperties();
+    if (trimmed.length === 0) {
+      props.deleteProperty(KEHADIRAN_SEBAB_TH_PROP_KEY);
+    } else {
+      props.setProperty(KEHADIRAN_SEBAB_TH_PROP_KEY, json);
+    }
+  } catch (e) {
+    Logger.log(`saveTeacherSebabThTexts_ warning: ${e.toString()}`);
+  }
+  return trimmed;
+}
+
+function deleteTeacherSebabThItem_(textToRemove) {
+  const target = normalizeSebabThText_(textToRemove).toLowerCase();
+  const existing = getTeacherSebabThList_();
+  if (!target) return existing;
+  const next = existing.filter((item) => item.toLowerCase() !== target);
+  try {
+    const props = PropertiesService.getUserProperties();
+    if (next.length === 0) {
+      props.deleteProperty(KEHADIRAN_SEBAB_TH_PROP_KEY);
+    } else {
+      props.setProperty(KEHADIRAN_SEBAB_TH_PROP_KEY, JSON.stringify(next));
+    }
+  } catch (e) {
+    Logger.log(`deleteTeacherSebabThItem_ warning: ${e.toString()}`);
+  }
+  return next;
+}
+
+function apiGetTeacherSebabThList() {
+  try {
+    requireActiveKehadiranUser_();
+    return {
+      success: true,
+      list: getTeacherSebabThList_(),
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      list: [],
+    };
+  }
+}
+
+function apiDeleteTeacherSebabThItem(textToRemove) {
+  try {
+    requireActiveKehadiranUser_();
+    const list = deleteTeacherSebabThItem_(textToRemove);
+    return {
+      success: true,
+      list,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      list: getTeacherSebabThList_(),
+    };
+  }
+}
 
 function getKehadiranListCacheKey_(sesi) {
   return `${KEHADIRAN_CACHE_PREFIX}${getActiveSesiForUser_(sesi)}`;
@@ -137,6 +264,8 @@ function mapKehadiranRowToObject_(row, rowNumber) {
   const jumlahHadir = !Number.isNaN(jmlHadirRaw) ? jmlHadirRaw : hadir.length;
   const jumlahTidakHadir = !Number.isNaN(jmlThRaw) ? jmlThRaw : tidakHadir.length;
   const tidakTerlibat = parseKehadiranPipeList_(row[12]);
+  const bersebabJson = parseKehadiranBersebabJson_(row[13]);
+  const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
 
   return {
     id,
@@ -153,6 +282,10 @@ function mapKehadiranRowToObject_(row, rowNumber) {
     jumlah_hadir: jumlahHadir,
     jumlah_tidak_hadir: jumlahTidakHadir,
     tidak_terlibat: tidakTerlibat,
+    bersebab_json: bersebabJson,
+    muktamad_json: muktamadObj.emel ? muktamadObj : null,
+    muktamad: muktamadObj.emel,
+    tarikh_muktamad: muktamadObj.tarikh,
   };
 }
 
@@ -663,6 +796,7 @@ function apiGetKehadiranBootstrap(sesi) {
       typeof getAllTeacherTidakTerlibatPrefsForSesi_ === 'function'
         ? getAllTeacherTidakTerlibatPrefsForSesi_(targetSesi)
         : {};
+    const sebabThList = getTeacherSebabThList_();
 
     return {
       success: true,
@@ -688,6 +822,7 @@ function apiGetKehadiranBootstrap(sesi) {
       weeks,
       subjectConfig: subjectConfig || {},
       tidakTerlibatPrefsMap,
+      sebabThList,
     };
   } catch (e) {
     return {
@@ -893,6 +1028,13 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       Logger.log(`WARNING syncKehadiranLinkToTeacherRphSheet_: ${linkErr.toString()}`);
     }
 
+    const bersebabJsonStr = serializeKehadiranBersebabJson_(payload.bersebab_json, tidakHadirArr);
+    const bersebabObjClean = parseKehadiranBersebabJson_(bersebabJsonStr);
+    const existingMuktamadJsonStr =
+      matchedRowNum > 0 && tidakTerlibatArr.length === 0
+        ? String((data[matchedRowNum - 1] && data[matchedRowNum - 1][14]) || '').trim()
+        : '';
+
     const rowData = [
       finalId,
       finalRphId,
@@ -907,6 +1049,8 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       hadirArr.length,
       tidakHadirArr.length,
       escapeSheetValue(joinKehadiranPipeList_(tidakTerlibatArr)),
+      bersebabJsonStr,
+      existingMuktamadJsonStr,
     ];
 
     if (rowData.length > sheet.getMaxColumns()) {
@@ -935,6 +1079,11 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       saveTeacherTidakTerlibatPref_(targetSesi, mp, kelas, tidakTerlibatArr);
     }
 
+    // Simpan teks sebab tidak hadir unik yang ditulis guru dalam UserProperties
+    const newReasonTexts = Object.values(bersebabObjClean);
+    const updatedSebabThList =
+      newReasonTexts.length > 0 ? saveTeacherSebabThTexts_(newReasonTexts) : getTeacherSebabThList_();
+
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
     pendingMap[finalId] = true;
     const pendingSyncIds = saveKehadiranPendingSyncSet_(targetSesi, pendingMap);
@@ -947,6 +1096,7 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       kehadiranId: finalId,
       linkedRphId: finalRphId || '',
       pendingSyncIds,
+      sebabThList: updatedSebabThList,
       message: 'Rekod kehadiran murid berjaya disimpan.',
     };
   } catch (e) {
@@ -1322,7 +1472,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
       sheetContainer.insertColumnsAfter(sheetContainer.getMaxColumns(), sessionColCount - sheetContainer.getMaxColumns());
     }
     const dataContainer = sheetContainer.getDataRange().getValues();
-    const colCount = KEHADIRAN_SHEET_HEADERS.length;
+    const syncColCount = KEHADIRAN_TEACHER_SYNC_COL_COUNT;
     const rowIdxById = {};
     for (let j = 1; j < dataContainer.length; j++) {
       const cId = String(dataContainer[j][0] || '').trim();
@@ -1363,6 +1513,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
       const tarikhLaporan = formatKehadiranTimestamp_(rec.tarikh_laporan) || getNowDateTimeMY_();
       const kelas = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
       const idRph = String(rec.id_rph || '').trim();
+      const bersebabJsonStr = serializeKehadiranBersebabJson_(rec.bersebab_json, tidakHadirArr);
 
       const rowArr = [
         recId,
@@ -1378,6 +1529,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         hadirArr.length,
         tidakHadirArr.length,
         escapeSheetValue(joinKehadiranPipeList_(tidakTerlibatArr)),
+        bersebabJsonStr,
       ];
 
       const existingRowIdx = rowIdxById[recId];
@@ -1391,18 +1543,17 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         }
         toUpdate.push({ rowIndex: existingRowIdx, data: rowArr });
         const hasTidakTerlibat = tidakTerlibatArr.length > 0;
-        const hasExistingMuktamad =
-          String(existingRow[13] || '').trim() !== '' || String(existingRow[14] || '').trim() !== '';
+        const hasExistingMuktamad = String(existingRow[14] || '').trim() !== '';
         if (hasTidakTerlibat && hasExistingMuktamad) {
-          toClearMuktamad.push({ rowIndex: existingRowIdx, data: ['', ''] });
+          toClearMuktamad.push({ rowIndex: existingRowIdx, data: [''] });
         }
         dataContainer[existingRowIdx - 1] = hasTidakTerlibat
-          ? [...rowArr, '', '']
-          : existingRow.length > colCount
-            ? [...rowArr, ...existingRow.slice(colCount)]
-            : rowArr;
+          ? [...rowArr, '']
+          : existingRow.length > syncColCount
+            ? [...rowArr, ...existingRow.slice(syncColCount)]
+            : [...rowArr, ''];
       } else {
-        toInsert.push(rowArr);
+        toInsert.push([...rowArr, '']);
       }
 
       rphLinkPairs.push({
@@ -1419,11 +1570,11 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
       toUpdate.forEach((u) => {
         sheetContainer.getRange(u.rowIndex, 4, 1, 2).setNumberFormat('@');
       });
-      writeContiguousSheetRows_(sheetContainer, toUpdate, colCount, 1);
+      writeContiguousSheetRows_(sheetContainer, toUpdate, syncColCount, 1);
     }
 
     if (toClearMuktamad.length > 0) {
-      writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 2, 14);
+      writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 1, 15);
     }
 
     if (toInsert.length > 0) {
@@ -1434,7 +1585,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         sheetContainer.insertRowsAfter(maxRows, neededLastRow - maxRows);
       }
       sheetContainer.getRange(startRow, 4, toInsert.length, 2).setNumberFormat('@');
-      sheetContainer.getRange(startRow, 1, toInsert.length, colCount).setValues(toInsert);
+      sheetContainer.getRange(startRow, 1, toInsert.length, sessionColCount).setValues(toInsert);
     }
 
     // Selaraskan pautan kolum P pada RPH Sheet Sesi jika baris RPH berkenaan sudah wujud
@@ -1738,8 +1889,10 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
       if (Number.isNaN(hadirCount)) hadirCount = parseKehadiranPipeList_(row[8]).length;
       if (Number.isNaN(thCount)) thCount = tidakHadirList.length;
     }
-    const muktamadEmail = String(row[13] || '').trim().toLowerCase();
-    const tarikhMuktamad = formatKehadiranTimestamp_(row[14]);
+    const bersebabJson = parseKehadiranBersebabJson_(row[13]);
+    const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
+    const muktamadEmail = muktamadObj.emel;
+    const tarikhMuktamad = muktamadObj.tarikh;
 
     const aras = extractArasLabelFromClass_(kelas, arasKelas);
     if (kelas) classSet[kelas] = true;
@@ -1766,7 +1919,9 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
       jumlah_murid: hadirCount + thCount,
       tidak_hadir: tidakHadirList,
       tidak_terlibat: tidakTerlibatList,
+      bersebab_json: bersebabJson,
       has_tidak_terlibat: hasTidakTerlibat,
+      muktamad_json: !hasTidakTerlibat && muktamadEmail ? muktamadObj : null,
       muktamad: hasTidakTerlibat ? '' : muktamadEmail,
       muktamad_nama: !hasTidakTerlibat && muktamadEmail ? (teacherNameByEmail[muktamadEmail] || muktamadEmail) : '',
       tarikh_muktamad: hasTidakTerlibat ? '' : tarikhMuktamad,
@@ -1972,8 +2127,9 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     const tidakTerlibatList = parseKehadiranPipeList_(row[12]);
     // Rekod separa (ada murid tidak_terlibat) tidak layak dijadikan Kehadiran Sekolah
     if (tidakTerlibatList.length > 0) continue;
-    const muktamadEmail = String(row[13] || '').trim().toLowerCase();
-    const tarikhMuktamad = formatKehadiranTimestamp_(row[14]);
+    const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
+    const muktamadEmail = muktamadObj.emel;
+    const tarikhMuktamad = muktamadObj.tarikh;
 
     const dateKey = tarikhPdp;
     if (!latestByDateAndClass[dateKey]) latestByDateAndClass[dateKey] = {};
@@ -2431,8 +2587,9 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     const tidakTerlibatArr = parseKehadiranPipeList_(row[12]).map(normEntry).filter(Boolean);
     const hasTidakTerlibat = tidakTerlibatArr.length > 0;
     const isGanti = mp.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
-    const muktamadEmail = String(row[13] || '').trim().toLowerCase();
-    const tarikhMuktamad = formatKehadiranTimestamp_(row[14]);
+    const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
+    const muktamadEmail = muktamadObj.emel;
+    const tarikhMuktamad = muktamadObj.tarikh;
 
     dateCountMap[tarikhPdp] = (dateCountMap[tarikhPdp] || 0) + 1;
     classRecords.push({
@@ -2879,14 +3036,18 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
       if (rDate !== tarikhPdpReq || rKelas !== kelasUpper) continue;
 
       const hasTidakTerlibat = parseKehadiranPipeList_(r[12]).length > 0;
+      const curMuktamadRaw = String(r[14] || '').trim();
+      const curMuktamadObj = parseKehadiranMuktamadJson_(curMuktamadRaw);
       const entry = {
         rowIdx: i + 2,
         id: rId,
+        emel_guru: String(r[2] || '').trim().toLowerCase(),
         tarikh_laporan: formatKehadiranTimestamp_(r[5]),
         mata_pelajaran: String(r[6] || '').trim(),
         hasTidakTerlibat,
-        curMuktamad: String(r[13] || '').trim().toLowerCase(),
-        curTarikhMuktamad: formatKehadiranTimestamp_(r[14]),
+        curMuktamadJsonStr: curMuktamadRaw,
+        curMuktamad: curMuktamadObj.emel,
+        curTarikhMuktamad: curMuktamadObj.tarikh,
       };
       matchingEntries.push(entry);
       if (targetRecordId && rId === targetRecordId) {
@@ -2906,18 +3067,58 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
 
     const nowTs = getNowDateTimeMY_();
     const updates = [];
+    const personalUpdatesByEmail = {};
     for (let m = 0; m < matchingEntries.length; m++) {
       const item = matchingEntries[m];
-      const nextEmail = !isClear && item.id === targetRecordId ? actorEmail : '';
-      const nextTs = !isClear && item.id === targetRecordId ? nowTs : '';
-      if (item.curMuktamad !== nextEmail || item.curTarikhMuktamad !== nextTs) {
-        updates.push({ rowIndex: item.rowIdx, data: [nextEmail, nextTs] });
+      const nextJsonStr =
+        !isClear && item.id === targetRecordId ? serializeKehadiranMuktamadJson_(actorEmail, nowTs) : '';
+      if (item.curMuktamadJsonStr !== nextJsonStr) {
+        updates.push({ rowIndex: item.rowIdx, data: [nextJsonStr] });
+        if (item.emel_guru) {
+          if (!personalUpdatesByEmail[item.emel_guru]) personalUpdatesByEmail[item.emel_guru] = {};
+          personalUpdatesByEmail[item.emel_guru][item.id] = nextJsonStr;
+        }
       }
     }
 
     if (updates.length > 0) {
-      writeContiguousSheetRows_(sheetContainer, updates, 2, 14);
+      writeContiguousSheetRows_(sheetContainer, updates, 1, 15);
       SpreadsheetApp.flush();
+    }
+
+    // Segerak dwi-arah automatik muktamad_json ke Sheet Peribadi guru pemilik rekod terlibat (tanpa menyekat jika gagal)
+    let personalSyncedCount = 0;
+    const affectedOwnerEmails = Object.keys(personalUpdatesByEmail);
+    for (let oIdx = 0; oIdx < affectedOwnerEmails.length; oIdx++) {
+      const ownerEmail = affectedOwnerEmails[oIdx];
+      const idToJsonMap = personalUpdatesByEmail[ownerEmail];
+      if (!ownerEmail || !idToJsonMap || Object.keys(idToJsonMap).length === 0) continue;
+      try {
+        const shPriv = getTeacherSheetKehadiran(ownerEmail, targetSesi);
+        if (!shPriv || shPriv.getLastRow() <= 1) continue;
+        if (typeof ensureKehadiranSheetHeaders_ === 'function') {
+          ensureKehadiranSheetHeaders_(shPriv, KEHADIRAN_SHEET_HEADERS);
+        }
+        if (shPriv.getMaxColumns() < 15) {
+          shPriv.insertColumnsAfter(shPriv.getMaxColumns(), 15 - shPriv.getMaxColumns());
+        }
+        const privLastRow = shPriv.getLastRow();
+        const privIdCol = shPriv.getRange(2, 1, privLastRow - 1, 1).getValues();
+        const privUpdates = [];
+        for (let pRow = 0; pRow < privIdCol.length; pRow++) {
+          const pId = String(privIdCol[pRow][0] || '').trim();
+          if (pId && Object.prototype.hasOwnProperty.call(idToJsonMap, pId)) {
+            privUpdates.push({ rowIndex: pRow + 2, data: [idToJsonMap[pId]] });
+          }
+        }
+        if (privUpdates.length > 0) {
+          writeContiguousSheetRows_(shPriv, privUpdates, 1, 15);
+          SpreadsheetApp.flush();
+          personalSyncedCount += privUpdates.length;
+        }
+      } catch (privErr) {
+        Logger.log(`setKehadiranMuktamadAsOwner_ personal sync warning (${ownerEmail}): ${privErr.toString()}`);
+      }
     }
 
     // Dapatkan nama guru menetapkan muktamad
@@ -2966,6 +3167,7 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
       muktamadNama: isClear ? '' : actorName,
       tarikhMuktamad: isClear ? '' : nowTs,
       updatedRows: updates.length,
+      personalSyncedCount,
     };
   } finally {
     lock.releaseLock();

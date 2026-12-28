@@ -1420,7 +1420,10 @@
           if (filterSync === 'PENDING' && !isPending) return false;
           if (filterSync === 'SYNCED' && isPending) return false;
           if (q) {
-            const hay = `${rec.tarikh_pdp} ${rec.kelas} ${rec.mata_pelajaran} ${rec.masa} ${(rec.tidak_hadir || []).join(' ')}`.toLowerCase();
+            const sebabVals = rec.bersebab_json && typeof rec.bersebab_json === 'object'
+              ? Object.values(rec.bersebab_json).join(' ')
+              : '';
+            const hay = `${rec.tarikh_pdp} ${rec.kelas} ${rec.mata_pelajaran} ${rec.masa} ${(rec.tidak_hadir || []).join(' ')} ${sebabVals}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -2022,13 +2025,28 @@
                                         Murid Tidak Hadir (${rec.tidak_hadir.length}) — ${rec.kelas} (${formatDisplayDate(rec.tarikh_pdp)})
                                       </p>
                                       <div className="flex flex-wrap gap-1.5">
-                                        ${rec.tidak_hadir.map(
-                (stuStr) => html`
-                                            <span key=${stuStr} className="kehadiran-detail-pill kehadiran-badge-wrap px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-200 bg-rose-50 text-rose-800">
-                                              ${stuStr}
+                                        ${rec.tidak_hadir.map((stuStr) => {
+                const sebabText = KEHADIRAN_UTILS.getStudentReasonFromMap
+                  ? KEHADIRAN_UTILS.getStudentReasonFromMap(rec.bersebab_json, stuStr)
+                  : '';
+                return html`
+                                            <span
+                                              key=${stuStr}
+                                              className="kehadiran-detail-pill kehadiran-badge-wrap inline-flex items-center gap-1.5 flex-wrap px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-200 bg-rose-50 text-rose-800"
+                                            >
+                                              <span>${stuStr}</span>
+                                              ${sebabText &&
+                html`
+                                                <span
+                                                  className="kehadiran-sebab-chip px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"
+                                                  title=${`Sebab tidak hadir: ${sebabText}`}
+                                                >
+                                                  ${sebabText}
+                                                </span>
+                                              `}
                                             </span>
-                                          `,
-              )}
+                                          `;
+              })}
                                       </div>
                                     </div>
                                   </td>
@@ -2315,7 +2333,7 @@
         lines.push('*Senarai Tarikh Tidak Hadir:*');
         if (stu.absentDates && stu.absentDates.length > 0) {
           stu.absentDates.forEach((d, idx) => {
-            lines.push(`${idx + 1}. ${formatDisplayDate(d.tarikh)} • ${d.mp}${d.masa ? ` (${d.masa})` : ''}`);
+            lines.push(`${idx + 1}. ${formatDisplayDate(d.tarikh)} • ${d.mp}${d.masa ? ` (${d.masa})` : ''}${d.sebab ? ` — ${d.sebab}` : ''}`);
           });
         } else {
           lines.push('Tiada rekod ketidakhadiran dalam tempoh ini.');
@@ -2444,10 +2462,11 @@
                   <td style="padding:7px 10px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;">${escapePrintHtml(formatDisplayDate(d.tarikh))}</td>
                   <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#334155;">${escapePrintHtml(d.mp || '-')}</td>
                   <td style="padding:7px 10px;border:1px solid #e2e8f0;color:#475569;">${escapePrintHtml(d.masa || '-')}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;color:${d.sebab ? '#92400e' : '#94a3b8'};font-weight:${d.sebab ? '700' : '400'};">${escapePrintHtml(d.sebab || '-')}</td>
                 </tr>`,
             )
             .join('')
-          : `<tr><td colspan="4" style="padding:10px;border:1px solid #e2e8f0;text-align:center;color:#047857;font-weight:700;">Tiada rekod ketidakhadiran dalam tempoh ini. Tahniah!</td></tr>`;
+          : `<tr><td colspan="5" style="padding:10px;border:1px solid #e2e8f0;text-align:center;color:#047857;font-weight:700;">Tiada rekod ketidakhadiran dalam tempoh ini. Tahniah!</td></tr>`;
 
         return `<div style="font-family:'Segoe UI',Arial,sans-serif;max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #fecdd3;border-radius:14px;overflow:hidden;color:#0f172a;">
           <div style="background:linear-gradient(120deg,#e11d48,#db2777);padding:18px 22px;color:#ffffff;">
@@ -2486,6 +2505,7 @@
                   <th style="padding:6px 8px;border:1px solid #fecdd3;text-align:left;">Tarikh</th>
                   <th style="padding:6px 8px;border:1px solid #fecdd3;text-align:left;">Mata Pelajaran</th>
                   <th style="padding:6px 8px;border:1px solid #fecdd3;text-align:left;">Masa / Slot</th>
+                  <th style="padding:6px 8px;border:1px solid #fecdd3;text-align:left;">Sebab</th>
                 </tr>
               </thead>
               <tbody>${absentRows}</tbody>
@@ -2757,10 +2777,14 @@
             if (recTtLower.has(String(stu || '').replace(/\s+/g, ' ').trim().toLowerCase())) return;
             const row = ensureStudent(stu, rec.kelas);
             row.thCount += 1;
+            const sebabText = KEHADIRAN_UTILS.getStudentReasonFromMap
+              ? KEHADIRAN_UTILS.getStudentReasonFromMap(rec.bersebab_json, stu)
+              : '';
             row.absentDates.push({
               tarikh: rec.tarikh_pdp,
               mp: rec.mata_pelajaran,
               masa: rec.masa,
+              sebab: sebabText,
             });
           });
         });
@@ -2913,7 +2937,9 @@
 
         const tableRowsHtml = studentRows
           .map((stu, idx) => {
-            const datesTxt = stu.absentDates.map((d) => formatDisplayDate(d.tarikh)).join(', ') || '-';
+            const datesTxt = stu.absentDates
+              .map((d) => `${formatDisplayDate(d.tarikh)}${d.sebab ? ` (${d.sebab})` : ''}`)
+              .join(', ') || '-';
             return `<tr>
               <td style="text-align:center;">${idx + 1}</td>
               <td><strong>${escapePrintHtml(stu.nama)}</strong>${stu.mykad ? `<br/><span style="color:#64748b;font-size:10px;">${escapePrintHtml(stu.mykad)}</span>` : ''}</td>
@@ -3192,8 +3218,17 @@
                                       <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
                                         ${stu.absentDates.map(
                   (d, i) => html`
-                                            <span key=${i} className="kehadiran-detail-pill kehadiran-badge-wrap px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-200 bg-rose-50 text-rose-800">
-                                              ${formatDisplayDate(d.tarikh)} • ${d.mp} ${d.masa ? `(${d.masa})` : ''}
+                                            <span key=${i} className="kehadiran-detail-pill kehadiran-badge-wrap inline-flex items-center gap-1.5 flex-wrap px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-200 bg-rose-50 text-rose-800">
+                                              <span>${formatDisplayDate(d.tarikh)} • ${d.mp} ${d.masa ? `(${d.masa})` : ''}</span>
+                                              ${d.sebab &&
+                    html`
+                                                <span
+                                                  className="kehadiran-sebab-chip px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"
+                                                  title=${`Sebab tidak hadir: ${d.sebab}`}
+                                                >
+                                                  ${d.sebab}
+                                                </span>
+                                              `}
                                             </span>
                                           `,
                 )}
@@ -7391,6 +7426,7 @@
       pendingSyncIds: [],
       classStudentsGenderMap: {},
       tidakTerlibatPrefsMap: {},
+      sebabThList: [],
       teacherSubjects: [],
       teacherClasses: [],
       teacherScheduleSlots: [],
@@ -7460,6 +7496,7 @@
             classStudentsGenderMap: b.classStudentsGenderMap || {},
             tidakTerlibatPrefsMap:
               b.tidakTerlibatPrefsMap && typeof b.tidakTerlibatPrefsMap === 'object' ? b.tidakTerlibatPrefsMap : {},
+            sebabThList: Array.isArray(b.sebabThList) ? b.sebabThList : state.sebabThList,
             teacherSubjects: Array.isArray(b.teacherSubjects) ? b.teacherSubjects : [],
             teacherClasses: Array.isArray(b.teacherClasses) ? b.teacherClasses : [],
             teacherScheduleSlots: Array.isArray(b.teacherScheduleSlots) ? b.teacherScheduleSlots : [],
@@ -7491,8 +7528,14 @@
             records: nextRecords,
             pendingSyncIds: Array.isArray(action.pendingSyncIds) ? action.pendingSyncIds : state.pendingSyncIds,
             tidakTerlibatPrefsMap: nextTtPrefs,
+            sebabThList: Array.isArray(action.sebabThList) ? action.sebabThList : state.sebabThList,
           };
         }
+        case 'SET_SEBAB_TH_LIST':
+          return {
+            ...state,
+            sebabThList: Array.isArray(action.payload) ? action.payload : [],
+          };
         case 'REMOVE_RECORD': {
           const id = action.id;
           return {
@@ -7905,7 +7948,11 @@
                 type: 'UPSERT_RECORD',
                 payload: saveRes.record,
                 pendingSyncIds: saveRes.pendingSyncIds,
+                sebabThList: Array.isArray(saveRes.sebabThList) ? saveRes.sebabThList : undefined,
               });
+              if (Array.isArray(saveRes.sebabThList) && KEHADIRAN_UTILS.setCachedSebabThList) {
+                KEHADIRAN_UTILS.setCachedSebabThList(saveRes.sebabThList);
+              }
             }
             // Segerak automatik ke Sheet Sesi (menggunakan tarikh_laporan semasa daripada saveRes.record)
             return callGasKehadiran('apiSyncKehadiranImmediate', JSON.stringify({ id: saveRes.kehadiranId }), submittedSesi)
@@ -8322,6 +8369,8 @@
               initialRecord=${modalState.initialRecord}
               initialStudents=${modalState.initialStudents}
               tidakTerlibatPrefsMap=${state.tidakTerlibatPrefsMap}
+              sebabThList=${state.sebabThList}
+              onSebabThListChange=${(nextList) => dispatch({ type: 'SET_SEBAB_TH_LIST', payload: nextList })}
               managementUrl=${`${APP_URL}?page=kehadiran&tab=kelas_murid&sesi=${encodeURIComponent(state.activeSesi)}`}
             />
           `}

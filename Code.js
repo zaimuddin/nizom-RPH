@@ -3764,13 +3764,132 @@ const KEHADIRAN_SHEET_HEADERS = [
   'jumlah_hadir',
   'jumlah_tidak_hadir',
   'tidak_terlibat',
+  'bersebab_json',
+  'muktamad_json',
 ];
 
-const KEHADIRAN_SESSION_SHEET_HEADERS = [
-  ...KEHADIRAN_SHEET_HEADERS,
-  'muktamad',
-  'tarikh_muktamad',
-];
+const KEHADIRAN_SESSION_SHEET_HEADERS = [...KEHADIRAN_SHEET_HEADERS];
+const KEHADIRAN_TEACHER_SYNC_COL_COUNT = 14; // Lajur A–N (id..bersebab_json); Lajur O (muktamad_json) kekal Source of Truth di Sheet Sesi
+
+function normalizeKehadiranSebabKey_(rawKey) {
+  const clean = String(rawKey || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (!clean) return '';
+  const noSpace = clean.replace(/\s+/g, '');
+  if (/\d/.test(noSpace) && /^[0-9A-Z-]{5,24}$/.test(noSpace)) {
+    return noSpace;
+  }
+  return clean;
+}
+
+function extractKehadiranStudentKeyServer_(rawEntry) {
+  const clean = String(rawEntry || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const idx = clean.lastIndexOf(' ');
+  if (idx > 0) {
+    const maybeId = clean.substring(idx + 1).replace(/\s+/g, '').trim().toUpperCase();
+    if (/\d/.test(maybeId) && /^[0-9A-Z-]{5,24}$/.test(maybeId)) {
+      return maybeId;
+    }
+  }
+  return clean.toUpperCase();
+}
+
+function parseKehadiranBersebabJson_(val) {
+  const out = {};
+  if (!val) return out;
+  let obj = null;
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    obj = val;
+  } else {
+    const raw = String(val || '').trim();
+    if (!raw || raw.charAt(0) !== '{') return out;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        obj = parsed;
+      }
+    } catch (e) {
+      return out;
+    }
+  }
+  if (!obj) return out;
+  const keys = Object.keys(obj);
+  for (let i = 0; i < keys.length; i++) {
+    const k = normalizeKehadiranSebabKey_(keys[i]);
+    const reason = String(obj[keys[i]] || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (k && reason) {
+      out[k] = reason;
+    }
+  }
+  return out;
+}
+
+function serializeKehadiranBersebabJson_(val, allowedAbsentListOpt) {
+  const parsed = parseKehadiranBersebabJson_(val);
+  const keys = Object.keys(parsed);
+  if (keys.length === 0) return '';
+
+  let out = parsed;
+  if (Array.isArray(allowedAbsentListOpt)) {
+    const allowedMap = {};
+    for (let i = 0; i < allowedAbsentListOpt.length; i++) {
+      const entry = String(allowedAbsentListOpt[i] || '').replace(/\s+/g, ' ').trim();
+      if (!entry) continue;
+      const primaryKey = extractKehadiranStudentKeyServer_(entry);
+      const upperEntry = entry.toUpperCase();
+      if (primaryKey) allowedMap[primaryKey] = primaryKey;
+      if (upperEntry) allowedMap[upperEntry] = primaryKey || upperEntry;
+    }
+    out = {};
+    for (let j = 0; j < keys.length; j++) {
+      const k = keys[j];
+      const canonical = allowedMap[k];
+      if (canonical && parsed[k]) {
+        out[canonical] = parsed[k];
+      }
+    }
+  }
+
+  return Object.keys(out).length > 0 ? JSON.stringify(out) : '';
+}
+
+function parseKehadiranMuktamadJson_(val) {
+  const empty = { emel: '', tarikh: '' };
+  if (!val) return empty;
+  let obj = null;
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    obj = val;
+  } else {
+    const raw = String(val || '').trim();
+    if (!raw || raw.charAt(0) !== '{') return empty;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        obj = parsed;
+      }
+    } catch (e) {
+      return empty;
+    }
+  }
+  if (!obj) return empty;
+  const emel = String(obj.emel || '').trim().toLowerCase();
+  let tarikh = String(obj.tarikh || '').trim();
+  if (tarikh && typeof formatKehadiranTimestamp_ === 'function') {
+    tarikh = formatKehadiranTimestamp_(tarikh);
+  }
+  if (!emel) return empty;
+  return { emel, tarikh };
+}
+
+function serializeKehadiranMuktamadJson_(emel, tarikh) {
+  const cleanEmel = String(emel || '').trim().toLowerCase();
+  if (!cleanEmel) return '';
+  let cleanTarikh = String(tarikh || '').trim();
+  if (cleanTarikh && typeof formatKehadiranTimestamp_ === 'function') {
+    cleanTarikh = formatKehadiranTimestamp_(cleanTarikh);
+  }
+  return JSON.stringify({ emel: cleanEmel, tarikh: cleanTarikh });
+}
 
 function ensureKehadiranSheetHeaders_(sheet, expectedHeadersOpt) {
   if (!sheet) return sheet;
@@ -7529,7 +7648,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     allowSet = new Set(idsFilter.map((id) => String(id || '').trim()).filter(Boolean));
   }
 
-  const colCount = KEHADIRAN_SHEET_HEADERS.length;
+  const syncColCount = KEHADIRAN_TEACHER_SYNC_COL_COUNT;
   const targetRows = [];
   for (let i = 1; i < dataPrivate.length; i++) {
     const row = dataPrivate[i];
@@ -7538,7 +7657,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     if (!kId || (kEmail && kEmail !== cleanEmail)) continue;
     if (allowSet && !allowSet.has(kId)) continue;
 
-    const normalizedRow = Array.from({ length: colCount }, (_, col) => row[col] ?? '');
+    const normalizedRow = Array.from({ length: syncColCount }, (_, col) => row[col] ?? '');
     normalizedRow[2] = cleanEmail;
     targetRows.push(normalizedRow);
   }
@@ -7581,35 +7700,34 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
         Logger.log(`syncKehadiranToContainerAsOwner_ OWNER MISMATCH skipped (id=${rId}, actor=${cleanEmail}, owner=${existingOwner})`);
         return;
       }
-      const rowChanged = !areSyncRowsEqual_(r, existingRow, colCount);
-      const hasExistingMuktamad =
-        String(existingRow[13] || '').trim() !== '' || String(existingRow[14] || '').trim() !== '';
+      const rowChanged = !areSyncRowsEqual_(r, existingRow, syncColCount);
+      const hasExistingMuktamad = String(existingRow[14] || '').trim() !== '';
       const mustClearMuktamad = hasTidakTerlibat && hasExistingMuktamad;
       if (rowChanged) {
         toUpdate.push({ rowIndex: existingRowIdx, data: r });
       }
       if (mustClearMuktamad) {
-        toClearMuktamad.push({ rowIndex: existingRowIdx, data: ['', ''] });
+        toClearMuktamad.push({ rowIndex: existingRowIdx, data: [''] });
       }
       if (rowChanged || mustClearMuktamad) {
-        // Jika ada tidak_terlibat, kosongkan muktamad (kolum N-O); jika tiada, pelihara nilai sedia ada
+        // Jika ada tidak_terlibat, kosongkan muktamad_json (kolum O); jika tiada, pelihara nilai sedia ada di Sheet Sesi
         dataContainer[existingRowIdx - 1] = hasTidakTerlibat
-          ? [...r, '', '']
-          : existingRow.length > colCount
-            ? [...r, ...existingRow.slice(colCount)]
-            : r;
+          ? [...r, '']
+          : existingRow.length > syncColCount
+            ? [...r, ...existingRow.slice(syncColCount)]
+            : [...r, ''];
       }
     } else {
-      toInsert.push(r);
+      toInsert.push([...r, '']);
     }
   });
 
   if (toUpdate.length > 0) {
-    writeContiguousSheetRows_(sheetContainer, toUpdate, colCount, 1);
+    writeContiguousSheetRows_(sheetContainer, toUpdate, syncColCount, 1);
   }
 
   if (toClearMuktamad.length > 0) {
-    writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 2, 14);
+    writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 1, 15);
   }
 
   if (toInsert.length > 0) {
@@ -7619,7 +7737,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     if (neededLastRow > maxRows) {
       sheetContainer.insertRowsAfter(maxRows, neededLastRow - maxRows);
     }
-    sheetContainer.getRange(startRow, 1, toInsert.length, colCount).setValues(toInsert);
+    sheetContainer.getRange(startRow, 1, toInsert.length, sessionColCount).setValues(toInsert);
 
     while (dataContainer.length < startRow - 1) {
       dataContainer.push([]);
