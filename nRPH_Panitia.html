@@ -6915,6 +6915,15 @@
                       <${IconSparkles} size=${13} />
                       <span>Proses AI</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick=${onSaveJson}
+                      disabled=${activePerkaraLoading}
+                      title="Simpan Butiran Perkara RPH ke Google Drive (Ctrl+S)"
+                      className="panitia-toolbar-btn panitia-btn-save-details px-3.5">
+                      <${IconSave} size=${13} />
+                      <span>Simpan Butiran</span>
+                    </button>
                     <label
                       title="Aktifkan jika mahu pelayan mengekstrak teks dokumen dahulu sebelum dihantar ke AI"
                       className=${`panitia-extract-toggle ${perkaraUseTextExtraction ? 'is-active' : ''}`}>
@@ -7243,22 +7252,22 @@
     }) {
       const theme = PANITIA_TAB_THEMES[themeKey] || PANITIA_TAB_THEMES.perkara_rph;
       return html`
-        <div className=${`panitia-unified-header ${theme.headerBg} text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border`}>
+        <div className=${`panitia-unified-header ${theme.headerBg} text-white rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 border`}>
           <div className="min-w-0">
-            <div className=${`flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider ${theme.eyebrowClass}`}>
-              <span>${eyebrow}</span>
+            <div className=${`flex items-center gap-2 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider ${theme.eyebrowClass}`}>
+              <span className="truncate">${eyebrow}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5 leading-tight truncate">
+            <h1 className="text-lg sm:text-3xl font-black tracking-tight text-white mt-0.5 leading-tight truncate">
               ${title}
             </h1>
             ${subtitle ? html`
-              <p className=${`text-xs sm:text-sm mt-1 font-medium ${theme.subtitleClass}`}>
+              <p className=${`hidden sm:block text-xs sm:text-sm mt-1 font-medium ${theme.subtitleClass}`}>
                 ${subtitle}
               </p>
             ` : null}
           </div>
           ${rightContent ? html`
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
               ${rightContent}
             </div>
           ` : null}
@@ -10369,17 +10378,17 @@
                 title=${selectedSubject}
                 subtitle=${`Penyelarasan kurikulum tahunan, status mingguan dan panduan pantas RPH bagi ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}.`}
                 rightContent=${html`
-                  <div className="flex flex-col items-stretch sm:items-end gap-1.5 min-w-[138px]">
+                  <div className="flex flex-row flex-wrap sm:flex-col items-center sm:items-end gap-1.5 sm:min-w-[138px]">
                     ${activeSesi ? html`
-                      <div className="bg-white/22 backdrop-blur-md px-3.5 py-1.5 rounded-xl border-2 border-white/45 text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
+                      <div className="bg-white/22 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/45 sm:border-2 text-[11px] sm:text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
                         Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
                       </div>
                     ` : null}
-                    <div className="bg-slate-950/25 backdrop-blur-md px-3.5 py-1.5 rounded-xl border-2 border-teal-200/55 text-xs font-extrabold tracking-wide text-teal-50 shadow-sm text-center sm:text-right">
+                    <div className="bg-slate-950/25 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-teal-200/55 sm:border-2 text-[11px] sm:text-xs font-extrabold tracking-wide text-teal-50 shadow-sm text-center sm:text-right">
                       ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}
                     </div>
                     ${totalUnsavedChanges > 0 ? html`
-                      <div className="bg-amber-400/30 backdrop-blur-md px-3 py-1 rounded-lg border border-amber-200/80 text-[11px] font-black text-amber-50 shadow-xs text-center sm:text-right">
+                      <div className="bg-amber-400/30 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-lg border border-amber-200/80 text-[10.5px] sm:text-[11px] font-black text-amber-50 shadow-xs text-center sm:text-right">
                         ${dirtyWeekNumbers.length > 0 ? `${dirtyWeekNumbers.length} minggu belum disimpan` : 'Susunan lajur diubah'}
                       </div>
                     ` : null}
@@ -14450,14 +14459,14 @@
                       title=${selectedSubject}
                       subtitle=${`Tetapkan Perkara RPH, bahasa penulisan dan butiran Kurikulum mengikut ${ARAS_KELAS}.`}
                       rightContent=${html`
-                        <div className="flex flex-col items-stretch sm:items-end gap-2 min-w-[190px]">
+                        <div className="flex flex-row flex-wrap sm:flex-col items-center sm:items-end gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[190px]">
                           ${activeSesi ? html`
-                            <div className="bg-white/22 backdrop-blur-md px-3.5 py-1.5 rounded-xl border-2 border-white/50 text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
+                            <div className="bg-white/22 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/50 sm:border-2 text-[11px] sm:text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
                               Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
                             </div>
                           ` : null}
                           <button onClick=${handleAddForm}
-                            className="panitia-btn-add-form px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all backdrop-blur-md cursor-pointer">
+                            className="panitia-btn-add-form px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-all backdrop-blur-md cursor-pointer">
                             <${IconPlus} /> Tambah Ruangan ${ARAS_KELAS}
                           </button>
                         </div>

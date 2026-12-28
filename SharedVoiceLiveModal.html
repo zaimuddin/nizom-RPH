@@ -1638,6 +1638,7 @@
       if (!isOpen || skipMicCheck) return null;
 
       const isLiveExpanded = livePhase !== 'idle';
+      const isRakamanAktif = recordState !== 'idle';
 
       return ReactDOM.createPortal(
         html`<div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4">
@@ -1766,8 +1767,9 @@
 
               <!-- Bahagian Kanan (40% lalai Desktop & Mobile; membesar apabila panel kiri dilipat atau Live aktif) -->
               <div className=${`voice-modal-right ${isLeftCollapsed ? 'flex-1' : (isLiveExpanded ? 'w-1/2 sm:w-[55%]' : 'w-2/5')} h-full p-2 sm:p-4 flex flex-col gap-2.5 sm:gap-3 bg-gray-50/95 select-none overflow-hidden transition-all duration-200`}>
-                <!-- PANEL ATAS: GEMINI 4 LIVE -->
-                <div className=${`voice-live-card rounded-2xl border border-indigo-200/90 bg-white shadow-sm flex flex-col overflow-hidden transition-all ${isLiveExpanded ? 'flex-1 min-h-0 p-3 sm:p-4' : 'p-2.5 sm:p-3.5 flex-shrink-0'}`}>
+                <!-- PANEL ATAS: GEMINI 4 LIVE (Disembunyikan apabila rakaman suara dimulakan) -->
+                ${!isRakamanAktif && html`
+                  <div className=${`voice-live-card rounded-2xl border border-indigo-200/90 bg-white shadow-sm flex flex-col overflow-hidden transition-all ${isLiveExpanded ? 'flex-1 min-h-0 p-3 sm:p-4' : 'p-2.5 sm:p-3.5 flex-shrink-0'}`}>
                   ${livePhase === 'idle' && html`
                     <div className="flex flex-col items-center text-center gap-2">
                       <div className="flex items-center gap-1.5">
@@ -1917,7 +1919,8 @@
                       </div>
                     </div>
                   `}
-                </div>
+                  </div>
+                `}
 
                 <!-- PANEL BAWAH: KAWALAN RAKAMAN SUARA & MASA (Dipaparkan apabila Gemini Live tidak aktif) -->
                 ${!isLiveExpanded && html`

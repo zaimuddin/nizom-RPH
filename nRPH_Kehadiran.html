@@ -157,6 +157,31 @@
       }
     }
 
+    /* Jadual Matriks Kehadiran Sekolah: tatal melintang sahaja, elak vertical scrollbar dalaman */
+    .kehadiran-matriks-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-height: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .kehadiran-matriks-scroll .kehadiran-sticky-thead th {
+      position: static;
+      box-shadow: inset 0 -1px 0 #e2e8f0;
+    }
+
+    @media (min-width: 1280px) {
+      .kehadiran-matriks-scroll {
+        overflow-x: visible;
+        overflow-y: visible;
+      }
+      .kehadiran-matriks-scroll .kehadiran-sticky-thead th {
+        position: sticky;
+        top: var(--kehadiran-sticky-top, 118px);
+        box-shadow: inset 0 -1px 0 #e2e8f0, 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+      }
+    }
+
     .kehadiran-sticky-thead th {
       position: sticky;
       top: 0;
@@ -5536,7 +5561,7 @@
               ? html`<div className="p-8 text-center text-xs font-semibold text-slate-500">Tiada senarai kelas rasmi dijumpai dalam KelasMurid bagi sesi ${activeSesi}.</div>`
               : mode === 'MINGGU'
                 ? html`
-                    <div className="kehadiran-sticky-scroll custom-scrollbar">
+                    <div className="kehadiran-matriks-scroll custom-scrollbar">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead className="kehadiran-sticky-thead">
                           <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
@@ -5696,19 +5721,19 @@
                           </tr>
                         </tfoot>
                       </table>
-                      <div className="px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-high px-1.5 py-0.5 rounded text-[10px] font-extrabold border">≥90%</span> Cemerlang</span>
-                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-mid px-1.5 py-0.5 rounded text-[10px] font-extrabold border">75–89.9%</span> Sederhana</span>
-                        <span className="inline-flex items-center gap-1"><span className="matriks-cell-low px-1.5 py-0.5 rounded text-[10px] font-extrabold border">${'<75%'}</span> Rendah</span>
-                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-tt px-1.5 py-0.5 rounded text-[10px] font-extrabold border">TT</span> Hanya Ada TT</span>
-                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-missing px-1.5 py-0.5 rounded text-[10px] font-extrabold border">✕</span> Tiada Rekod</span>
-                        <span className="inline-flex items-center gap-1"><span className="keciciran-cell-future font-bold">—</span> Belum Tiba</span>
-                        ${canQuickRecord && html`<span className="ml-auto font-semibold">Tip: Klik petak lengkap untuk butiran, atau <strong>✕</strong>/<strong>TT</strong> untuk merekod.</span>`}
-                      </div>
+                    </div>
+                    <div className="px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                      <span className="inline-flex items-center gap-1"><span className="matriks-cell-high px-1.5 py-0.5 rounded text-[10px] font-extrabold border">≥90%</span> Cemerlang</span>
+                      <span className="inline-flex items-center gap-1"><span className="matriks-cell-mid px-1.5 py-0.5 rounded text-[10px] font-extrabold border">75–89.9%</span> Sederhana</span>
+                      <span className="inline-flex items-center gap-1"><span className="matriks-cell-low px-1.5 py-0.5 rounded text-[10px] font-extrabold border">${'<75%'}</span> Rendah</span>
+                      <span className="inline-flex items-center gap-1"><span className="keciciran-cell-tt px-1.5 py-0.5 rounded text-[10px] font-extrabold border">TT</span> Hanya Ada TT</span>
+                      <span className="inline-flex items-center gap-1"><span className="keciciran-cell-missing px-1.5 py-0.5 rounded text-[10px] font-extrabold border">✕</span> Tiada Rekod</span>
+                      <span className="inline-flex items-center gap-1"><span className="keciciran-cell-future font-bold">—</span> Belum Tiba</span>
+                      ${canQuickRecord && html`<span className="ml-auto font-semibold">Tip: Klik petak lengkap untuk butiran, atau <strong>✕</strong>/<strong>TT</strong> untuk merekod.</span>`}
                     </div>
                   `
                 : html`
-                    <div className="kehadiran-sticky-scroll custom-scrollbar">
+                    <div className="kehadiran-matriks-scroll custom-scrollbar">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead className="kehadiran-sticky-thead">
                           <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
@@ -7122,33 +7147,79 @@
                   ${topAbsentVisible.length === 0
               ? html`<div className="p-6 text-center text-xs text-slate-500">Tiada murid dengan ketidakhadiran ≥ ${absentThreshold} ${isSchoolMode ? 'hari' : 'rekod'} dalam tapisan ini.</div>`
               : html`
-                        <div className="kehadiran-sticky-scroll custom-scrollbar">
+                        <!-- Paparan Mudah Alih Padat (Kad 2-Baris supaya ketinggian baris tidak melampau) -->
+                        <div className="md:hidden divide-y divide-slate-100">
+                          ${topAbsentVisible.map((stu, i) => {
+                            const parsedStu = KEHADIRAN_UTILS.parseNameAndMykadClient
+                              ? KEHADIRAN_UTILS.parseNameAndMykadClient(stu.student)
+                              : { nama: stu.student, mykad: '' };
+                            const mobileSlots = stu.slots.slice(0, 3);
+                            const mobileMore = stu.slots.length - mobileSlots.length;
+                            return html`
+                              <div key=${`mob-${stu.key}`} className="kehadiran-table-row px-3 py-2.5 space-y-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
+                                    <span className="text-[11px] font-extrabold text-slate-400 tabular-nums shrink-0">${i + 1}.</span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="text-xs font-extrabold text-slate-900 leading-snug truncate" title=${stu.student}>
+                                        ${parsedStu.nama || stu.student}
+                                      </div>
+                                      ${parsedStu.mykad && html`
+                                        <div className="text-[10px] font-semibold text-slate-400 tabular-nums leading-tight">${parsedStu.mykad}</div>
+                                      `}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span className="kehadiran-class-badge kehadiran-badge-wrap px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-bold text-[10px] whitespace-nowrap">
+                                      ${stu.kelas}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums whitespace-nowrap">
+                                      ${stu.count} ${isSchoolMode ? 'Hari' : 'TH'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="pl-4 text-[10.5px] text-slate-500 leading-snug line-clamp-2">
+                                  ${mobileSlots.join(' • ')}${mobileMore > 0 ? ` (+${mobileMore} lagi)` : ''}
+                                </div>
+                              </div>
+                            `;
+                          })}
+                        </div>
+
+                        <!-- Paparan Tablet & Desktop (Jadual Penuh Kemas) -->
+                        <div className="hidden md:block kehadiran-sticky-scroll custom-scrollbar">
                           <table className="w-full text-left border-collapse text-xs">
                             <thead className="kehadiran-sticky-thead">
                               <tr className="kehadiran-table-head border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
                                 <th className="py-2.5 px-4 w-10 text-center">Bil</th>
-                                <th className="py-2.5 px-4 min-w-[240px]">Nama Murid (MyKad)</th>
-                                <th className="py-2.5 px-4 min-w-[130px]">Kelas</th>
-                                <th className="py-2.5 px-4 text-center">${isSchoolMode ? 'Bil. Hari TH' : 'Kekerapan TH'}</th>
-                                <th className="py-2.5 px-4">${isSchoolMode ? 'Tarikh & Laporan Muktamad' : 'Tarikh & Mata Pelajaran Terlibat'}</th>
+                                <th className="py-2.5 px-4 min-w-[220px]">Nama Murid (MyKad)</th>
+                                <th className="py-2.5 px-4 min-w-[110px] whitespace-nowrap">Kelas</th>
+                                <th className="py-2.5 px-4 text-center whitespace-nowrap">${isSchoolMode ? 'Bil. Hari TH' : 'Kekerapan TH'}</th>
+                                <th className="py-2.5 px-4 min-w-[260px]">${isSchoolMode ? 'Tarikh & Laporan Muktamad' : 'Tarikh & Mata Pelajaran Terlibat'}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                              ${topAbsentVisible.map(
-                (stu, i) => html`
+                              ${topAbsentVisible.map((stu, i) => {
+                                const parsedStu = KEHADIRAN_UTILS.parseNameAndMykadClient
+                                  ? KEHADIRAN_UTILS.parseNameAndMykadClient(stu.student)
+                                  : { nama: stu.student, mykad: '' };
+                                return html`
                                   <tr key=${stu.key} className="kehadiran-table-row transition-colors">
-                                    <td className="py-2.5 px-4 text-center font-bold text-slate-500">${i + 1}</td>
-                                    <td className="py-2.5 px-4 font-bold text-slate-900">${stu.student}</td>
-                                    <td className="py-2.5 px-4">
+                                    <td className="py-2 px-4 text-center font-bold text-slate-500">${i + 1}</td>
+                                    <td className="py-2 px-4">
+                                      <div className="font-bold text-slate-900 leading-snug">${parsedStu.nama || stu.student}</div>
+                                      ${parsedStu.mykad && html`<div className="text-[10.5px] text-slate-400 tabular-nums">${parsedStu.mykad}</div>`}
+                                    </td>
+                                    <td className="py-2 px-4 whitespace-nowrap">
                                       <span className="kehadiran-class-badge kehadiran-badge-wrap px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200 font-bold text-[11px]">
                                         ${stu.kelas}
                                       </span>
                                     </td>
-                                    <td className="py-2.5 px-4 text-center font-extrabold text-rose-600 tabular-nums">${stu.count}</td>
-                                    <td className="py-2.5 px-4 text-[11px] text-slate-500">${stu.slots.slice(0, 6).join(' • ')}${stu.slots.length > 6 ? ` (+${stu.slots.length - 6} lagi)` : ''}</td>
+                                    <td className="py-2 px-4 text-center font-extrabold text-rose-600 tabular-nums">${stu.count}</td>
+                                    <td className="py-2 px-4 text-[11px] text-slate-500 leading-snug">${stu.slots.slice(0, 6).join(' • ')}${stu.slots.length > 6 ? ` (+${stu.slots.length - 6} lagi)` : ''}</td>
                                   </tr>
-                                `,
-              )}
+                                `;
+                              })}
                             </tbody>
                           </table>
                         </div>

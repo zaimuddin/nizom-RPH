@@ -1253,6 +1253,7 @@
       );
 
       const isLiveExpanded = livePhase !== 'idle';
+      const isRakamanAktif = recordState !== 'idle';
 
       // Apabila Gemini Live aktif, buka/expand paparan Gemini Live penuh untuk menunjukkan transkrip perbualan
       useEffect(() => {
@@ -1956,8 +1957,9 @@
                   <button type="button" onClick=${handleCloseWindow} className="block mt-1.5 mx-auto px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px]">Tutup Sekarang</button>
                 </div>
               `}
-              <!-- PANEL ATAS: GEMINI 4 LIVE -->
-              <div className=${`voice-live-card rounded-xl sm:rounded-2xl border border-indigo-200/90 bg-white shadow-sm flex flex-col overflow-hidden transition-all ${isLiveExpanded ? 'flex-1 min-h-0 p-2.5 sm:p-4' : 'p-2.5 sm:p-3.5 flex-shrink-0'}`}>
+              <!-- PANEL ATAS: GEMINI 4 LIVE (Disembunyikan apabila rakaman suara dimulakan) -->
+              ${!isRakamanAktif && html`
+                <div className=${`voice-live-card rounded-xl sm:rounded-2xl border border-indigo-200/90 bg-white shadow-sm flex flex-col overflow-hidden transition-all ${isLiveExpanded ? 'flex-1 min-h-0 p-2.5 sm:p-4' : 'p-2.5 sm:p-3.5 flex-shrink-0'}`}>
                 ${livePhase === 'idle' && html`
                   <div className="flex flex-col items-center text-center gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap justify-center">
@@ -2131,7 +2133,8 @@
                     </div>
                   </div>
                 `}
-              </div>
+                </div>
+              `}
 
               <!-- PANEL BAWAH: KAWALAN RAKAMAN SUARA & MASA -->
               ${!isLiveExpanded && html`

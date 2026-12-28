@@ -566,6 +566,40 @@
     // ==========================================
     // 3. ENJIN PENGIRAAN ANALISIS PBD PANITIA
     // ==========================================
+    function buildExcludedTtRegistryByKelas(recordsList) {
+      const byKelas = {};
+      (Array.isArray(recordsList) ? recordsList : []).forEach(function (rec) {
+        if (!rec || typeof rec !== 'object') return;
+        const klsUpper = String(rec.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (!klsUpper) return;
+        const ttList = Array.isArray(rec.tidak_terlibat) ? rec.tidak_terlibat : [];
+        if (ttList.length === 0) return;
+        if (!byKelas[klsUpper]) byKelas[klsUpper] = { fullSet: {}, idSet: {} };
+        ttList.forEach(function (rawStu) {
+          const idObj = splitStudentIdentity(rawStu);
+          if (!idObj.full) return;
+          byKelas[klsUpper].fullSet[idObj.full.toUpperCase()] = true;
+          if (idObj.id) {
+            const cleanId = String(idObj.id).replace(/\s+/g, '').trim().toUpperCase();
+            if (cleanId) byKelas[klsUpper].idSet[cleanId] = true;
+          }
+        });
+      });
+      return byKelas;
+    }
+
+    function isStudentExcludedByTtEntry(ttEntry, rawStu) {
+      if (!ttEntry) return false;
+      const idObj = splitStudentIdentity(rawStu);
+      if (!idObj.full) return false;
+      if (ttEntry.fullSet && ttEntry.fullSet[idObj.full.toUpperCase()]) return true;
+      if (idObj.id && ttEntry.idSet) {
+        const cleanId = String(idObj.id).replace(/\s+/g, '').trim().toUpperCase();
+        if (cleanId && ttEntry.idSet[cleanId]) return true;
+      }
+      return false;
+    }
+
     function computePanitiaPbdAnalytics(records, classStudentsMap, filters, weeks, arasLabel) {
       const safeRecords = Array.isArray(records) ? records : [];
       const safeClassMap = classStudentsMap && typeof classStudentsMap === 'object' ? classStudentsMap : {};
@@ -684,6 +718,8 @@
       const studentMap = {};
       const classStatsMap = {};
       const activeTeacherSet = {};
+      // Kumpulkan semua murid Tidak Terlibat bagi mata pelajaran ini mengikut kelas supaya dikecualikan daripada semua pengiraan & senarai
+      const excludedTtByKelas = buildExcludedTtRegistryByKelas(safeRecords);
 
       function ensureClassStat(kelasRaw) {
         const cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
@@ -721,6 +757,7 @@
         if (!identity.full) return null;
         const cleanKelas = String(kelasRaw || '').replace(/\s+/g, ' ').trim() || 'TIADA KELAS';
         const klsUpper = cleanKelas.toUpperCase();
+        if (isStudentExcludedByTtEntry(excludedTtByKelas[klsUpper], rawName)) return null;
         const stuKey = klsUpper + '|||' + identity.full.toUpperCase();
         if (!studentMap[stuKey]) {
           const arasInfo = extractArasFromKelas(cleanKelas, arasLabel);
@@ -3389,10 +3426,14 @@
 
           const studentMap = {};
           const usedTeachersMap = {};
+          // Kecualikan semua murid Tidak Terlibat bagi kelas & mata pelajaran ini daripada pengiraan dan jadual
+          const excludedTtByKelas = buildExcludedTtRegistryByKelas(records);
+          const excludedTtForClass = excludedTtByKelas[targetKelasUpper] || null;
 
           function ensureStudent(rawName, isHistorical) {
             const idObj = splitStudentIdentity(rawName);
             if (!idObj.full) return null;
+            if (isStudentExcludedByTtEntry(excludedTtForClass, rawName)) return null;
             const normKey = idObj.full.toUpperCase();
             if (!studentMap[normKey]) {
               studentMap[normKey] = {
@@ -4289,22 +4330,22 @@
         return html`
           <section className="space-y-5 animate-fade-in font-inter-header">
             <!-- Kepala Modul Seragam Tema Analisis PBD -->
-            <div className="panitia-unified-header bg-gradient-to-r from-amber-700 via-orange-600 to-amber-800 border-amber-500/35 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border">
+            <div className="panitia-unified-header bg-gradient-to-r from-amber-700 via-orange-600 to-amber-800 border-amber-500/35 text-white rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3 border">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-100">
-                  <span>PAPAN PEMANTAUAN & ANALISIS PBD PANITIA</span>
+                <div className="flex items-center gap-2 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-100">
+                  <span className="truncate">PAPAN PEMANTAUAN & ANALISIS PBD PANITIA</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-0.5 leading-tight truncate">
+                <h1 className="text-lg sm:text-3xl font-black tracking-tight text-white mt-0.5 leading-tight truncate">
                   ${selectedSubject || 'Mata Pelajaran'}
                 </h1>
-                <p className="text-xs sm:text-sm mt-1 font-medium text-amber-50/90">
+                <p className="hidden sm:block text-xs sm:text-sm mt-1 font-medium text-amber-50/90">
                   Sumber: Tabsheet PBD (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
                 </p>
               </div>
 
-              <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+              <div className="flex flex-row flex-wrap lg:flex-col items-center lg:items-end gap-1.5 shrink-0">
                 ${activeSesi ? html`
-                  <div className="panitia-pbd-header-badge backdrop-blur-md px-3 py-1.5 rounded-xl text-xs font-black shadow-xs">
+                  <div className="panitia-pbd-header-badge backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black shadow-xs">
                     Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
                   </div>
                 ` : null}
