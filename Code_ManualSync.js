@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Code_ManualSync.js
  *
@@ -32,7 +35,7 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
     if (!teacherEmail || typeof teacherEmail !== 'string') {
       return {
         success: false,
-        error: 'Email guru tidak sah',
+        error: 'Emel guru tidak sah',
       };
     }
 
@@ -46,10 +49,10 @@ function apiManualSyncJadualForTeacher(teacherEmail, sesi) {
       sesi: targetSesi,
     });
   } catch (e) {
-    Logger.log(`Error in apiManualSyncJadualForTeacher: ${e.message}`);
+    Logger.log(`Ralat dalam apiManualSyncJadualForTeacher: ${e.message}`);
     return {
       success: false,
-      error: `Ralat melaksanakan sync: ${e.message}`,
+      error: `Ralat melaksanakan penyegerakan: ${e.message}`,
     };
   }
 }
@@ -76,7 +79,7 @@ function apiManualSyncRphForTeacher(teacherEmail, sesi) {
     if (!teacherEmail || typeof teacherEmail !== 'string') {
       return {
         success: false,
-        error: 'Email guru tidak sah',
+        error: 'Emel guru tidak sah',
       };
     }
 
@@ -90,10 +93,10 @@ function apiManualSyncRphForTeacher(teacherEmail, sesi) {
       sesi: targetSesi,
     });
   } catch (e) {
-    Logger.log(`Error in apiManualSyncRphForTeacher: ${e.message}`);
+    Logger.log(`Ralat dalam apiManualSyncRphForTeacher: ${e.message}`);
     return {
       success: false,
-      error: `Ralat melaksanakan sync: ${e.message}`,
+      error: `Ralat melaksanakan penyegerakan: ${e.message}`,
     };
   }
 }
@@ -116,7 +119,7 @@ function callOwnerRelayDispatcher(functionName, params) {
     if (!operation) {
       return {
         success: false,
-        error: `Operasi manual segerak tidak dikenali: ${functionName}`,
+        error: `Operasi penyegerakan manual tidak dikenali: ${functionName}`,
       };
     }
 
@@ -132,7 +135,7 @@ function callOwnerRelayDispatcher(functionName, params) {
       error: 'Fungsi apiRelayOwnerOperation tidak dijumpai.',
     };
   } catch (e) {
-    Logger.log(`Error calling owner relay dispatcher: ${e.message}`);
+    Logger.log(`Ralat memanggil penghantar owner relay: ${e.message}`);
     return {
       success: false,
       error: `Ralat berkomunikasi dengan owner relay: ${e.message}`,
@@ -216,7 +219,7 @@ function syncTeacherJadualAsOwner_(params) {
     if (!teacherEmail) {
       return {
         success: false,
-        error: 'teacherEmail parameter diperlukan',
+        error: 'Parameter teacherEmail diperlukan',
       };
     }
 
@@ -285,7 +288,7 @@ function syncTeacherJadualAsOwner_(params) {
         const activeFilter = containerSheet.getFilter();
         if (activeFilter) activeFilter.remove();
       } catch (filterErr) {
-        Logger.log(`syncTeacherJadualAsOwner_ remove filter warning: ${filterErr?.message || filterErr}`);
+        Logger.log(`syncTeacherJadualAsOwner_ amaran membuang penapis: ${filterErr?.message || filterErr}`);
       }
 
       const targetTotalRows = 1 + allContainerData.length;
@@ -315,7 +318,7 @@ function syncTeacherJadualAsOwner_(params) {
       syncedCount,
     };
   } catch (e) {
-    Logger.log(`Error in syncTeacherJadualAsOwner_: ${e.message}`);
+    Logger.log(`Ralat dalam syncTeacherJadualAsOwner_: ${e.message}`);
     return {
       success: false,
       error: `Ralat segerak jadual: ${e.message}`,
@@ -401,7 +404,7 @@ function syncTeacherRphAsOwner_(params) {
     if (!teacherEmail) {
       return {
         success: false,
-        error: 'teacherEmail parameter diperlukan',
+        error: 'Parameter teacherEmail diperlukan',
       };
     }
 
@@ -488,7 +491,7 @@ function syncTeacherRphAsOwner_(params) {
         const cRowOriginal = dataContainer[cRowIndex - 1] || [];
         const cRowOwner = String(cRowOriginal[2] || '').trim().toLowerCase();
         if (cRowOwner && cRowOwner !== teacherEmailLower) {
-          Logger.log(`syncTeacherRphAsOwner_ OWNER MISMATCH skipped (id=${pId}, actor=${teacherEmailLower}, owner=${cRowOwner})`);
+          Logger.log(`syncTeacherRphAsOwner_ PEMILIK TIDAK SEPADAN; dilangkau (id=${pId}, actor=${teacherEmailLower}, owner=${cRowOwner})`);
           continue;
         }
         const privateSentDate = row[11] ? row[11] : '';
@@ -612,7 +615,7 @@ function syncTeacherRphAsOwner_(params) {
       appendedCount: containerAppends.length,
     };
   } catch (e) {
-    Logger.log(`Error in syncTeacherRphAsOwner_: ${e.message}`);
+    Logger.log(`Ralat dalam syncTeacherRphAsOwner_: ${e.message}`);
     return {
       success: false,
       error: `Ralat segerak RPH: ${e.message}`,
@@ -634,7 +637,7 @@ function syncTeacherPbdAsOwner_(params) {
     if (!teacherEmail) {
       return {
         success: false,
-        error: 'teacherEmail parameter diperlukan',
+        error: 'Parameter teacherEmail diperlukan',
       };
     }
 
@@ -672,7 +675,7 @@ function syncTeacherPbdAsOwner_(params) {
       message: `Berjaya segerak ${syncedCount} rekod PBD untuk ${teacherEmail} (${targetSesi}).`,
     };
   } catch (e) {
-    Logger.log(`Error in syncTeacherPbdAsOwner_: ${e.message}`);
+    Logger.log(`Ralat dalam syncTeacherPbdAsOwner_: ${e.message}`);
     return {
       success: false,
       error: `Ralat segerak PBD: ${e.message}`,
@@ -692,7 +695,7 @@ function syncTeacherKehadiranAsOwner_(params) {
     if (!teacherEmail) {
       return {
         success: false,
-        error: 'teacherEmail parameter diperlukan',
+        error: 'Parameter teacherEmail diperlukan',
       };
     }
 
@@ -730,7 +733,7 @@ function syncTeacherKehadiranAsOwner_(params) {
       message: `Berjaya segerak ${syncedCount} rekod kehadiran untuk ${teacherEmail} (${targetSesi}).`,
     };
   } catch (e) {
-    Logger.log(`Error in syncTeacherKehadiranAsOwner_: ${e.message}`);
+    Logger.log(`Ralat dalam syncTeacherKehadiranAsOwner_: ${e.message}`);
     return {
       success: false,
       error: `Ralat segerak KehadiranMurid: ${e.message}`,
@@ -808,7 +811,7 @@ function adminManualSyncAllTeachersJadual_(sesi, options) {
       try {
         invalidatePantauSessionCaches_(targetSesi);
       } catch (invErr) {
-        Logger.log(`adminManualSyncAllTeachersJadual_ cache invalidation warning: ${invErr?.message || invErr}`);
+        Logger.log(`adminManualSyncAllTeachersJadual_ amaran penyahaktifan cache: ${invErr?.message || invErr}`);
       }
     }
 
@@ -821,15 +824,15 @@ function adminManualSyncAllTeachersJadual_(sesi, options) {
       processedCount,
       partial,
       remainingCount,
-      message: `Manual segerak Jadual (${targetSesi}) ${
-        partial ? `berhenti mengikut had masa chunk (${remainingCount} guru berbaki). ` : 'selesai. '
+      message: `Penyegerakan manual Jadual (${targetSesi}) ${
+        partial ? `berhenti mengikut had masa kelompok (${remainingCount} guru berbaki). ` : 'selesai. '
       }Berjaya: ${successCount}, Gagal: ${errorCount}`,
       successCount,
       errorCount,
       errors,
     };
   } catch (e) {
-    Logger.log(`Error in adminManualSyncAllTeachersJadual_: ${e.message}`);
+    Logger.log(`Ralat dalam adminManualSyncAllTeachersJadual_: ${e.message}`);
     return {
       success: false,
       error: e.message,
@@ -967,7 +970,7 @@ function adminManualSyncAllTeachersRph_(sesi, options) {
         try {
           invalidatePantauSessionCaches_(targetSesi);
         } catch (invErr) {
-          Logger.log(`adminManualSyncAllTeachersRph_ cache invalidation warning: ${invErr?.message || invErr}`);
+          Logger.log(`adminManualSyncAllTeachersRph_ amaran penyahaktifan cache: ${invErr?.message || invErr}`);
         }
       }
     }
@@ -983,10 +986,10 @@ function adminManualSyncAllTeachersRph_(sesi, options) {
       processedCount,
       partial,
       remainingCount,
-      message: `Manual segerak ${
+      message: `Penyegerakan manual ${
         includePbd || includeKehadiran ? 'RPH, PBD & Kehadiran' : 'RPH'
       } (${targetSesi}) ${
-        partial ? `berhenti mengikut had masa chunk (${remainingCount} guru berbaki). ` : 'selesai. '
+        partial ? `berhenti mengikut had masa kelompok (${remainingCount} guru berbaki). ` : 'selesai. '
       }RPH: ${rphSuccessCount}/${processedCount}${
         includePbd ? `, PBD: ${pbdSuccessCount}/${processedCount}` : ''
       }${
@@ -1006,7 +1009,7 @@ function adminManualSyncAllTeachersRph_(sesi, options) {
       errors,
     };
   } catch (e) {
-    Logger.log(`Error in adminManualSyncAllTeachersRph_: ${e.message}`);
+    Logger.log(`Ralat dalam adminManualSyncAllTeachersRph_: ${e.message}`);
     return {
       success: false,
       error: e.message,

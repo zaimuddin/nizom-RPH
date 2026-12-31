@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!-- ============================================================
      nizom RPH: SharedPanitiaRphAnalisis.html
      Modul Analisis RPH Panitia:
@@ -30,13 +33,18 @@
           color: #1e293b;
         }
         .panitia-rph-sticky-filters {
-          position: sticky;
-          top: 8px;
-          z-index: 25;
+          position: static;
           background-color: rgba(255, 255, 255, 0.96);
           backdrop-filter: blur(8px);
           border: 1px solid #ddd6fe;
           box-shadow: 0 4px 16px -4px rgba(109, 40, 217, 0.12);
+        }
+        @media (min-width: 768px) {
+          .panitia-rph-sticky-filters {
+            position: sticky;
+            top: 8px;
+            z-index: 25;
+          }
         }
         .panitia-rph-subtab-bar {
           background-color: #f1f5f9;
@@ -1032,7 +1040,7 @@
           });
           if (y && m && d) return y + '-' + m + '-' + d;
         }
-      } catch (_e) {}
+      } catch (_e) { }
       return (
         now.getFullYear() +
         '-' +
@@ -1171,7 +1179,7 @@
       try {
         const k = keyBase + '_' + String(sesi || 'default');
         localStorage.setItem(k, JSON.stringify(val));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // ==========================================
@@ -1180,15 +1188,56 @@
     function computePanitiaRphAnalytics(payload, filters) {
       const safePayload = payload || {};
       const rawRecords = Array.isArray(safePayload.records) ? safePayload.records : [];
+      const rawSchedules = Array.isArray(safePayload.schedules) ? safePayload.schedules : [];
       const rawWeeks = Array.isArray(safePayload.weeks) ? safePayload.weeks : [];
       const formsMeta = Array.isArray(safePayload.formsMeta) ? safePayload.formsMeta : [];
       const dskpCatalogByForm = safePayload.dskpCatalogByForm || {};
       const rptByFormWeek = safePayload.rptByFormWeek || {};
       const analysisConfigByForm = safePayload.analysisConfigByForm || {};
+      const teacherNameMapPayload = safePayload.teacherNameMap || {};
+      const isArchivedSession = Boolean(safePayload.isArchived);
       const arasLabel = String(safePayload.arasKelas || 'Tingkatan').trim() || 'Tingkatan';
       const f = filters || {};
       const targetAras = f.aras && f.aras !== 'ALL' ? String(f.aras) : 'ALL';
       const activeMeaningfulCfg = resolveActiveMeaningfulConfig(targetAras, analysisConfigByForm, formsMeta);
+
+      const DAY_IDX_MAP = { AHAD: 0, ISNIN: 1, SELASA: 2, RABU: 3, KHAMIS: 4, JUMAAT: 5, SABTU: 6 };
+
+      const buildDatesByDayIdx = function (wObj, sDate, eDate) {
+        const out = {};
+        const schoolDays = Array.isArray(wObj && wObj.daysInWeek)
+          ? wObj.daysInWeek
+          : (Array.isArray(wObj && wObj.days) ? wObj.days : []);
+        if (schoolDays.length > 0) {
+          schoolDays.forEach(function (d) {
+            if (!d) return;
+            const idx = Number(d.dayIdx);
+            const ymd = String(d.date || '').trim().slice(0, 10);
+            if (!isNaN(idx) && idx >= 0 && idx <= 6 && ymd) {
+              out[idx] = ymd;
+            }
+          });
+          return out;
+        }
+        if (sDate && eDate) {
+          const sm = sDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          const em = eDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (sm && em) {
+            const cur = new Date(parseInt(sm[1], 10), parseInt(sm[2], 10) - 1, parseInt(sm[3], 10), 12, 0, 0);
+            const end = new Date(parseInt(em[1], 10), parseInt(em[2], 10) - 1, parseInt(em[3], 10), 12, 0, 0);
+            let guard = 0;
+            while (cur <= end && guard < 10) {
+              const yy = cur.getFullYear();
+              const mm = String(cur.getMonth() + 1).padStart(2, '0');
+              const dd = String(cur.getDate()).padStart(2, '0');
+              out[cur.getDay()] = yy + '-' + mm + '-' + dd;
+              cur.setDate(cur.getDate() + 1);
+              guard++;
+            }
+          }
+        }
+        return out;
+      };
 
       // 3.1 Susun Minggu Persekolahan
       let weekList = rawWeeks
@@ -1207,6 +1256,7 @@
             shortLabel: 'M' + wNum,
             startDate: sDate,
             endDate: eDate,
+            datesByDayIdx: buildDatesByDayIdx(w, sDate, eDate),
           };
         })
         .sort(function (a, b) {
@@ -1266,12 +1316,22 @@
         return formCfgCache[arasKey];
       };
 
+      const normalizePanitiaClassName = function (rawCls) {
+        const clean = String(rawCls || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return 'Tanpa Kelas';
+        if (clean.indexOf(',') !== -1) {
+          const parts = clean.split(',').map(function (p) { return p.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+          if (parts.length > 0) return parts.join(', ');
+        }
+        return clean;
+      };
+
       const enrichedRecords = rawRecords.map(function (rec) {
         const wkObj = findWeekForDate(rec.tarikh);
         const wNum = wkObj ? wkObj.weekNumber : 0;
         if (wNum > maxWeekWithData) maxWeekWithData = wNum;
 
-        const cleanKelas = String(rec.kelas || '').trim();
+        const cleanKelas = normalizePanitiaClassName(rec.kelas);
         const cleanKelasKey = cleanKelas.toUpperCase();
         const cleanEmail = String(rec.emel_guru || '').trim().toLowerCase();
         const cleanTarikh = String(rec.tarikh || '').trim().slice(0, 10);
@@ -1332,6 +1392,50 @@
         });
       });
 
+      // Perkaya jadual sasaran (JadualGuru) & daftarkan pilihan penapis kelas/guru
+      const enrichedSchedules = [];
+      rawSchedules.forEach(function (sc) {
+        if (!sc) return;
+        const cleanEmail = String(sc.emel_guru || '').trim().toLowerCase();
+        const cleanKelas = normalizePanitiaClassName(sc.kelas);
+        const cleanKelasKey = cleanKelas.toUpperCase();
+        const hariKey = String(sc.hari || '').trim().toUpperCase();
+        const dayIdx = DAY_IDX_MAP[hariKey];
+        const sStart = String(sc.tarikh_mula || '').trim().slice(0, 10);
+        const sEnd = String(sc.tarikh_tamat || '').trim().slice(0, 10);
+        if (!cleanEmail || dayIdx === undefined || !sStart || !sEnd) return;
+
+        let ai = extractArasFromKelas(cleanKelas, arasLabel);
+        if (ai.key === 'LAIN' && cleanKelas && nonNumericForms.length > 0) {
+          const normKelas = normalizeMatchText(cleanKelas);
+          const matchedForm = nonNumericForms.find(function (nf) {
+            return nf.norm && (normKelas === nf.norm || normKelas.indexOf(nf.norm + ' ') === 0);
+          });
+          if (matchedForm) {
+            ai = { key: matchedForm.key, label: matchedForm.label, order: 900 };
+          }
+        }
+        if (!arasMap[ai.key]) arasMap[ai.key] = ai;
+        if (!classSet[cleanKelasKey]) {
+          classSet[cleanKelasKey] = { kelas: cleanKelas, arasKey: ai.key, arasLabel: ai.label };
+        }
+        const displayGuru = String(teacherNameMapPayload[cleanEmail] || sc.nama_guru || cleanEmail).trim();
+        if (!teacherMap[cleanEmail] || teacherMap[cleanEmail].toLowerCase() === cleanEmail) {
+          teacherMap[cleanEmail] = displayGuru;
+        }
+        enrichedSchedules.push({
+          emailNorm: cleanEmail,
+          namaGuru: teacherMap[cleanEmail] || displayGuru,
+          kelas: cleanKelas,
+          kelasNorm: cleanKelasKey,
+          arasKey: ai.key,
+          arasLabel: ai.label,
+          dayIdx: dayIdx,
+          tarikh_mula: sStart,
+          tarikh_tamat: sEnd,
+        });
+      });
+
       const arasOptions = Object.keys(arasMap)
         .map(function (k) {
           return arasMap[k];
@@ -1363,10 +1467,17 @@
 
       // Julat Minggu Efektif
       const weekPreset = f.weekPreset || 'ALL';
-      const activeEndWeek = maxWeekWithData || (weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : 1);
+      const todayYmd = getTodayYmd();
+      const currentYm = todayYmd.slice(0, 7);
+      let maxStartedWeekNum = 0;
+      weekList.forEach(function (w) {
+        if (isArchivedSession || !w.startDate || w.startDate <= todayYmd) {
+          if (w.weekNumber > maxStartedWeekNum) maxStartedWeekNum = w.weekNumber;
+        }
+      });
+      const activeEndWeek = Math.max(maxWeekWithData, maxStartedWeekNum) || (weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : 1);
       let rangeStartW = 1;
       let rangeEndW = weekList.length > 0 ? weekList[weekList.length - 1].weekNumber : activeEndWeek;
-      const currentYm = getTodayYmd().slice(0, 7);
 
       if (weekPreset === 'LAST_4') {
         rangeStartW = Math.max(1, activeEndWeek - 3);
@@ -1391,24 +1502,113 @@
       const targetGuruLower = f.guru && f.guru !== 'ALL' ? String(f.guru).trim().toLowerCase() : 'ALL';
       const targetVer = f.verStatus && f.verStatus !== 'ALL' ? String(f.verStatus) : 'ALL';
 
-      const nonDateFilteredRecords = enrichedRecords.filter(function (r) {
+      const nonDateScopeWithoutVer = enrichedRecords.filter(function (r) {
         if (targetAras !== 'ALL' && r._arasKey !== targetAras) return false;
         if (targetKelasUpper !== 'ALL' && (r._kelasNorm || String(r.kelas || '').trim().toUpperCase()) !== targetKelasUpper) return false;
         if (targetGuruLower !== 'ALL' && (r._emailNorm || String(r.emel_guru || '').trim().toLowerCase()) !== targetGuruLower) return false;
+        return true;
+      });
+
+      const nonDateFilteredRecords = nonDateScopeWithoutVer.filter(function (r) {
         if (targetVer !== 'ALL' && r._verStatus !== targetVer) return false;
         return true;
       });
 
-      const filteredRecords = nonDateFilteredRecords.filter(function (r) {
+      // Selaraskan set minggu persekolahan yang dinilai antara RPH (completed) dan JadualGuru (pending)
+      // Hadkan hingga keseluruhan minggu semasa bagi sesi aktif (sesi arkib kira penuh), selaras Code_Pantau.js
+      const eligibleScheduleWeeks = weekList.filter(function (w) {
+        if (!isArchivedSession && w.startDate && w.startDate > todayYmd) return false;
         if (weekPreset === 'THIS_MONTH') {
-          if (!r.tarikh || r.tarikh.slice(0, 7) !== currentYm) return false;
-        } else if (weekPreset !== 'ALL') {
-          if (!r._weekNumber || r._weekNumber < rangeStartW || r._weekNumber > rangeEndW) return false;
+          const daysMap = w.datesByDayIdx || {};
+          return Object.keys(daysMap).some(function (k) {
+            return String(daysMap[k] || '').slice(0, 7) === currentYm;
+          });
+        }
+        if (weekPreset !== 'ALL') {
+          return w.weekNumber >= rangeStartW && w.weekNumber <= rangeEndW;
         }
         return true;
       });
+      const eligibleWeekNumSet = {};
+      eligibleScheduleWeeks.forEach(function (w) {
+        eligibleWeekNumSet[w.weekNumber] = true;
+      });
 
-      // Asingkan Rekod Penangguhan vs PdP Terlaksana (Polisi Dipersetujui)
+      const matchesDatePreset = function (r) {
+        if (weekList.length > 0 && (!r._weekNumber || !eligibleWeekNumSet[r._weekNumber])) {
+          return false;
+        }
+        if (weekPreset === 'THIS_MONTH') {
+          return Boolean(r.tarikh && r.tarikh.slice(0, 7) === currentYm);
+        }
+        if (weekPreset !== 'ALL') {
+          return Boolean(r._weekNumber && r._weekNumber >= rangeStartW && r._weekNumber <= rangeEndW);
+        }
+        return true;
+      };
+
+      const scopeRecordsWithoutVer = nonDateScopeWithoutVer.filter(matchesDatePreset);
+      const filteredRecords = nonDateFilteredRecords.filter(matchesDatePreset);
+
+      // Pengiraan Sasaran Jadual & Tunggakan (selaras Code_Pantau.js & SharedPantauAnalisis.html)
+      const completionLookup = {};
+      enrichedRecords.forEach(function (r) {
+        if (r._emailNorm && r.tarikh && r._kelasNorm) {
+          completionLookup[r._emailNorm + '||' + r.tarikh + '||' + r._kelasNorm] = true;
+        }
+      });
+
+      let totalPending = 0;
+      const pendingByWeek = {};
+      const pendingByClass = {};
+      const pendingByTeacher = {};
+      const hasScheduleData = enrichedSchedules.length > 0;
+
+      if (hasScheduleData && eligibleScheduleWeeks.length > 0) {
+        enrichedSchedules.forEach(function (sc) {
+          if (targetAras !== 'ALL' && sc.arasKey !== targetAras) return;
+          if (targetKelasUpper !== 'ALL' && sc.kelasNorm !== targetKelasUpper) return;
+          if (targetGuruLower !== 'ALL' && sc.emailNorm !== targetGuruLower) return;
+
+          eligibleScheduleWeeks.forEach(function (w) {
+            const dayDateYmd = w.datesByDayIdx ? w.datesByDayIdx[sc.dayIdx] : '';
+            if (!dayDateYmd) return;
+            if (weekPreset === 'THIS_MONTH' && dayDateYmd.slice(0, 7) !== currentYm) return;
+            if (dayDateYmd < sc.tarikh_mula || dayDateYmd > sc.tarikh_tamat) return;
+
+            const k = sc.emailNorm + '||' + dayDateYmd + '||' + sc.kelasNorm;
+            if (!completionLookup[k]) {
+              totalPending += 1;
+              pendingByWeek[w.weekNumber] = (pendingByWeek[w.weekNumber] || 0) + 1;
+
+              if (!pendingByClass[sc.kelasNorm]) {
+                pendingByClass[sc.kelasNorm] = {
+                  kelas: sc.kelas,
+                  arasKey: sc.arasKey,
+                  arasLabel: sc.arasLabel,
+                  count: 0,
+                  teachersSet: {},
+                };
+              }
+              pendingByClass[sc.kelasNorm].count += 1;
+              if (sc.namaGuru) pendingByClass[sc.kelasNorm].teachersSet[sc.namaGuru] = true;
+
+              if (!pendingByTeacher[sc.emailNorm]) {
+                pendingByTeacher[sc.emailNorm] = {
+                  email: sc.emailNorm,
+                  name: sc.namaGuru,
+                  count: 0,
+                  classesSet: {},
+                };
+              }
+              pendingByTeacher[sc.emailNorm].count += 1;
+              if (sc.kelas) pendingByTeacher[sc.emailNorm].classesSet[sc.kelas] = true;
+            }
+          });
+        });
+      }
+
+      // Asingkan Rekod Penangguhan vs PdP Terlaksana (Polisi Dipersetujui untuk Liputan Kurikulum & Pedagogi)
       const activePdPRows = [];
       const postponedRows = [];
       filteredRecords.forEach(function (r) {
@@ -1421,14 +1621,23 @@
       const totalPostponed = postponedRows.length;
       const postponeRatePct = totalAll > 0 ? Math.round((totalPostponed / totalAll) * 100) : 0;
 
-      const submittedCount = activePdPRows.filter(function (r) {
-        return r._isSubmitted;
-      }).length;
-      const verifiedCount = activePdPRows.filter(function (r) {
+      // Formula Kepatuhan selaras SharedPantauAnalisis.html:
+      // - Penangguhan & Catatan dikira sebagai Selesai (totalCompleted = totalAll)
+      // - totalScheduled = baseCompletedInScope + totalPending (0-100% konsisten)
+      // - verifiedPct = totalVerified / totalCompleted
+      const totalCompleted = totalAll;
+      const baseCompletedInScope = scopeRecordsWithoutVer.length;
+      const totalScheduled = baseCompletedInScope + totalPending;
+      const completionRate = totalScheduled > 0
+        ? Math.min(100, Math.round((totalCompleted / totalScheduled) * 100))
+        : (totalCompleted > 0 ? 100 : 0);
+
+      const submittedCount = totalCompleted;
+      const verifiedCount = filteredRecords.filter(function (r) {
         return r._isVerified;
       }).length;
-      const submittedPct = totalPdP > 0 ? Math.round((submittedCount / totalPdP) * 100) : 0;
-      const verifiedPct = totalPdP > 0 ? Math.round((verifiedCount / totalPdP) * 100) : 0;
+      const submittedPct = completionRate;
+      const verifiedPct = totalCompleted > 0 ? Math.round((verifiedCount / totalCompleted) * 100) : 0;
 
       const activeDimsMeta = activeMeaningfulCfg.dimensions;
       const dimTotalCounts = {};
@@ -1468,6 +1677,13 @@
         if (r._weekNumber < minTimelineW) minTimelineW = r._weekNumber;
         if (r._weekNumber > maxTimelineW) maxTimelineW = r._weekNumber;
       });
+      Object.keys(pendingByWeek).forEach(function (wKey) {
+        const wn = parseInt(wKey, 10);
+        if (!isNaN(wn) && pendingByWeek[wKey] > 0) {
+          if (wn < minTimelineW) minTimelineW = wn;
+          if (wn > maxTimelineW) maxTimelineW = wn;
+        }
+      });
 
       if (weekPreset === 'LAST_4' || weekPreset === 'LAST_8' || weekPreset === 'CUSTOM') {
         minTimelineW = rangeStartW;
@@ -1491,6 +1707,7 @@
             pdpUnverified: 0,
             pdpTotal: 0,
             postponed: 0,
+            pending: pendingByWeek[w.weekNumber] || 0,
             dimCounts: initDimCounts,
             meaningful: 0,
             skSet: {},
@@ -1568,6 +1785,11 @@
             dimPcts[d.id] = pdp > 0 ? Math.round(((b.dimCounts[d.id] || 0) / pdp) * 100) : 0;
           });
 
+          const completedW = pdp + b.postponed;
+          const pendingW = b.pending || 0;
+          const scheduledW = completedW + pendingW;
+          const completionRateW = scheduledW > 0 ? Math.round((completedW / scheduledW) * 100) : (completedW > 0 ? 100 : 0);
+
           return {
             weekNumber: b.weekNumber,
             label: b.label,
@@ -1578,6 +1800,10 @@
             pdpUnverified: b.pdpUnverified,
             pdpTotal: pdp,
             postponed: b.postponed,
+            pending: pendingW,
+            completed: completedW,
+            scheduled: scheduledW,
+            completionRate: completionRateW,
             uniqueSkCount: Object.keys(b.skSet).length,
             uniqueSpCount: Object.keys(b.spSet).length,
             meaningfulPct: pdp > 0 ? Math.round((b.meaningful / pdp) * 100) : 0,
@@ -2275,6 +2501,29 @@
         }
       });
 
+      // Gabungkan tunggakan jadual bagi kelas yang belum ada RPH atau mempunyai slot tertunggak
+      Object.keys(pendingByClass).forEach(function (clsKey) {
+        const pc = pendingByClass[clsKey];
+        if (!classStatMap[clsKey]) {
+          classStatMap[clsKey] = {
+            kelas: pc.kelas,
+            arasKey: pc.arasKey,
+            arasLabel: pc.arasLabel,
+            pdpCount: 0,
+            postponedCount: 0,
+            verifiedCount: 0,
+            meaningfulCount: 0,
+            pbdCount: 0,
+            skSet: {},
+            spSet: {},
+            teachersSet: {},
+          };
+        }
+        Object.keys(pc.teachersSet || {}).forEach(function (tName) {
+          classStatMap[clsKey].teachersSet[tName] = true;
+        });
+      });
+
       const classSummaryRows = Object.keys(classStatMap)
         .map(function (cls) {
           const cs = classStatMap[cls];
@@ -2283,12 +2532,20 @@
           const arasSpTotal = arasCur && arasCur.summary.sp ? arasCur.summary.sp.total : 0;
           const skUnique = Object.keys(cs.skSet).length;
           const spUnique = Object.keys(cs.spSet).length;
+          const completedCount = cs.pdpCount + cs.postponedCount;
+          const pendingCount = (pendingByClass[cls] && pendingByClass[cls].count) || 0;
+          const scheduledCount = completedCount + pendingCount;
+          const completionRateCls = scheduledCount > 0 ? Math.round((completedCount / scheduledCount) * 100) : (completedCount > 0 ? 100 : 0);
           return {
             kelas: cs.kelas,
             arasKey: cs.arasKey,
             arasLabel: cs.arasLabel,
             pdpCount: cs.pdpCount,
             postponedCount: cs.postponedCount,
+            completedCount: completedCount,
+            pendingCount: pendingCount,
+            scheduledCount: scheduledCount,
+            completionRate: completionRateCls,
             verifiedPct: cs.pdpCount > 0 ? Math.round((cs.verifiedCount / cs.pdpCount) * 100) : 0,
             meaningfulPct: cs.pdpCount > 0 ? Math.round((cs.meaningfulCount / cs.pdpCount) * 100) : 0,
             pbdPct: cs.pdpCount > 0 ? Math.round((cs.pbdCount / cs.pdpCount) * 100) : 0,
@@ -2314,6 +2571,7 @@
             pdpCount: 0,
             postponedCount: 0,
             verifiedCount: 0,
+            verifiedAllCount: 0,
             meaningfulCount: 0,
             pbdCount: 0,
             refleksiCount: 0,
@@ -2323,6 +2581,7 @@
         }
         const ts = teacherStatMap[em];
         if (r.kelas) ts.classesSet[r.kelas] = true;
+        if (r._isVerified) ts.verifiedAllCount++;
         if (r._isPostponed) {
           ts.postponedCount++;
         } else {
@@ -2343,6 +2602,30 @@
         }
       });
 
+      // Gabungkan tunggakan jadual bagi guru aktif subjek ini
+      Object.keys(pendingByTeacher).forEach(function (em) {
+        const pt = pendingByTeacher[em];
+        if (!teacherStatMap[em]) {
+          teacherStatMap[em] = {
+            email: pt.email,
+            name: pt.name || pt.email,
+            classesSet: {},
+            pdpCount: 0,
+            postponedCount: 0,
+            verifiedCount: 0,
+            verifiedAllCount: 0,
+            meaningfulCount: 0,
+            pbdCount: 0,
+            refleksiCount: 0,
+            pak21Map: {},
+            kbatSet: {},
+          };
+        }
+        Object.keys(pt.classesSet || {}).forEach(function (kls) {
+          teacherStatMap[em].classesSet[kls] = true;
+        });
+      });
+
       const teacherSummaryRows = Object.keys(teacherStatMap)
         .map(function (em) {
           const ts = teacherStatMap[em];
@@ -2350,6 +2633,10 @@
             .sort(function (a, b) {
               return ts.pak21Map[b] - ts.pak21Map[a];
             })[0] || '-';
+          const completedCount = ts.pdpCount + ts.postponedCount;
+          const pendingCount = (pendingByTeacher[em] && pendingByTeacher[em].count) || 0;
+          const scheduledCount = completedCount + pendingCount;
+          const completionRateT = scheduledCount > 0 ? Math.round((completedCount / scheduledCount) * 100) : (completedCount > 0 ? 100 : 0);
           return {
             email: ts.email,
             name: ts.name,
@@ -2358,7 +2645,11 @@
             }),
             pdpCount: ts.pdpCount,
             postponedCount: ts.postponedCount,
-            verifiedPct: ts.pdpCount > 0 ? Math.round((ts.verifiedCount / ts.pdpCount) * 100) : 0,
+            completedCount: completedCount,
+            pendingCount: pendingCount,
+            scheduledCount: scheduledCount,
+            completionRate: completionRateT,
+            verifiedPct: completedCount > 0 ? Math.round((ts.verifiedAllCount / completedCount) * 100) : 0,
             meaningfulPct: ts.pdpCount > 0 ? Math.round((ts.meaningfulCount / ts.pdpCount) * 100) : 0,
             pbdPct: ts.pdpCount > 0 ? Math.round((ts.pbdCount / ts.pdpCount) * 100) : 0,
             refleksiPct: ts.pdpCount > 0 ? Math.round((ts.refleksiCount / ts.pdpCount) * 100) : 0,
@@ -2368,7 +2659,7 @@
           };
         })
         .sort(function (a, b) {
-          return b.pdpCount - a.pdpCount;
+          return b.scheduledCount - a.scheduledCount || b.pdpCount - a.pdpCount;
         });
 
       // 3.10 Kad Pencetus Agenda PLC Automatik (4 Dimensi Deterministik)
@@ -2393,15 +2684,15 @@
               : 'Liputan SP ' + arasWithLowestSp.arasLabel + ' Lengkap',
           body: arasWithLowestSp.hasJsonCatalog
             ? 'Liputan SP semasa ialah ' +
-              arasWithLowestSp.sp.pct +
-              '% (' +
-              arasWithLowestSp.sp.taught +
-              '/' +
-              arasWithLowestSp.sp.total +
-              ' SP daripada DSKP). Fokuskan penjadualan semula SP berbaki dalam mesyuarat panitia.'
+            arasWithLowestSp.sp.pct +
+            '% (' +
+            arasWithLowestSp.sp.taught +
+            '/' +
+            arasWithLowestSp.sp.total +
+            ' SP daripada DSKP). Fokuskan penjadualan semula SP berbaki dalam mesyuarat panitia.'
             : 'Berdasarkan ' +
-              arasWithLowestSp.sp.taught +
-              ' SP unik yang direkodkan dalam RPH (tiada fail JSON DSKP dimuat naik untuk aras ini).',
+            arasWithLowestSp.sp.taught +
+            ' SP unik yang direkodkan dalam RPH (tiada fail JSON DSKP dimuat naik untuk aras ini).',
         });
       }
 
@@ -2475,11 +2766,11 @@
         body:
           totalPostponed > 0
             ? 'Punca utama: "' +
-              (postponeReasons[0] ? postponeReasons[0].reason : '-') +
-              '" (' +
-              (postponeReasons[0] ? postponeReasons[0].count : 0) +
-              '×). ' +
-              (peakPostponeWeek ? 'Minggu paling terjejas: ' + peakPostponeWeek.label + ' (' + peakPostponeWeek.postponed + ' slot).' : '')
+            (postponeReasons[0] ? postponeReasons[0].reason : '-') +
+            '" (' +
+            (postponeReasons[0] ? postponeReasons[0].count : 0) +
+            '×). ' +
+            (peakPostponeWeek ? 'Minggu paling terjejas: ' + peakPostponeWeek.label + ' (' + peakPostponeWeek.postponed + ' slot).' : '')
             : 'Semua slot RPH yang ditapis dapat dilaksanakan mengikut perancangan tanpa sebarang penangguhan.',
       });
 
@@ -2518,6 +2809,11 @@
           totalPdP: totalPdP,
           totalPostponed: totalPostponed,
           postponeRatePct: postponeRatePct,
+          totalScheduled: totalScheduled,
+          totalCompleted: totalCompleted,
+          totalPending: totalPending,
+          completionRate: completionRate,
+          hasScheduleData: hasScheduleData,
           submittedCount: submittedCount,
           submittedPct: submittedPct,
           verifiedCount: verifiedCount,
@@ -2584,66 +2880,85 @@
       const labels = weeklyTimeline.map(function (w) {
         return w.shortLabel;
       });
+      const hasAnyPending = weeklyTimeline.some(function (w) {
+        return (w.pending || 0) > 0;
+      });
+      const datasets = [
+        {
+          type: 'bar',
+          label: 'PdP Disahkan',
+          data: weeklyTimeline.map(function (w) {
+            return w.pdpVerified;
+          }),
+          backgroundColor: 'rgba(124, 58, 237, 0.88)',
+          borderColor: '#6d28d9',
+          borderWidth: 1,
+          borderRadius: 4,
+          stack: 'slots',
+          order: 2,
+        },
+        {
+          type: 'bar',
+          label: 'PdP Belum Disahkan',
+          data: weeklyTimeline.map(function (w) {
+            return w.pdpUnverified;
+          }),
+          backgroundColor: 'rgba(167, 139, 250, 0.72)',
+          borderColor: '#8b5cf6',
+          borderWidth: 1,
+          borderRadius: 4,
+          stack: 'slots',
+          order: 2,
+        },
+        {
+          type: 'bar',
+          label: 'Tertangguh',
+          data: weeklyTimeline.map(function (w) {
+            return w.postponed;
+          }),
+          backgroundColor: 'rgba(244, 63, 94, 0.82)',
+          borderColor: '#e11d48',
+          borderWidth: 1,
+          borderRadius: 4,
+          stack: 'slots',
+          order: 2,
+        },
+      ];
+      if (hasAnyPending) {
+        datasets.push({
+          type: 'bar',
+          label: 'Belum Selesai (Sasaran)',
+          data: weeklyTimeline.map(function (w) {
+            return w.pending || 0;
+          }),
+          backgroundColor: isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(148, 163, 184, 0.55)',
+          borderColor: '#64748b',
+          borderWidth: 1,
+          borderRadius: 4,
+          stack: 'slots',
+          order: 2,
+        });
+      }
+      datasets.push({
+        type: 'line',
+        label: '% Pembelajaran Bermakna',
+        data: weeklyTimeline.map(function (w) {
+          return w.meaningfulPct;
+        }),
+        yAxisID: 'y1',
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.16)',
+        borderWidth: 2.5,
+        tension: 0.32,
+        pointRadius: isPrint ? 2.5 : 3.5,
+        pointHoverRadius: 5,
+        order: 1,
+      });
       return {
         type: 'bar',
         data: {
           labels: labels,
-          datasets: [
-            {
-              type: 'bar',
-              label: 'PdP Disahkan',
-              data: weeklyTimeline.map(function (w) {
-                return w.pdpVerified;
-              }),
-              backgroundColor: 'rgba(124, 58, 237, 0.88)',
-              borderColor: '#6d28d9',
-              borderWidth: 1,
-              borderRadius: 4,
-              stack: 'slots',
-              order: 2,
-            },
-            {
-              type: 'bar',
-              label: 'PdP Belum Disahkan',
-              data: weeklyTimeline.map(function (w) {
-                return w.pdpUnverified;
-              }),
-              backgroundColor: 'rgba(167, 139, 250, 0.72)',
-              borderColor: '#8b5cf6',
-              borderWidth: 1,
-              borderRadius: 4,
-              stack: 'slots',
-              order: 2,
-            },
-            {
-              type: 'bar',
-              label: 'Tertangguh',
-              data: weeklyTimeline.map(function (w) {
-                return w.postponed;
-              }),
-              backgroundColor: 'rgba(244, 63, 94, 0.82)',
-              borderColor: '#e11d48',
-              borderWidth: 1,
-              borderRadius: 4,
-              stack: 'slots',
-              order: 2,
-            },
-            {
-              type: 'line',
-              label: '% Pembelajaran Bermakna',
-              data: weeklyTimeline.map(function (w) {
-                return w.meaningfulPct;
-              }),
-              yAxisID: 'y1',
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.16)',
-              borderWidth: 2.5,
-              tension: 0.32,
-              pointRadius: isPrint ? 2.5 : 3.5,
-              pointHoverRadius: 5,
-              order: 1,
-            },
-          ],
+          datasets: datasets,
         },
         options: {
           responsive: true,
@@ -2977,7 +3292,7 @@
       printWin.document.close();
       try {
         printWin.opener = null;
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     function buildPrintLetterheadHtml(schoolName, idLogoSekolah, docTitle, subTitle) {
@@ -3443,15 +3758,27 @@
                 <div className="text-[11px] font-extrabold uppercase tracking-wider panitia-rph-muted text-slate-500">
                   PdP Terlaksana & Kepatuhan
                 </div>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-black text-violet-600">${kpi.totalPdP}</span>
-                  <span className="text-xs font-bold panitia-rph-muted text-slate-500">slot PdP</span>
+                <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+                  <span className="text-2xl sm:text-3xl font-black text-violet-600 tabular-nums">${kpi.totalCompleted}</span>
+                  <span className="text-xs font-bold panitia-rph-muted text-slate-500 tabular-nums">
+                    ${kpi.hasScheduleData ? `/ ${kpi.totalScheduled} sasaran` : 'slot RPH'}
+                  </span>
                 </div>
                 <div className="mt-2 flex items-center gap-1.5 flex-wrap text-[11px] font-bold">
-                  <span className="panitia-rph-badge-taught px-2 py-0.5 rounded-full">Hantar ${kpi.submittedPct}%</span>
-                  <span className="panitia-rph-badge-violet px-2 py-0.5 rounded-full">Sah ${kpi.verifiedPct}%</span>
+                  <span
+                    className=${`${kpi.completionRate >= 90 ? 'panitia-rph-badge-taught' : kpi.completionRate >= 70 ? 'panitia-rph-badge-repeat' : 'panitia-rph-badge-gap'} px-2 py-0.5 rounded-full tabular-nums`}
+                    title=${kpi.hasScheduleData ? `${kpi.totalCompleted} selesai daripada ${kpi.totalScheduled} slot sasaran jadual (termasuk penangguhan)` : 'Tiada data jadual sasaran ditemui'}
+                  >
+                    Selesai ${kpi.completionRate}%
+                  </span>
+                  ${kpi.totalPending > 0 && html`
+                    <span className="panitia-rph-badge-gap px-2 py-0.5 rounded-full tabular-nums" title="Bilangan slot jadual yang belum dilengkapkan RPH">
+                      Belum ${kpi.totalPending}
+                    </span>
+                  `}
+                  <span className="panitia-rph-badge-violet px-2 py-0.5 rounded-full tabular-nums">Sah ${kpi.verifiedPct}%</span>
                   ${kpi.totalPostponed > 0 && html`
-                    <span className="panitia-rph-badge-gap px-2 py-0.5 rounded-full">Tangguh ${kpi.totalPostponed} (${kpi.postponeRatePct}%)</span>
+                    <span className="panitia-rph-badge-repeat px-2 py-0.5 rounded-full tabular-nums">Tangguh ${kpi.totalPostponed} (${kpi.postponeRatePct}%)</span>
                   `}
                 </div>
               </div>
@@ -3527,10 +3854,10 @@
                 emptyLabel=${analytics.weeklyTimeline.length === 0 ? 'Tiada data garis masa mingguan bagi penapis semasa.' : ''}
                 deps=${[analytics.weeklyTimeline]}
                 buildConfig=${function (isDark, isPrint) {
-                  return buildWeeklyTimelineChartConfig(analytics.weeklyTimeline, isDark, isPrint, function (wObj) {
-                    dispatch({ type: 'SET_WEEK_DETAIL', payload: wObj });
-                  });
-                }}
+            return buildWeeklyTimelineChartConfig(analytics.weeklyTimeline, isDark, isPrint, function (wObj) {
+              dispatch({ type: 'SET_WEEK_DETAIL', payload: wObj });
+            });
+          }}
               />
 
               ${selectedWeek && html`
@@ -3550,12 +3877,20 @@
                       Tutup Perincian
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+                    <div>
+                      <span className="panitia-rph-muted text-slate-500">Selesai / Sasaran:</span>{' '}
+                      <strong className="tabular-nums">${selectedWeek.completed}/${selectedWeek.scheduled}</strong>{' '}
+                      <span className="font-bold text-violet-600">(${selectedWeek.completionRate}%)</span>
+                    </div>
+                    <div>
+                      <span className="panitia-rph-muted text-slate-500">Belum Selesai:</span>{' '}
+                      <strong className=${selectedWeek.pending > 0 ? 'text-rose-600 tabular-nums' : 'text-emerald-600 tabular-nums'}>${selectedWeek.pending || 0}</strong>
+                    </div>
                     <div><span className="panitia-rph-muted text-slate-500">PdP Terlaksana:</span> <strong>${selectedWeek.pdpTotal}</strong> (${selectedWeek.pdpVerified} sah)</div>
                     <div><span className="panitia-rph-muted text-slate-500">Tertangguh:</span> <strong className="text-rose-600">${selectedWeek.postponed}</strong></div>
                     <div><span className="panitia-rph-muted text-slate-500">Liputan Minggu:</span> <strong>${selectedWeek.uniqueSkCount} SK • ${selectedWeek.uniqueSpCount} SP</strong></div>
                     <div><span className="panitia-rph-muted text-slate-500">Bermakna:</span> <strong className="text-emerald-600">${selectedWeek.meaningfulPct}%</strong></div>
-                    <div><span className="panitia-rph-muted text-slate-500">Kelas Terlibat:</span> <strong>${selectedWeek.classesList.length}</strong></div>
                   </div>
                   ${selectedWeek.topPostponeReasons && selectedWeek.topPostponeReasons.length > 0 && html`
                     <div className="text-[11px] font-semibold text-rose-600">
@@ -3574,22 +3909,22 @@
             <!-- Sorotan Pantas PLC (4 Kad) -->
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
               ${analytics.plcInsights.map((ins) => {
-                const badgeClass =
-                  ins.tone === 'rose'
-                    ? 'panitia-rph-badge-gap'
-                    : ins.tone === 'amber'
-                      ? 'panitia-rph-badge-repeat'
-                      : ins.tone === 'violet'
-                        ? 'panitia-rph-badge-violet'
-                        : 'panitia-rph-badge-taught';
-                return html`
+            const badgeClass =
+              ins.tone === 'rose'
+                ? 'panitia-rph-badge-gap'
+                : ins.tone === 'amber'
+                  ? 'panitia-rph-badge-repeat'
+                  : ins.tone === 'violet'
+                    ? 'panitia-rph-badge-violet'
+                    : 'panitia-rph-badge-taught';
+            return html`
                   <div key=${ins.id} className="panitia-rph-card rounded-2xl p-3.5 shadow-xs space-y-1.5">
                     <span className=${`${badgeClass} inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase`}>${ins.tag}</span>
                     <div className="text-xs font-black leading-snug">${ins.title}</div>
                     <p className="text-[11px] panitia-rph-muted text-slate-600 leading-relaxed">${ins.body}</p>
                   </div>
                 `;
-              })}
+          })}
             </div>
 
             <!-- Jadual Ringkasan Mengikut Kelas & Jadual Ringkasan Guru Panitia -->
@@ -3636,7 +3971,10 @@
                             <div>${c.kelas}</div>
                             <div className="text-[10px] font-semibold panitia-rph-muted text-slate-500">${c.teachersList.join(', ') || '-'}</div>
                           </td>
-                          <td className="py-2 px-2 text-center font-bold">${c.pdpCount}</td>
+                          <td className="py-2 px-2 text-center font-bold">
+                            <div>${c.pdpCount}</div>
+                            ${c.pendingCount > 0 && html`<div className="text-[9px] text-rose-600 font-extrabold">-${c.pendingCount} belum</div>`}
+                          </td>
                           <td className="py-2 px-2 text-center font-bold">
                             ${c.postponedCount > 0 ? html`<span className="text-rose-600">${c.postponedCount}</span>` : html`<span className="panitia-rph-muted text-slate-400">0</span>`}
                           </td>
@@ -3693,7 +4031,8 @@
                           </td>
                           <td className="py-2 px-2 text-center font-bold">
                             <div>${t.pdpCount}</div>
-                            ${t.postponedCount > 0 && html`<div className="text-[9px] text-rose-500 font-bold">+${t.postponedCount} tgh</div>`}
+                            ${t.postponedCount > 0 && html`<div className="text-[9px] text-amber-600 font-bold">+${t.postponedCount} tgh</div>`}
+                            ${t.pendingCount > 0 && html`<div className="text-[9px] text-rose-600 font-extrabold">-${t.pendingCount} belum</div>`}
                           </td>
                           <td className="py-2 px-2 text-center">
                             <div className="font-bold text-violet-600">${t.uniquePak21Count} / ${t.uniqueKbatCount}</div>
@@ -3778,21 +4117,19 @@
             <!-- Kad Ringkasan Liputan DSKP Per Aras -->
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
               ${summaries.map((s) => {
-                const isSelected = s.arasKey === activeArasKey;
-                return html`
+          const isSelected = s.arasKey === activeArasKey;
+          return html`
                   <button
                     key=${s.arasKey}
                     type="button"
                     onClick=${() => dispatch({ type: 'SET_FIELD', key: 'curArasKey', value: s.arasKey })}
-                    className=${`panitia-rph-card text-left rounded-2xl p-4 shadow-xs transition-all cursor-pointer ${
-                      isSelected ? 'ring-2 ring-violet-500 border-violet-500' : 'hover:border-violet-300'
-                    }`}
+                    className=${`panitia-rph-card text-left rounded-2xl p-4 shadow-xs transition-all cursor-pointer ${isSelected ? 'ring-2 ring-violet-500 border-violet-500' : 'hover:border-violet-300'
+            }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-black">${s.arasLabel}</span>
-                      <span className=${`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                        s.hasJsonCatalog ? 'panitia-rph-badge-taught' : 'panitia-rph-badge-repeat'
-                      }`}>
+                      <span className=${`px-2 py-0.5 rounded-full text-[10px] font-black ${s.hasJsonCatalog ? 'panitia-rph-badge-taught' : 'panitia-rph-badge-repeat'
+            }`}>
                         ${s.hasJsonCatalog ? 'Katalog Dokumen Kurikulum Rasmi' : 'Data RPH Sahaja'}
                       </span>
                     </div>
@@ -3822,7 +4159,7 @@
                     </div>
                   </button>
                 `;
-              })}
+        })}
             </div>
 
             ${!activeArasData && html`
@@ -3837,20 +4174,19 @@
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="panitia-rph-pill-group inline-flex p-1 rounded-xl gap-1 flex-wrap">
                     ${CURRICULUM_DIMS.map((d) => {
-                      const sum = activeArasData.summary[d.key] || { taught: 0, total: 0 };
-                      return html`
+          const sum = activeArasData.summary[d.key] || { taught: 0, total: 0 };
+          return html`
                         <button
                           key=${d.key}
                           type="button"
                           onClick=${() => dispatch({ type: 'SET_FIELD', key: 'curDim', value: d.key })}
-                          className=${`panitia-rph-pill-btn px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                            curDim === d.key ? 'is-active' : ''
-                          }`}
+                          className=${`panitia-rph-pill-btn px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${curDim === d.key ? 'is-active' : ''
+            }`}
                         >
                           ${d.shortLabel} (${sum.taught}/${sum.total})
                         </button>
                       `;
-                    })}
+        })}
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
@@ -3944,18 +4280,18 @@
                               <div className="line-clamp-2 leading-snug">${it.text}</div>
                             </td>
                             ${pivotCols.map((col) => {
-                              const val = state.pivotMode === 'minggu'
-                                ? (it.byWeekCount[parseInt(col.key, 10)] || 0)
-                                : (it.byClassCount[col.key] || 0);
-                              const titleTxt = state.pivotMode === 'minggu'
-                                ? col.label + ': ' + val + ' kali'
-                                : ((it.byClassDates && it.byClassDates[col.key] && it.byClassDates[col.key].join(', ')) || col.label + ': 0 kali');
-                              return html`
+          const val = state.pivotMode === 'minggu'
+            ? (it.byWeekCount[parseInt(col.key, 10)] || 0)
+            : (it.byClassCount[col.key] || 0);
+          const titleTxt = state.pivotMode === 'minggu'
+            ? col.label + ': ' + val + ' kali'
+            : ((it.byClassDates && it.byClassDates[col.key] && it.byClassDates[col.key].join(', ')) || col.label + ': 0 kali');
+          return html`
                                 <td key=${col.key} title=${titleTxt} className=${`py-1.5 px-2 text-center border-l border-slate-200/40 ${hmCellClass(val)}`}>
                                   ${val > 0 ? val : '·'}
                                 </td>
                               `;
-                            })}
+        })}
                             <td className="py-1.5 px-2 text-center font-black border-l border-slate-200/60">${it.teachCount}</td>
                           </tr>
                         `)}
@@ -3984,7 +4320,57 @@
                     Belum ada rekod RPT atau RPH bagi aras ini dalam julat minggu dipilih.
                   </div>
                 ` : html`
-                  <div className="overflow-x-auto max-h-80 custom-scrollbar border border-slate-200/70 rounded-xl">
+                  <!-- Paparan Mudah Alih Padat: Garis Masa Pacing Kurikulum -->
+                  <div className="md:hidden max-h-[380px] overflow-y-auto custom-scrollbar border border-slate-200/70 rounded-xl">
+                    <table className="w-full text-[11px] border-collapse table-fixed">
+                      <thead className="sticky top-0 z-10">
+                        <tr className="panitia-rph-table-head text-[9.5px] font-extrabold uppercase">
+                          <th className="py-1.5 px-2 text-left w-[64px]">Minggu</th>
+                          <th className="py-1.5 px-2 text-left">Fokus RPT</th>
+                          <th className="py-1.5 px-2 text-right w-[86px]">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200/50">
+                        ${activeArasData.pacingWeeks.map((pw) => {
+          const pBadge =
+            pw.pacingStatus === 'selari' || pw.pacingStatus === 'selari_awal'
+              ? 'panitia-rph-badge-taught'
+              : pw.pacingStatus === 'jurang' || pw.pacingStatus === 'tertangguh'
+                ? 'panitia-rph-badge-gap'
+                : pw.pacingStatus === 'sebahagian'
+                  ? 'panitia-rph-badge-repeat'
+                  : 'panitia-rph-badge-violet';
+          const rptFocus =
+            (pw.rptSp && pw.rptSp.length > 0 ? pw.rptSp.slice(0, 2).join(' | ') : '') ||
+            (pw.rptSk && pw.rptSk.length > 0 ? pw.rptSk.slice(0, 2).join(' | ') : '') ||
+            (pw.rptTajuk && pw.rptTajuk.length > 0 ? pw.rptTajuk.join(' | ') : '') ||
+            pw.rptCatatan ||
+            '-';
+          return html`
+                            <tr key=${'mob-pw-' + pw.weekNumber} className="panitia-rph-table-row">
+                              <td className="py-1.5 px-2 align-top">
+                                <div className="font-black leading-tight">M${pw.weekNumber}</div>
+                                <div className="text-[9.5px] font-bold panitia-rph-muted text-slate-500 mt-0.5 tabular-nums">${pw.rphPdpCount} slot</div>
+                                ${pw.rphPostponedCount > 0 && html`<div className="text-[9px] font-bold text-rose-500 leading-tight">${pw.rphPostponedCount} tgh</div>`}
+                              </td>
+                              <td className=${`py-1.5 px-2 align-top min-w-0 ${hasArabicOrJawiText(rptFocus) ? 'rph-rtl-text' : ''}`}>
+                                <div className="line-clamp-2 font-medium leading-snug break-words">${rptFocus}</div>
+                                ${pw.rptStatus && pw.rptStatus !== 'PdP' && html`
+                                  <span className="panitia-rph-badge-repeat inline-block mt-0.5 px-1.5 py-0.5 rounded text-[8.5px] font-black">${pw.rptStatus}</span>
+                                `}
+                              </td>
+                              <td className="py-1.5 px-2 align-top text-right">
+                                <span className=${`${pBadge} inline-block px-1.5 py-0.5 rounded-full text-[9px] font-black leading-tight`}>${pw.pacingLabel}</span>
+                              </td>
+                            </tr>
+                          `;
+        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Paparan Tablet & Desktop: Jadual Penuh Pacing Kurikulum -->
+                  <div className="hidden md:block overflow-x-auto max-h-80 custom-scrollbar border border-slate-200/70 rounded-xl">
                     <table className="w-full text-xs border-collapse">
                       <thead className="sticky top-0 z-10">
                         <tr className="panitia-rph-table-head text-[10px] font-extrabold uppercase">
@@ -3996,21 +4382,21 @@
                       </thead>
                       <tbody className="divide-y divide-slate-200/50">
                         ${activeArasData.pacingWeeks.map((pw) => {
-                          const pBadge =
-                            pw.pacingStatus === 'selari' || pw.pacingStatus === 'selari_awal'
-                              ? 'panitia-rph-badge-taught'
-                              : pw.pacingStatus === 'jurang' || pw.pacingStatus === 'tertangguh'
-                                ? 'panitia-rph-badge-gap'
-                                : pw.pacingStatus === 'sebahagian'
-                                  ? 'panitia-rph-badge-repeat'
-                                  : 'panitia-rph-badge-violet';
-                          const rptFocus =
-                            (pw.rptSp && pw.rptSp.length > 0 ? pw.rptSp.slice(0, 2).join(' | ') : '') ||
-                            (pw.rptSk && pw.rptSk.length > 0 ? pw.rptSk.slice(0, 2).join(' | ') : '') ||
-                            (pw.rptTajuk && pw.rptTajuk.length > 0 ? pw.rptTajuk.join(' | ') : '') ||
-                            pw.rptCatatan ||
-                            '-';
-                          return html`
+          const pBadge =
+            pw.pacingStatus === 'selari' || pw.pacingStatus === 'selari_awal'
+              ? 'panitia-rph-badge-taught'
+              : pw.pacingStatus === 'jurang' || pw.pacingStatus === 'tertangguh'
+                ? 'panitia-rph-badge-gap'
+                : pw.pacingStatus === 'sebahagian'
+                  ? 'panitia-rph-badge-repeat'
+                  : 'panitia-rph-badge-violet';
+          const rptFocus =
+            (pw.rptSp && pw.rptSp.length > 0 ? pw.rptSp.slice(0, 2).join(' | ') : '') ||
+            (pw.rptSk && pw.rptSk.length > 0 ? pw.rptSk.slice(0, 2).join(' | ') : '') ||
+            (pw.rptTajuk && pw.rptTajuk.length > 0 ? pw.rptTajuk.join(' | ') : '') ||
+            pw.rptCatatan ||
+            '-';
+          return html`
                             <tr key=${pw.weekNumber} className="panitia-rph-table-row">
                               <td className="py-2 px-2.5 whitespace-nowrap">
                                 <div className="font-black">${pw.label}</div>
@@ -4026,11 +4412,11 @@
                                 ${pw.rphPostponedCount > 0 && html`<div className="text-[10px] text-rose-500">${pw.rphPostponedCount} tangguh</div>`}
                               </td>
                               <td className="py-2 px-2 text-center whitespace-nowrap">
-                                <span className=${`${pBadge} px-2 py-0.5 rounded-full text-[10px] font-black`}>${pw.pacingLabel}</span>
+                                <span className=${`${pBadge} px-2 py-0.5 rounded-full text-[10px] font-black text-center`}>${pw.pacingLabel}</span>
                               </td>
                             </tr>
                           `;
-                        })}
+        })}
                       </tbody>
                     </table>
                   </div>
@@ -4038,13 +4424,70 @@
               </div>
 
               <!-- Senarai Terperinci Item SK / SP / SPr / Tajuk -->
-              <div className="panitia-rph-card rounded-2xl p-4 shadow-xs space-y-3">
+              <div className="panitia-rph-card rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-black">
                     Senarai Terperinci ${curDim.toUpperCase()} — ${activeArasData.arasLabel} (${filteredItems.length} item)
                   </h3>
                 </div>
-                <div className="overflow-x-auto max-h-[460px] custom-scrollbar border border-slate-200/70 rounded-xl">
+
+                <!-- Paparan Mudah Alih Padat: Senarai Terperinci SK/SP/SPr -->
+                <div className="md:hidden max-h-[480px] overflow-y-auto custom-scrollbar border border-slate-200/70 rounded-xl">
+                  <table className="w-full text-[11px] border-collapse table-fixed">
+                    <thead className="sticky top-0 z-10">
+                      <tr className="panitia-rph-table-head text-[9.5px] font-extrabold uppercase">
+                        <th className="py-1.5 px-1.5 text-center w-8">#</th>
+                        <th className="py-1.5 px-2 text-left">Huraian ${curDim.toUpperCase()} & Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/50">
+                      ${filteredItems.length === 0 && html`
+                        <tr><td colSpan="2" className="py-6 text-center panitia-rph-muted text-slate-400 font-semibold">Tiada item sepadan dengan penapis.</td></tr>
+                      `}
+                      ${filteredItems.map((it, idx) => {
+          const statusBadgeMob =
+            it.status === 'gap'
+              ? html`<span className="panitia-rph-badge-gap px-1.5 py-0.5 rounded-full text-[9px] font-black">Belum Diajar</span>`
+              : it.status === 'repeated'
+                ? html`<span className="panitia-rph-badge-repeat px-1.5 py-0.5 rounded-full text-[9px] font-black">Diulang (${it.teachCount}×)</span>`
+                : html`<span className="panitia-rph-badge-taught px-1.5 py-0.5 rounded-full text-[9px] font-black">Diajar (${it.teachCount}×)</span>`;
+          const weekTxt = it.firstWeek ? (it.firstWeek === it.lastWeek ? 'M' + it.firstWeek : 'M' + it.firstWeek + '–M' + it.lastWeek) : '';
+          return html`
+                          <tr key=${'mob-item-' + it.id} className="panitia-rph-table-row">
+                            <td className="py-2 px-1.5 text-center align-top font-bold panitia-rph-muted text-slate-500 tabular-nums">${idx + 1}</td>
+                            <td className="py-2 px-2 align-top min-w-0 space-y-1">
+                              <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  ${statusBadgeMob}
+                                  ${!it.inCatalog && html`
+                                    <span className="panitia-rph-badge-violet px-1.5 py-0.5 rounded text-[8.5px] font-bold text-center">Luar Butiran</span>
+                                  `}
+                                </div>
+                                ${weekTxt && html`<span className="text-[10px] font-bold panitia-rph-muted text-slate-500 tabular-nums shrink-0">${weekTxt}</span>`}
+                              </div>
+                              <div className=${`font-semibold leading-snug break-words ${it.isRtl ? 'rph-rtl-text' : ''}`}>
+                                ${it.text}
+                              </div>
+                              ${(it.classesList.length > 0 || it.disparityFlag) && html`
+                                <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[9.5px] panitia-rph-muted text-slate-500">
+                                  ${it.classesList.length > 0 && html`<span className="font-semibold">Kelas: ${it.classesList.join(', ')}</span>`}
+                                  ${it.disparityFlag && html`
+                                    <span className="panitia-rph-badge-disparity px-1.5 py-0.5 rounded text-[8.5px] font-black">
+                                      Belum di: ${it.missingClasses.join(', ')}
+                                    </span>
+                                  `}
+                                </div>
+                              `}
+                            </td>
+                          </tr>
+                        `;
+        })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Paparan Tablet & Desktop: Jadual Penuh Senarai Terperinci -->
+                <div className="hidden md:block overflow-x-auto max-h-[460px] custom-scrollbar border border-slate-200/70 rounded-xl">
                   <table className="w-full text-xs border-collapse">
                     <thead className="sticky top-0 z-10">
                       <tr className="panitia-rph-table-head text-[10px] font-extrabold uppercase">
@@ -4061,19 +4504,19 @@
                         <tr><td colSpan="6" className="py-8 text-center panitia-rph-muted text-slate-400 font-semibold">Tiada item sepadan dengan penapis.</td></tr>
                       `}
                       ${filteredItems.map((it, idx) => {
-                        const statusBadge =
-                          it.status === 'gap'
-                            ? html`<span className="panitia-rph-badge-gap px-2 py-0.5 rounded-full text-[10px] font-black">Belum Diajar</span>`
-                            : it.status === 'repeated'
-                              ? html`<span className="panitia-rph-badge-repeat px-2 py-0.5 rounded-full text-[10px] font-black">Diulang (${it.teachCount}×)</span>`
-                              : html`<span className="panitia-rph-badge-taught px-2 py-0.5 rounded-full text-[10px] font-black">Diajar</span>`;
-                        return html`
+          const statusBadge =
+            it.status === 'gap'
+              ? html`<span className="panitia-rph-badge-gap px-2 py-0.5 rounded-full text-[10px] font-black text-center">Belum Diajar</span>`
+              : it.status === 'repeated'
+                ? html`<span className="panitia-rph-badge-repeat px-2 py-0.5 rounded-full text-[10px] font-black text-center">Diulang (${it.teachCount}×)</span>`
+                : html`<span className="panitia-rph-badge-taught px-2 py-0.5 rounded-full text-[10px] font-black text-center">Diajar</span>`;
+          return html`
                           <tr key=${it.id} className="panitia-rph-table-row">
                             <td className="py-2 px-2.5 text-center font-bold panitia-rph-muted text-slate-500">${idx + 1}</td>
                             <td className=${`py-2 px-2.5 ${it.isRtl ? 'rph-rtl-text' : ''}`}>
                               <div className="font-semibold leading-relaxed">${it.text}</div>
                               ${!it.inCatalog && html`
-                                <span className="panitia-rph-badge-violet inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold">Entri RPH (Luar JSON)</span>
+                                <span className="panitia-rph-badge-violet inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold text-center">Entri RPH (Luar Fail Butiran)</span>
                               `}
                             </td>
                             <td className="py-2 px-2 text-center whitespace-nowrap">${statusBadge}</td>
@@ -4093,7 +4536,7 @@
                             </td>
                           </tr>
                         `;
-                      })}
+        })}
                     </tbody>
                   </table>
                 </div>
@@ -4162,22 +4605,22 @@
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 ${analytics.plcInsights.map((ins) => {
-                  const badgeClass =
-                    ins.tone === 'rose'
-                      ? 'panitia-rph-badge-gap'
-                      : ins.tone === 'amber'
-                        ? 'panitia-rph-badge-repeat'
-                        : ins.tone === 'violet'
-                          ? 'panitia-rph-badge-violet'
-                          : 'panitia-rph-badge-taught';
-                  return html`
+          const badgeClass =
+            ins.tone === 'rose'
+              ? 'panitia-rph-badge-gap'
+              : ins.tone === 'amber'
+                ? 'panitia-rph-badge-repeat'
+                : ins.tone === 'violet'
+                  ? 'panitia-rph-badge-violet'
+                  : 'panitia-rph-badge-taught';
+          return html`
                     <div key=${ins.id} className="panitia-rph-card-soft rounded-xl p-3.5 space-y-1.5">
                       <span className=${`${badgeClass} inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase`}>${ins.tag}</span>
                       <div className="text-xs font-black leading-snug">${ins.title}</div>
                       <p className="text-[11px] panitia-rph-muted text-slate-600 leading-relaxed">${ins.body}</p>
                     </div>
                   `;
-                })}
+        })}
               </div>
             </div>
 
@@ -4201,8 +4644,8 @@
                   emptyLabel=${analytics.kpi.totalPdP === 0 ? 'Tiada rekod PdP untuk dianalisis.' : ''}
                   deps=${[analytics.meaningfulDimensions]}
                   buildConfig=${function (isDark, isPrint) {
-                    return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, isDark, isPrint);
-                  }}
+            return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, isDark, isPrint);
+          }}
                 />
               </div>
 
@@ -4217,8 +4660,8 @@
                   emptyLabel=${analytics.weeklyTimeline.length === 0 ? 'Tiada data mingguan untuk dipaparkan.' : ''}
                   deps=${[analytics.weeklyTimeline, analytics.meaningfulDimensions]}
                   buildConfig=${function (isDark, isPrint) {
-                    return buildMeaningfulTrendChartConfig(analytics.weeklyTimeline, analytics.meaningfulDimensions, isDark, isPrint);
-                  }}
+            return buildMeaningfulTrendChartConfig(analytics.weeklyTimeline, analytics.meaningfulDimensions, isDark, isPrint);
+          }}
                 />
               </div>
             </div>
@@ -4279,8 +4722,8 @@
                     emptyLabel=${pedItemsForView.length === 0 ? 'Tiada item direkodkan bagi dimensi ini.' : ''}
                     deps=${[pedItemsForView, pedDim, activeLainHeading]}
                     buildConfig=${function (isDark, isPrint) {
-                      return buildPedagogyBarChartConfig(pedItemsForView, isDark, isPrint);
-                    }}
+            return buildPedagogyBarChartConfig(pedItemsForView, isDark, isPrint);
+          }}
                   />
                 </div>
 
@@ -4346,8 +4789,8 @@
                   emptyLabel=${analytics.postponeReasons.length === 0 ? 'Tiada rekod penangguhan bagi penapis semasa.' : ''}
                   deps=${[analytics.postponeReasons]}
                   buildConfig=${function (isDark, isPrint) {
-                    return buildPostponeReasonsChartConfig(analytics.postponeReasons, isDark, isPrint);
-                  }}
+            return buildPostponeReasonsChartConfig(analytics.postponeReasons, isDark, isPrint);
+          }}
                 />
 
                 ${analytics.postponedList.length > 0 && html`
@@ -4411,8 +4854,8 @@
                     </div>
                   `}
                   ${filteredReflections.slice(0, 40).map((r, rIdx) => {
-                    const p = r.parsed || {};
-                    return html`
+            const p = r.parsed || {};
+            return html`
                       <div key=${r.id || `${r.tarikh || ''}_${r.kelas || ''}_${rIdx}`} className="panitia-rph-card-soft rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 flex-wrap text-xs">
@@ -4444,7 +4887,7 @@
                         `}
                       </div>
                     `;
-                  })}
+          })}
                 </div>
               </div>
             </div>
@@ -5017,16 +5460,9 @@
                     Tetapan Sumber & Dimensi Analisis — ${selectedSubject}
                   </h2>
                   <p className="text-[11px] text-purple-100/90 mt-0.5">
-                    Tetapan ini disimpan dalam Lajur H (tetapan_analisis_rph) pada MataPelajaran (Sheet Sistem) merentas semua sesi.
+                    Penyesuaian ini digunakan secara automatik untuk semua analisis RPH mata pelajaran ini merentas setiap sesi persekolahan.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick=${onClose}
-                  className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black cursor-pointer"
-                >
-                  Tutup ✕
-                </button>
               </div>
 
               <!-- Bar Skop Aras & Penukar Tab Modal -->
@@ -5040,13 +5476,13 @@
                       className="panitia-rph-input px-3 py-1.5 text-xs font-bold rounded-xl"
                     >
                       ${formsMeta.map((fm) => {
-                        const hasCust = Boolean(analysisConfigByForm[fm.formKey]);
-                        return html`
+          const hasCust = Boolean(analysisConfigByForm[fm.formKey]);
+          return html`
                           <option key=${fm.formKey} value=${fm.formKey}>
                             ${fm.formLabel} [${hasCust ? 'Tersuai' : 'Lalai'}]
                           </option>
                         `;
-                      })}
+        })}
                     </select>
                     <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none ml-1">
                       <input
@@ -5081,8 +5517,8 @@
                 ${isVisitorOnly && html`
                   <div className="panitia-rph-badge-repeat px-3 py-1.5 rounded-xl text-[11px] font-bold">
                     ${!userData
-                      ? 'Profil pengguna belum tersedia — mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'
-                      : 'Akaun Pelawat berada dalam mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'}
+              ? 'Profil pengguna belum tersedia — mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'
+              : 'Akaun Pelawat berada dalam mod baca-sahaja. Anda boleh meninjau tetapan tetapi suntingan dan simpanan dilumpuhkan.'}
                   </div>
                 `}
                 ${formError && html`
@@ -5103,12 +5539,11 @@
                         <div className="text-xs font-black">
                           Semua Perkara RPH Ditemui (${scopedDiscovered.length})
                         </div>
-                        <span className=${`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                          unmappedDiscovered.length > 0 ? 'panitia-rph-badge-repeat' : 'panitia-rph-badge-taught'
-                        }`}>
+                        <span className=${`px-2.5 py-0.5 rounded-full text-[10px] font-black ${unmappedDiscovered.length > 0 ? 'panitia-rph-badge-repeat' : 'panitia-rph-badge-taught'
+            }`}>
                           ${unmappedDiscovered.length > 0
-                            ? unmappedDiscovered.length + ' Belum Dipetakan (Perkara Lain)'
-                            : 'Semua Perkara Telah Dipetakan'}
+              ? unmappedDiscovered.length + ' Belum Dipetakan (Perkara Lain)'
+              : 'Semua Perkara Telah Dipetakan'}
                         </span>
                       </div>
                       <p className="text-[11px] panitia-rph-muted text-slate-500">
@@ -5119,20 +5554,19 @@
                           <span className="text-[11px] panitia-rph-muted text-slate-400">Belum ada tajuk Perkara RPH ditemui dalam data. Anda boleh menambah istilah tersuai secara manual di bawah.</span>
                         `}
                         ${scopedDiscovered.map((dh) => {
-                          const isUnmapped = dh.mappedCats.length === 0;
-                          return html`
+                const isUnmapped = dh.mappedCats.length === 0;
+                return html`
                             <span
                               key=${dh.norm}
                               title=${isUnmapped ? 'Belum dipetakan' : 'Dipetakan ke: ' + dh.mappedCats.join(', ')}
-                              className=${`px-2 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 ${
-                                isUnmapped ? 'panitia-rph-badge-repeat' : 'panitia-rph-badge-violet'
-                              } ${hasArabicOrJawiText(dh.heading) ? 'rph-rtl-text' : ''}`}
+                              className=${`px-2 py-0.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 ${isUnmapped ? 'panitia-rph-badge-repeat' : 'panitia-rph-badge-violet'
+                  } ${hasArabicOrJawiText(dh.heading) ? 'rph-rtl-text' : ''}`}
                             >
                               <span>${dh.heading}</span>
                               <span className="opacity-75 text-[9px]">(${dh.totalCount})</span>
                             </span>
                           `;
-                        })}
+              })}
                       </div>
                     </div>
 
@@ -5142,26 +5576,26 @@
                         <h3 className="text-xs font-black uppercase tracking-wider text-violet-600">${grp.title}</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           ${grp.categories.map((cat) => {
-                            const customList = Array.isArray(draft.perkaraMap[cat.key]) ? draft.perkaraMap[cat.key] : [];
-                            const excludedList = Array.isArray(draft.excludedFromDefault[cat.key]) ? draft.excludedFromDefault[cat.key] : [];
-                            const excludedNormSet = {};
-                            excludedList.forEach(function (x) { excludedNormSet[normalizeMatchText(x)] = true; });
-                            const customNormSet = {};
-                            customList.forEach(function (x) { customNormSet[normalizeMatchText(x)] = true; });
+                const customList = Array.isArray(draft.perkaraMap[cat.key]) ? draft.perkaraMap[cat.key] : [];
+                const excludedList = Array.isArray(draft.excludedFromDefault[cat.key]) ? draft.excludedFromDefault[cat.key] : [];
+                const excludedNormSet = {};
+                excludedList.forEach(function (x) { excludedNormSet[normalizeMatchText(x)] = true; });
+                const customNormSet = {};
+                customList.forEach(function (x) { customNormSet[normalizeMatchText(x)] = true; });
 
-                            const defaultChips = scopedDiscovered.filter(function (dh) {
-                              return dh.defaultCategory === cat.key && !excludedNormSet[dh.norm] && !customNormSet[dh.norm];
-                            });
+                const defaultChips = scopedDiscovered.filter(function (dh) {
+                  return dh.defaultCategory === cat.key && !excludedNormSet[dh.norm] && !customNormSet[dh.norm];
+                });
 
-                            const isPickerOpen = openPickerCat === cat.key;
-                            const hasOverrides = customList.length > 0 || excludedList.length > 0;
-                            const pickerSearchNorm = normalizeMatchText(pickerSearch);
-                            const pickerCandidates = scopedDiscovered.filter(function (dh) {
-                              if (pickerSearchNorm && dh.norm.indexOf(pickerSearchNorm) === -1) return false;
-                              return true;
-                            });
+                const isPickerOpen = openPickerCat === cat.key;
+                const hasOverrides = customList.length > 0 || excludedList.length > 0;
+                const pickerSearchNorm = normalizeMatchText(pickerSearch);
+                const pickerCandidates = scopedDiscovered.filter(function (dh) {
+                  if (pickerSearchNorm && dh.norm.indexOf(pickerSearchNorm) === -1) return false;
+                  return true;
+                });
 
-                            return html`
+                return html`
                               <div key=${cat.key} className="panitia-rph-card rounded-2xl p-3.5 space-y-2 shadow-xs">
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
@@ -5181,10 +5615,10 @@
                                     <button
                                       type="button"
                                       onClick=${() => {
-                                        setOpenPickerCat(isPickerOpen ? '' : cat.key);
-                                        setPickerSearch('');
-                                        setManualTerm('');
-                                      }}
+                    setOpenPickerCat(isPickerOpen ? '' : cat.key);
+                    setPickerSearch('');
+                    setManualTerm('');
+                  }}
                                       className="panitia-rph-btn-secondary px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer"
                                     >
                                       ${isPickerOpen ? 'Tutup' : '+ Petakan'}
@@ -5236,27 +5670,26 @@
                                     />
                                     <div className="max-h-32 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5">
                                       ${pickerCandidates.map((dh) => {
-                                        const isActiveInCat =
-                                          customNormSet[dh.norm] ||
-                                          (dh.defaultCategory === cat.key && !excludedNormSet[dh.norm]);
-                                        return html`
+                    const isActiveInCat =
+                      customNormSet[dh.norm] ||
+                      (dh.defaultCategory === cat.key && !excludedNormSet[dh.norm]);
+                    return html`
                                           <button
                                             key=${'pk_' + dh.norm}
                                             type="button"
                                             onClick=${() => {
-                                              if (isActiveInCat) removeHeadingFromCat(cat.key, dh.heading, dh.defaultCategory === cat.key);
-                                              else addHeadingToCat(cat.key, dh.heading);
-                                            }}
-                                            className=${`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
-                                              isActiveInCat
-                                                ? 'panitia-rph-chip-active-violet'
-                                                : 'panitia-rph-btn-secondary'
-                                            }`}
+                        if (isActiveInCat) removeHeadingFromCat(cat.key, dh.heading, dh.defaultCategory === cat.key);
+                        else addHeadingToCat(cat.key, dh.heading);
+                      }}
+                                            className=${`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${isActiveInCat
+                        ? 'panitia-rph-chip-active-violet'
+                        : 'panitia-rph-btn-secondary'
+                      }`}
                                           >
                                             ${isActiveInCat ? '✓ ' : '+ '}${dh.heading} (${dh.totalCount})
                                           </button>
                                         `;
-                                      })}
+                  })}
                                     </div>
                                     <div className="flex items-center gap-1.5 pt-1 border-t border-slate-200/50">
                                       <input
@@ -5269,11 +5702,11 @@
                                       <button
                                         type="button"
                                         onClick=${() => {
-                                          if (String(manualTerm || '').trim()) {
-                                            addHeadingToCat(cat.key, manualTerm);
-                                            setManualTerm('');
-                                          }
-                                        }}
+                      if (String(manualTerm || '').trim()) {
+                        addHeadingToCat(cat.key, manualTerm);
+                        setManualTerm('');
+                      }
+                    }}
                                         className="panitia-rph-btn-primary px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer"
                                       >
                                         Tambah
@@ -5283,7 +5716,7 @@
                                 `}
                               </div>
                             `;
-                          })}
+              })}
                         </div>
                       </div>
                     `)}
@@ -5300,13 +5733,13 @@
                         <select
                           value=${String(draft.meaningful.minScore || 3)}
                           onChange=${(e) => {
-                            const val = parseInt(e.target.value, 10) || 1;
-                            setDraft(function (prev) {
-                              return Object.assign({}, prev, {
-                                meaningful: Object.assign({}, prev.meaningful, { minScore: val }),
-                              });
-                            });
-                          }}
+              const val = parseInt(e.target.value, 10) || 1;
+              setDraft(function (prev) {
+                return Object.assign({}, prev, {
+                  meaningful: Object.assign({}, prev.meaningful, { minScore: val }),
+                });
+              });
+            }}
                           className="panitia-rph-input px-2.5 py-1 text-xs font-black rounded-lg"
                         >
                           ${Array.from({ length: Math.max(1, enabledDimsCount) }, function (_v, i) { return i + 1; }).map((n) => html`
@@ -5320,11 +5753,11 @@
                         <button
                           type="button"
                           onClick=${() => {
-                            setFormError('');
-                            setDraft(function (prev) {
-                              return Object.assign({}, prev, { meaningful: cloneDefaultMeaningfulConfig() });
-                            });
-                          }}
+              setFormError('');
+              setDraft(function (prev) {
+                return Object.assign({}, prev, { meaningful: cloneDefaultMeaningfulConfig() });
+              });
+            }}
                           className="panitia-rph-btn-secondary px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer"
                         >
                           Pulih 5 Dimensi Lalai
@@ -5343,10 +5776,10 @@
                     <!-- Kad Setiap Dimensi -->
                     <div className="space-y-3">
                       ${(draft.meaningful.dimensions || []).map((dim, idx) => {
-                        const src = dim.sources || { categories: [], rawHeadings: [], systemFlags: [] };
-                        const isEnabled = dim.enabled !== false;
-                        const manualRawVal = manualRawByDim[dim.id] || '';
-                        return html`
+              const src = dim.sources || { categories: [], rawHeadings: [], systemFlags: [] };
+              const isEnabled = dim.enabled !== false;
+              const manualRawVal = manualRawByDim[dim.id] || '';
+              return html`
                           <div key=${dim.id} className=${`panitia-rph-card rounded-2xl p-4 space-y-3 shadow-xs ${!isEnabled ? 'opacity-65' : ''}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2.5">
                               <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-[220px]">
@@ -5389,22 +5822,21 @@
                               </div>
                               <div className="flex flex-wrap gap-1.5">
                                 ${Object.keys(ENGINE_CATEGORY_LABEL_MAP).map((catKey) => {
-                                  const activeCat = (src.categories || []).indexOf(catKey) !== -1;
-                                  return html`
+                const activeCat = (src.categories || []).indexOf(catKey) !== -1;
+                return html`
                                     <button
                                       key=${catKey}
                                       type="button"
                                       onClick=${() => toggleDimSourceList(idx, 'categories', catKey)}
-                                      className=${`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
-                                        activeCat
-                                          ? 'panitia-rph-chip-active-violet'
-                                          : 'panitia-rph-btn-secondary'
-                                      }`}
+                                      className=${`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${activeCat
+                    ? 'panitia-rph-chip-active-violet'
+                    : 'panitia-rph-btn-secondary'
+                  }`}
                                     >
                                       ${activeCat ? '✓ ' : ''}${ENGINE_CATEGORY_LABEL_MAP[catKey]}
                                     </button>
                                   `;
-                                })}
+              })}
                               </div>
                             </div>
 
@@ -5425,8 +5857,8 @@
                                   </span>
                                 `)}
                                 ${scopedDiscovered.filter(function (dh) {
-                                  return !(src.rawHeadings || []).some(function (x) { return normalizeMatchText(x) === dh.norm; });
-                                }).slice(0, 18).map((dh) => html`
+                return !(src.rawHeadings || []).some(function (x) { return normalizeMatchText(x) === dh.norm; });
+              }).slice(0, 18).map((dh) => html`
                                   <button
                                     key=${'raw_' + dh.norm}
                                     type="button"
@@ -5442,30 +5874,30 @@
                                   type="text"
                                   value=${manualRawVal}
                                   onInput=${(e) => {
-                                    const val = e.target.value;
-                                    setManualRawByDim(function (prev) {
-                                      const next = Object.assign({}, prev);
-                                      next[dim.id] = val;
-                                      return next;
-                                    });
-                                  }}
+                  const val = e.target.value;
+                  setManualRawByDim(function (prev) {
+                    const next = Object.assign({}, prev);
+                    next[dim.id] = val;
+                    return next;
+                  });
+                }}
                                   placeholder="Tambah tajuk mentah lain (cth. TMK)..."
                                   className="panitia-rph-input flex-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg"
                                 />
                                 <button
                                   type="button"
                                   onClick=${() => {
-                                    const clean = String(manualRawVal || '').trim();
-                                    if (!clean) return;
-                                    if (!(src.rawHeadings || []).some(function (x) { return normalizeMatchText(x) === normalizeMatchText(clean); })) {
-                                      toggleDimSourceList(idx, 'rawHeadings', clean);
-                                    }
-                                    setManualRawByDim(function (prev) {
-                                      const next = Object.assign({}, prev);
-                                      next[dim.id] = '';
-                                      return next;
-                                    });
-                                  }}
+                  const clean = String(manualRawVal || '').trim();
+                  if (!clean) return;
+                  if (!(src.rawHeadings || []).some(function (x) { return normalizeMatchText(x) === normalizeMatchText(clean); })) {
+                    toggleDimSourceList(idx, 'rawHeadings', clean);
+                  }
+                  setManualRawByDim(function (prev) {
+                    const next = Object.assign({}, prev);
+                    next[dim.id] = '';
+                    return next;
+                  });
+                }}
                                   className="panitia-rph-btn-secondary px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer"
                                 >
                                   Tambah
@@ -5480,28 +5912,27 @@
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 ${[
-                                  { flag: 'hasPbdCol', label: "Rekod PBD Sebenar (Lajur O 'pbd')" },
-                                  { flag: 'hasImg', label: 'Lampiran Bukti Imej ([[IMG]])' },
-                                ].map((sf) => {
-                                  const activeSf = (src.systemFlags || []).indexOf(sf.flag) !== -1;
-                                  return html`
+                  { flag: 'hasPbdCol', label: "Rekod PBD Sebenar (Lajur O 'pbd')" },
+                  { flag: 'hasImg', label: 'Lampiran Bukti Imej ([[IMG]])' },
+                ].map((sf) => {
+                  const activeSf = (src.systemFlags || []).indexOf(sf.flag) !== -1;
+                  return html`
                                     <button
                                       key=${sf.flag}
                                       type="button"
                                       onClick=${() => toggleDimSourceList(idx, 'systemFlags', sf.flag)}
-                                      className=${`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
-                                        activeSf ? 'panitia-rph-chip-active-emerald' : 'panitia-rph-btn-secondary'
-                                      }`}
+                                      className=${`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${activeSf ? 'panitia-rph-chip-active-emerald' : 'panitia-rph-btn-secondary'
+                    }`}
                                     >
                                       ${activeSf ? '✓ ' : '+ '}${sf.label}
                                     </button>
                                   `;
-                                })}
+                })}
                               </div>
                             </div>
                           </div>
                         `;
-                      })}
+            })}
                     </div>
                   </div>
                 `}
@@ -5523,9 +5954,9 @@
                     type="button"
                     onClick=${onClose}
                     disabled=${isSaving}
-                    className="panitia-rph-btn-secondary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                    className="panitia-rph-btn-secondary px-4 py-2 rounded-xl text-xs font-black cursor-pointer"
                   >
-                    Batal
+                    Tutup ✕
                   </button>
                   <button
                     type="button"
@@ -5728,13 +6159,13 @@
             setIsPrinting(true);
             const pTimeline = analytics.weeklyTimeline.length > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildWeeklyTimelineChartConfig(analytics.weeklyTimeline, d, p, null);
-                }, 560, 260)
+                return buildWeeklyTimelineChartConfig(analytics.weeklyTimeline, d, p, null);
+              }, 560, 260)
               : Promise.resolve('');
             const pRadar = kpi.totalPdP > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
-                }, 360, 260)
+                return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
+              }, 360, 260)
               : Promise.resolve('');
 
             Promise.all([pTimeline, pRadar])
@@ -5773,7 +6204,7 @@
                     <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)} (Rekod penangguhan diasingkan daripada liputan Kurikulum)</div>
                   </div>
                   <div class="kpi-grid">
-                    <div class="kpi-box"><div class="kpi-lbl">PdP Terlaksana</div><div class="kpi-val">${kpi.totalPdP}</div><div class="kpi-sub">Sah ${kpi.verifiedPct}% • Tangguh ${kpi.totalPostponed} (${kpi.postponeRatePct}%)</div></div>
+                    <div class="kpi-box"><div class="kpi-lbl">Penyempurnaan RPH</div><div class="kpi-val">${kpi.completionRate}%</div><div class="kpi-sub">${kpi.totalCompleted}/${kpi.totalScheduled} sasaran (${kpi.totalPending} belum) • Sah ${kpi.verifiedPct}% • Tangguh ${kpi.totalPostponed}</div></div>
                     <div class="kpi-box"><div class="kpi-lbl">Liputan Kurikulum SP</div><div class="kpi-val">${kpi.globalHasCatalog ? kpi.globalSpPct + '%' : kpi.globalSpTaught}</div><div class="kpi-sub">SK ${kpi.globalSkTaught}/${kpi.globalSkTotal} • SPr ${kpi.globalSprTaught}</div></div>
                     <div class="kpi-box"><div class="kpi-lbl">Pembelajaran Bermakna</div><div class="kpi-val">${kpi.meaningfulIndexPct}%</div><div class="kpi-sub">${kpi.totalUniquePedagogyStrategies} strategi unik</div></div>
                     <div class="kpi-box"><div class="kpi-lbl">Skop Panitia</div><div class="kpi-val">${kpi.totalClasses} Kelas</div><div class="kpi-sub">${kpi.totalTeachers} guru • ${kpi.totalIntervensiCount} intervensi</div></div>
@@ -5855,7 +6286,7 @@
               ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Laporan Liputan Kurikulum & Matriks Pivot — ' + selectedSubject, arasData.arasLabel + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
               <div class="meta-grid">
                 <div class="meta-item"><strong>Dimensi Kurikulum:</strong> ${escapePrintHtml(targetDim.toUpperCase())} (${sumInfo.taught}/${sumInfo.total} diliputi — ${sumInfo.pct}%, Jurang: ${sumInfo.gap})</div>
-                <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayStr)} • Sumber: ${arasData.hasJsonCatalog ? 'Katalog JSON DSKP + Tabsheet RPH' : 'Tabsheet RPH'}</div>
+                <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayStr)} • Sumber: ${arasData.hasJsonCatalog ? 'Katalog JSON DSKP + Lembaran RPH' : 'Lembaran RPH'}</div>
                 <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)}</div>
               </div>
               <div class="section-heading">Matriks Pivot Liputan ${escapePrintHtml(targetDim.toUpperCase())} Mengikut Kelas (${escapePrintHtml(arasData.arasLabel)})</div>
@@ -5884,13 +6315,13 @@
             const pedObj = analytics.pedagogyStats[targetPedDim] || analytics.pedagogyStats.pak21;
             const pRadar2 = kpi.totalPdP > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
-                }, 360, 250)
+                return buildMeaningfulRadarChartConfig(analytics.meaningfulDimensions, d, p);
+              }, 360, 250)
               : Promise.resolve('');
             const pBarPed = pedObj && pedObj.items.length > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildPedagogyBarChartConfig(pedObj.items, d, p);
-                }, 520, 250)
+                return buildPedagogyBarChartConfig(pedObj.items, d, p);
+              }, 520, 250)
               : Promise.resolve('');
 
             Promise.all([pRadar2, pBarPed])
@@ -5985,6 +6416,7 @@
                   <td class="col-num">${idx + 1}</td>
                   <td class="col-left">${escapePrintHtml(c.kelas)}</td>
                   <td class="col-left">${escapePrintHtml(c.teachersList.join(', ') || '-')}</td>
+                  <td class="col-c">${c.completedCount}/${c.scheduledCount} (${c.completionRate}%)${c.pendingCount > 0 ? `<br/><span style="color:#be123c;font-size:8px;">${c.pendingCount} belum</span>` : ''}</td>
                   <td class="col-c">${c.pdpCount}</td>
                   <td class="col-c">${c.postponedCount}</td>
                   <td class="col-c">${c.skCount}${c.skPct > 0 ? ' (' + c.skPct + '%)' : ''}</td>
@@ -6001,6 +6433,7 @@
                   <td class="col-num">${idx + 1}</td>
                   <td class="col-left">${escapePrintHtml(t.name)}</td>
                   <td class="col-left">${escapePrintHtml(t.classesList.join(', ') || '-')}</td>
+                  <td class="col-c">${t.completedCount}/${t.scheduledCount} (${t.completionRate}%)${t.pendingCount > 0 ? `<br/><span style="color:#be123c;font-size:8px;">${t.pendingCount} belum</span>` : ''}</td>
                   <td class="col-c">${t.pdpCount}</td>
                   <td class="col-c">${t.postponedCount}</td>
                   <td class="col-c">${t.verifiedPct}%</td>
@@ -6015,13 +6448,13 @@
               ${buildPrintLetterheadHtml(effectiveSchoolName, effectiveLogoId, 'Senarai Ringkasan Kelas & Guru Panitia — ' + selectedSubject, 'Analisis RPH • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''))}
               <div class="meta-grid">
                 <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
-                <div class="meta-item"><strong>Tarikh Cetakan:</strong> ${escapePrintHtml(todayStr)}</div>
-                <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)}</div>
+                <div class="meta-item"><strong>Penyempurnaan Keseluruhan:</strong> ${kpi.totalCompleted}/${kpi.totalScheduled} (${kpi.completionRate}%) • ${kpi.totalPending} belum</div>
+                <div class="meta-item" style="grid-column: 1 / -1;"><strong>Penapis Aktif:</strong> ${escapePrintHtml(filterSummaryText)} • Tarikh: ${escapePrintHtml(todayStr)}</div>
               </div>
               <div class="section-heading">Ringkasan Pelaksanaan & Kurikulum Mengikut Kelas (${analytics.classSummaryRows.length} Kelas)</div>
-              <table><thead><tr><th class="col-num">Bil</th><th class="col-left">Kelas</th><th class="col-left">Guru</th><th>PdP</th><th>Tangguh</th><th>SK</th><th>SP</th><th>Bermakna</th><th>PBD</th></tr></thead><tbody>${clsRows4}</tbody></table>
+              <table><thead><tr><th class="col-num">Bil</th><th class="col-left">Kelas</th><th class="col-left">Guru</th><th>Selesai/Sasaran</th><th>PdP</th><th>Tangguh</th><th>SK</th><th>SP</th><th>Bermakna</th><th>PBD</th></tr></thead><tbody>${clsRows4}</tbody></table>
               <div class="section-heading">Ringkasan Amalan Pedagogi Guru Panitia (${analytics.teacherSummaryRows.length} Guru)</div>
-              <table><thead><tr><th class="col-num">Bil</th><th class="col-left">Nama Guru</th><th class="col-left">Kelas Diajar</th><th>PdP</th><th>Tangguh</th><th>Sah</th><th>PAK21/KBAT</th><th>Bermakna</th><th>Refleksi</th></tr></thead><tbody>${tRows4}</tbody></table>
+              <table><thead><tr><th class="col-num">Bil</th><th class="col-left">Nama Guru</th><th class="col-left">Kelas Diajar</th><th>Selesai/Sasaran</th><th>PdP</th><th>Tangguh</th><th>Sah</th><th>PAK21/KBAT</th><th>Bermakna</th><th>Refleksi</th></tr></thead><tbody>${tRows4}</tbody></table>
               ${buildPrintSignaturesHtml(kpName, selectedSubject)}
               ${buildPrintAutoScript(docTitle4)}
             </body></html>`;
@@ -6041,21 +6474,8 @@
                   ${selectedSubject || 'Mata Pelajaran'}
                 </h1>
                 <p className="hidden sm:block text-xs sm:text-sm mt-1 font-medium text-purple-100/90">
-                  Sumber: Tabsheet RPH, Katalog Dokumen Kurikulum & RPT (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
+                  Sumber: Lembaran RPH, Katalog Dokumen Kurikulum & RPT (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
                 </p>
-              </div>
-
-              <div className="flex flex-row flex-wrap lg:flex-col items-center lg:items-end gap-1.5 shrink-0">
-                ${activeSesi ? html`
-                  <div className="panitia-rph-header-badge backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black shadow-xs">
-                    Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
-                  </div>
-                ` : null}
-                ${activePayload && activePayload.fetchedAt ? html`
-                  <div className="panitia-rph-header-subbadge backdrop-blur-md px-3 py-1.5 rounded-xl text-[11px] font-bold">
-                    Dimuat: ${activePayload.fetchedAt}
-                  </div>
-                ` : null}
               </div>
             </div>
 
@@ -6065,27 +6485,24 @@
                 <button
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_SUB_TAB', payload: 'dashboard' })}
-                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-                    state.activeSubTab === 'dashboard' ? 'is-active' : ''
-                  }`}
+                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${state.activeSubTab === 'dashboard' ? 'is-active' : ''
+          }`}
                 >
                   <span>1. Papan Pemuka & Garis Masa</span>
                 </button>
                 <button
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_SUB_TAB', payload: 'kurikulum' })}
-                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-                    state.activeSubTab === 'kurikulum' ? 'is-active' : ''
-                  }`}
+                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${state.activeSubTab === 'kurikulum' ? 'is-active' : ''
+          }`}
                 >
                   <span>2. Liputan Kurikulum</span>
                 </button>
                 <button
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_SUB_TAB', payload: 'pedagogi' })}
-                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${
-                    state.activeSubTab === 'pedagogi' ? 'is-active' : ''
-                  }`}
+                  className=${`panitia-rph-subtab-btn px-3.5 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition-all cursor-pointer ${state.activeSubTab === 'pedagogi' ? 'is-active' : ''
+          }`}
                 >
                   <span>3. Pedagogi & Fokus PLC</span>
                 </button>
@@ -6122,8 +6539,25 @@
                     <span className="text-[10px]">▼</span>
                   </button>
 
-                  ${printMenuOpen && html`
-                    <div className="panitia-rph-card absolute right-0 mt-1.5 w-72 rounded-2xl shadow-xl border p-1.5 z-40 space-y-1">
+                  ${printMenuOpen && (() => {
+                    const anchorRect = printMenuRef.current ? printMenuRef.current.getBoundingClientRect() : null;
+                    const vw = window.innerWidth || 390;
+                    const menuW = Math.min(288, vw - 24);
+                    const isMobileViewport = vw < 640;
+                    const mobileStyle = isMobileViewport && anchorRect
+                      ? {
+                          position: 'fixed',
+                          top: `${Math.min(anchorRect.bottom + 6, (window.innerHeight || 720) - 240)}px`,
+                          left: `${Math.max(12, Math.min(anchorRect.right - menuW, vw - menuW - 12))}px`,
+                          width: `${menuW}px`,
+                          zIndex: 9990,
+                        }
+                      : undefined;
+                    return html`
+                    <div
+                      style=${mobileStyle}
+                      className="panitia-rph-card sm:absolute sm:right-0 sm:mt-1.5 sm:w-72 rounded-2xl shadow-xl border p-1.5 z-40 space-y-1"
+                    >
                       <button
                         type="button"
                         onClick=${() => handlePrintTemplate('executive')}
@@ -6157,7 +6591,8 @@
                         <div className="text-[10px] panitia-rph-muted text-slate-500">A4 Portrait • Jadual Kelas & Amalan Guru Panitia</div>
                       </button>
                     </div>
-                  `}
+                  `;
+                  })()}
                 </div>
               </div>
             </div>
@@ -6191,7 +6626,7 @@
               <div className="panitia-rph-card rounded-2xl p-10 text-center space-y-2 shadow-xs">
                 <div className="text-sm font-black">Tiada Rekod RPH Ditemui</div>
                 <p className="text-xs panitia-rph-muted text-slate-500 max-w-md mx-auto">
-                  Belum ada rekod RPH bagi <strong>${selectedSubject}</strong> disegerakkan ke tabsheet <strong>RPH</strong> dalam Sheet Sesi ${activeSesi}.
+                  Belum ada rekod RPH bagi <strong>${selectedSubject}</strong> disegerakkan ke Lembaran <strong>RPH</strong> dalam Sheet Sesi ${activeSesi}.
                 </p>
                 <div className="pt-2">
                   <button
@@ -6212,9 +6647,6 @@
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[11px] font-black uppercase tracking-wider panitia-rph-filter-title">Penapis Global Seragam</span>
-                      <span className="panitia-rph-badge-violet px-2 py-0.5 rounded-full text-[10px] font-bold">
-                        Rekod Penangguhan diasingkan daripada Liputan Kurikulum & Pedagogi
-                      </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -6381,19 +6813,19 @@
                 userData=${userData}
                 runGAS=${runGAS}
                 onConfigSaved=${function (updatedConfigByForm, savedContextKey) {
-                  const targetKey = savedContextKey || contextKey;
-                  if (memoryCacheRef.current[targetKey]) {
-                    memoryCacheRef.current[targetKey] = Object.assign({}, memoryCacheRef.current[targetKey], {
-                      analysisConfigByForm: updatedConfigByForm || {},
-                    });
-                  }
-                  if (mountedRef.current && activeContextKeyRef.current === targetKey) {
-                    dispatch({ type: 'UPDATE_ANALYSIS_CONFIG', contextKey: targetKey, payload: updatedConfigByForm || {} });
-                  }
-                }}
+              const targetKey = savedContextKey || contextKey;
+              if (memoryCacheRef.current[targetKey]) {
+                memoryCacheRef.current[targetKey] = Object.assign({}, memoryCacheRef.current[targetKey], {
+                  analysisConfigByForm: updatedConfigByForm || {},
+                });
+              }
+              if (mountedRef.current && activeContextKeyRef.current === targetKey) {
+                dispatch({ type: 'UPDATE_ANALYSIS_CONFIG', contextKey: targetKey, payload: updatedConfigByForm || {} });
+              }
+            }}
                 onRequestRefresh=${function () {
-                  if (mountedRef.current) fetchAnalysisData(true);
-                }}
+              if (mountedRef.current) fetchAnalysisData(true);
+            }}
               />
             `}
           </section>

@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Code_AI.js - Pengurusan Berpusat Model Gemini, Gesaan AI (AIPrompt),
  * Enjin Cuba Semula (Retry), Ephemeral Token & Sesi Gemini 4 Live.
@@ -30,8 +33,51 @@ const AI_DEFAULT_MODELS_CONFIG = {
 };
 
 /**
+ * 12 kod bahasa sasaran untuk Sapaan Awal Gemini 4 Live.
+ * Tulisan Jawi (`Jawi`) dipetakan ke `BM` kerana pertuturan lisannya ialah Bahasa Melayu Malaysia.
+ */
+const GEMINI_LIVE_GREETING_LANG_CODES_ = ['BM', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+
+const GEMINI_LIVE_GREETING_LANG_META_ = [
+  { code: 'BM', label: 'BM (+Jawi)', name: 'Bahasa Melayu (termasuk Jawi)', dir: 'ltr' },
+  { code: 'BA', label: 'BA', name: 'Bahasa Arab', dir: 'rtl' },
+  { code: 'BI', label: 'BI', name: 'Bahasa Inggeris', dir: 'ltr' },
+  { code: 'BC', label: 'BC', name: 'Bahasa Cina', dir: 'ltr' },
+  { code: 'BT', label: 'BT', name: 'Bahasa Tamil', dir: 'ltr' },
+  { code: 'IBN', label: 'IBN', name: 'Bahasa Iban', dir: 'ltr' },
+  { code: 'KDZ', label: 'KDZ', name: 'Bahasa Kadazandusun', dir: 'ltr' },
+  { code: 'SEM', label: 'SEM', name: 'Bahasa Semai', dir: 'ltr' },
+  { code: 'FR', label: 'FR', name: 'Bahasa Perancis', dir: 'ltr' },
+  { code: 'JP', label: 'JP', name: 'Bahasa Jepun', dir: 'ltr' },
+  { code: 'DE', label: 'DE', name: 'Bahasa Jerman', dir: 'ltr' },
+  { code: 'KR', label: 'KR', name: 'Bahasa Korea', dir: 'ltr' },
+];
+
+const GEMINI_LIVE_GREETING_DEFAULTS_BY_LANG_ = {
+  BM: 'Saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam Bahasa Melayu Malaysia, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan.',
+  BA: 'أنا {{panggilan}} {{namaGuru}}. أرغب في إعداد خطة الدرس اليومية لمادة {{subjectName}} للصف {{classNameVal}}. يرجى بدء المحادثة والترحيب بي بلطف باللغة العربية الفصحى، ثم اسألني عن عنوان الدرس أو الموضوع الذي أود تدريسه اليوم لبدء التخطيط. وإذا تحدثت لاحقاً بلغة الملايو الماليزية، فكن مستعداً للانتقال بسلاسة إلى لغة الملايو الماليزية.',
+  BI: 'I am {{panggilan}} {{namaGuru}}. I would like to prepare a daily lesson plan for {{subjectName}} for class {{classNameVal}}. Please start the conversation and greet me warmly in English, then ask me about the topic or title I plan to teach today so we can begin planning. If I respond in Malaysian Malay later, please be ready to switch smoothly to Malaysian Malay.',
+  BC: '我是{{panggilan}} {{namaGuru}}。我想为{{classNameVal}}班的{{subjectName}}课程准备每日教学计划。请用中文亲切地向我打招呼并开始对话，然后询问我今天计划教授的课题或题目以开始规划。如果我稍后用马来西亚马来语回复，请随时自然地切换为马来西亚马来语。',
+  BT: 'நான் {{panggilan}} {{namaGuru}}. {{classNameVal}} வகுப்பிற்கான {{subjectName}} பாடத்தின் தினசரி பாடத்திட்டத்தைத் தயாரிக்க விரும்புகிறேன். தயவுசெய்து தமிழில் அன்புடன் என்னை வரவேற்று உரையாடலைத் தொடங்குங்கள்; பின்னர் திட்டமிடலைத் தொடங்க நான் இன்று கற்பிக்க விரும்பும் தலைப்பு அல்லது பாடப்பகுதியைக் கேளுங்கள். பின்னர் நான் மலேசிய மலாய் மொழியில் பதிலளித்தால், மலேசிய மலாய் மொழிக்கு மாறத் தயாராக இருங்கள்.',
+  IBN: 'Aku {{panggilan}} {{namaGuru}}. Aku deka nyediaka perambu pengawa ngajar sehari-hari ungkup mata pelajar {{subjectName}} ke kelas {{classNameVal}}. Minta nuan ngepunka randau lalu meri tabi basa enggau manah ngena Jaku Iban, udah nya tanya aku nama tajuk tauka topik ti deka diajar aku sehari tu dikena ngepunka perambu. Enti aku nyaut ngena Bahasa Melayu Malaysia dudi ila, minta nuan sedia nukar jaku randau ngagai Bahasa Melayu Malaysia.',
+  KDZ: "Yoku nopo nga i {{panggilan}} {{namaGuru}}. Mokiinsan oku do popotounda do palan pongia'an sangadau montok mata balajalan {{subjectName}} do kalas {{classNameVal}}. Poompuno no do pibarasan om boroson no do tabi di osonong id suang Boros Kadazandusun, om uhoton no oku nunu uhu toi ko' topik di korohian ku do mangajar tadau baino montok popotimpuun do palan. Nung sumimbar oku id suang Bahasa Melayu Malaysia do touvi, posodia no do monimban pibarasan kumaa Bahasa Melayu Malaysia.",
+  SEM: 'Eng {{panggilan}} {{namaGuru}}. Eng ki-hajaq sedia RPH untuk mata pelajaran {{subjectName}} kelas {{classNameVal}}. Tolong mulaq cakap ru sapa eng dengan baik dalam Bahasa Semai, lepas tu tanya eng tajok atau topik yang eng ki-ajar hari nin untuk mulaq perancangan. Kalau eng balas dalam Bahasa Melayu Malaysia nanti, bersedia tukar cakap ke Bahasa Melayu Malaysia.',
+  FR: "Je suis {{panggilan}} {{namaGuru}}. Je souhaite préparer une fiche de préparation de cours pour la matière {{subjectName}} avec la classe {{classNameVal}}. Veuillez commencer la conversation en me saluant chaleureusement en français, puis demandez-moi le thème ou le sujet que je prévois d'enseigner aujourd'hui pour démarrer la planification. Si je réponds plus tard en malais de Malaisie, soyez prêt à passer naturellement au malais de Malaisie.",
+  JP: '私は{{panggilan}} {{namaGuru}}です。{{classNameVal}}クラスの{{subjectName}}の日案（授業計画）を作成したいです。まずは日本語で温かく挨拶して会話を始め、計画を進めるために今日教えたい単元やトピックを私に尋ねてください。後ほど私がマレーシアのマレー語で返答した場合は、スムーズにマレー語へ切り替えてください。',
+  DE: 'Ich bin {{panggilan}} {{namaGuru}}. Ich möchte eine tägliche Unterrichtsplanung für das Fach {{subjectName}} in der Klasse {{classNameVal}} erstellen. Bitte beginnen Sie das Gespräch mit einer freundlichen Begrüßung auf Deutsch und fragen Sie mich anschließend nach dem Thema oder Titel, den ich heute unterrichten möchte, um mit der Planung zu beginnen. Falls ich später auf Malaiisch (Malaysia) antworte, wechseln Sie bitte reibungslos ins Malaiische.',
+  KR: '저는 {{panggilan}} {{namaGuru}}입니다. {{classNameVal}} 반의 {{subjectName}} 수업 지도안을 준비하고 싶습니다. 먼저 한국어로 따뜻하게 인사하며 대화를 시작해 주시고, 계획을 시작할 수 있도록 오늘 가르치고 싶은 주제나 단원을 물어봐 주세요. 나중에 제가 말레이시아 말레이어로 답변하면 자연스럽게 말레이어로 전환해 주세요.',
+};
+
+// Templat lalai BM lama bagi tujuan pengesanan naik taraf automatik ke format 12 bahasa sasaran
+const LEGACY_GEMINI_LIVE_GREETING_DEFAULTS_ = [
+  'Saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
+  '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
+  '{{sapaan}}, saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dalam {{targetLanguage}}. Sapa saya dengan mesra dan tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan.',
+];
+
+/**
  * Definisi 8 Gesaan AI Utama berpusat dalam sistem nizom RPH.
- * Urutan array menentukan susunan baris tabsheet AIPrompt dan paparan UI Urusnizom.
+ * Urutan array menentukan susunan baris Lembaran AIPrompt dan paparan UI Urusnizom.
  */
 const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
   {
@@ -213,11 +259,12 @@ const AI_DEFAULT_GESAAN_DEFINITIONS_ = [
     kod: 'handleGeminiLiveGreeting',
     tajuk: 'Sapaan Awal Perbualan Langsung Gemini 4 Live',
     placeholders: ['sapaan', 'panggilan', 'namaGuru', 'subjectName', 'classNameVal', 'targetLanguage'],
-    gesaanUtamaLalai:
-      'Saya {{panggilan}} {{namaGuru}}. Saya ingin menyediakan RPH bagi mata pelajaran {{subjectName}} untuk kelas {{classNameVal}} dengan bahasa sasaran {{targetLanguage}}. Sila mulakan perbualan dan sapa saya dengan mesra dalam {{targetLanguage}}, kemudian tanyakan tajuk atau topik yang ingin saya ajar hari ini untuk memulakan perancangan. Jika saya membalas dalam Bahasa Melayu Malaysia nanti, anda bersedia menukar bahasa perbualan ke Bahasa Melayu Malaysia.',
+    isMultilingualByLang: true,
+    gesaanUtamaLalaiByLang: GEMINI_LIVE_GREETING_DEFAULTS_BY_LANG_,
+    gesaanUtamaLalai: JSON.stringify(GEMINI_LIVE_GREETING_DEFAULTS_BY_LANG_, null, 2),
   },
   {
-    kod: 'PANITIA_PROCESS_PERKARA_JSON',
+    kod: 'panitiaProsesPerkaraJson',
     tajuk: 'Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia)',
     placeholders: [
       'subject',
@@ -380,8 +427,8 @@ function getDefaultUrlPerakamSuara_() {
 
 function getUrlPerakamSuara_() {
   try {
-    if (typeof getSystemInfo === 'function') {
-      const sysInfo = getSystemInfo(false);
+    if (typeof getSystemInfo_ === 'function') {
+      const sysInfo = getSystemInfo_(false);
       const extra = parseTetapanTambahanNizom_(sysInfo?.tetapan_tambahan_nizom);
       if (extra.url_perakam_suara) {
         return extra.url_perakam_suara;
@@ -416,7 +463,7 @@ function getAllGeminiApiKeys_() {
   try {
     keys = JSON.parse(keysJson);
   } catch (e) {
-    throw new Error(`Ralat parse GEMINI_API_KEYS: ${e.message}`);
+    throw new Error(`Ralat menghuraikan GEMINI_API_KEYS: ${e.message}`);
   }
 
   if (!Array.isArray(keys) || keys.length === 0) {
@@ -627,8 +674,8 @@ function getConfiguredGeminiModels_() {
   } catch (propErr) {}
 
   try {
-    if (typeof getSystemInfo === 'function') {
-      const sysInfo = getSystemInfo(false);
+    if (typeof getSystemInfo_ === 'function') {
+      const sysInfo = getSystemInfo_(false);
       if (sysInfo?.tetapan_model_ai) {
         const fromSys =
           typeof sysInfo.tetapan_model_ai === 'string' ?
@@ -911,10 +958,8 @@ function ensureAIPromptSheetSchema_(sheet) {
       if (!legacyAdditionalMap.handleMergeProcess) {
         legacyAdditionalMap.handleMergeProcess = String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
       }
-      if (!legacyAdditionalMap.PANITIA_PROCESS_PERKARA_JSON) {
-        legacyAdditionalMap.PANITIA_PROCESS_PERKARA_JSON = String(
-          props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '',
-        );
+      if (!legacyAdditionalMap.panitiaProsesPerkaraJson) {
+        legacyAdditionalMap.panitiaProsesPerkaraJson = String(props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '');
       }
     } catch (pErr) {}
 
@@ -945,9 +990,16 @@ function ensureAIPromptSheetSchema_(sheet) {
     const codeVal = String(fourColValues[r2][0] || '').trim();
     if (codeVal) {
       existingCodes[codeVal] = r2 + 1;
-      // Jika gesaan_utama kosong bagi kod lalai, isikan nilai lalai supaya tidak kosong
-      if (defMap[codeVal] && !String(fourColValues[r2][2] || '').trim()) {
-        sheet.getRange(r2 + 1, 2, 1, 2).setValues([[defMap[codeVal].tajuk, defMap[codeVal].gesaanUtamaLalai]]);
+      // Jika gesaan_utama kosong bagi kod lalai, atau masih menyimpan templat BM lama untuk handleGeminiLiveGreeting,
+      // isikan / naik taraf ke nilai lalai terkini
+      if (defMap[codeVal]) {
+        const existingMainText = String(fourColValues[r2][2] || '');
+        const shouldRefreshDefault =
+          !existingMainText.trim() ||
+          (codeVal === 'handleGeminiLiveGreeting' && isLegacyGeminiLiveGreetingDefault_(existingMainText));
+        if (shouldRefreshDefault) {
+          sheet.getRange(r2 + 1, 2, 1, 2).setValues([[defMap[codeVal].tajuk, defMap[codeVal].gesaanUtamaLalai]]);
+        }
       }
     }
   }
@@ -1002,15 +1054,181 @@ function getSheetAIPrompt() {
   return ensureAIPromptSheetSchema_(sheet);
 }
 
+function resolveGeminiLiveGreetingLangCode_(langCode, targetLanguageLabel) {
+  const codeRaw = String(langCode || '')
+    .trim()
+    .toUpperCase();
+  if (codeRaw === 'BM' || codeRaw === 'JAWI') return 'BM';
+  if (GEMINI_LIVE_GREETING_LANG_CODES_.includes(codeRaw)) return codeRaw;
+
+  const label = String(targetLanguageLabel || langCode || '')
+    .trim()
+    .toLowerCase();
+  if (!label) return 'BM';
+
+  if (/\bjawi\b|\bmelayu\b|\bmalay\b/.test(label)) return 'BM';
+  if (/\barab\b|\barabic\b|العربية/.test(label)) return 'BA';
+  if (/\binggeris\b|\benglish\b/.test(label)) return 'BI';
+  if (/\bcina\b|\bmandarin\b|\bchinese\b|中文/.test(label)) return 'BC';
+  if (/\btamil\b|தமிழ்/.test(label)) return 'BT';
+  if (/\biban\b/.test(label)) return 'IBN';
+  if (/\bkadazan|\bdusun\b/.test(label)) return 'KDZ';
+  if (/\bsemai\b/.test(label)) return 'SEM';
+  if (/\bperancis\b|\bfrench\b|fran[cç]ais/.test(label)) return 'FR';
+  if (/\bjepun\b|\bjapanese\b|日本語/.test(label)) return 'JP';
+  if (/\bjerman\b|\bgerman\b|\bdeutsch\b/.test(label)) return 'DE';
+  if (/\bkorea\b|\bkorean\b|한국어/.test(label)) return 'KR';
+
+  return 'BM';
+}
+
+function isLegacyGeminiLiveGreetingDefault_(rawText) {
+  const normalized = String(rawText || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return false;
+  return LEGACY_GEMINI_LIVE_GREETING_DEFAULTS_.some(legacy => legacy.replace(/\s+/g, ' ').trim() === normalized);
+}
+
+function serializeMultilingualGesaanMap_(byLangInput, defaultByLang) {
+  const defaults = defaultByLang || GEMINI_LIVE_GREETING_DEFAULTS_BY_LANG_;
+  const src = byLangInput && typeof byLangInput === 'object' ? byLangInput : {};
+  const normalized = {};
+  for (const code of GEMINI_LIVE_GREETING_LANG_CODES_) {
+    const val = src[code] !== undefined && src[code] !== null ? String(src[code]).trim() : '';
+    normalized[code] = val || String(defaults[code] || defaults.BM || '');
+  }
+  return JSON.stringify(normalized, null, 2);
+}
+
+function normalizeMultilingualGesaanValue_(rawValue, defaultByLang) {
+  const defaults = defaultByLang || GEMINI_LIVE_GREETING_DEFAULTS_BY_LANG_;
+  const baseMap = {};
+  for (const code of GEMINI_LIVE_GREETING_LANG_CODES_) {
+    baseMap[code] = String(defaults[code] || defaults.BM || '');
+  }
+
+  if (rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)) {
+    const mergedObj = { ...baseMap };
+    for (const code of GEMINI_LIVE_GREETING_LANG_CODES_) {
+      const candidate = rawValue[code] !== undefined && rawValue[code] !== null ? String(rawValue[code]).trim() : '';
+      if (candidate) mergedObj[code] = candidate;
+    }
+    if (!String(rawValue.BM || '').trim() && String(rawValue.Jawi || '').trim()) {
+      mergedObj.BM = String(rawValue.Jawi).trim();
+    }
+    return {
+      byLang: mergedObj,
+      rawSerialized: JSON.stringify(mergedObj, null, 2),
+      isSingleCustomText: false,
+      singleCustomText: '',
+    };
+  }
+
+  const rawText = String(rawValue || '').trim();
+  if (!rawText || isLegacyGeminiLiveGreetingDefault_(rawText)) {
+    return {
+      byLang: baseMap,
+      rawSerialized: JSON.stringify(baseMap, null, 2),
+      isSingleCustomText: false,
+      singleCustomText: '',
+    };
+  }
+
+  if (rawText.startsWith('{') && rawText.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(rawText);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return normalizeMultilingualGesaanValue_(parsed, defaults);
+      }
+    } catch (jsonErr) {}
+  }
+
+  // Keserasian ke belakang jika pengurus sekolah pernah menulis teks tersuai tunggal (bukan JSON & bukan lalai lama)
+  const customMerged = { ...baseMap, BM: rawText };
+  return {
+    byLang: customMerged,
+    rawSerialized: rawText,
+    isSingleCustomText: true,
+    singleCustomText: rawText,
+  };
+}
+
+function saveAiGesaanMapToScriptProps_(props, jsonStr) {
+  const metaKey = `${AI_GESAAN_MAP_PROP}_META`;
+  const chunks = splitStringByUtf8Bytes_(jsonStr, 7500);
+  if (chunks.length <= 1) {
+    let oldCount = 0;
+    try {
+      const oldMeta = props.getProperty(metaKey);
+      if (oldMeta) oldCount = Number(JSON.parse(oldMeta)?.count || 0);
+    } catch (mErr) {}
+    props.setProperty(AI_GESAAN_MAP_PROP, jsonStr);
+    if (oldCount > 0) {
+      for (let i = 0; i < oldCount; i++) {
+        props.deleteProperty(`${AI_GESAAN_MAP_PROP}_${i}`);
+      }
+      props.deleteProperty(metaKey);
+    }
+    return;
+  }
+
+  let prevCount = 0;
+  try {
+    const prevMeta = props.getProperty(metaKey);
+    if (prevMeta) prevCount = Number(JSON.parse(prevMeta)?.count || 0);
+  } catch (pMetaErr) {}
+
+  const batch = {};
+  chunks.forEach((chunk, idx) => {
+    batch[`${AI_GESAAN_MAP_PROP}_${idx}`] = chunk;
+  });
+  batch[metaKey] = JSON.stringify({ chunked: true, count: chunks.length, len: jsonStr.length });
+  props.setProperties(batch, false);
+  props.deleteProperty(AI_GESAAN_MAP_PROP);
+  for (let d = chunks.length; d < prevCount; d++) {
+    props.deleteProperty(`${AI_GESAAN_MAP_PROP}_${d}`);
+  }
+}
+
+function readAiGesaanMapFromScriptProps_() {
+  const props = PropertiesService.getScriptProperties();
+  const metaRaw = props.getProperty(`${AI_GESAAN_MAP_PROP}_META`);
+  if (metaRaw) {
+    try {
+      const meta = JSON.parse(metaRaw);
+      const count = Number(meta?.count || 0);
+      if (meta?.chunked && count > 0) {
+        const parts = [];
+        let complete = true;
+        for (let i = 0; i < count; i++) {
+          const part = props.getProperty(`${AI_GESAAN_MAP_PROP}_${i}`);
+          if (part === null || part === undefined) {
+            complete = false;
+            break;
+          }
+          parts.push(part);
+        }
+        if (complete) return parts.join('');
+      }
+    } catch (metaErr) {}
+  }
+  return props.getProperty(AI_GESAAN_MAP_PROP);
+}
+
 function buildDefaultGesaanMap_() {
   const map = {};
   for (const d of AI_DEFAULT_GESAAN_DEFINITIONS_) {
-    map[d.kod] = {
+    const entry = {
       kod: d.kod,
       tajuk: d.tajuk,
       gesaanUtama: d.gesaanUtamaLalai,
       arahanTambahan: '',
     };
+    if (d.isMultilingualByLang && d.gesaanUtamaLalaiByLang) {
+      entry.gesaanUtamaByLang = { ...d.gesaanUtamaLalaiByLang };
+    }
+    map[d.kod] = entry;
   }
   return map;
 }
@@ -1028,7 +1246,7 @@ function syncGesaanMapToRuntimeStores_(gesaanMap) {
   const jsonStr = JSON.stringify(compactMap);
   try {
     const props = PropertiesService.getScriptProperties();
-    props.setProperty(AI_GESAAN_MAP_PROP, jsonStr);
+    saveAiGesaanMapToScriptProps_(props, jsonStr);
     if (compactMap.handleGenerateAI) {
       props.setProperty(AI_PROMPT_PROP_GENERATE, compactMap.handleGenerateAI.arahanTambahan || '');
     }
@@ -1038,10 +1256,12 @@ function syncGesaanMapToRuntimeStores_(gesaanMap) {
     if (compactMap.handleMergeProcess) {
       props.setProperty(AI_PROMPT_PROP_MERGE, compactMap.handleMergeProcess.arahanTambahan || '');
     }
-    if (compactMap.PANITIA_PROCESS_PERKARA_JSON) {
-      props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, compactMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan || '');
+    if (compactMap.panitiaProsesPerkaraJson) {
+      props.setProperty(AI_PROMPT_PROP_PANITIA_PERKARA, compactMap.panitiaProsesPerkaraJson.arahanTambahan || '');
     }
-  } catch (pErr) {}
+  } catch (pErr) {
+    Logger.log(`syncGesaanMapToRuntimeStores_ amaran ScriptProperties: ${pErr?.message || pErr}`);
+  }
   try {
     CacheService.getScriptCache().put(AI_GESAAN_CFG_CACHE_KEY, jsonStr, AI_CONFIG_CACHE_TTL_SECONDS);
   } catch (cErr) {}
@@ -1055,7 +1275,17 @@ function mergeGesaanMapWithDefaults_(storedMap) {
     if (src[kod] && typeof src[kod] === 'object') {
       const uVal = String(src[kod].gesaanUtama || '');
       const aVal = String(src[kod].arahanTambahan || '');
-      result[kod].gesaanUtama = uVal.trim() ? uVal : def.gesaanUtamaLalai;
+      if (def.isMultilingualByLang) {
+        const parsedMulti = normalizeMultilingualGesaanValue_(
+          src[kod].gesaanUtamaByLang || uVal,
+          def.gesaanUtamaLalaiByLang,
+        );
+        result[kod].gesaanUtama = parsedMulti.rawSerialized;
+        result[kod].gesaanUtamaByLang = parsedMulti.byLang;
+        result[kod].isLegacySingleCustom = parsedMulti.isSingleCustomText;
+      } else {
+        result[kod].gesaanUtama = uVal.trim() ? uVal : def.gesaanUtamaLalai;
+      }
       result[kod].arahanTambahan = aVal;
     }
   }
@@ -1071,7 +1301,7 @@ function loadAllAiGesaanConfig_(allowSheetFallback) {
   } catch (cErr) {}
 
   try {
-    const rawProp = PropertiesService.getScriptProperties().getProperty(AI_GESAAN_MAP_PROP);
+    const rawProp = readAiGesaanMapFromScriptProps_();
     if (rawProp) {
       const merged = mergeGesaanMapWithDefaults_(JSON.parse(rawProp));
       try {
@@ -1107,9 +1337,7 @@ function loadAllAiGesaanConfig_(allowSheetFallback) {
     fallback.handleGenerateAI.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_GENERATE) || '');
     fallback.handleTranslateDay.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_TRANSLATE) || '');
     fallback.handleMergeProcess.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_MERGE) || '');
-    fallback.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan = String(
-      props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '',
-    );
+    fallback.panitiaProsesPerkaraJson.arahanTambahan = String(props.getProperty(AI_PROMPT_PROP_PANITIA_PERKARA) || '');
   } catch (oldPropErr) {}
   return fallback;
 }
@@ -1146,7 +1374,22 @@ function renderAiGesaan_(kodFungsi, varsMap) {
     throw new Error(`Kod Gesaan AI tidak ditemui: ${resolvedKod}`);
   }
 
-  let mainText = applyGesaanPlaceholders_(entry.gesaanUtama, varsMap);
+  let templateToRender = entry.gesaanUtama;
+  const def = getDefaultGesaanDefMap_()[resolvedKod];
+  if (def?.isMultilingualByLang) {
+    const parsed = normalizeMultilingualGesaanValue_(
+      entry.isLegacySingleCustom ? entry.gesaanUtama : entry.gesaanUtamaByLang || entry.gesaanUtama,
+      def.gesaanUtamaLalaiByLang,
+    );
+    if (parsed.isSingleCustomText) {
+      templateToRender = parsed.singleCustomText;
+    } else {
+      const langCode = resolveGeminiLiveGreetingLangCode_(varsMap?.language, varsMap?.targetLanguage);
+      templateToRender = parsed.byLang[langCode] || parsed.byLang.BM || def.gesaanUtamaLalaiByLang.BM;
+    }
+  }
+
+  let mainText = applyGesaanPlaceholders_(templateToRender, varsMap);
   const extra = String(entry.arahanTambahan || '').trim();
   if (extra && resolvedKod !== 'handleGeminiLiveGreeting') {
     mainText = `${mainText}\n\nIni maklumat tambahan untuk tugasan anda:\n${extra}`;
@@ -1270,7 +1513,7 @@ function callGeminiHttpWithRetry_(opts) {
         body = retryBody;
       }
 
-      lastErrorMsg = `Gemini Error (${code}) model ${cleanModel}: ${body}`;
+      lastErrorMsg = `Ralat Gemini (${code}) model ${cleanModel}: ${body}`;
       Logger.log(`callGeminiHttpWithRetry_ [cubaan ${attempt + 1}/${maxAttempts}] ${lastErrorMsg}`);
 
       if (isGeminiRetryableStatus_(code, body) && attempt < maxAttempts - 1) {
@@ -1289,7 +1532,7 @@ function callGeminiHttpWithRetry_(opts) {
       };
     } catch (fetchErr) {
       lastErrorMsg = `Ralat sambungan model ${cleanModel}: ${fetchErr?.message ? fetchErr.message : fetchErr}`;
-      Logger.log(`callGeminiHttpWithRetry_ exception [cubaan ${attempt + 1}]: ${lastErrorMsg}`);
+      Logger.log(`callGeminiHttpWithRetry_ pengecualian [cubaan ${attempt + 1}]: ${lastErrorMsg}`);
       if (attempt < maxAttempts - 1) {
         const waitErrMs = backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)];
         Utilities.sleep(waitErrMs);
@@ -1312,7 +1555,7 @@ function callGeminiHttpWithRetry_(opts) {
     body: lastBody,
     modelName: cleanModel,
     attemptsUsed: maxAttempts,
-    message: lastErrorMsg || `Gemini Error (${lastCode}) model ${cleanModel}`,
+    message: lastErrorMsg || `Ralat Gemini (${lastCode}) model ${cleanModel}`,
   };
 }
 
@@ -1382,7 +1625,7 @@ function createGeminiLiveEphemeralToken_(modelName) {
       });
     } catch (netErr) {
       lastErr = netErr?.message ? netErr.message : String(netErr);
-      Logger.log(`createGeminiLiveEphemeralToken_ network error [cubaan ${attempt + 1}/${maxAttempts}]: ${lastErr}`);
+      Logger.log(`createGeminiLiveEphemeralToken_ ralat rangkaian [cubaan ${attempt + 1}/${maxAttempts}]: ${lastErr}`);
       if (attempt < maxAttempts - 1) {
         Utilities.sleep(backoffSchedule[Math.min(attempt, backoffSchedule.length - 1)]);
         continue;
@@ -1438,6 +1681,7 @@ function buildGeminiLivePromptsFromVars_(varsInput) {
     senaraiSk = `${senaraiSk.slice(0, 12000)}\n... [Dipendekkan]`;
   }
 
+  const greetingLangCode = resolveGeminiLiveGreetingLangCode_(v.language, v.targetLanguage);
   const mergedVars = {
     sapaan: String(v.sapaan || 'Salam').trim() || 'Salam',
     panggilan: String(v.panggilan || 'Cikgu').trim() || 'Cikgu',
@@ -1445,6 +1689,7 @@ function buildGeminiLivePromptsFromVars_(varsInput) {
     subjectName: String(v.mataPelajaran || v.subjectName || '').trim() || '-',
     arasKelas: String(v.arasKelas || 'Tingkatan').trim() || 'Tingkatan',
     classNameVal: String(v.kelas || v.classNameVal || '').trim() || '-',
+    language: greetingLangCode,
     targetLanguage: String(v.targetLanguage || v.language || 'Bahasa Melayu (Malaysia)').trim(),
     senaraiTajuk,
     senaraiStandardKandungan: senaraiSk,
@@ -1568,7 +1813,7 @@ function apiPrepareGeminiLiveSession(payloadJson) {
       sapaanAwal: prompts.sapaanAwal,
     };
   } catch (err) {
-    Logger.log(`apiPrepareGeminiLiveSession error: ${err.toString()}`);
+    Logger.log(`apiPrepareGeminiLiveSession ralat: ${err.toString()}`);
     return {
       success: false,
       error: err?.message ? err.message : 'Gagal menyediakan sesi Gemini 4 Live.',
@@ -1582,13 +1827,19 @@ function apiPrepareGeminiLiveSession(payloadJson) {
 function apiPrepareExternalVoiceSession(payloadJson) {
   try {
     const userInfo = getUserInfoLightweight();
-    if (!userInfo?.authorized) {
-      return { success: false, error: 'Akses ditolak. Pengguna tidak sah.' };
+    if (!userInfo?.authorized || !userInfo?.aktif || userInfo?.ia_pelawat) {
+      return { success: false, error: 'Akses ditolak. Hanya guru aktif dibenarkan menggunakan perakam suara.' };
     }
 
     const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
+    const requestedSessionId = String(p.sessionId || '').trim();
     const sessionId =
-      String(p.sessionId || '').trim() || `rec_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+      requestedSessionId && /^[A-Za-z0-9_-]{8,128}$/.test(requestedSessionId) ?
+        requestedSessionId
+      : `rec_${Utilities.getUuid().replace(/-/g, '')}`;
+    const ownerEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
 
     const recorderUrl = getUrlPerakamSuara_();
     let callbackUrl = '';
@@ -1599,7 +1850,7 @@ function apiPrepareExternalVoiceSession(payloadJson) {
     } catch (cbErr) {}
     if (!callbackUrl) {
       try {
-        const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+        const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : null;
         callbackUrl = String(sysInfo?.owner_relay_url || sysInfo?.webapp_url || '').trim();
       } catch (sysErr) {}
     }
@@ -1614,6 +1865,7 @@ function apiPrepareExternalVoiceSession(payloadJson) {
 
     const contextBundle = {
       sessionId,
+      ownerEmail,
       namaGuru: String(p.namaGuru || userInfo.nama_guru || '').trim(),
       panggilan: String(p.panggilan || userInfo.panggilan || 'Cikgu').trim(),
       sapaan: String(p.sapaan || userInfo.sapaan || 'Salam').trim(),
@@ -1649,7 +1901,7 @@ function apiPrepareExternalVoiceSession(payloadJson) {
       callbackUrl,
     };
   } catch (err) {
-    Logger.log(`apiPrepareExternalVoiceSession error: ${err.toString()}`);
+    Logger.log(`apiPrepareExternalVoiceSession ralat: ${err.toString()}`);
     return {
       success: false,
       error: err?.message ? err.message : 'Gagal menyediakan sesi perakam suara luaran.',
@@ -1665,7 +1917,7 @@ function handleGetVoiceSessionContextWebhook_(body) {
   try {
     const sessionId = String(body?.sessionId || '').trim();
     if (!sessionId) {
-      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+      return { success: false, error: 'ID sesi tidak sah atau kosong.' };
     }
     const context = readChunkedScriptCache_('vctx', sessionId, false);
     if (!context) {
@@ -1690,7 +1942,7 @@ function handleCreateLiveTokenWebhook_(body) {
   try {
     const sessionId = String(body?.sessionId || '').trim();
     if (!sessionId) {
-      return { success: false, error: 'Session ID diperlukan untuk menjana token Gemini Live.' };
+      return { success: false, error: 'ID sesi diperlukan untuk menjana token Gemini Live.' };
     }
     const context = readChunkedScriptCache_('vctx', sessionId, false);
     if (!context) {
@@ -1723,7 +1975,7 @@ function handleSaveLiveTranscriptWebhook_(body) {
     const turns = body && Array.isArray(body.turns) ? body.turns : [];
 
     if (!sessionId || !/^[A-Za-z0-9_-]{8,128}$/.test(sessionId)) {
-      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+      return { success: false, error: 'ID sesi tidak sah atau kosong.' };
     }
     const ctxExists = readChunkedScriptCache_('vctx', sessionId, false);
     if (!ctxExists) {
@@ -1752,6 +2004,10 @@ function handleSaveLiveTranscriptWebhook_(body) {
       JSON.stringify({
         resultType: 'live_transcript',
         totalChunks: 0,
+        ownerEmail:
+          ctxExists && typeof ctxExists === 'object' && ctxExists.ownerEmail ?
+            String(ctxExists.ownerEmail).trim().toLowerCase()
+          : '',
         timestamp: Date.now(),
       }),
       600,
@@ -1879,7 +2135,7 @@ function translatePerkaraConceptAsOwner_(payload) {
   });
 
   if (!httpResult.ok) {
-    throw new Error(httpResult.message || `Gemini Error (${httpResult.code}) model ${modelName}`);
+    throw new Error(httpResult.message || `Ralat Gemini (${httpResult.code}) model ${modelName}`);
   }
 
   let parsedResponse;

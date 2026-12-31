@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!--
   SharedSwal.html
   Sistem Penyatuan Gaya & Utiliti SweetAlert2 untuk nizom RPH
@@ -298,8 +301,18 @@
     const SWAL_BACKDROP_FORCE_REMOVE_MS = 50;
     let activeSwalLoadingTimeout = null;
     let activeLoadingPopup = null;
+    let pendingLoadingDelayTimer = null;
+    let pendingLoadingState = null;
     let backdropHideCleanupTimer = null;
     let backdropForceRemoveTimer = null;
+
+    const clearPendingLoadingDelay = () => {
+      if (pendingLoadingDelayTimer) {
+        clearTimeout(pendingLoadingDelayTimer);
+        pendingLoadingDelayTimer = null;
+      }
+      pendingLoadingState = null;
+    };
 
     const clearBackdropCleanupTimers = () => {
       if (backdropHideCleanupTimer) {
@@ -398,9 +411,10 @@
       return str;
     };
 
-    // 3. Menjamin Sokongan Kemas Kini Tajuk HTML pada Swal
+    // 3. Menjamin Sokongan Kemas Kini Tajuk HTML & Pembalut Keselamatan Swal.fire
     const ensureSwalTitleSupport = () => {
-      if (window.Swal && !window.Swal._titleHtmlPatched) {
+      if (!window.Swal) return;
+      if (!window.Swal._titleHtmlPatched && typeof window.Swal.update === 'function') {
         const originalUpdate = window.Swal.update.bind(window.Swal);
         window.Swal.update = (params) => {
           if (params && typeof params === 'object') {
@@ -415,6 +429,25 @@
         };
         window.Swal._titleHtmlPatched = true;
       }
+      if (!window.Swal._overlaySafeFirePatched && typeof window.Swal.fire === 'function') {
+        const originalFire = window.Swal._originalFire || window.Swal.fire.bind(window.Swal);
+        window.Swal._originalFire = originalFire;
+        window.Swal.fire = (...args) => {
+          if (args.length === 0) {
+            return fireOverlaySafeSwal({});
+          }
+          if (typeof args[0] === 'object' && args[0] !== null) {
+            return fireOverlaySafeSwal(args[0]);
+          }
+          const [title, htmlOrText, icon] = args;
+          const opts = {};
+          if (title !== undefined) opts.title = title;
+          if (htmlOrText !== undefined) opts.html = htmlOrText;
+          if (icon !== undefined) opts.icon = icon;
+          return fireOverlaySafeSwal(opts);
+        };
+        window.Swal._overlaySafeFirePatched = true;
+      }
     };
 
     // 4. Pembantu Panggilan Swal Selamat-Overlay
@@ -425,14 +458,17 @@
         return Promise.resolve({ isDismissed: true });
       }
 
+      clearPendingLoadingDelay();
       clearBackdropCleanupTimers();
 
-      const { didOpen: userDidOpen, didClose: userDidClose, titleHtml, ...restOptions } = options;
+      const { didOpen: userDidOpen, willClose: userWillClose, didClose: userDidClose, titleHtml, ...restOptions } = options;
       const rawTitle = titleHtml !== undefined ? titleHtml : restOptions.title;
       const finalTitle = formatSwalTitle(rawTitle);
+      const rawFire = window.Swal._originalFire || window.Swal.fire.bind(window.Swal);
 
-      return window.Swal.fire({
+      return rawFire({
         target: document.body,
+        hideClass: { popup: '', backdrop: '' },
         ...restOptions,
         title: finalTitle,
         didOpen: (popup) => {
@@ -451,7 +487,17 @@
             userDidOpen(popup);
           }
         },
+        willClose: (popup) => {
+          if (typeof userWillClose === 'function') {
+            userWillClose(popup);
+          }
+          const container = window.Swal?.getContainer?.();
+          if (container) {
+            scheduleBackdropHideCleanup([container]);
+          }
+        },
         didClose: (popup) => {
+          clearBackdropCleanupTimers();
           if (activeSwalLoadingTimeout && (!activeLoadingPopup || activeLoadingPopup === popup)) {
             clearTimeout(activeSwalLoadingTimeout);
             activeSwalLoadingTimeout = null;
@@ -464,23 +510,42 @@
       });
     };
 
-    // 5. Pemuat Segera / Dialog Loading Tanpa Butang (showImmediateLoading)
-    const showImmediateLoading = ({
-      title = 'Memproses...',
-      titleHtml,
-      html = 'Sila tunggu sebentar...',
-      timeoutMs = 35000,
-      onTimeout = null
-    } = {}) => {
+    // 5. Pemuat Segera / Dialog Loading Tanpa Butang dengan Ambang Pintar (showImmediateLoading)
+    const startLoadingTimeout = (timeoutMs, onTimeout) => {
       if (activeSwalLoadingTimeout) {
         clearTimeout(activeSwalLoadingTimeout);
         activeSwalLoadingTimeout = null;
       }
-      activeLoadingPopup = null;
+      if (timeoutMs && timeoutMs > 0) {
+        const timerId = setTimeout(() => {
+          if (activeSwalLoadingTimeout !== timerId) return;
+          activeSwalLoadingTimeout = null;
+          activeLoadingPopup = null;
+          if (window.Swal?.isVisible?.()) {
+            window.Swal.close();
+            if (typeof onTimeout === 'function') {
+              try {
+                onTimeout();
+              } catch (err) {
+                console.error('[SharedSwal] onTimeout error:', err);
+              }
+            } else {
+              fireOverlaySafeSwal({
+                icon: 'warning',
+                title: 'Masa Pemuatan Tamat',
+                text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan rangkaian atau muat semula halaman.',
+                confirmButtonColor: '#2563eb'
+              });
+            }
+          }
+        }, timeoutMs);
+        activeSwalLoadingTimeout = timerId;
+      }
+    };
 
-      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+    const openLoadingPopupNow = ({ title, html, timeoutMs, onTimeout }) => {
       fireOverlaySafeSwal({
-        title: chosenTitle,
+        title,
         html: `<div class="text-sm mt-2 leading-relaxed">${html}</div>`,
         allowOutsideClick: false,
         allowEscapeKey: false,
@@ -493,40 +558,66 @@
           if (typeof window.Swal?.showLoading === 'function') {
             window.Swal.showLoading();
           }
-          if (timeoutMs && timeoutMs > 0) {
-            const timerId = setTimeout(() => {
-              if (activeSwalLoadingTimeout !== timerId) return;
-              activeSwalLoadingTimeout = null;
-              activeLoadingPopup = null;
-              if (window.Swal?.isVisible?.()) {
-                window.Swal.close();
-                if (typeof onTimeout === 'function') {
-                  try {
-                    onTimeout();
-                  } catch (err) {
-                    console.error('[SharedSwal] onTimeout error:', err);
-                  }
-                } else {
-                  fireOverlaySafeSwal({
-                    icon: 'warning',
-                    title: 'Masa Pemuatan Tamat',
-                    text: 'Operasi mengambil masa terlalu lama. Sila semak sambungan rangkaian atau muat semula halaman.',
-                    confirmButtonColor: '#2563eb'
-                  });
-                }
-              }
-            }, timeoutMs);
-            activeSwalLoadingTimeout = timerId;
-          }
+          startLoadingTimeout(timeoutMs, onTimeout);
         }
       });
+    };
+
+    const showImmediateLoading = ({
+      title = 'Memproses...',
+      titleHtml,
+      html = 'Sila tunggu sebentar...',
+      timeoutMs = 35000,
+      delayMs = 0,
+      onTimeout = null
+    } = {}) => {
+      clearPendingLoadingDelay();
+      const chosenTitle = titleHtml !== undefined ? titleHtml : title;
+      const safeDelay = Number.isFinite(Number(delayMs)) && Number(delayMs) > 0
+        ? Math.floor(Number(delayMs))
+        : 0;
+
+      // Jika dialog pemuatan sudah kelihatan, kemas kini terus tanpa kelipan atau tunda semula
+      if (safeDelay > 0 && activeLoadingPopup && window.Swal?.isVisible?.()) {
+        updateLoadingStage(chosenTitle, html);
+        startLoadingTimeout(timeoutMs, onTimeout);
+        return;
+      }
+
+      if (activeSwalLoadingTimeout) {
+        clearTimeout(activeSwalLoadingTimeout);
+        activeSwalLoadingTimeout = null;
+      }
+      activeLoadingPopup = null;
+
+      if (safeDelay > 0) {
+        pendingLoadingState = { title: chosenTitle, html, timeoutMs, onTimeout };
+        const delayTimerId = setTimeout(() => {
+          if (pendingLoadingDelayTimer !== delayTimerId) return;
+          const st = pendingLoadingState;
+          pendingLoadingDelayTimer = null;
+          pendingLoadingState = null;
+          if (st) {
+            openLoadingPopupNow(st);
+          }
+        }, safeDelay);
+        pendingLoadingDelayTimer = delayTimerId;
+        return;
+      }
+
+      openLoadingPopupNow({ title: chosenTitle, html, timeoutMs, onTimeout });
     };
 
     // 6. Kemas Kini Peringkat Loading Secara Dinamik (updateLoadingStage)
     const updateLoadingStage = (title, html) => {
       ensureSwalTitleSupport();
+      const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
+      if (pendingLoadingState) {
+        if (titleVal !== undefined) pendingLoadingState.title = titleVal;
+        if (html !== undefined) pendingLoadingState.html = html;
+        return;
+      }
       if (window.Swal?.isVisible?.()) {
-        const titleVal = typeof title === 'object' && title !== null ? (title.titleHtml || title.title) : title;
         window.Swal.update({
           title: formatSwalTitle(titleVal),
           html: html ? `<div class="text-sm mt-2 leading-relaxed">${html}</div>` : undefined
@@ -540,6 +631,7 @@
 
     // 7. Tutup Dialog Loading dengan Selamat (closeLoadingDialog)
     const closeLoadingDialog = () => {
+      clearPendingLoadingDelay();
       if (activeSwalLoadingTimeout) {
         clearTimeout(activeSwalLoadingTimeout);
         activeSwalLoadingTimeout = null;

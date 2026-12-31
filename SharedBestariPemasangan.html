@@ -1,0 +1,1474 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
+<script data-module="shared-bestari-pemasangan">
+  ((global) => {
+    'use strict';
+
+    try {
+      if (typeof document !== 'undefined' && !document.getElementById('shared-bestari-pemasangan-style')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'shared-bestari-pemasangan-style';
+        styleEl.textContent = `
+          .bestari-web-shell {
+            background-color: #f8fafc;
+            color: #0f172a;
+          }
+          .bestari-web-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #0f172a;
+          }
+          .bestari-web-soft {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+          }
+          .bestari-web-input {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+          }
+          .bestari-web-input:focus {
+            outline: none;
+            border-color: #0f766e;
+            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.2);
+          }
+          .bestari-step-btn {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+          }
+          .bestari-step-btn:hover {
+            background-color: #f8fafc;
+          }
+          .bestari-step-btn.active {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
+            border-color: transparent;
+            color: #ffffff;
+            box-shadow: 0 10px 20px -10px rgba(15, 118, 110, 0.55);
+          }
+          .bestari-step-btn.active .bestari-step-num {
+            background-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+          }
+          .bestari-step-btn.active .bestari-step-sub {
+            color: #e2e8f0;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-web-shell {
+            background-color: #0b1120 !important;
+            color: #f1f5f9 !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-web-card {
+            background-color: #0f172a !important;
+            border-color: #1e293b !important;
+            color: #f1f5f9 !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-web-soft {
+            background-color: #162235 !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-web-input {
+            background-color: #0b1324 !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-step-btn {
+            background-color: #0f172a !important;
+            border-color: #1e293b !important;
+            color: #e2e8f0 !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-step-btn:hover {
+            background-color: #162235 !important;
+          }
+          :root[data-nizom-theme='gelap'] .bestari-step-btn.active {
+            background: linear-gradient(135deg, #1d4ed8 0%, #0f766e 100%) !important;
+            border-color: transparent !important;
+            color: #ffffff !important;
+          }
+        `;
+        document.head.appendChild(styleEl);
+      }
+    } catch (styleErr) {
+      /* noop */
+    }
+
+    function huraiIdPemasangan_(rawText) {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) {
+        return {
+          ok: false,
+          error: 'Teks ID Pemasangan kosong. Sila pastikan anda menyalin daripada Bestari Pemasangan Desktop.',
+        };
+      }
+
+      const parts = cleaned.split('|').map((s) => s.trim());
+      let relayId = '';
+      let uiId = '';
+      let uiDomain = 'moe-dl.edu.my';
+
+      if (parts[0] === 'NIZOM_RPH') {
+        if (parts.length < 3 || parts.length > 4) {
+          return {
+            ok: false,
+            error: 'Format ID Pemasangan tidak lengkap. Dijangka: NIZOM_RPH|<RelayID>|<WebAppID>|<Domain>.',
+          };
+        }
+        relayId = parts[1];
+        uiId = parts[2];
+        uiDomain = parts.length >= 4 ? parts[3] : '';
+      } else if (parts.length === 2) {
+        relayId = parts[0];
+        uiId = parts[1];
+        uiDomain = 'moe-dl.edu.my';
+      } else {
+        return {
+          ok: false,
+          error: 'Format tidak dikenali. Contoh sah: NIZOM_RPH|AKfycb...|AKfycb...|moe-dl.edu.my.',
+        };
+      }
+
+      const idRegex = /^[A-Za-z0-9_-]{20,120}$/;
+      if (!idRegex.test(relayId) || !idRegex.test(uiId)) {
+        return {
+          ok: false,
+          error: 'Salah satu atau kedua-dua Deployment ID tidak sah.',
+        };
+      }
+
+      if (uiDomain && !/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(uiDomain)) {
+        return {
+          ok: false,
+          error: `Format domain UI tidak sah: "${uiDomain}".`,
+        };
+      }
+
+      const ownerRelayUrl = `https://script.google.com/macros/s/${relayId}/exec`;
+      const webappUrl = uiDomain
+        ? `https://script.google.com/a/macros/${uiDomain}/s/${uiId}/exec`
+        : `https://script.google.com/macros/s/${uiId}/exec`;
+
+      return {
+        ok: true,
+        relayId,
+        uiId,
+        uiDomain,
+        ownerRelayUrl,
+        webappUrl,
+      };
+    }
+
+    function isSafeHttpUrl_(url) {
+      try {
+        const parsed = new URL(String(url || '').trim());
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function pilihLangkahAutomatik_(st) {
+      if (!st) return 0;
+      const ta = st.tetapanAsas || {};
+      const aset = st.asetDrive || {};
+      if (!ta.owner_relay_url || !ta.webapp_url) return 0;
+      if (st.diRootMyDrive) return 1;
+      if (!st.semuaTabWujud || !st.adaPengurus || !String(ta.nama_sekolah || '').trim()) return 2;
+      if (!aset.perkaraOk || !aset.fotoOk || !aset.templatOk) return 3;
+      if (!st.semuaSiap) return 4;
+      return 5;
+    }
+
+    function salinTeksKePapanKeratan_(teks) {
+      const val = String(teks || '').trim();
+      if (!val || val === '-') return Promise.resolve(false);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(val).then(() => true).catch(() => fallbackSalin_(val));
+      }
+      return Promise.resolve(fallbackSalin_(val));
+    }
+
+    function fallbackSalin_(val) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function panggilApiBestari_(namaFungsi, ...args) {
+      return new Promise((resolve, reject) => {
+        if (!window.google || !window.google.script || !window.google.script.run) {
+          reject(new Error('Sambungan pelayan Google Apps Script tidak tersedia.'));
+          return;
+        }
+        window.google.script.run
+          .withSuccessHandler((res) => resolve(res))
+          .withFailureHandler((err) => reject(err))
+          [namaFungsi](...args);
+      });
+    }
+
+    function binaKeadaanAwal_(setupBootstrap) {
+      const boot = setupBootstrap && typeof setupBootstrap === 'object' ? setupBootstrap : {};
+      const st = boot.initialStatus || null;
+      const ta = (st && st.tetapanAsas) || {};
+      const pemilik = (st && st.pemilik) || {};
+      const tahunSemasa = String(new Date().getFullYear());
+
+      const rawInstall = String(boot.initialInstallPayload || '').trim();
+      const parsedInstall = rawInstall ? huraiIdPemasangan_(rawInstall) : null;
+      const autoFilledFromUrl = Boolean(parsedInstall && parsedInstall.ok);
+
+      let relayUrlInit = String(ta.owner_relay_url || '').trim();
+      let uiUrlInit = String(ta.webapp_url || '').trim();
+      if (autoFilledFromUrl) {
+        if (!relayUrlInit) relayUrlInit = parsedInstall.ownerRelayUrl;
+        if (!uiUrlInit) uiUrlInit = parsedInstall.webappUrl;
+      }
+
+      const stepAwal = st ? pilihLangkahAutomatik_(st) : 0;
+      const hasSesi = Array.isArray(ta.senarai_sesi) && ta.senarai_sesi.length > 0 && Boolean(ta.sesi_semasa);
+
+      return {
+        langkahAktif: autoFilledFromUrl && (!ta.owner_relay_url || !ta.webapp_url) ? 0 : stepAwal,
+        status: st,
+        sedangMuat: !st && !boot.initialStatusError,
+        mesejMuat: 'Menyemak status pemasangan sekolah...',
+        notifikasi: boot.initialStatusError
+          ? { jenis: 'error', mesej: boot.initialStatusError }
+          : null,
+        oauthRalat: Boolean(
+          boot.initialStatusError &&
+          (String(boot.initialStatusError).includes('OAUTH_TIDAK_LENGKAP') ||
+            String(boot.initialStatusError).toLowerCase().includes('permission') ||
+            String(boot.initialStatusError).toLowerCase().includes('authorization'))
+        ),
+        autoFilledFromUrl,
+        idPemasanganUrlDikesan: autoFilledFromUrl ? rawInstall : '',
+        tunjukKotakManual: false,
+        teksManualHint: '',
+        inputManualId: '',
+        relayUrl: relayUrlInit,
+        uiUrl: uiUrlInit,
+        pingResult: null,
+        namaFolderInduk: 'nizom RPH',
+        namaSekolah: String(ta.nama_sekolah || ''),
+        emelSekolah: String(ta.emel_sekolah || ''),
+        arasKelas: ta.aras_kelas === 'Tahun' ? 'Tahun' : 'Tingkatan',
+        githubRepo: String(ta.github_repo || 'zaimuddin/nizom-RPH'),
+        pemilikEmail: String(pemilik.email || ''),
+        pemilikNama: String(pemilik.name || ''),
+        pemilikPanggilan: String(pemilik.panggilan || 'Cikgu'),
+        pemilikJawatan: String(pemilik.jawatan || 'Penyelaras / Pengurus nizom RPH'),
+        pemilikPentadbir: true,
+        pemilikPengesah: true,
+        pasangTrigger: true,
+        ciptaSesi: !hasSesi,
+        sesiTahun: tahunSemasa,
+        sesiCuti: 'Jumaat, Sabtu',
+        sesiMula: `${tahunSemasa}-01-01`,
+        sesiAkhir: `${tahunSemasa}-12-31`,
+        disalinKunci: '',
+      };
+    }
+
+    function bestariReducer_(state, action) {
+      switch (action.type) {
+        case 'SET_LANGKAH':
+          return { ...state, langkahAktif: action.payload };
+        case 'SET_BUSY':
+          return {
+            ...state,
+            sedangMuat: Boolean(action.payload && action.payload.busy),
+            mesejMuat: (action.payload && action.payload.mesej) || state.mesejMuat,
+          };
+        case 'SET_NOTIF':
+          return { ...state, notifikasi: action.payload || null };
+        case 'SET_OAUTH_RALAT':
+          return { ...state, oauthRalat: Boolean(action.payload) };
+        case 'SET_FIELD':
+          return { ...state, [action.field]: action.value };
+        case 'SET_FIELDS':
+          return { ...state, ...(action.payload || {}) };
+        case 'APPLY_STATUS': {
+          const st = action.payload;
+          if (!st) return state;
+          const ta = st.tetapanAsas || {};
+          const pemilik = st.pemilik || {};
+          const hasSesi = Array.isArray(ta.senarai_sesi) && ta.senarai_sesi.length > 0 && Boolean(ta.sesi_semasa);
+          const next = {
+            ...state,
+            status: st,
+            oauthRalat: false,
+            relayUrl: state.relayUrl || String(ta.owner_relay_url || ''),
+            uiUrl: state.uiUrl || String(ta.webapp_url || ''),
+            namaSekolah: state.namaSekolah || String(ta.nama_sekolah || ''),
+            emelSekolah: state.emelSekolah || String(ta.emel_sekolah || ''),
+            arasKelas: ta.aras_kelas === 'Tahun' ? 'Tahun' : (state.arasKelas || 'Tingkatan'),
+            githubRepo: String(ta.github_repo || state.githubRepo || 'zaimuddin/nizom-RPH'),
+            pemilikEmail: state.pemilikEmail || String(pemilik.email || ''),
+            pemilikNama: state.pemilikNama || String(pemilik.name || ''),
+            ciptaSesi: hasSesi ? false : state.ciptaSesi,
+          };
+          if (action.autoPilihLangkah) {
+            next.langkahAktif = state.autoFilledFromUrl && (!ta.owner_relay_url || !ta.webapp_url)
+              ? 0
+              : pilihLangkahAutomatik_(st);
+          }
+          return next;
+        }
+        default:
+          return state;
+      }
+    }
+
+    global.initSharedBestariPemasangan = function initSharedBestariPemasangan(React, htm) {
+      const html = htm.bind(React.createElement);
+      const { useReducer, useEffect, useCallback } = React;
+
+      function BestariPemasanganWizard({
+        setupBootstrap,
+        appUrl,
+        onExitToUrusnizom,
+        onStatusUpdated,
+      }) {
+        const [state, dispatch] = useReducer(bestariReducer_, setupBootstrap, binaKeadaanAwal_);
+        const boot = setupBootstrap && typeof setupBootstrap === 'object' ? setupBootstrap : {};
+        const isLockedMode = boot.mode === 'locked' || Boolean(boot.bootstrapOwner) || Boolean(state.status && state.status.perluKunciBestari);
+
+        const urusRalatGas = useCallback((err) => {
+          const msg = String((err && err.message) || err || 'Ralat pelayan tidak diketahui.');
+          const low = msg.toLowerCase();
+          const isOauth =
+            msg.includes('OAUTH_TIDAK_LENGKAP') ||
+            low.includes('permission') ||
+            low.includes('authorization') ||
+            low.includes('not authorized');
+          dispatch({ type: 'SET_OAUTH_RALAT', payload: isOauth });
+          dispatch({ type: 'SET_NOTIF', payload: { jenis: 'error', mesej: msg } });
+        }, []);
+
+        const muatStatusSistem = useCallback((autoPilih) => {
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: 'Menyemak status pemasangan sekolah...' } });
+          panggilApiBestari_('apiBestariDapatkanStatus')
+            .then((res) => {
+              if (!res || !res.success) {
+                throw new Error((res && res.error) || 'Gagal mendapatkan status pemasangan.');
+              }
+              dispatch({ type: 'APPLY_STATUS', payload: res.data, autoPilihLangkah: Boolean(autoPilih) });
+              if (typeof onStatusUpdated === 'function') onStatusUpdated(res.data);
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [onStatusUpdated, urusRalatGas]);
+
+        useEffect(() => {
+          if (!state.status && !boot.initialStatusError) {
+            muatStatusSistem(true);
+          }
+        }, []);
+
+        const salinDenganMaklumBalas = useCallback((kunci, teks) => {
+          salinTeksKePapanKeratan_(teks).then((ok) => {
+            if (ok) {
+              dispatch({ type: 'SET_FIELD', field: 'disalinKunci', value: kunci });
+              setTimeout(() => {
+                dispatch({ type: 'SET_FIELD', field: 'disalinKunci', value: '' });
+              }, 1600);
+            } else {
+              dispatch({
+                type: 'SET_NOTIF',
+                payload: { jenis: 'warn', mesej: 'Gagal menyalin secara automatik. Sila salin pautan secara manual.' },
+              });
+            }
+          });
+        }, []);
+
+        const tindakanSimpanUjiPautan = useCallback((overrideRelay, overrideUi) => {
+          const relayVal = String(overrideRelay !== undefined ? overrideRelay : state.relayUrl || '').trim();
+          const uiVal = String(overrideUi !== undefined ? overrideUi : state.uiUrl || '').trim();
+          const gasFallback = String(
+            (state.status && (state.status.gasUrl || (state.status.tetapanAsas && state.status.tetapanAsas.gas_url))) || ''
+          ).trim();
+
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: 'Menyimpan pautan aplikasi & menguji sambungan...' } });
+          panggilApiBestari_(
+            'apiBestariDaftarDanUjiDeployment',
+            JSON.stringify({
+              gas_url: gasFallback,
+              owner_relay_url: relayVal,
+              webapp_url: uiVal,
+            })
+          )
+            .then((res) => {
+              if (!res || !res.success) {
+                throw new Error((res && res.error) || 'Gagal menyimpan pautan aplikasi.');
+              }
+              const ping = res.data && res.data.deployment ? res.data.deployment.pingResult : null;
+              dispatch({ type: 'APPLY_STATUS', payload: res.data.status, autoPilihLangkah: false });
+              dispatch({ type: 'SET_FIELD', field: 'pingResult', value: ping });
+              if (typeof onStatusUpdated === 'function') onStatusUpdated(res.data.status);
+              if (ping && ping.lulus) {
+                dispatch({
+                  type: 'SET_NOTIF',
+                  payload: { jenis: 'success', mesej: 'Kedua-dua pautan aplikasi berjaya disimpan dan lulus ujian sambungan.' },
+                });
+              } else {
+                dispatch({
+                  type: 'SET_NOTIF',
+                  payload: { jenis: 'warn', mesej: 'Pautan disimpan, tetapi ujian sambungan melaporkan amaran. Sila semak butiran.' },
+                });
+              }
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [state.relayUrl, state.uiUrl, state.status, onStatusUpdated, urusRalatGas]);
+
+        const terapkanIdPemasangan = useCallback((rawText, terusUji) => {
+          const parsed = huraiIdPemasangan_(rawText);
+          if (!parsed.ok) {
+            dispatch({
+              type: 'SET_FIELDS',
+              payload: {
+                tunjukKotakManual: true,
+                teksManualHint: `${parsed.error} Sila tampal (Ctrl+V) string ID Pemasangan yang betul di bawah.`,
+              },
+            });
+            return;
+          }
+          dispatch({
+            type: 'SET_FIELDS',
+            payload: {
+              relayUrl: parsed.ownerRelayUrl,
+              uiUrl: parsed.webappUrl,
+              tunjukKotakManual: false,
+              inputManualId: '',
+            },
+          });
+          if (terusUji) {
+            tindakanSimpanUjiPautan(parsed.ownerRelayUrl, parsed.webappUrl);
+          }
+        }, [tindakanSimpanUjiPautan]);
+
+        const tindakanTampalClipboard = useCallback(() => {
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+            dispatch({
+              type: 'SET_FIELDS',
+              payload: {
+                tunjukKotakManual: true,
+                teksManualHint: 'Pelayar tidak membenarkan bacaan papan keratan automatik. Sila tekan Ctrl+V di kotak bawah.',
+              },
+            });
+            return;
+          }
+          navigator.clipboard
+            .readText()
+            .then((txt) => terapkanIdPemasangan(txt, true))
+            .catch(() => {
+              dispatch({
+                type: 'SET_FIELDS',
+                payload: {
+                  tunjukKotakManual: true,
+                  teksManualHint: 'Akses papan keratan disekat oleh pelayar. Sila tekan Ctrl+V di kotak bawah kemudian klik Jana URL.',
+                },
+              });
+            });
+        }, [terapkanIdPemasangan]);
+
+        const tindakanPindahFolder = useCallback(() => {
+          const nama = String(state.namaFolderInduk || '').trim() || 'nizom RPH';
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: `Memindahkan fail utama ke folder "${nama}"...` } });
+          panggilApiBestari_('apiBestariPindahFolderInduk', nama)
+            .then((res) => {
+              if (!res || !res.success) throw new Error((res && res.error) || 'Gagal memindahkan folder.');
+              dispatch({ type: 'APPLY_STATUS', payload: res.data.status, autoPilihLangkah: false });
+              if (typeof onStatusUpdated === 'function') onStatusUpdated(res.data.status);
+              dispatch({
+                type: 'SET_NOTIF',
+                payload: { jenis: 'success', mesej: (res.data.pindah && res.data.pindah.mesej) || 'Fail utama berjaya dipindahkan.' },
+              });
+              dispatch({ type: 'SET_LANGKAH', payload: 2 });
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [state.namaFolderInduk, onStatusUpdated, urusRalatGas]);
+
+        const tindakanInisialisasiSheet = useCallback(() => {
+          const namaSekolahTrim = String(state.namaSekolah || '').trim();
+          if (!namaSekolahTrim) {
+            dispatch({
+              type: 'SET_NOTIF',
+              payload: { jenis: 'warn', mesej: 'Sila isi Nama Rasmi Sekolah terlebih dahulu sebelum meneruskan.' },
+            });
+            return;
+          }
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: 'Menyediakan 5 helaian asas Google Sheet sekolah...' } });
+          const payload = {
+            nama_sekolah: namaSekolahTrim,
+            emel_sekolah: String(state.emelSekolah || '').trim(),
+            aras_kelas: state.arasKelas === 'Tahun' ? 'Tahun' : 'Tingkatan',
+            github_repo: String(state.githubRepo || '').trim() || 'zaimuddin/nizom-RPH',
+            pemilik_email: String(state.pemilikEmail || '').trim(),
+            pemilik_nama: String(state.pemilikNama || '').trim(),
+            pemilik_panggilan: String(state.pemilikPanggilan || '').trim() || 'Cikgu',
+            pemilik_jawatan: String(state.pemilikJawatan || '').trim() || 'Penyelaras / Pengurus nizom RPH',
+            pemilik_pentadbir: Boolean(state.pemilikPentadbir),
+            pemilik_pengesah: Boolean(state.pemilikPengesah),
+          };
+          panggilApiBestari_('apiBestariInisialisasiSheet', JSON.stringify(payload))
+            .then((res) => {
+              if (!res || !res.success) throw new Error((res && res.error) || 'Gagal menyediakan helaian asas.');
+              dispatch({ type: 'APPLY_STATUS', payload: res.data.status, autoPilihLangkah: false });
+              if (typeof onStatusUpdated === 'function') onStatusUpdated(res.data.status);
+              dispatch({
+                type: 'SET_NOTIF',
+                payload: {
+                  jenis: 'success',
+                  mesej: `5 helaian asas siap dalam ${res.data.init.masaMs} ms. Pentadbir pertama (${res.data.init.pemilikDidaftar}) telah diaktifkan.`,
+                },
+              });
+              dispatch({ type: 'SET_LANGKAH', payload: 3 });
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [state, onStatusUpdated, urusRalatGas]);
+
+        const tindakanSediaAsetDrive = useCallback(() => {
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: 'Menyediakan folder PerkaraRPH, FotoGuru & Templat Gabungan RPH...' } });
+          panggilApiBestari_('apiBestariSediaAsetDrive')
+            .then((res) => {
+              if (!res || !res.success) throw new Error((res && res.error) || 'Gagal menyediakan folder & templat Drive.');
+              dispatch({ type: 'APPLY_STATUS', payload: res.data.status, autoPilihLangkah: false });
+              if (typeof onStatusUpdated === 'function') onStatusUpdated(res.data.status);
+              dispatch({
+                type: 'SET_NOTIF',
+                payload: { jenis: 'success', mesej: (res.data.aset && res.data.aset.mesej) || 'Semua aset Drive siap disediakan.' },
+              });
+              dispatch({ type: 'SET_LANGKAH', payload: 4 });
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [onStatusUpdated, urusRalatGas]);
+
+        const tindakanAktifkanSistem = useCallback(() => {
+          dispatch({ type: 'SET_NOTIF', payload: null });
+          dispatch({ type: 'SET_BUSY', payload: { busy: true, mesej: 'Mengaktifkan sesi persekolahan & penjadualan automatik...' } });
+          const payload = {
+            pasangTrigger: Boolean(state.pasangTrigger),
+            ciptaSesi: Boolean(state.ciptaSesi),
+            sesiBaharu: state.ciptaSesi
+              ? {
+                  tahun_persekolahan: String(state.sesiTahun || '').trim(),
+                  hari_cuti_minggu: state.sesiCuti,
+                  tarikh_mula_persekolahan: state.sesiMula,
+                  tarikh_akhir_persekolahan: state.sesiAkhir,
+                }
+              : null,
+          };
+          panggilApiBestari_('apiBestariAktifkanRuntime', JSON.stringify(payload))
+            .then((res) => {
+              if (!res || !res.success) throw new Error((res && res.error) || 'Gagal mengaktifkan sistem.');
+              const stBaru = res.data && res.data.statusKesihatan ? res.data.statusKesihatan : null;
+              if (stBaru) {
+                dispatch({ type: 'APPLY_STATUS', payload: stBaru, autoPilihLangkah: false });
+                if (typeof onStatusUpdated === 'function') onStatusUpdated(stBaru);
+              }
+              dispatch({
+                type: 'SET_NOTIF',
+                payload: { jenis: 'success', mesej: 'Sesi persekolahan dan penjadualan automatik berjaya diaktifkan!' },
+              });
+              dispatch({ type: 'SET_LANGKAH', payload: 5 });
+            })
+            .catch(urusRalatGas)
+            .finally(() => dispatch({ type: 'SET_BUSY', payload: { busy: false } }));
+        }, [state.pasangTrigger, state.ciptaSesi, state.sesiTahun, state.sesiCuti, state.sesiMula, state.sesiAkhir, onStatusUpdated, urusRalatGas]);
+
+        const st = state.status;
+        const ta = (st && st.tetapanAsas) || {};
+        const aset = (st && st.asetDrive) || {};
+        const depOk = Boolean(ta.owner_relay_url && ta.webapp_url);
+        const folderOk = Boolean(st && !st.diRootMyDrive && !st.driveAccessError);
+        const helaianOk = Boolean(st && st.semuaTabWujud && st.adaPengurus && String(ta.nama_sekolah || '').trim());
+        const asetOk = Boolean(aset.perkaraOk && aset.fotoOk && aset.templatOk);
+        const trigList = (st && st.triggersAktif) || [];
+        const hasSesi = Array.isArray(ta.senarai_sesi) && ta.senarai_sesi.length > 0 && Boolean(ta.sesi_semasa);
+        const sesiTrigOk = Boolean(hasSesi && trigList.includes('processAllQueues') && trigList.includes('dailyCacheRefresh'));
+        const semuaSiap = Boolean(st && st.semuaSiap);
+        const kritikalSelesai = Boolean(st && !st.perluKunciBestari);
+
+        const webAppBaseUrl = (() => {
+          const saved = String(ta.webapp_url || '').trim();
+          if (saved && isSafeHttpUrl_(saved)) return saved;
+          const fallback = String(appUrl || '').trim();
+          return isSafeHttpUrl_(fallback) ? fallback : '';
+        })();
+
+        const binaUrlTabUrusnizom = (tabKey) => {
+          if (!webAppBaseUrl) return '';
+          const sep = webAppBaseUrl.includes('?') ? '&' : '?';
+          return tabKey
+            ? `${webAppBaseUrl}${sep}page=urusnizom&tab=${encodeURIComponent(tabKey)}`
+            : `${webAppBaseUrl}${sep}page=urusnizom`;
+        };
+
+        const bukaTabUrusnizom = (tabKey) => {
+          // Jika bermula sebagai bootstrapOwner atau mod terkunci awal, muat semula bersih supaya doGet menyuntik sesi & konfigurasi terkini
+          if (boot.bootstrapOwner || boot.mode === 'locked') {
+            const targetUrl = binaUrlTabUrusnizom(tabKey);
+            if (targetUrl) {
+              window.top.location.href = targetUrl;
+              return;
+            }
+          }
+          if (typeof onExitToUrusnizom === 'function') {
+            onExitToUrusnizom(tabKey || '');
+          }
+        };
+
+        const senaraiLangkah = [
+          {
+            idx: 0,
+            tajuk: 'Pautan Pemasangan & URL',
+            sub: depOk ? 'Pautan sudah disimpan' : (state.autoFilledFromUrl ? 'Dikesan automatik — sahkan' : 'Menunggu pautan /exec'),
+            ok: depOk,
+          },
+          {
+            idx: 1,
+            tajuk: 'Folder Simpanan Drive',
+            sub: st ? (st.diRootMyDrive ? 'Perlu pindah folder' : st.parentFolderName) : 'Semakan lokasi fail',
+            ok: folderOk,
+          },
+          {
+            idx: 2,
+            tajuk: 'Helaian Asas & Pentadbir',
+            sub: helaianOk ? '5/5 helaian & pentadbir' : 'Maklumat sekolah & pentadbir',
+            ok: helaianOk,
+          },
+          {
+            idx: 3,
+            tajuk: 'Fail & Templat Drive',
+            sub: asetOk ? '3/3 folder & templat siap' : 'Folder & Templat RPH',
+            ok: asetOk,
+          },
+          {
+            idx: 4,
+            tajuk: 'Sesi & Penjadualan',
+            sub: sesiTrigOk ? `Sesi ${ta.sesi_semasa} aktif` : 'Sesi persekolahan awal',
+            ok: sesiTrigOk,
+          },
+          {
+            idx: 5,
+            tajuk: 'Semakan Akhir & Seterusnya',
+            sub: st ? (semuaSiap ? 'Sedia digunakan (7/7)' : `${st.bilLulus}/${st.jumlahSemakan} lulus`) : 'Ringkasan kesediaan 7/7',
+            ok: semuaSiap,
+          },
+        ];
+
+        return html`
+          <div className="bestari-web-shell min-h-screen flex flex-col">
+            <!-- Bar Atas -->
+            <header className="bestari-web-card sticky top-0 z-30 border-b px-4 sm:px-6 py-3.5 shadow-sm">
+              <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-blue-800 text-white font-extrabold text-xs flex items-center justify-center shadow-sm shrink-0">
+                    nRPH
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
+                        Bestari Pemasangan Dalam Talian — nizom RPH
+                      </h1>
+                      ${boot.bootstrapOwner && html`
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                          Mod Pemilik Baharu
+                        </span>
+                      `}
+                    </div>
+                    <p className="text-xs text-slate-500 truncate">
+                      ${st
+                        ? `${ta.nama_sekolah || st.masterSheetName || 'Fail Utama Sekolah'} · Versi ${ta.versi_sistem || '2.4.0'}`
+                        : 'Menyemak maklumat sekolah dan status pemasangan...'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className=${`px-3 py-1 rounded-full text-xs font-extrabold border ${
+                    semuaSiap
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  }`}>
+                    Semakan: ${st ? `${st.bilLulus}/${st.jumlahSemakan}` : '-/7'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled=${state.sedangMuat}
+                    onClick=${() => muatStatusSistem(false)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition disabled:opacity-50"
+                  >
+                    Segar Status
+                  </button>
+                  ${(!isLockedMode || kritikalSelesai) && html`
+                    <button
+                      type="button"
+                      onClick=${() => bukaTabUrusnizom('')}
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
+                    >
+                      ${boot.mode === 'manual' ? 'Kembali ke Urusnizom' : 'Buka Urusnizom'}
+                    </button>
+                  `}
+                </div>
+              </div>
+            </header>
+
+            <!-- Badan 2 Lajur -->
+            <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <!-- Sidebar Langkah -->
+              <aside className="lg:col-span-4 xl:col-span-3 space-y-2 lg:sticky lg:top-20">
+                <div className="bestari-web-card rounded-2xl p-3 shadow-sm space-y-1.5">
+                  <div className="px-2 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Langkah Pemasangan
+                  </div>
+                  ${senaraiLangkah.map((item) => {
+                    const aktif = state.langkahAktif === item.idx;
+                    return html`
+                      <button
+                        key=${item.idx}
+                        type="button"
+                        onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: item.idx })}
+                        className=${`bestari-step-btn w-full text-left p-2.5 rounded-xl transition flex items-center gap-2.5 ${aktif ? 'active' : ''}`}
+                      >
+                        <span className="bestari-step-num w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">
+                          ${item.idx}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold truncate">${item.tajuk}</div>
+                          <div className="bestari-step-sub text-[10px] text-slate-500 truncate">${item.sub}</div>
+                        </div>
+                        <span className=${`w-2.5 h-2.5 rounded-full shrink-0 ${item.ok ? 'bg-emerald-500' : 'bg-amber-400'}`}></span>
+                      </button>
+                    `;
+                  })}
+
+                  <div className="pt-3 mt-2 border-t border-slate-200/70 px-1 space-y-1.5 text-[11px]">
+                    <div className="font-bold text-slate-600">Pautan Editor Projek:</div>
+                    <div className="flex items-center gap-1.5">
+                      <code className="bestari-web-soft px-2 py-1 rounded-lg text-[10px] truncate flex-1 font-mono">
+                        ${(st && (st.gasUrl || ta.gas_url)) || '-'}
+                      </code>
+                      <button
+                        type="button"
+                        onClick=${() => salinDenganMaklumBalas('gas', (st && (st.gasUrl || ta.gas_url)) || '')}
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] shrink-0"
+                      >
+                        ${state.disalinKunci === 'gas' ? 'Disalin!' : 'Salin'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                ${isLockedMode && !kritikalSelesai && html`
+                  <div className="rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5 text-[11px] text-indigo-900 space-y-1">
+                    <div className="font-extrabold">Mod Fokus Pemasangan Aktif</div>
+                    <p className="leading-relaxed opacity-90">
+                      Lengkapkan Langkah 0 hingga Langkah 4 terlebih dahulu. Selepas itu anda akan terus dibawa ke <strong>Direktori Induk Guru</strong> dan <strong>Kecerdasan Buatan</strong>.
+                    </p>
+                  </div>
+                `}
+              </aside>
+
+              <!-- Panel Kandungan -->
+              <main className="lg:col-span-8 xl:col-span-9 space-y-4">
+                ${state.sedangMuat && html`
+                  <div className="rounded-2xl border border-teal-200 bg-teal-50/90 px-4 py-3 flex items-center gap-3 text-xs font-bold text-teal-900 shadow-sm">
+                    <span className="w-4 h-4 rounded-full border-2 border-teal-600 border-t-transparent animate-spin shrink-0"></span>
+                    <span>${state.mesejMuat || 'Sedang memproses...'}</span>
+                  </div>
+                `}
+
+                ${state.notifikasi && html`
+                  <div className=${`rounded-2xl border p-3.5 text-xs font-medium leading-relaxed ${
+                    state.notifikasi.jenis === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : state.notifikasi.jenis === 'warn'
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}>
+                    ${state.notifikasi.mesej}
+                    ${state.oauthRalat && html`
+                      <div className="mt-2 pt-2 border-t border-rose-200/70 space-y-1">
+                        <div className="font-bold">Langkah pemulihan akses OAuth:</div>
+                        <div>
+                          Buka <a href="https://myaccount.google.com/linkedapps" target="_blank" rel="noopener noreferrer" className="underline font-bold">myaccount.google.com/linkedapps</a>, cari <strong>nizom RPH</strong>, pilih <strong>Delete all</strong>, muat semula halaman ini dan pastikan kotak <strong>Select all</strong> ditanda.
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                `}
+
+                ${st && st.driveAccessError && html`
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+                    <strong>Perhatian Akses Google Drive:</strong> Semakan folder Drive memerlukan kebenaran penuh. Sila muat semula halaman dan pastikan semua kotak kebenaran ditanda (<em>Select all</em>).
+                    <div className="text-[10px] opacity-80 mt-1">${st.driveAccessError}</div>
+                  </div>
+                `}
+
+                <!-- LANGKAH 0 -->
+                ${state.langkahAktif === 0 && html`
+                  <section className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 0</span>
+                      <h2 className="text-base sm:text-lg font-extrabold mt-1">Pautan Pemasangan &amp; URL Aplikasi</h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Sahkan dan simpan pautan rasmi <strong>Owner Relay</strong> serta <strong>Web App Guru</strong> yang dijana oleh Bestari Pemasangan Desktop.
+                      </p>
+                    </div>
+
+                    ${state.autoFilledFromUrl && html`
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 space-y-1.5 text-xs text-emerald-900">
+                        <div className="font-extrabold flex items-center gap-2">
+                          <span className="inline-flex w-5 h-5 rounded-full bg-emerald-600 text-white items-center justify-center text-[11px]">✓</span>
+                          <span>ID Pemasangan Dikesan Secara Automatik</span>
+                        </div>
+                        <p className="leading-relaxed">
+                          Kedua-dua pautan di bawah telah diisi secara automatik daripada <strong>Bestari Pemasangan Desktop</strong>. Sila semak sepintas lalu dan klik butang <strong>Sahkan, Simpan &amp; Uji Sambungan</strong>.
+                        </p>
+                      </div>
+                    `}
+
+                    <!-- Tampal ID Pemasangan (pilihan / sandaran) -->
+                    <div className="rounded-2xl bg-gradient-to-br from-teal-50 via-cyan-50/70 to-blue-50/60 border border-teal-200 p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled=${state.sedangMuat}
+                          onClick=${tindakanTampalClipboard}
+                          className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-teal-700 to-blue-800 hover:from-teal-800 hover:to-blue-900 text-white text-xs sm:text-sm font-extrabold shadow-md transition disabled:opacity-50"
+                        >
+                          Tampal ID Pemasangan daripada Papan Keratan
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_FIELD', field: 'tunjukKotakManual', value: !state.tunjukKotakManual })}
+                          className="px-3.5 py-3 rounded-xl border border-teal-300 bg-white hover:bg-teal-50 text-teal-800 text-xs font-bold transition"
+                        >
+                          ${state.tunjukKotakManual ? 'Tutup Input Manual' : 'Tampal Manual'}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-teal-900/80 text-center">
+                        Format disokong: <code className="px-1.5 py-0.5 rounded bg-white/80 border border-teal-200 font-mono text-[10px]">NIZOM_RPH|RelayID|WebAppID|Domain</code>
+                      </p>
+
+                      ${state.tunjukKotakManual && html`
+                        <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2.5">
+                          <div className="text-[11px] font-bold text-amber-900">
+                            ${state.teksManualHint || 'Tampal (Ctrl+V) string ID Pemasangan di bawah, kemudian klik Jana URL & Uji Sambungan.'}
+                          </div>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value=${state.inputManualId}
+                              onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'inputManualId', value: e.target.value })}
+                              onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); terapkanIdPemasangan(state.inputManualId, true); } }}
+                              placeholder="NIZOM_RPH|AKfycb...|AKfycb...|moe-dl.edu.my"
+                              className="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-mono text-slate-800"
+                            />
+                            <button
+                              type="button"
+                              disabled=${state.sedangMuat}
+                              onClick=${() => terapkanIdPemasangan(state.inputManualId, true)}
+                              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition"
+                            >
+                              Jana URL &amp; Uji
+                            </button>
+                          </div>
+                        </div>
+                      `}
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">
+                          Pautan Akses Pengurus (Owner Relay — berakhir dengan <code>/exec</code>)
+                        </label>
+                        <input
+                          type="url"
+                          value=${state.relayUrl}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'relayUrl', value: e.target.value })}
+                          placeholder="https://script.google.com/macros/s/.../exec"
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">
+                          Pautan Aplikasi Utama untuk Guru (Web App — berakhir dengan <code>/exec</code>)
+                        </label>
+                        <input
+                          type="url"
+                          value=${state.uiUrl}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'uiUrl', value: e.target.value })}
+                          placeholder="https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec"
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    ${state.pingResult && html`
+                      <div className=${`rounded-xl border p-3 text-xs font-semibold ${
+                        state.pingResult.lulus
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      }`}>
+                        ${state.pingResult.lulus
+                          ? '✓ Sambungan Pautan Akses Pengurus berjaya disahkan!'
+                          : (state.pingResult.mesej || 'Semakan sambungan selesai dengan amaran.')}
+                      </div>
+                    `}
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        disabled=${state.sedangMuat}
+                        onClick=${() => tindakanSimpanUjiPautan()}
+                        className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                      >
+                        ${state.autoFilledFromUrl ? 'Sahkan, Simpan & Uji Sambungan' : 'Simpan Pautan & Uji Sambungan'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: 1 })}
+                        className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+                      >
+                        Langkah 1 →
+                      </button>
+                    </div>
+                  </section>
+                `}
+
+                <!-- LANGKAH 1 -->
+                ${state.langkahAktif === 1 && html`
+                  <section className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div>
+                        <span className="inline-block px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 1</span>
+                        <h2 className="text-base sm:text-lg font-extrabold mt-1">Penyusunan Folder Simpanan Google Drive</h2>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Semua folder sekolah (<code>PerkaraRPH</code>, <code>FotoGuru</code>, dan rekod sesi tahunan) akan diletakkan secara kemas di dalam folder yang sama dengan fail utama ini.
+                        </p>
+                      </div>
+                      <span className=${`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                        st && !st.diRootMyDrive ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        ${st ? (st.diRootMyDrive ? 'Di Luar Folder' : 'Teratur Dalam Folder') : '-'}
+                      </span>
+                    </div>
+
+                    <div className="bestari-web-soft rounded-xl p-4 text-xs space-y-1.5">
+                      <div><span className="font-bold">Nama Fail Utama:</span> ${(st && st.masterSheetName) || 'nizom RPH'}</div>
+                      <div>
+                        <span className="font-bold">Lokasi Folder Semasa:</span>{' '}
+                        <span className="font-semibold text-teal-600">
+                          ${st ? `${st.parentFolderName}${st.diRootMyDrive ? ' (ruang luar My Drive — disyorkan pindah)' : ' (Folder khusus)'}` : '-'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          Nama Folder Utama Baharu (jika fail masih berada di ruang luar My Drive)
+                        </label>
+                        <input
+                          type="text"
+                          value=${state.namaFolderInduk}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'namaFolderInduk', value: e.target.value })}
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled=${state.sedangMuat || Boolean(st && !st.diRootMyDrive)}
+                          onClick=${tindakanPindahFolder}
+                          className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                        >
+                          Cipta Folder &amp; Pindahkan Fail Utama
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: 2 })}
+                          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+                        >
+                          Langkah 2 →
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                `}
+
+                <!-- LANGKAH 2 -->
+                ${state.langkahAktif === 2 && html`
+                  <section className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 2</span>
+                      <h2 className="text-base sm:text-lg font-extrabold mt-1">Helaian Asas Sekolah &amp; Pentadbir Pertama</h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Melengkapkan 5 helaian asas Google Sheet sekolah secara idempoten tanpa memadam data sedia ada.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">Nama Rasmi Sekolah *</label>
+                        <input
+                          type="text"
+                          value=${state.namaSekolah}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'namaSekolah', value: e.target.value })}
+                          placeholder="Cth: SMK Padang Pak Amat"
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">Emel Rasmi Sekolah</label>
+                        <input
+                          type="email"
+                          value=${state.emelSekolah}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'emelSekolah', value: e.target.value })}
+                          placeholder="Cth: sekolah@moe-dl.edu.my"
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">Aras Kelas Sekolah</label>
+                        <select
+                          value=${state.arasKelas}
+                          onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'arasKelas', value: e.target.value })}
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs"
+                        >
+                          <option value="Tingkatan">Tingkatan (Sekolah Menengah)</option>
+                          <option value="Tahun">Tahun (Sekolah Rendah)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold mb-1">Sumber Kemas Kini (Repositori GitHub)</label>
+                        <input
+                          type="text"
+                          value=${state.githubRepo}
+                          onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'githubRepo', value: e.target.value })}
+                          className="bestari-web-input w-full px-3 py-2 rounded-xl text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bestari-web-soft rounded-xl p-4 space-y-3">
+                      <div className="text-xs font-extrabold">
+                        Maklumat Pengurus / Pentadbir Pertama (dimasukkan ke helaian <code>SenaraiGuru</code>)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-bold mb-1">Emel Google / DELIMa Pemilik</label>
+                          <input
+                            type="email"
+                            value=${state.pemilikEmail}
+                            onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikEmail', value: e.target.value })}
+                            className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold mb-1">Nama Penuh</label>
+                          <input
+                            type="text"
+                            value=${state.pemilikNama}
+                            onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikNama', value: e.target.value })}
+                            className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold mb-1">Nama Panggilan</label>
+                          <input
+                            type="text"
+                            value=${state.pemilikPanggilan}
+                            onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikPanggilan', value: e.target.value })}
+                            className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold mb-1">Jawatan</label>
+                          <input
+                            type="text"
+                            value=${state.pemilikJawatan}
+                            onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikJawatan', value: e.target.value })}
+                            className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-4 pt-1">
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked=${state.pemilikPentadbir}
+                            onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikPentadbir', value: e.target.checked })}
+                            className="rounded border-slate-300 text-indigo-600"
+                          />
+                          <span>Turut didaftarkan sebagai Pentadbir Sekolah</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked=${state.pemilikPengesah}
+                            onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'pemilikPengesah', value: e.target.checked })}
+                            className="rounded border-slate-300 text-indigo-600"
+                          />
+                          <span>Turut didaftarkan sebagai Pengesah RPH</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled=${state.sedangMuat}
+                        onClick=${tindakanInisialisasiSheet}
+                        className="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                      >
+                        Sediakan &amp; Lengkapkan 5 Helaian Asas
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: 3 })}
+                        className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+                      >
+                        Langkah 3 →
+                      </button>
+                    </div>
+                  </section>
+                `}
+
+                <!-- LANGKAH 3 -->
+                ${state.langkahAktif === 3 && html`
+                  <section className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 3</span>
+                      <h2 className="text-base sm:text-lg font-extrabold mt-1">Penyediaan Folder &amp; Templat Google Drive</h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Menyediakan folder <code>PerkaraRPH</code>, folder <code>FotoGuru</code>, serta dokumen Google Docs <code>Templat Gabungan RPH</code> di dalam folder utama sekolah.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 text-xs">
+                      ${[
+                        { nama: 'Folder PerkaraRPH', id: aset.id_folder_perkara_rph, ok: aset.perkaraOk },
+                        { nama: 'Folder FotoGuru', id: aset.id_folder_foto_guru, ok: aset.fotoOk },
+                        { nama: 'Templat Gabungan RPH (Google Docs)', id: aset.id_gdoc_templat_rph, ok: aset.templatOk },
+                      ].map((row) => html`
+                        <div key=${row.nama} className="bestari-web-soft p-3.5 rounded-xl flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold">${row.nama}</div>
+                            <div className="text-[11px] text-slate-500 font-mono truncate">${row.id || 'Belum disediakan'}</div>
+                          </div>
+                          <span className=${`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
+                            row.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            ${row.ok ? 'Siap' : 'Belum'}
+                          </span>
+                        </div>
+                      `)}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled=${state.sedangMuat}
+                        onClick=${tindakanSediaAsetDrive}
+                        className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                      >
+                        Sediakan &amp; Sahkan Semua Folder &amp; Templat
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: 4 })}
+                        className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+                      >
+                        Langkah 4 →
+                      </button>
+                    </div>
+                  </section>
+                `}
+
+                <!-- LANGKAH 4 -->
+                ${state.langkahAktif === 4 && html`
+                  <section className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 4</span>
+                      <h2 className="text-base sm:text-lg font-extrabold mt-1">Sesi Persekolahan Pertama &amp; Penjadualan Automatik</h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Menetapkan sesi persekolahan pertama sekolah anda serta mengaktifkan tugas automatik harian (penyegerakan data, statistik, dan semakan versi baharu).
+                      </p>
+                    </div>
+
+                    <label className="bestari-web-soft flex items-center gap-2.5 p-3.5 rounded-xl text-xs font-bold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked=${state.pasangTrigger}
+                        onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'pasangTrigger', value: e.target.checked })}
+                        className="rounded border-slate-300 text-emerald-600"
+                      />
+                      <span>Aktifkan tugas automatik harian (penyegerakan rekod, statistik sekolah, pembersihan dan semakan versi baharu)</span>
+                    </label>
+
+                    <div className="bestari-web-soft rounded-xl p-4 space-y-3">
+                      <label className="flex items-center gap-2.5 text-xs font-extrabold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked=${state.ciptaSesi}
+                          onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'ciptaSesi', value: e.target.checked })}
+                          className="rounded border-slate-300 text-emerald-600"
+                        />
+                        <span>Cipta Sesi Persekolahan Pertama &amp; tetapkan sebagai sesi aktif</span>
+                      </label>
+
+                      ${state.ciptaSesi && html`
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">Tahun / Nama Sesi</label>
+                            <input
+                              type="text"
+                              value=${state.sesiTahun}
+                              onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'sesiTahun', value: e.target.value })}
+                              placeholder="cth. 2027"
+                              className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">Hari Cuti Hujung Minggu</label>
+                            <select
+                              value=${state.sesiCuti}
+                              onChange=${(e) => dispatch({ type: 'SET_FIELD', field: 'sesiCuti', value: e.target.value })}
+                              className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                            >
+                              <option value="Jumaat, Sabtu">Jumaat, Sabtu</option>
+                              <option value="Sabtu, Ahad">Sabtu, Ahad</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">Tarikh Mula Persekolahan</label>
+                            <input
+                              type="date"
+                              value=${state.sesiMula}
+                              onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'sesiMula', value: e.target.value })}
+                              className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold mb-1">Tarikh Akhir Persekolahan</label>
+                            <input
+                              type="date"
+                              value=${state.sesiAkhir}
+                              onInput=${(e) => dispatch({ type: 'SET_FIELD', field: 'sesiAkhir', value: e.target.value })}
+                              className="bestari-web-input w-full px-3 py-1.5 rounded-lg text-xs"
+                            />
+                          </div>
+                        </div>
+                      `}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled=${state.sedangMuat}
+                        onClick=${tindakanAktifkanSistem}
+                        className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                      >
+                        Aktifkan Sistem &amp; Penjadualan Automatik
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${() => dispatch({ type: 'SET_LANGKAH', payload: 5 })}
+                        className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
+                      >
+                        Langkah 5 →
+                      </button>
+                    </div>
+                  </section>
+                `}
+
+                <!-- LANGKAH 5 -->
+                ${state.langkahAktif === 5 && html`
+                  <section className="space-y-4">
+                    <div className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div>
+                          <span className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">Langkah 5</span>
+                          <h2 className="text-base sm:text-lg font-extrabold mt-1">Semakan Akhir &amp; Penyempurnaan Pemasangan</h2>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Pastikan kesemua 7 perkara asas bertanda hijau, kemudian teruskan ke <strong>Direktori Induk Guru</strong> dan <strong>Kecerdasan Buatan</strong>.
+                          </p>
+                        </div>
+                        <span className=${`px-3 py-1 rounded-full text-xs font-extrabold ${
+                          semuaSiap ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          ${st ? `${st.bilLulus}/${st.jumlahSemakan} Lulus` : '-/7'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        ${((st && st.senaraiSemak) || []).map((item) => html`
+                          <div
+                            key=${item.kod}
+                            className=${`p-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${
+                              item.lulus
+                                ? 'bg-emerald-50/75 border-emerald-200 text-emerald-950'
+                                : 'bg-amber-50/75 border-amber-200 text-amber-950'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className=${`font-extrabold ${item.lulus ? 'text-emerald-700' : 'text-amber-700'}`}>
+                                ${item.lulus ? '✓' : '●'}
+                              </span>
+                              <span className="font-bold truncate">${item.label}</span>
+                            </div>
+                            <span className=${`text-[11px] font-semibold shrink-0 ${item.lulus ? 'text-emerald-700' : 'text-amber-700'}`}>
+                              ${item.butiran}
+                            </span>
+                          </div>
+                        `)}
+                      </div>
+
+                      <!-- Pautan Rasmi Guru -->
+                      <div className="bestari-web-soft rounded-xl p-3.5 space-y-2">
+                        <div className="text-[11px] font-extrabold">Pautan Rasmi Aplikasi Guru (Web App)</div>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <code className="flex-1 px-2.5 py-2 rounded-lg bg-white border border-slate-200 text-[11px] font-mono text-slate-700 break-all">
+                            ${webAppBaseUrl || 'Pautan aplikasi belum disimpan pada Langkah 0.'}
+                          </code>
+                          ${webAppBaseUrl && html`
+                            <button
+                              type="button"
+                              onClick=${() => salinDenganMaklumBalas('webapp', webAppBaseUrl)}
+                              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition"
+                            >
+                              ${state.disalinKunci === 'webapp' ? 'Disalin!' : 'Salin Pautan Guru'}
+                            </button>
+                          `}
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 2 Kad Tindakan Utama Pasca-Pemasangan -->
+                    <div className="bestari-web-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-extrabold">Sempurnakan Pemasangan Sekolah Anda</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          ${kritikalSelesai
+                            ? 'Struktur asas sistem sudah sedia! Pilih modul seterusnya di bawah untuk mendaftar guru dan menetapkan Kunci API AI.'
+                            : 'Lengkapkan Langkah 0 hingga Langkah 4 terlebih dahulu untuk mengaktifkan akses penuh ke modul di bawah.'}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <!-- Kad 1: Direktori Induk Guru -->
+                        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-4 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-extrabold uppercase">Langkah Seterusnya 1</span>
+                              <span className="text-[11px] font-bold text-indigo-700">
+                                ${(st && st.pascaPemasangan && st.pascaPemasangan.bilanganGuruAktif) || 0} guru aktif
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-extrabold text-slate-900">Direktori Induk Guru</h4>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              Tambah senarai guru sekolah, tetapkan jawatan, Pentadbir Sekolah, dan Pengesah RPH sebelum menjana sheet peribadi guru.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled=${!kritikalSelesai}
+                            onClick=${() => bukaTabUrusnizom('masterTeachers')}
+                            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-40"
+                          >
+                            Buka Direktori Induk Guru →
+                          </button>
+                        </div>
+
+                        <!-- Kad 2: Kecerdasan Buatan -->
+                        <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50/80 to-white p-4 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-extrabold uppercase">Langkah Seterusnya 2</span>
+                              <span className=${`text-[11px] font-bold ${
+                                st && st.pascaPemasangan && st.pascaPemasangan.adaKunciApiAi ? 'text-emerald-700' : 'text-amber-700'
+                              }`}>
+                                ${st && st.pascaPemasangan && st.pascaPemasangan.adaKunciApiAi ? 'Kunci API Aktif' : 'Belum Ditetapkan'}
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-extrabold text-slate-900">Kecerdasan Buatan (Gemini AI)</h4>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              Masukkan Kunci API Google AI Studio bagi mengaktifkan janaan RPH automatik, terjemahan pelbagai bahasa, dan perakam suara AI.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled=${!kritikalSelesai}
+                            onClick=${() => bukaTabUrusnizom('ai')}
+                            className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-40"
+                          >
+                            Tetapkan Kunci API AI →
+                          </button>
+                        </div>
+                      </div>
+
+                      ${kritikalSelesai && html`
+                        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70">
+                          <button
+                            type="button"
+                            onClick=${() => bukaTabUrusnizom('')}
+                            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline"
+                          >
+                            Buka Paparan Penuh nizom Pengurusan Aplikasi
+                          </button>
+                          ${webAppBaseUrl && html`
+                            <a
+                              href=${webAppBaseUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                            >
+                              Buka Halaman Utama Guru ↗
+                            </a>
+                          `}
+                        </div>
+                      `}
+                    </div>
+                  </section>
+                `}
+              </main>
+            </div>
+          </div>
+        `;
+      }
+
+      global.nRphBestariPemasangan = {
+        BestariPemasanganWizard,
+        huraiIdPemasangan: huraiIdPemasangan_,
+      };
+      return global.nRphBestariPemasangan;
+    };
+  })(window);
+</script>

@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <script>
   /**
    * SharedClassStudentManager.html
@@ -564,17 +567,22 @@
       if (!muridMuridStr) return [];
       return String(muridMuridStr)
         .split('|')
-        .map((item) => item.trim())
+        .map((item) => item.replace(/\s+/g, ' ').trim())
         .filter(Boolean)
         .map((entry) => {
           const idx = entry.lastIndexOf(' ');
           if (idx <= 0) {
-            return { raw: entry, nama_murid: entry, mykad: entry };
+            return { raw: entry, nama_murid: entry, mykad: '' };
+          }
+          const maybeId = entry.slice(idx + 1).trim();
+          const idClean = maybeId.replace(/\s+/g, '');
+          if (!(/\d/.test(idClean) && /^[0-9A-Za-z-]{5,24}$/.test(idClean))) {
+            return { raw: entry, nama_murid: entry, mykad: '' };
           }
           return {
             raw: entry,
-            nama_murid: entry.slice(0, idx).trim(),
-            mykad: entry.slice(idx + 1).trim(),
+            nama_murid: entry.slice(0, idx).trim() || entry,
+            mykad: maybeId,
           };
         });
     };
@@ -1100,6 +1108,7 @@
       userData,
       onDataMutated,
       confirmColor = '#d97706',
+      showStudentSheetBanner = false,
     }) => {
       const html = global.html || global.htm.bind(global.React.createElement);
       const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
@@ -1179,6 +1188,7 @@
       const [isChangingStudentSheet, setIsChangingStudentSheet] = useState(false);
 
       const [entryMode, setEntryMode] = useState('individual');
+      const [isMuridCardExpanded, setIsMuridCardExpanded] = useState(true);
       const [indForm, setIndForm] = useState({ nama_murid: '', kelas: '', mykad: '', jantina: '', emel_murid: '' });
       const [jantinaManualSet, setJantinaManualSet] = useState(false);
       const [indError, setIndError] = useState('');
@@ -2131,8 +2141,8 @@
       }
 
       return html`
-        <div className="space-y-6 animate-fade-in urusnizom-classes-panel">
-          ${!loading && studentSheetConfigured && window.SharedStudentSheetBanner && html`
+        <div className="space-y-4 sm:space-y-6 animate-fade-in urusnizom-classes-panel">
+          ${showStudentSheetBanner && !loading && studentSheetConfigured && window.SharedStudentSheetBanner && html`
             <${window.SharedStudentSheetBanner}
               sesi=${selectedAdminSesi}
               isArchived=${isArchived}
@@ -2141,30 +2151,34 @@
               onRequestChange=${() => setIsChangingStudentSheet(true)}
             />
           `}
-          <!-- Bar Atas: Tajuk & Segar Semula -->
-          <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600"><${Icons.AcademicCap} /></span>
-                <span>Pengurusan Murid & Kelas</span>
+          <!-- Bar Atas: Tajuk & Segar Semula (Padat pada Mudah Alih) -->
+          <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-5 flex flex-row flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-indigo-50 text-indigo-600 shrink-0"><${Icons.AcademicCap} /></span>
+                <span className="truncate">Pengurusan Murid & Kelas</span>
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="hidden sm:block text-sm text-slate-500 mt-1">
                 Urus senarai murid, penetapan guru kelas, emel murid, dan susunan kelas bagi sesi persekolahan.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 shrink-0">
               ${bgQueueState.pending > 0 &&
               html`
                 <span
                   title=${bgQueueState.activeLabel || 'Menyimpan perubahan di latar belakang'}
-                  className="pbd-badge-warn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800"
+                  className="pbd-badge-warn inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800"
                 >
                   <span className="inline-block w-3 h-3 rounded-full border-2 border-amber-500 border-t-transparent animate-spin"></span>
-                  <span>Menyimpan (${bgQueueState.pending})...</span>
+                  <span className="sm:hidden tabular-nums">(${bgQueueState.pending})</span>
+                  <span className="hidden sm:inline">Menyimpan (${bgQueueState.pending})...</span>
                 </span>
               `}
-              <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold border pbd-class-badge">Sesi Aktif: ${selectedAdminSesi || '-'}</span>
+              <span className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-extrabold border pbd-class-badge whitespace-nowrap">
+                <span className="sm:hidden">Sesi ${selectedAdminSesi || '-'}</span>
+                <span className="hidden sm:inline">Sesi Aktif: ${selectedAdminSesi || '-'}</span>
+              </span>
 
               <button
                 type="button"
@@ -2178,49 +2192,75 @@
                   })
                 }
                 title="Muat semula senarai murid dan kelas terkini bagi sesi ini"
-                className="pbd-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all hover:border-slate-400 disabled:opacity-50 cursor-pointer"
+                aria-label="Segar Semula"
+                className="pbd-btn-secondary px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all hover:border-slate-400 disabled:opacity-50 cursor-pointer"
               >
-                <${Icons.Refresh} />
-                <span>${loading ? 'Memuatkan...' : 'Segar Semula'}</span>
+                <span className=${loading ? 'inline-block animate-spin' : 'inline-block'}><${Icons.Refresh} /></span>
+                <span className="hidden sm:inline">${loading ? 'Memuatkan...' : 'Segar Semula'}</span>
               </button>
             </div>
           </div>
 
           ${isArchived &&
           html`
-            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 flex items-center gap-3 text-sm shadow-sm">
-              <span className="font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-xs uppercase">Mod Arkib</span>
+            <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm shadow-sm">
+              <span className="font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px] sm:text-xs uppercase shrink-0">Mod Arkib</span>
               <span>Sesi <strong>${selectedAdminSesi}</strong> berstatus <strong>arkib</strong> (baca-sahaja). Semua kawalan tambah, kemaskini, padam dan pindah kelas dilumpuhkan.</span>
             </div>
           `}
 
-          <!-- RUANGAN 1: MEMASUKKAN & MEMAPAR SENARAI MAKLUMAT MURID (Murid) -->
+          <!-- RUANGAN 1: MEMASUKKAN & MEMAPAR SENARAI MAKLUMAT MURID (Boleh Dilipat, Lalai Terbuka) -->
           <div className="pbd-surface-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-800">1. Kemasukan & Senarai Rekod Murid</h3>
-                <p className="text-xs text-slate-500">Kemasukan baharu akan mengemaskini rekod murid yang mempunyai nombor MyKad yang sama secara automatik (sejarah rekod terdahulu tetap disimpan sebagai tidak aktif) serta menyusun semula senarai kelas.</p>
+            <div className=${`px-3.5 sm:px-6 py-3 sm:py-4 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 ${isMuridCardExpanded ? 'border-b border-slate-200' : ''}`}>
+              <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick=${() => setIsMuridCardExpanded((v) => !v)}
+                  aria-expanded=${isMuridCardExpanded}
+                  title=${isMuridCardExpanded ? 'Lipat ruangan ini' : 'Kembangkan ruangan ini'}
+                  className="mt-0.5 sm:mt-0 w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center shrink-0 transition-all cursor-pointer"
+                >
+                  <span className=${`inline-flex transition-transform duration-200 ${isMuridCardExpanded ? 'rotate-180' : ''}`}>
+                    <${Icons.ChevronDown} />
+                  </span>
+                </button>
+                <div
+                  onClick=${() => setIsMuridCardExpanded((v) => !v)}
+                  className="min-w-0 flex-1 cursor-pointer select-none"
+                >
+                  <h3 className="text-sm sm:text-base font-bold text-slate-800 leading-snug">
+                    1. Kemasukan & Senarai Rekod Murid
+                  </h3>
+                  <p className="hidden sm:block text-xs text-slate-500 mt-0.5">
+                    Kemasukan baharu akan mengemaskini rekod murid yang mempunyai nombor MyKad yang sama secara automatik (sejarah rekod terdahulu tetap disimpan sebagai tidak aktif) serta menyusun semula senarai kelas.
+                  </p>
+                </div>
               </div>
 
-              <div className="pbd-mgr-tabs inline-flex rounded-xl bg-slate-200/70 p-1">
-                <button
-                  type="button"
-                  onClick=${() => setEntryMode('individual')}
-                  className=${`pbd-mgr-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${entryMode === 'individual' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
-                >
-                  Kemasukan Individu
-                </button>
-                <button
-                  type="button"
-                  onClick=${() => setEntryMode('bulk')}
-                  className=${`pbd-mgr-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${entryMode === 'bulk' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
-                >
-                  Import Pukal (Excel / CSV)
-                </button>
-              </div>
+              ${isMuridCardExpanded && html`
+                <div className="pbd-mgr-tabs inline-flex rounded-xl bg-slate-200/70 p-1 self-start sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick=${() => setEntryMode('individual')}
+                    className=${`pbd-mgr-tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition-all cursor-pointer ${entryMode === 'individual' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
+                  >
+                    <span className="sm:hidden">Individu</span>
+                    <span className="hidden sm:inline">Kemasukan Individu</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => setEntryMode('bulk')}
+                    className=${`pbd-mgr-tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold border transition-all cursor-pointer ${entryMode === 'bulk' ? 'pbd-mgr-tab-active bg-white text-indigo-700 border-indigo-200 shadow-sm hover:bg-indigo-50' : 'pbd-mgr-tab-inactive bg-transparent text-slate-600 border-transparent hover:text-indigo-800 hover:bg-white/80 hover:border-indigo-200'}`}
+                  >
+                    <span className="sm:hidden">Import Pukal</span>
+                    <span className="hidden sm:inline">Import Pukal (Excel / CSV)</span>
+                  </button>
+                </div>
+              `}
             </div>
 
-            <div className="p-6 space-y-6">
+            ${isMuridCardExpanded && html`
+            <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-6">
               ${entryMode === 'individual'
                 ? html`
                     <form onSubmit=${handleIndividualSubmit} className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-3">
@@ -2545,17 +2585,25 @@
                 ${teachers.map((t) => html`<option key=${t.emel_guru || t.nama_guru} value=${t.nama_guru} />`)}
               </datalist>
 
-              <!-- Bar Penapis & Jadual Senarai Murid (Baca-Sahaja) -->
-              <div className="space-y-3">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="flex items-center gap-1.5">
-                      <label htmlFor="filter-tarikh-data" className="text-xs font-bold text-slate-600">Tarikh Data:</label>
+              <!-- Bar Penapis & Jadual Senarai Murid (Padat pada Mudah Alih) -->
+              <div className="space-y-2.5 sm:space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2.5">
+                    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                      <label htmlFor="filter-tarikh-data" title="Tarikh Data" className="text-xs font-bold text-slate-600 inline-flex items-center shrink-0">
+                        <svg className="w-3.5 h-3.5 sm:hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="3" y="4" width="18" height="18" rx="2" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        <span className="hidden sm:inline">Tarikh Data:</span>
+                      </label>
                       <select
                         id="filter-tarikh-data"
                         value=${filterDate}
                         onChange=${(e) => dispatch({ type: 'SET_FILTER_DATE', payload: e.target.value })}
-                        className="pbd-filter-input px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="pbd-filter-input w-full sm:w-auto px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0"
                       >
                         ${availableDates.map(
                           (dt, idx) => html`<option key=${dt} value=${dt}>${dt}${idx === 0 ? ' (Terkini)' : ''}</option>`,
@@ -2564,13 +2612,20 @@
                       </select>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <label htmlFor="filter-kelas-murid" className="text-xs font-bold text-slate-600">Kelas:</label>
+                    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+                      <label htmlFor="filter-kelas-murid" title="Kelas" className="text-xs font-bold text-slate-600 inline-flex items-center shrink-0">
+                        <svg className="w-3.5 h-3.5 sm:hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 21h18" />
+                          <path d="M5 21V7l8-4v18" />
+                          <path d="M19 21V11l-6-4" />
+                        </svg>
+                        <span className="hidden sm:inline">Kelas:</span>
+                      </label>
                       <select
                         id="filter-kelas-murid"
                         value=${filterKelas}
                         onChange=${(e) => dispatch({ type: 'SET_FILTER_KELAS', payload: e.target.value })}
-                        className="pbd-filter-input px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="pbd-filter-input w-full sm:w-auto px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0"
                       >
                         <option value="ALL">Semua Kelas (${availableClasses.length})</option>
                         ${availableClasses.map((k) => html`<option key=${k} value=${k}>${k}</option>`)}
@@ -2582,71 +2637,81 @@
                       aria-label="Cari nama, kelas, MyKad atau emel murid"
                       value=${searchQuery}
                       onChange=${(e) => dispatch({ type: 'SET_SEARCH_QUERY', payload: e.target.value })}
-                      placeholder="Cari nama atau MyKad..."
-                      className="pbd-filter-input px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48"
+                      placeholder="Cari nama / MyKad..."
+                      className="pbd-filter-input col-span-2 sm:col-span-1 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-48"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span>Menunjukkan <strong className="text-slate-800">${filteredStudents.length}</strong> daripada ${students.length} rekod</span>
-                    <button
-                      type="button"
-                      disabled=${loading || filteredStudents.length === 0}
-                      onClick=${() => handleExportFiltered('csv')}
-                      aria-label="Eksport senarai murid mengikut penapis ke CSV"
-                      title="Eksport senarai mengikut penapis ke CSV (UTF-8 BOM)"
-                      className="pbd-export-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400 font-semibold disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      <${Icons.Download} />
-                      <span>CSV</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled=${loading || filteredStudents.length === 0}
-                      onClick=${() => handleExportFiltered('xlsx')}
-                      aria-label="Eksport senarai murid mengikut penapis ke Excel"
-                      title="Eksport senarai mengikut penapis ke Excel (.xlsx)"
-                      className="pbd-export-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-400 font-semibold disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      <${Icons.Download} />
-                      <span>Excel</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick=${() =>
-                        loadKelasMuridData(selectedAdminSesi, {
-                          preferLatestDate: false,
-                          resetSelection: false,
-                          syncKelasMurid: true,
-                          showSyncToast: true,
-                        })
-                      }
-                      disabled=${loading}
-                      aria-label="Segar semula dan segerak senarai murid serta kelas"
-                      className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-600 disabled:opacity-50 transition-colors cursor-pointer"
-                      title="Segar semula senarai murid & kelas"
-                    >
-                      <span className=${loading ? 'inline-block animate-spin' : 'inline-block'}><${Icons.Refresh} /></span>
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-500">
+                    <span className="tabular-nums">
+                      <span className="sm:hidden"><strong className="text-slate-800">${filteredStudents.length}</strong>/${students.length}</span>
+                      <span className="hidden sm:inline">Menunjukkan <strong className="text-slate-800">${filteredStudents.length}</strong> daripada ${students.length} rekod</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled=${loading || filteredStudents.length === 0}
+                        onClick=${() => handleExportFiltered('csv')}
+                        aria-label="Eksport senarai murid mengikut penapis ke CSV"
+                        title="Eksport senarai mengikut penapis ke CSV (UTF-8 BOM)"
+                        className="pbd-export-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400 font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <${Icons.Download} />
+                        <span>CSV</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled=${loading || filteredStudents.length === 0}
+                        onClick=${() => handleExportFiltered('xlsx')}
+                        aria-label="Eksport senarai murid mengikut penapis ke Excel"
+                        title="Eksport senarai mengikut penapis ke Excel (.xlsx)"
+                        className="pbd-export-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-400 font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        <${Icons.Download} />
+                        <span className="sm:hidden">XLSX</span>
+                        <span className="hidden sm:inline">Excel</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick=${() =>
+                          loadKelasMuridData(selectedAdminSesi, {
+                            preferLatestDate: false,
+                            resetSelection: false,
+                            syncKelasMurid: true,
+                            showSyncToast: true,
+                          })
+                        }
+                        disabled=${loading}
+                        aria-label="Segar semula dan segerak senarai murid serta kelas"
+                        className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-600 disabled:opacity-50 transition-colors cursor-pointer"
+                        title="Segar semula senarai murid & kelas"
+                      >
+                        <span className=${loading ? 'inline-block animate-spin' : 'inline-block'}><${Icons.Refresh} /></span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <!-- Ringkasan Statistik Aktif (L/P & Liputan Emel) -->
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold">
-                    Aktif (tapisan): ${filteredStats.aktif}
+                <!-- Ringkasan Statistik Aktif (Cip Padat pada Mudah Alih) -->
+                <div className="flex flex-wrap items-center gap-1 sm:gap-2 text-[10px] sm:text-[11px]">
+                  <span className="pbd-stat-chip px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold tabular-nums" title="Murid aktif dalam tapisan">
+                    <span className="sm:hidden">Aktif: ${filteredStats.aktif}</span>
+                    <span className="hidden sm:inline">Aktif (tapisan): ${filteredStats.aktif}</span>
                   </span>
-                  <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-sky-200 bg-sky-50 text-sky-800 font-bold">
+                  <span className="pbd-stat-chip px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-sky-200 bg-sky-50 text-sky-800 font-bold tabular-nums">
                     L: ${filteredStats.lelaki}
                   </span>
-                  <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-pink-200 bg-pink-50 text-pink-800 font-bold">
+                  <span className="pbd-stat-chip px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-pink-200 bg-pink-50 text-pink-800 font-bold tabular-nums">
                     P: ${filteredStats.perempuan}
                   </span>
-                  <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold">
-                    Beremel: ${filteredStats.beremel}
+                  <span className="pbd-stat-chip inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold tabular-nums" title="Bilangan murid beremel">
+                    <svg className="w-3 h-3 sm:hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+                    <span className="sm:hidden">${filteredStats.beremel}</span>
+                    <span className="hidden sm:inline">Beremel: ${filteredStats.beremel}</span>
                   </span>
-                  <span className="pbd-stat-chip px-2.5 py-1 rounded-full border border-slate-200 bg-slate-100 text-slate-600 font-semibold">
-                    Tanpa Emel: ${filteredStats.tanpaEmel}
+                  <span className="pbd-stat-chip inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-slate-200 bg-slate-100 text-slate-600 font-semibold tabular-nums" title="Bilangan murid tanpa emel">
+                    <span className="sm:hidden">Tiada Emel: ${filteredStats.tanpaEmel}</span>
+                    <span className="hidden sm:inline">Tanpa Emel: ${filteredStats.tanpaEmel}</span>
                   </span>
                 </div>
 
@@ -2700,6 +2765,7 @@
                 </div>
               </div>
             </div>
+            `}
           </div>
 
           <!-- RUANGAN 2: MENGURUSKAN SENARAI KELAS & MURID SEDIA ADA (KelasMurid) -->
@@ -2716,12 +2782,12 @@
               </span>
             </div>
 
-            <div className="grid grid-cols-[minmax(120px,38%)_minmax(0,1fr)] sm:grid-cols-12 divide-x divide-slate-200">
-              <!-- PANEL KIRI -->
-              <div className="sm:col-span-5 lg:col-span-4 p-2 sm:p-4 space-y-2 sm:space-y-2.5 max-h-[540px] overflow-y-auto custom-scrollbar bg-slate-50/40 min-w-0">
+            <div className="grid grid-cols-[minmax(120px,38%)_minmax(0,1fr)] sm:grid-cols-12 divide-x divide-slate-200 h-[520px] sm:h-[600px]">
+              <!-- PANEL KIRI (Diselaraskan ketinggian dengan Panel Kanan) -->
+              <div className="sm:col-span-5 lg:col-span-4 flex flex-col min-h-0 min-w-0 bg-slate-50/40 overflow-hidden">
                 ${!loading && kelasList.length > 0 &&
                 html`
-                  <div className="sticky top-0 z-10 pb-1">
+                  <div className="shrink-0 p-2 sm:p-3 border-b border-slate-200/70 bg-slate-50/80">
                     <input
                       type="text"
                       aria-label="Cari kelas atau nama guru kelas"
@@ -2732,6 +2798,7 @@
                     />
                   </div>
                 `}
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2 sm:p-3 space-y-2 sm:space-y-2.5">
                 ${loading
                   ? html` <div className="py-10 text-center text-xs sm:text-sm text-slate-400">Memuatkan senarai kelas...</div> `
                   : kelasList.length === 0
@@ -2857,10 +2924,11 @@
                           </div>
                         `;
                       })}
+                </div>
               </div>
 
-              <!-- PANEL KANAN -->
-              <div className="sm:col-span-7 lg:col-span-8 p-2.5 sm:p-5 flex flex-col min-w-0">
+              <!-- PANEL KANAN (Diselaraskan ketinggian dengan Panel Kiri) -->
+              <div className="sm:col-span-7 lg:col-span-8 p-2.5 sm:p-4 flex flex-col min-h-0 min-w-0 overflow-hidden">
                 ${!selectedKelasObj
                   ? html`
                       <div className="flex-1 flex items-center justify-center py-16 text-xs sm:text-sm text-slate-400 text-center px-2">
@@ -2868,7 +2936,7 @@
                       </div>
                     `
                   : html`
-                      <div ref=${actionToolbarRef} className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 border-b border-slate-200">
+                      <div ref=${actionToolbarRef} className="shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3 pb-3 border-b border-slate-200">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <h4 className="text-sm sm:text-base font-extrabold text-slate-800">${selectedKelasObj.nama_kelas}</h4>
@@ -2919,7 +2987,7 @@
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                             <div className="relative inline-flex rounded-lg shadow-sm">
                               <button
                                 type="button"
@@ -2927,7 +2995,7 @@
                                 onClick=${openEditSelectedStudent}
                                 title="Kemaskini maklumat murid"
                                 aria-label="Kemaskini"
-                                className=${`px-2 sm:px-2.5 py-1.5 text-[11px] font-bold rounded-l-lg border flex items-center gap-1 transition-colors cursor-pointer ${
+                                className=${`px-1.5 sm:px-2.5 py-1.5 text-[11px] font-bold rounded-l-lg border flex items-center gap-1 transition-colors cursor-pointer ${
                                   canKemaskini && !saving
                                     ? 'pbd-btn-indigo bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 hover:border-indigo-800'
                                     : 'pbd-btn-disabled bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
@@ -2944,7 +3012,7 @@
                                   setKemaskiniMenuOpen((v) => !v);
                                 }}
                                 aria-label="Menu Kemaskini"
-                                className=${`px-1.5 py-1.5 text-[11px] font-bold rounded-r-lg border border-l-0 transition-colors cursor-pointer ${
+                                className=${`px-1 sm:px-1.5 py-1.5 text-[11px] font-bold rounded-r-lg border border-l-0 transition-colors cursor-pointer ${
                                   canKemaskini && !saving
                                     ? 'bg-indigo-700 hover:bg-indigo-800 text-white border-indigo-700'
                                     : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
@@ -2985,14 +3053,16 @@
                                   setKemaskiniMenuOpen(false);
                                   setPindahMenuOpen((v) => !v);
                                 }}
-                                className=${`px-2 sm:px-2.5 py-1.5 text-[11px] font-bold rounded-lg border flex items-center gap-1 shadow-sm transition-colors cursor-pointer whitespace-nowrap ${
+                                title="Pindah kelas ke..."
+                                aria-label="Pindah kelas ke..."
+                                className=${`px-1.5 sm:px-2.5 py-1.5 text-[11px] font-bold rounded-lg border flex items-center gap-0.5 sm:gap-1 shadow-sm transition-colors cursor-pointer whitespace-nowrap ${
                                   canPindah && !saving && otherClassesForMove.length > 0
                                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 hover:border-emerald-800'
                                     : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                                 }`}
                               >
                                 <${Icons.ArrowRight} />
-                                <span>Pindah kelas ke...</span>
+                                <span className="hidden sm:inline">Pindah kelas ke...</span>
                                 <${Icons.ChevronDown} />
                               </button>
 
@@ -3024,8 +3094,8 @@
                         </div>
                       </div>
 
-                      <div className="mt-3 sm:mt-4 border border-slate-200 rounded-xl overflow-hidden">
-                        <div className="bg-slate-50 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-slate-600">
+                      <div className="mt-2.5 sm:mt-3.5 border border-slate-200 rounded-xl overflow-hidden flex-1 min-h-0 flex flex-col">
+                        <div className="shrink-0 bg-slate-50 px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-bold text-slate-600">
                           <span className="truncate">Senarai Murid (${selectedKelasObj.nama_kelas})</span>
                           <div className="flex flex-wrap items-center gap-2">
                             <input
@@ -3061,7 +3131,7 @@
                           </div>
                         </div>
 
-                        <div className="mgr-student-list max-h-[420px] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                        <div className="mgr-student-list flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
                           ${rightPanelStudents.length === 0
                             ? html`
                                 <div className="py-12 text-center text-xs text-slate-400">

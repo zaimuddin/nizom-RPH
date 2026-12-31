@@ -1,4 +1,7 @@
-﻿/**
+﻿// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
+/**
  * Code_Analytics.js
  * Enjin Statistik, Analitik, dan Gamifikasi untuk nizom RPH
  *
@@ -113,7 +116,7 @@ function pruneExpiredUserAnalyticsLazy_(props, todayYmd) {
     });
     props.setProperty(lastPurgeKey, todayYmd);
   } catch (pErr) {
-    Logger.log(`pruneExpiredUserAnalyticsLazy_ warning: ${pErr?.message || pErr}`);
+    Logger.log(`pruneExpiredUserAnalyticsLazy_ amaran: ${pErr?.message || pErr}`);
   }
 }
 
@@ -141,7 +144,7 @@ function trackAnalyticsEvent(eventType, count = 1) {
             data = parsed;
           }
         } catch (e) {
-          Logger.log(`trackAnalyticsEvent JSON parse warning: ${e?.message || e}`);
+          Logger.log(`trackAnalyticsEvent amaran huraian JSON: ${e?.message || e}`);
           data = {};
         }
       }
@@ -153,7 +156,7 @@ function trackAnalyticsEvent(eventType, count = 1) {
     }
   } catch (e) {
     // Silent — telemetry MESTI tidak mengganggu aliran utama
-    Logger.log(`Analytics track (silent): ${e.message}`);
+    Logger.log(`Penjejakan analitik (senyap): ${e.message}`);
   }
 }
 
@@ -186,7 +189,7 @@ function apiGetPersonalAnalytics(sesi) {
       score,
     };
   } catch (e) {
-    Logger.log(`apiGetPersonalAnalytics error: ${e.message}`);
+    Logger.log(`apiGetPersonalAnalytics ralat: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -244,14 +247,14 @@ function apiGetDashboardStats(sesi) {
           const schoolData = JSON.parse(cached);
           result.school = schoolData?.currentWeekStats || null;
         } catch (e) {
-          Logger.log(`apiGetDashboardStats cache parse warning: ${e?.message || e}`);
+          Logger.log(`apiGetDashboardStats amaran huraian cache: ${e?.message || e}`);
         }
       }
     }
 
     return result;
   } catch (e) {
-    Logger.log(`apiGetDashboardStats error: ${e.message}`);
+    Logger.log(`apiGetDashboardStats ralat: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -292,7 +295,7 @@ function apiGetSchoolAnalytics(sesi) {
       try {
         return { success: true, sesi: targetSesi, data: JSON.parse(cached), source: 'cache' };
       } catch (e) {
-        Logger.log(`apiGetSchoolAnalytics cache parse warning: ${e?.message || e}`);
+        Logger.log(`apiGetSchoolAnalytics amaran huraian cache: ${e?.message || e}`);
       }
     }
 
@@ -319,7 +322,7 @@ function apiGetSchoolAnalytics(sesi) {
       error: 'Perkhidmatan Owner Relay tidak tersedia untuk statistik sekolah.',
     };
   } catch (e) {
-    Logger.log(`apiGetSchoolAnalytics error: ${e.message}`);
+    Logger.log(`apiGetSchoolAnalytics ralat: ${e.message}`);
     return { success: false, error: e.message };
   }
 }
@@ -423,7 +426,7 @@ function computeWeeklyRPHStats_(email, sesi) {
         });
       }
     } catch (cutiErr) {
-      Logger.log(`computeWeeklyRPHStats_ holiday cache warning (${targetSesi}): ${cutiErr?.message || cutiErr}`);
+      Logger.log(`computeWeeklyRPHStats_ amaran cache cuti (${targetSesi}): ${cutiErr?.message || cutiErr}`);
     }
 
     // Definisi siap: ada kandungan (r[8]) ATAU penangguhan (r[9]) ATAU catatan (r[10]) + tarikh_hantar (r[11])
@@ -485,7 +488,7 @@ function computeWeeklyRPHStats_(email, sesi) {
 
     stats.streak = computeStreak_(stats.last4Weeks);
   } catch (e) {
-    Logger.log(`computeWeeklyRPHStats_ error: ${e.message}`);
+    Logger.log(`computeWeeklyRPHStats_ ralat: ${e.message}`);
   }
 
   return stats;
@@ -601,11 +604,11 @@ function getUserUsageStats_(days) {
           if (dayData[k]) stats[k] += parseInt(dayData[k], 10) || 0;
         });
       } catch (e) {
-        Logger.log(`getUserUsageStats_ parse warning (${key}): ${e?.message || e}`);
+        Logger.log(`getUserUsageStats_ amaran huraian (${key}): ${e?.message || e}`);
       }
     }
   } catch (e) {
-    Logger.log(`getUserUsageStats_ warning: ${e.message}`);
+    Logger.log(`getUserUsageStats_ amaran: ${e.message}`);
   }
 
   return stats;
@@ -685,7 +688,7 @@ function computeGamificationScore_(weeklyStats, usageStats) {
       version: GAMIFICATION_VERSION,
     };
   } catch (e) {
-    Logger.log(`computeGamificationScore_ error: ${e.message}`);
+    Logger.log(`computeGamificationScore_ ralat: ${e.message}`);
     return {
       total: 0,
       maxPossible: 100,
@@ -713,7 +716,7 @@ function buildTrendSummary_(weeklyStats) {
         currentRate: 0,
         previousRate: 0,
         title: 'Data belum cukup',
-        subtext: 'Trend akan muncul selepas data minggu dikumpul.',
+        subtext: 'Arah aliran akan muncul selepas data minggu dikumpul.',
       };
     }
 
@@ -725,7 +728,7 @@ function buildTrendSummary_(weeklyStats) {
         deltaPct: 0,
         currentRate: Math.round((current.completionRate || 0) * 100),
         previousRate: 0,
-        title: 'Data trend belum cukup',
+        title: 'Data arah aliran belum cukup',
         subtext: 'Perlukan sekurang-kurangnya 2 minggu lepas yang aktif.',
       };
     }
@@ -750,16 +753,16 @@ function buildTrendSummary_(weeklyStats) {
           : direction === 'down'
             ? 'Momentum menurun'
             : 'Momentum stabil',
-      subtext: `Semasa ${Math.round(currentRate)}% vs purata lalu ${Math.round(previousRate)}%.`,
+      subtext: `Semasa ${Math.round(currentRate)}% berbanding purata lalu ${Math.round(previousRate)}%.`,
     };
   } catch (e) {
-    Logger.log(`buildTrendSummary_ warning: ${e.message}`);
+    Logger.log(`buildTrendSummary_ amaran: ${e.message}`);
     return {
       direction: 'stable',
       deltaPct: 0,
       currentRate: 0,
       previousRate: 0,
-      title: 'Trend tidak tersedia',
+      title: 'Arah aliran tidak tersedia',
       subtext: 'Sila semak semula sebentar lagi.',
     };
   }
@@ -813,7 +816,7 @@ function buildWeeklyActionHint_(personal, usageStats) {
       severity: 'medium',
       title: 'Langkah seterusnya',
       primaryAction: 'Lakukan segerak minggu ini',
-      secondaryAction: 'Pergi ke Rekod RPH untuk hantar sync.',
+      secondaryAction: 'Pergi ke Rekod RPH untuk menghantar penyeragaman.',
     };
   }
 
@@ -1028,12 +1031,12 @@ function computeSchoolSummary_(sesi) {
         }
       } catch (cacheErr) {
         if (DEBUG_LOGS_ENABLED) {
-          Logger.log(`computeSchoolSummary_ cache warning: ${cacheErr.message}`);
+          Logger.log(`computeSchoolSummary_ amaran cache: ${cacheErr.message}`);
         }
       }
     }
   } catch (e) {
-    Logger.log(`computeSchoolSummary_ error: ${e.message}`);
+    Logger.log(`computeSchoolSummary_ ralat: ${e.message}`);
   }
 
   return summary;
@@ -1052,10 +1055,10 @@ function processAnalyticsRollup() {
     const targetSesi = getDefaultSesi_();
     const summary = computeSchoolSummary_(targetSesi);
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Analytics rollup (${targetSesi}): ${JSON.stringify(summary.currentWeekStats)}`);
+      Logger.log(`Penggabungan analitik (${targetSesi}): ${JSON.stringify(summary.currentWeekStats)}`);
     }
   } catch (e) {
-    Logger.log(`processAnalyticsRollup error: ${e.message}`);
+    Logger.log(`processAnalyticsRollup ralat: ${e.message}`);
   }
 }
 
@@ -1117,7 +1120,7 @@ function purgeOldAnalytics() {
       }
     }
   } catch (e) {
-    Logger.log(`purgeOldAnalytics error: ${e.message}`);
+    Logger.log(`purgeOldAnalytics ralat: ${e.message}`);
   }
 }
 
@@ -1170,15 +1173,15 @@ function setupAnalyticsTriggers() {
   if (DEBUG_LOGS_ENABLED) {
     Logger.log(
       hasPurge
-        ? 'Analytics purge trigger sudah wujud.'
-        : 'Analytics purge trigger dicipta (harian pukul 2:30 pagi)',
+        ? 'Trigger penghapusan analitik sudah wujud.'
+        : 'Trigger penghapusan analitik dicipta (harian pukul 2:30 pagi)',
     );
   }
 
   return {
     success: true,
     message: hasPurge
-      ? 'Trigger purge sudah wujud. Tiada perubahan.'
-      : 'Trigger purge berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger rollup 5 minit.',
+      ? 'Trigger penghapusan sudah wujud. Tiada perubahan.'
+      : 'Trigger penghapusan berjaya dicipta. Jalankan setupQueueSystemComplete() untuk trigger penggabungan 5 minit.',
   };
 }

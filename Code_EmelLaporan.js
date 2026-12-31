@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Code_EmelLaporan.js
  * Sistem Queue & Penghantaran Emel Laporan HTML (Kehadiran Murid & PBD)
@@ -107,7 +110,7 @@ function pruneOldEmelLaporanSentKeys_(props, todayYmd) {
       }
     });
   } catch (e) {
-    Logger.log(`pruneOldEmelLaporanSentKeys_ warning: ${e}`);
+    Logger.log(`pruneOldEmelLaporanSentKeys_ amaran: ${e}`);
   }
 }
 
@@ -134,7 +137,7 @@ function hasEmelLaporanTriggerAsOwner_() {
     const triggers = ScriptApp.getProjectTriggers();
     return triggers.some((t) => t.getHandlerFunction() === EMEL_LAPORAN_TRIGGER_HANDLER);
   } catch (e) {
-    Logger.log(`hasEmelLaporanTriggerAsOwner_ warning: ${e}`);
+    Logger.log(`hasEmelLaporanTriggerAsOwner_ amaran: ${e}`);
     return false;
   }
 }
@@ -169,7 +172,7 @@ function buildStudentEmailMapFromSheet_(sesi) {
       });
     }
   } catch (e) {
-    Logger.log(`buildStudentEmailMapFromSheet_ warning: ${e}`);
+    Logger.log(`buildStudentEmailMapFromSheet_ amaran: ${e}`);
   }
 
   return { byMykad, byComposite };
@@ -194,7 +197,7 @@ function buildAllowedStudentEmailsSet_(sesi) {
       });
     }
   } catch (e) {
-    Logger.log(`buildAllowedStudentEmailsSet_ warning: ${e}`);
+    Logger.log(`buildAllowedStudentEmailsSet_ amaran: ${e}`);
   }
 
   return allowed;
@@ -210,7 +213,7 @@ function getStudentEmailMapAsOwner_(payload) {
       CacheService.getScriptCache().put(`${EMEL_LAPORAN_EMAIL_MAP_PREFIX}${targetSesi}`, json, 900);
     }
   } catch (e) {
-    Logger.log(`getStudentEmailMapAsOwner_ cache warning: ${e}`);
+    Logger.log(`getStudentEmailMapAsOwner_ amaran cache: ${e}`);
   }
   return map;
 }
@@ -226,7 +229,7 @@ function getStudentEmailMapForSession_(sesi, forceRefresh = false) {
         if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch (e) {
-      Logger.log(`getStudentEmailMapForSession_ cache read warning: ${e}`);
+      Logger.log(`getStudentEmailMapForSession_ amaran bacaan cache: ${e}`);
     }
   }
 
@@ -242,14 +245,14 @@ function getStudentEmailMapForSession_(sesi, forceRefresh = false) {
         return relayRes.data;
       }
     } catch (rErr) {
-      Logger.log(`getStudentEmailMapForSession_ relay warning: ${rErr}`);
+      Logger.log(`getStudentEmailMapForSession_ amaran relay: ${rErr}`);
     }
   }
 
   try {
     return buildStudentEmailMapFromSheet_(targetSesi);
   } catch (dErr) {
-    Logger.log(`getStudentEmailMapForSession_ direct read warning: ${dErr}`);
+    Logger.log(`getStudentEmailMapForSession_ amaran bacaan terus: ${dErr}`);
     return { byMykad: {}, byComposite: {} };
   }
 }
@@ -264,7 +267,7 @@ function getEmelLaporanQuotaInfoAsOwner_(payload) {
   try {
     mailAppQuota = MailApp.getRemainingDailyQuota();
   } catch (e) {
-    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ quota warning: ${e}`);
+    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ amaran kuota: ${e}`);
     mailAppQuota = 0;
   }
 
@@ -285,7 +288,7 @@ function getEmelLaporanQuotaInfoAsOwner_(payload) {
       });
     }
   } catch (pErr) {
-    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ pendingCount warning: ${pErr}`);
+    Logger.log(`getEmelLaporanQuotaInfoAsOwner_ amaran pendingCount: ${pErr}`);
   }
 
   return {
@@ -335,7 +338,7 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
         }
       }
     } catch (gErr) {
-      Logger.log(`enqueueEmelLaporanAsOwner_ senderName warning: ${gErr}`);
+      Logger.log(`enqueueEmelLaporanAsOwner_ amaran senderName: ${gErr}`);
     }
   }
   if (!senderName) senderName = senderEmail;
@@ -411,7 +414,7 @@ function enqueueEmelLaporanAsOwner_(payload, actorUser) {
     triggerState = ensureEmelLaporanTriggerAsOwner_();
   } catch (tErr) {
     triggerError = String(tErr?.message || tErr || 'Gagal mendaftar trigger penghantaran emel.');
-    Logger.log(`ensureEmelLaporanTriggerAsOwner_ warning: ${tErr}`);
+    Logger.log(`ensureEmelLaporanTriggerAsOwner_ amaran: ${tErr}`);
   }
 
   const quotaInfo = getEmelLaporanQuotaInfoAsOwner_({ sesi: targetSesi });
@@ -596,7 +599,7 @@ function processQueueEmelLaporan() {
     try {
       mailAppQuota = MailApp.getRemainingDailyQuota();
     } catch (qErr) {
-      Logger.log(`processQueueEmelLaporan quota warning: ${qErr}`);
+      Logger.log(`processQueueEmelLaporan amaran kuota: ${qErr}`);
       mailAppQuota = 0;
     }
     const remainingByMailApp = Math.max(0, mailAppQuota - cfg.quotaReserve);
@@ -624,7 +627,7 @@ function processQueueEmelLaporan() {
         const ss = getSessionSpreadsheet_(sesiKey);
         sheet = ss.getSheetByName(EMEL_LAPORAN_SHEET_NAME);
       } catch (openErr) {
-        Logger.log(`processQueueEmelLaporan open ${sesiKey} warning: ${openErr}`);
+        Logger.log(`processQueueEmelLaporan amaran semasa membuka ${sesiKey}: ${openErr}`);
         continue;
       }
       if (!sheet || sheet.getLastRow() <= 1) continue;
@@ -654,7 +657,7 @@ function processQueueEmelLaporan() {
         try {
           liveQuota = MailApp.getRemainingDailyQuota();
         } catch (lqErr) {
-          Logger.log(`processQueueEmelLaporan liveQuota warning: ${lqErr}`);
+          Logger.log(`processQueueEmelLaporan amaran liveQuota: ${lqErr}`);
           liveQuota = 0;
         }
         if (liveQuota <= cfg.quotaReserve) {

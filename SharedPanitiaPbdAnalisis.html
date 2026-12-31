@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!-- ============================================================
      nizom RPH: SharedPanitiaPbdAnalisis.html
      Modul Analisis Pentaksiran Bilik Darjah (PBD) Panitia:
@@ -87,6 +90,38 @@
         .panitia-pbd-table-row.is-highlighted {
           background-color: #fef3c7 !important;
           box-shadow: inset 3px 0 0 #d97706;
+        }
+        /* Pengepala terapung (position: fixed, tiada anjakan susun atur / tiada kelipan) & lajur Nama Murid melekat kiri */
+        .panitia-pbd-sticky-proxy {
+          position: fixed;
+          z-index: 35;
+          overflow: hidden;
+          background-color: #f8fafc;
+          border-bottom: 1px solid #e2e8f0;
+          box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
+        }
+        .panitia-pbd-proxy-clip {
+          overflow-x: hidden;
+          overflow-y: hidden;
+          width: 100%;
+        }
+        .panitia-pbd-sticky-name-col {
+          position: sticky;
+          left: 0;
+          z-index: 15;
+          background-color: #ffffff !important;
+          background-clip: padding-box;
+          box-shadow: 2px 0 6px -3px rgba(15, 23, 42, 0.18);
+        }
+        .panitia-pbd-table-head .panitia-pbd-sticky-name-col {
+          background-color: #f8fafc !important;
+          z-index: 25;
+        }
+        .panitia-pbd-table-row:hover .panitia-pbd-sticky-name-col {
+          background-color: #fffbeb !important;
+        }
+        .panitia-pbd-table-row.is-highlighted .panitia-pbd-sticky-name-col {
+          background-color: #fef3c7 !important;
         }
         .panitia-pbd-risk-critical {
           background-color: #ffe4e6;
@@ -229,6 +264,29 @@
         :root[data-nizom-theme='gelap'] .panitia-pbd-table-row.is-highlighted {
           background-color: rgba(217, 119, 6, 0.24) !important;
           box-shadow: inset 3px 0 0 #fbbf24 !important;
+        }
+        body.theme-gelap .panitia-pbd-sticky-proxy,
+        :root[data-nizom-theme='gelap'] .panitia-pbd-sticky-proxy {
+          background-color: #0f172a !important;
+          border-bottom-color: #334155 !important;
+          box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.55) !important;
+        }
+        body.theme-gelap .panitia-pbd-sticky-name-col,
+        :root[data-nizom-theme='gelap'] .panitia-pbd-sticky-name-col {
+          background-color: #1e293b !important;
+          box-shadow: 2px 0 8px -3px rgba(0, 0, 0, 0.55) !important;
+        }
+        body.theme-gelap .panitia-pbd-table-head .panitia-pbd-sticky-name-col,
+        :root[data-nizom-theme='gelap'] .panitia-pbd-table-head .panitia-pbd-sticky-name-col {
+          background-color: #0f172a !important;
+        }
+        body.theme-gelap .panitia-pbd-table-row:hover .panitia-pbd-sticky-name-col,
+        :root[data-nizom-theme='gelap'] .panitia-pbd-table-row:hover .panitia-pbd-sticky-name-col {
+          background-color: #292524 !important;
+        }
+        body.theme-gelap .panitia-pbd-table-row.is-highlighted .panitia-pbd-sticky-name-col,
+        :root[data-nizom-theme='gelap'] .panitia-pbd-table-row.is-highlighted .panitia-pbd-sticky-name-col {
+          background-color: #422006 !important;
         }
         body.theme-gelap .panitia-pbd-risk-critical,
         :root[data-nizom-theme='gelap'] .panitia-pbd-risk-critical {
@@ -381,11 +439,11 @@
     const KUCHING_YMD_FORMATTER =
       typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function'
         ? new Intl.DateTimeFormat('en-CA', {
-            timeZone: KUCHING_TIMEZONE,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          })
+          timeZone: KUCHING_TIMEZONE,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        })
         : null;
 
     function formatYmdInKuching(dateObj) {
@@ -511,7 +569,7 @@
             if (Array.isArray(parsed)) {
               return parseStandardPrestasiItems(parsed);
             }
-          } catch (e) {}
+          } catch (e) { }
         }
         const lines = str.split(/\r?\n/);
         lines.forEach(function (rawLine) {
@@ -560,7 +618,7 @@
       try {
         const k = keyBase + '_' + String(sesi || 'default');
         localStorage.setItem(k, JSON.stringify(val));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // ==========================================
@@ -1920,7 +1978,7 @@
           margin-bottom: 10px;
           text-align: center;
         }
-        .school-logo { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+        .school-logo { height: 3.4em; width: auto; max-width: 140px; object-fit: contain; flex-shrink: 0; display: block; }
         .school-name { font-size: 13.5px; font-weight: 800; letter-spacing: 0.3px; }
         .doc-title { font-size: 11.5px; font-weight: 800; color: #b45309; text-transform: uppercase; margin-top: 2px; }
         .doc-subtitle { font-size: 9.5px; color: #475569; font-weight: 600; margin-top: 1px; }
@@ -2044,9 +2102,24 @@
       return `
         <script>
           document.title = ${safeTitleJson};
+          function syncHeaderLogoHeight() {
+            document.querySelectorAll('.doc-header').forEach(function (hdr) {
+              var logo = hdr.querySelector('.school-logo');
+              var text = hdr.querySelector('.header-text');
+              if (!logo || !text) return;
+              var h = Math.round(text.getBoundingClientRect().height);
+              if (h > 0) {
+                logo.style.height = h + 'px';
+                logo.style.width = 'auto';
+              }
+            });
+          }
           window.onafterprint = function () { window.close(); };
+          window.addEventListener('resize', syncHeaderLogoHeight);
           window.onload = function () {
+            syncHeaderLogoHeight();
             setTimeout(function () {
+              syncHeaderLogoHeight();
               window.focus();
               window.print();
             }, 260);
@@ -2270,14 +2343,14 @@
           const intPromise =
             analytics.interventionByGroup.length > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildInterventionBarChartConfig(analytics.interventionByGroup, d, p, null);
-                }, 760, Math.min(280, Math.max(150, analytics.interventionByGroup.length * 28 + 60)))
+                return buildInterventionBarChartConfig(analytics.interventionByGroup, d, p, null);
+              }, 760, Math.min(280, Math.max(150, analytics.interventionByGroup.length * 28 + 60)))
               : Promise.resolve('');
           const trendPromise =
             activeTrendRows.length > 0
               ? renderChartToLightPng(function (d, p) {
-                  return buildTrendLineChartConfig(activeTrendRows, trendMetric, d, p);
-                }, 760, 220)
+                return buildTrendLineChartConfig(activeTrendRows, trendMetric, d, p);
+              }, 760, 220)
               : Promise.resolve('');
 
           Promise.all([doughnutPromise, barPromise, intPromise, trendPromise])
@@ -2347,11 +2420,11 @@
 </head>
 <body>
   ${buildPrintLetterheadHtml(
-    schoolName,
-    idLogoSekolah,
-    'Laporan Papan Pemuka Analisis PBD Panitia — ' + selectedSubject,
-    'Sesi Persekolahan ' + activeSesi + (isArchived ? ' (Arkib)' : ''),
-  )}
+                schoolName,
+                idLogoSekolah,
+                'Laporan Papan Pemuka Analisis PBD Panitia — ' + selectedSubject,
+                'Sesi Persekolahan ' + activeSesi + (isArchived ? ' (Arkib)' : ''),
+              )}
 
   <div class="meta-grid">
     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
@@ -2519,11 +2592,11 @@
 </head>
 <body>
   ${buildPrintLetterheadHtml(
-    schoolName,
-    idLogoSekolah,
-    'Borang Tindakan Intervensi & Pemulihan PBD (TP1–TP2)',
-    'Panitia ' + selectedSubject + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''),
-  )}
+            schoolName,
+            idLogoSekolah,
+            'Borang Tindakan Intervensi & Pemulihan PBD (TP1–TP2)',
+            'Panitia ' + selectedSubject + ' • Sesi ' + activeSesi + (isArchived ? ' (Arkib)' : ''),
+          )}
 
   <div class="meta-grid">
     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
@@ -2866,9 +2939,8 @@
                     onClick=${() => setIncludeTdInBar((prev) => !prev)}
                     aria-pressed=${includeTdInBar}
                     title="Tunjukkan siri Tidak Ditaksir (TD) pada carta bar perbandingan"
-                    className=${`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                      includeTdInBar ? 'pbd-td-badge-alert' : 'panitia-pbd-btn-secondary'
-                    }`}
+                    className=${`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${includeTdInBar ? 'pbd-td-badge-alert' : 'panitia-pbd-btn-secondary'
+          }`}
                   >
                     ${includeTdInBar ? '✓ Papar TD' : 'Papar TD'}
                   </button>
@@ -2910,16 +2982,16 @@
                     heightClass="h-72"
                     emptyLabel=${activeDistRows.length === 0 ? 'Tiada rekod kelas bagi penapis semasa.' : ''}
                     buildConfig=${(d, p) =>
-                      buildDistributionBarChartConfig(
-                        activeDistRows,
-                        distUnit,
-                        d,
-                        p,
-                        distScope === 'kelas' ? (row) => onDrillToClass(row.label) : null,
-                        includeTdInBar,
-                        filters.calcMode,
-                      )
-                    }
+            buildDistributionBarChartConfig(
+              activeDistRows,
+              distUnit,
+              d,
+              p,
+              distScope === 'kelas' ? (row) => onDrillToClass(row.label) : null,
+              includeTdInBar,
+              filters.calcMode,
+            )
+          }
                     deps=${[activeDistRows, distUnit, distScope, includeTdInBar, filters.calcMode]}
                   />
                 </div>
@@ -2964,8 +3036,8 @@
                           `)}
                           <td className="px-2 py-2 text-center tabular-nums font-bold">
                             ${(row.tdEntries || 0) > 0
-                              ? html`<span className="px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">${row.tdEntries}</span>`
-                              : html`<span className="panitia-pbd-muted text-slate-400">0</span>`}
+              ? html`<span className="px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">${row.tdEntries}</span>`
+              : html`<span className="panitia-pbd-muted text-slate-400">0</span>`}
                           </td>
                           <td className="px-2.5 py-2 text-center font-black text-emerald-600 tabular-nums">${row.mtmPct}%</td>
                           <td className="px-2.5 py-2 text-center font-extrabold tabular-nums">${row.averageTp}</td>
@@ -3031,8 +3103,8 @@
                   <${ChartCanvas}
                     heightClass=${analytics.interventionByGroup.length > 5 ? 'h-72' : 'h-52'}
                     buildConfig=${(d, p) =>
-                      buildInterventionBarChartConfig(analytics.interventionByGroup, d, p, (g) => onDrillToClass(g.label))
-                    }
+              buildInterventionBarChartConfig(analytics.interventionByGroup, d, p, (g) => onDrillToClass(g.label))
+            }
                     deps=${[analytics.interventionByGroup]}
                   />
                 </div>
@@ -3063,7 +3135,7 @@
               </div>
 
               ${filteredInterventions.length === 0
-                ? html`
+            ? html`
                   <div className="panitia-pbd-card-soft rounded-2xl p-8 text-center">
                     <div className="text-sm font-black text-emerald-600">Tiada Murid dalam Kategori Intervensi</div>
                     <p className="text-xs panitia-pbd-muted text-slate-500 mt-1">
@@ -3071,7 +3143,7 @@
                     </p>
                   </div>
                 `
-                : html`
+            : html`
                   <div className="overflow-x-auto custom-scrollbar rounded-xl border border-slate-200/80">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
@@ -3089,23 +3161,23 @@
                       </thead>
                       <tbody className="divide-y divide-slate-200/60">
                         ${filteredInterventions.map((st, idx) => {
-                          const riskCls =
-                            st.riskType === 'tp1_critical'
-                              ? 'panitia-pbd-risk-critical'
-                              : st.riskType === 'tp2_dominant'
-                                ? 'panitia-pbd-risk-tp2'
-                                : st.riskType === 'declined_recent'
-                                  ? 'panitia-pbd-risk-declined'
-                                  : 'panitia-pbd-risk-td';
-                          const riskTxt =
-                            st.riskType === 'tp1_critical'
-                              ? 'Kritikal TP1'
-                              : st.riskType === 'tp2_dominant'
-                                ? 'Dominan TP2'
-                                : st.riskType === 'declined_recent'
-                                  ? 'Merosot Terkini'
-                                  : 'Tercicir (TD)';
-                          return html`
+              const riskCls =
+                st.riskType === 'tp1_critical'
+                  ? 'panitia-pbd-risk-critical'
+                  : st.riskType === 'tp2_dominant'
+                    ? 'panitia-pbd-risk-tp2'
+                    : st.riskType === 'declined_recent'
+                      ? 'panitia-pbd-risk-declined'
+                      : 'panitia-pbd-risk-td';
+              const riskTxt =
+                st.riskType === 'tp1_critical'
+                  ? 'Kritikal TP1'
+                  : st.riskType === 'tp2_dominant'
+                    ? 'Dominan TP2'
+                    : st.riskType === 'declined_recent'
+                      ? 'Merosot Terkini'
+                      : 'Tercicir (TD)';
+              return html`
                             <tr key=${st.key} className="panitia-pbd-table-row transition-colors">
                               <td className="px-3 py-2.5 text-center font-bold panitia-pbd-muted text-slate-500">${idx + 1}</td>
                               <td className="px-3 py-2.5">
@@ -3129,8 +3201,8 @@
                               </td>
                               <td className="px-2 py-2.5 text-center tabular-nums">
                                 ${(st.tdCount || 0) > 0
-                                  ? html`<span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-td-badge-alert">${st.tdCount}</span>`
-                                  : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
+                  ? html`<span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-td-badge-alert">${st.tdCount}</span>`
+                  : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
                               </td>
                               <td className="px-2.5 py-2.5 text-center whitespace-nowrap">
                                 <span className=${`px-1.5 py-0.5 rounded border text-[10px] font-black ${st.dominantTp > 0 ? `pbd-tp-badge-${st.dominantTp}` : 'pbd-td-badge'}`}>
@@ -3156,7 +3228,7 @@
                               </td>
                             </tr>
                           `;
-                        })}
+            })}
                       </tbody>
                     </table>
                   </div>
@@ -3259,6 +3331,18 @@
         const lastHandledNonceRef = useRef(0);
         const scrollTimerRef = useRef(null);
         const highlightTimerRef = useRef(null);
+        const stuTableCardRef = useRef(null);
+        const stuTableScrollRef = useRef(null);
+        const stuTableRealRef = useRef(null);
+        const stuProxyClipRef = useRef(null);
+        const [stuProxy, setStuProxy] = useState({
+          visible: false,
+          top: 64,
+          left: 0,
+          width: 0,
+          tableWidth: 0,
+          colWidths: [],
+        });
 
         useEffect(() => () => {
           if (scrollTimerRef.current) {
@@ -3270,6 +3354,85 @@
             highlightTimerRef.current = null;
           }
         }, []);
+
+        useEffect(() => {
+          let rafId = 0;
+          const measureStuTable = () => {
+            rafId = 0;
+            const tableEl = stuTableRealRef.current;
+            const scrollEl = stuTableScrollRef.current;
+            const cardEl = stuTableCardRef.current;
+            if (!tableEl || !scrollEl || !cardEl) {
+              setStuProxy((prev) => (prev.visible ? Object.assign({}, prev, { visible: false }) : prev));
+              return;
+            }
+            const pageHeaderEl = document.querySelector('header');
+            const top = pageHeaderEl ? Math.round(pageHeaderEl.getBoundingClientRect().height) : 64;
+            const cardRect = cardEl.getBoundingClientRect();
+            const theadEl = tableEl.querySelector('thead');
+            const theadRect = theadEl ? theadEl.getBoundingClientRect() : null;
+            const tableRect = tableEl.getBoundingClientRect();
+            const shouldShow = Boolean(
+              theadRect &&
+                theadRect.top < top &&
+                tableRect.bottom > top + (theadRect.height || 40) + 16 &&
+                cardRect.width > 0
+            );
+            const ths = theadEl ? Array.from(theadEl.querySelectorAll('th')) : [];
+            const colWidths = ths.map((th) => th.getBoundingClientRect().width);
+            const tableWidth = tableEl.getBoundingClientRect().width;
+            setStuProxy((prev) => {
+              const sameW =
+                prev.colWidths.length === colWidths.length &&
+                prev.colWidths.every((w, i) => Math.abs(w - colWidths[i]) < 0.5);
+              if (
+                prev.visible === shouldShow &&
+                prev.top === top &&
+                Math.abs(prev.left - cardRect.left) < 0.5 &&
+                Math.abs(prev.width - cardRect.width) < 0.5 &&
+                Math.abs(prev.tableWidth - tableWidth) < 0.5 &&
+                sameW
+              ) {
+                return prev;
+              }
+              return {
+                visible: shouldShow,
+                top: top,
+                left: cardRect.left,
+                width: cardRect.width,
+                tableWidth: tableWidth,
+                colWidths: colWidths,
+              };
+            });
+            if (stuProxyClipRef.current) {
+              stuProxyClipRef.current.scrollLeft = scrollEl.scrollLeft;
+            }
+          };
+          const scheduleMeasure = () => {
+            if (!rafId) rafId = window.requestAnimationFrame(measureStuTable);
+          };
+          measureStuTable();
+          window.addEventListener('scroll', scheduleMeasure, { passive: true });
+          window.addEventListener('resize', scheduleMeasure, { passive: true });
+          let ro = null;
+          if (typeof ResizeObserver !== 'undefined' && stuTableRealRef.current) {
+            ro = new ResizeObserver(scheduleMeasure);
+            ro.observe(stuTableRealRef.current);
+            if (stuTableCardRef.current) ro.observe(stuTableCardRef.current);
+          }
+          return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            window.removeEventListener('scroll', scheduleMeasure);
+            window.removeEventListener('resize', scheduleMeasure);
+            if (ro) ro.disconnect();
+          };
+        }, [selectedKelasUpper, selectedTeacher, searchQuery, hideMyKad, records]);
+
+        useEffect(() => {
+          if (stuProxy.visible && stuProxyClipRef.current && stuTableScrollRef.current) {
+            stuProxyClipRef.current.scrollLeft = stuTableScrollRef.current.scrollLeft;
+          }
+        }, [stuProxy.visible]);
 
         // Kelompokkan senarai kelas mengikut Aras (Tiada pemilihan mata pelajaran kerana terkunci pada selectedSubject)
         const groupedClassOptions = useMemo(() => {
@@ -3674,11 +3837,11 @@
 </head>
 <body>
   ${buildPrintLetterheadHtml(
-    schoolName,
-    idLogoSekolah,
-    'Analisis Rekod Pentaksiran Bilik Darjah (PBD) Panitia — Sesi ' + activeSesi,
-    isArchived ? 'Rekod Sesi Arkib' : '',
-  )}
+            schoolName,
+            idLogoSekolah,
+            'Analisis Rekod Pentaksiran Bilik Darjah (PBD) Panitia — Sesi ' + activeSesi,
+            isArchived ? 'Rekod Sesi Arkib' : '',
+          )}
 
   <div class="meta-grid">
     <div class="meta-item"><strong>Mata Pelajaran:</strong> ${escapePrintHtml(selectedSubject)}</div>
@@ -3762,9 +3925,9 @@
                     aria-label="Pilih Kelas untuk Analisis Murid"
                     value=${selectedKelasUpper}
                     onChange=${(e) => {
-                      setSelectedKelasUpper(e.target.value);
-                      setExpandedMap({});
-                    }}
+            setSelectedKelasUpper(e.target.value);
+            setExpandedMap({});
+          }}
                     className="panitia-pbd-input w-full px-3 py-2 text-xs font-bold rounded-xl"
                   >
                     ${groupedClassOptions.groups.map((grp) => html`
@@ -3787,9 +3950,9 @@
                     aria-label="Tapis mengikut Guru Pentaksir Kelas"
                     value=${selectedTeacher}
                     onChange=${(e) => {
-                      setSelectedTeacher(e.target.value);
-                      setExpandedMap({});
-                    }}
+            setSelectedTeacher(e.target.value);
+            setExpandedMap({});
+          }}
                     className="panitia-pbd-input w-full px-3 py-2 text-xs font-bold rounded-xl"
                   >
                     <option value="ALL">Semua Guru (${classTeacherOptions.length})</option>
@@ -3880,17 +4043,111 @@
             </div>
 
             <!-- Jadual Moden Analisis Murid PBD -->
-            <div className="panitia-pbd-card rounded-2xl shadow-xs overflow-hidden">
-              <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left border-collapse text-xs">
+            <div ref=${stuTableCardRef} className="panitia-pbd-card rounded-2xl shadow-xs relative">
+              ${stuProxy.visible && stuProxy.colWidths.length > 0 && html`
+                <div
+                  className="panitia-pbd-sticky-proxy"
+                  style=${{ top: `${stuProxy.top}px`, left: `${stuProxy.left}px`, width: `${stuProxy.width}px` }}
+                  aria-hidden="true"
+                >
+                  <div ref=${stuProxyClipRef} className="panitia-pbd-proxy-clip">
+                    <table
+                      className="text-left border-collapse text-xs"
+                      style=${{ width: `${stuProxy.tableWidth}px`, tableLayout: 'fixed' }}
+                    >
+                      <colgroup>
+                        ${stuProxy.colWidths.map((w, ci) => html`<col key=${ci} style=${{ width: `${w}px` }} />`)}
+                      </colgroup>
+                      <thead>
+                        <tr className="panitia-pbd-table-head text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider">
+                          <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 text-center">Bil</th>
+                          <th
+                            onClick=${() => handleSort('name')}
+                            className="panitia-pbd-sticky-name-col px-2 sm:px-3 py-2.5 sm:py-3 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Nama Murid</span>
+                              <span className=${sortConfig.key === 'name' ? 'text-amber-600' : 'opacity-40'}>
+                                ${sortConfig.key === 'name' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                              </span>
+                            </span>
+                          </th>
+                          ${[1, 2, 3, 4, 5, 6].map((tp) => {
+            const tpKey = 'tp' + tp;
+            const isActiveSort = sortConfig.key === tpKey;
+            return html`
+                            <th
+                              key=${tp}
+                              onClick=${() => handleSort(tpKey)}
+                              className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center cursor-pointer select-none hover:opacity-80 transition-opacity"
+                            >
+                              <span className="inline-flex items-center justify-center gap-0.5">
+                                <span className=${`inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-tp-badge-${tp}`}>TP${tp}</span>
+                                <span className=${`text-[10px] ${isActiveSort ? 'text-amber-600' : 'opacity-35'}`}>
+                                  ${isActiveSort ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                          `;
+          })}
+                          <th
+                            onClick=${() => handleSort('td')}
+                            className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          >
+                            <span className="inline-flex items-center justify-center gap-0.5">
+                              <span className="inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">TD</span>
+                              <span className=${`text-[10px] ${sortConfig.key === 'td' ? 'text-amber-600' : 'opacity-35'}`}>
+                                ${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                              </span>
+                            </span>
+                          </th>
+                          <th
+                            onClick=${() => handleSort('total')}
+                            className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          >
+                            <span className="inline-flex items-center justify-center gap-1">
+                              <span>Jumlah TP</span>
+                              <span className=${sortConfig.key === 'total' ? 'text-amber-600' : 'opacity-40'}>
+                                ${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                              </span>
+                            </span>
+                          </th>
+                          <th
+                            onClick=${() => handleSort('dominantTp')}
+                            className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          >
+                            <span className="inline-flex items-center justify-center gap-1">
+                              <span>TP Dominan</span>
+                              <span className=${sortConfig.key === 'dominantTp' ? 'text-amber-600' : 'opacity-40'}>
+                                ${sortConfig.key === 'dominantTp' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                              </span>
+                            </span>
+                          </th>
+                          <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-right">Perincian</th>
+                        </tr>
+                      </thead>
+                    </table>
+                  </div>
+                </div>
+              `}
+              <div
+                ref=${stuTableScrollRef}
+                onScroll=${(e) => {
+                  if (stuProxyClipRef.current) {
+                    stuProxyClipRef.current.scrollLeft = e.currentTarget.scrollLeft;
+                  }
+                }}
+                className="overflow-x-auto custom-scrollbar rounded-2xl"
+              >
+                <table ref=${stuTableRealRef} className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="panitia-pbd-table-head text-[11px] font-black uppercase tracking-wider">
-                      <th className="px-3 py-3 w-10 text-center">Bil</th>
+                    <tr className="panitia-pbd-table-head text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider">
+                      <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 w-8 sm:w-10 text-center">Bil</th>
                       <th
                         onClick=${() => handleSort('name')}
                         aria-sort=${sortConfig.key === 'name' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         title="Klik untuk susun mengikut Nama Murid"
-                        className="px-3 py-3 min-w-[220px] cursor-pointer select-none hover:opacity-80 transition-opacity"
+                        className="panitia-pbd-sticky-name-col px-2 sm:px-3 py-2.5 sm:py-3 w-[136px] min-w-[136px] max-w-[148px] sm:w-auto sm:min-w-[220px] sm:max-w-none cursor-pointer select-none hover:opacity-80 transition-opacity"
                       >
                         <span className="inline-flex items-center gap-1">
                           <span>Nama Murid</span>
@@ -3900,15 +4157,15 @@
                         </span>
                       </th>
                       ${[1, 2, 3, 4, 5, 6].map((tp) => {
-                        const tpKey = 'tp' + tp;
-                        const isActiveSort = sortConfig.key === tpKey;
-                        return html`
+            const tpKey = 'tp' + tp;
+            const isActiveSort = sortConfig.key === tpKey;
+            return html`
                           <th
                             key=${tp}
                             onClick=${() => handleSort(tpKey)}
                             aria-sort=${isActiveSort ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                             title=${'Klik untuk susun mengikut TP' + tp}
-                            className="px-2 py-3 text-center w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                            className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center w-14 sm:w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
                           >
                             <span className="inline-flex items-center justify-center gap-0.5">
                               <span className=${`inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-tp-badge-${tp}`}>TP${tp}</span>
@@ -3918,12 +4175,12 @@
                             </span>
                           </th>
                         `;
-                      })}
+          })}
                       <th
                         onClick=${() => handleSort('td')}
                         aria-sort=${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         title="Klik untuk susun mengikut bilangan Tidak Ditaksir (TD)"
-                        className="px-2 py-3 text-center w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                        className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center w-14 sm:w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
                       >
                         <span className="inline-flex items-center justify-center gap-0.5">
                           <span className="inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">TD</span>
@@ -3936,7 +4193,7 @@
                         onClick=${() => handleSort('total')}
                         aria-sort=${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         title="Klik untuk susun mengikut Jumlah TP"
-                        className="px-2.5 py-3 text-center w-24 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                        className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center w-20 sm:w-24 cursor-pointer select-none hover:opacity-80 transition-opacity"
                       >
                         <span className="inline-flex items-center justify-center gap-1">
                           <span>Jumlah TP</span>
@@ -3949,7 +4206,7 @@
                         onClick=${() => handleSort('dominantTp')}
                         aria-sort=${sortConfig.key === 'dominantTp' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         title="Klik untuk susun mengikut TP Dominan"
-                        className="px-2.5 py-3 text-center w-28 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                        className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center w-24 sm:w-28 cursor-pointer select-none hover:opacity-80 transition-opacity"
                       >
                         <span className="inline-flex items-center justify-center gap-1">
                           <span>TP Dominan</span>
@@ -3958,24 +4215,24 @@
                           </span>
                         </span>
                       </th>
-                      <th className="px-3 py-3 text-right w-32">Perincian</th>
+                      <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-right w-28 sm:w-32">Perincian</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/60">
                     ${filteredRows.map((st, idx) => {
-                      const isOpen = Boolean(expandedMap[st.key]);
-                      const isHighlighted = highlightedStudentKey === st.key;
-                      return html`
+            const isOpen = Boolean(expandedMap[st.key]);
+            const isHighlighted = highlightedStudentKey === st.key;
+            return html`
                         <${ReactObj.Fragment} key=${st.key}>
                         <tr
                           ref=${(el) => {
-                            if (el) rowRefs.current[st.key] = el;
-                            else delete rowRefs.current[st.key];
-                          }}
+                if (el) rowRefs.current[st.key] = el;
+                else delete rowRefs.current[st.key];
+              }}
                           className=${`panitia-pbd-table-row transition-colors ${isHighlighted ? 'is-highlighted' : ''}`}
                         >
-                          <td className="px-3 py-2.5 text-center font-bold panitia-pbd-muted text-slate-500">${idx + 1}</td>
-                          <td className="px-3 py-2.5">
+                          <td className="px-1.5 sm:px-3 py-2 sm:py-2.5 text-center font-bold panitia-pbd-muted text-slate-500 text-[11px] sm:text-xs tabular-nums">${idx + 1}</td>
+                          <td className="panitia-pbd-sticky-name-col px-2 sm:px-3 py-2 sm:py-2.5 w-[136px] min-w-[136px] max-w-[148px] sm:w-auto sm:min-w-[220px] sm:max-w-none">
                             <${StudentNameCell}
                               name=${st.name}
                               mykad=${st.mykad}
@@ -3984,27 +4241,27 @@
                             />
                           </td>
                           ${[1, 2, 3, 4, 5, 6].map((tp) => {
-                            const c = st.counts[tp] || 0;
-                            return html`
+                const c = st.counts[tp] || 0;
+                return html`
                               <td key=${tp} className="px-2 py-2.5 text-center">
                                 ${c > 0
-                                  ? html`<span className=${`inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-tp-badge-${tp}`}>${c}</span>`
-                                  : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
+                    ? html`<span className=${`inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-tp-badge-${tp}`}>${c}</span>`
+                    : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
                               </td>
                             `;
-                          })}
+              })}
                           <td className="px-2 py-2.5 text-center">
                             ${(st.tdCount || 0) > 0
-                              ? html`<span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-td-badge-alert">${st.tdCount}</span>`
-                              : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
+                ? html`<span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md border text-[11px] font-black pbd-td-badge-alert">${st.tdCount}</span>`
+                : html`<span className="panitia-pbd-muted text-slate-400 font-medium">0</span>`}
                           </td>
                           <td className="px-2.5 py-2.5 text-center font-extrabold tabular-nums">${st.total}</td>
                           <td className="px-2.5 py-2.5 text-center">
                             ${st.dominantTp > 0
-                              ? html`<span className=${`inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-tp-badge-${st.dominantTp}`}>TP${st.dominantTp}</span>`
-                              : (st.tdCount || 0) > 0
-                                ? html`<span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-td-badge" title="Murid belum pernah ditaksir TP1–TP6">TD</span>`
-                                : html`<span className="panitia-pbd-muted text-slate-400 text-[11px]">-</span>`}
+                ? html`<span className=${`inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-tp-badge-${st.dominantTp}`}>TP${st.dominantTp}</span>`
+                : (st.tdCount || 0) > 0
+                  ? html`<span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full border text-[11px] font-black pbd-td-badge" title="Murid belum pernah ditaksir TP1–TP6">TD</span>`
+                  : html`<span className="panitia-pbd-muted text-slate-400 text-[11px]">-</span>`}
                           </td>
                           <td className="px-3 py-2.5 text-right whitespace-nowrap">
                             <button
@@ -4027,10 +4284,10 @@
                           </td>
                         </tr>
                         ${isOpen && (() => {
-                          const visibleDetails = st.details.filter(function (it) {
-                            return detailFilter === 'all' ? true : detailFilter === 'td' ? Boolean(it.isTd) : !it.isTd;
-                          });
-                          return html`
+                const visibleDetails = st.details.filter(function (it) {
+                  return detailFilter === 'all' ? true : detailFilter === 'td' ? Boolean(it.isTd) : !it.isTd;
+                });
+                return html`
                           <tr key=${st.key + '__detail'} className="pbd-perincian-row">
                             <td colSpan="12" className="px-4 py-2.5">
                               <div className="pbd-perincian-panel rounded-xl border p-2.5">
@@ -4041,11 +4298,11 @@
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <div className="inline-flex rounded-lg border border-slate-300/70 overflow-hidden text-[10px] font-bold">
                                       ${[
-                                        { id: 'all', label: 'Semua' },
-                                        { id: 'tp', label: 'TP Sahaja' },
-                                        { id: 'td', label: 'TD Sahaja' },
-                                      ].map(function (fOpt) {
-                                        return html`
+                    { id: 'all', label: 'Semua' },
+                    { id: 'tp', label: 'TP Sahaja' },
+                    { id: 'td', label: 'TD Sahaja' },
+                  ].map(function (fOpt) {
+                    return html`
                                           <button
                                             key=${fOpt.id}
                                             type="button"
@@ -4055,18 +4312,18 @@
                                             ${fOpt.label}
                                           </button>
                                         `;
-                                      })}
+                  })}
                                     </div>
                                     <span className="text-[10px] opacity-70">Tarikh terkini dahulu</span>
                                   </div>
                                 </div>
                                 ${visibleDetails.length === 0
-                                  ? html`<div className="text-[11px] italic opacity-70 py-2">Tiada entri padanan untuk penapis ini.</div>`
-                                  : html`
+                    ? html`<div className="text-[11px] italic opacity-70 py-2">Tiada entri padanan untuk penapis ini.</div>`
+                    : html`
                                     <div className="pbd-perincian-scroll space-y-1.5 pr-1">
                                       ${visibleDetails.map((item, dIdx) => {
-                                        const isRtl = hasArabicOrJawiText(item.text);
-                                        return html`
+                      const isRtl = hasArabicOrJawiText(item.text);
+                      return html`
                                           <div key=${dIdx} className="pbd-perincian-item flex items-start gap-2 text-[11px] leading-snug py-1.5 px-2.5 rounded-lg border">
                                             <span className=${`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-black ${item.isTd ? 'pbd-td-badge' : `pbd-tp-badge-${item.tp}`}`}>
                                               ${item.isTd ? 'TD' : 'TP' + item.tp}
@@ -4087,17 +4344,17 @@
                                             `}
                                           </div>
                                         `;
-                                      })}
+                    })}
                                     </div>
                                   `}
                               </div>
                             </td>
                           </tr>
                         `;
-                        })()}
+              })()}
                         <//>
                       `;
-                    })}
+          })}
                   </tbody>
                   <tfoot>
                     <tr className="pbd-analysis-summary-row border-t-2 font-black text-xs">
@@ -4339,21 +4596,8 @@
                   ${selectedSubject || 'Mata Pelajaran'}
                 </h1>
                 <p className="hidden sm:block text-xs sm:text-sm mt-1 font-medium text-amber-50/90">
-                  Sumber: Tabsheet PBD (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
+                  Sumber: Lembaran PBD (Sheet Sesi ${activeSesi}) • Ditapis khusus bagi ${selectedSubject || 'mata pelajaran ini'}.
                 </p>
-              </div>
-
-              <div className="flex flex-row flex-wrap lg:flex-col items-center lg:items-end gap-1.5 shrink-0">
-                ${activeSesi ? html`
-                  <div className="panitia-pbd-header-badge backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black shadow-xs">
-                    Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
-                  </div>
-                ` : null}
-                ${state.payload && state.payload.fetchedAt ? html`
-                  <div className="panitia-pbd-header-subbadge backdrop-blur-md px-3 py-1.5 rounded-xl text-[11px] font-bold">
-                    Dimuat: ${state.payload.fetchedAt}
-                  </div>
-                ` : null}
               </div>
             </div>
 
@@ -4363,9 +4607,8 @@
                 <button
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_SUB_TAB', payload: 'dashboard' })}
-                  className=${`panitia-pbd-subtab-btn px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all cursor-pointer ${
-                    state.activeSubTab === 'dashboard' ? 'is-active' : ''
-                  }`}
+                  className=${`panitia-pbd-subtab-btn px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all cursor-pointer ${state.activeSubTab === 'dashboard' ? 'is-active' : ''
+          }`}
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M3 3v18h18" />
@@ -4378,9 +4621,8 @@
                 <button
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_SUB_TAB', payload: 'students' })}
-                  className=${`panitia-pbd-subtab-btn px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all cursor-pointer ${
-                    state.activeSubTab === 'students' ? 'is-active' : ''
-                  }`}
+                  className=${`panitia-pbd-subtab-btn px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-all cursor-pointer ${state.activeSubTab === 'students' ? 'is-active' : ''
+          }`}
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -4428,7 +4670,7 @@
               <div className="panitia-pbd-card rounded-2xl p-10 text-center space-y-2 shadow-xs">
                 <div className="text-sm font-black">Tiada Rekod PBD Ditemui</div>
                 <p className="text-xs panitia-pbd-muted text-slate-500 max-w-md mx-auto">
-                  Belum ada rekod PBD bagi <strong>${selectedSubject}</strong> disegerakkan ke tabsheet <strong>PBD</strong> dalam Sheet Sesi ${activeSesi}.
+                  Belum ada rekod PBD bagi <strong>${selectedSubject}</strong> disegerakkan ke Lembaran <strong>PBD</strong> dalam Sheet Sesi ${activeSesi}.
                 </p>
                 <div className="pt-2">
                   <button

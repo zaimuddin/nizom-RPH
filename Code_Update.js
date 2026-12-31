@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Modul Pengesanan Kemas Kini Kod dari GitHub Release & Notifikasi Pengurus — nizom RPH
  *
@@ -104,17 +107,17 @@ function bandingVersiSemver_(versiA, versiB) {
 function dapatkanGithubRepoSistem_() {
   const defaultRepo = typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH';
   try {
-    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+    const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : null;
     const normalized = normalisasiRepoGithubUpdate_(sysInfo?.github_repo);
     if (normalized) return normalized;
   } catch (e) {
-    Logger.log(`dapatkanGithubRepoSistem_ getSystemInfo warning: ${e}`);
+    Logger.log(`dapatkanGithubRepoSistem_ amaran getSystemInfo_: ${e}`);
   }
   try {
     const propRepo = normalisasiRepoGithubUpdate_(PropertiesService.getScriptProperties().getProperty('NIZOM_GITHUB_REPO'));
     if (propRepo) return propRepo;
   } catch (e2) {
-    Logger.log(`dapatkanGithubRepoSistem_ prop warning: ${e2}`);
+    Logger.log(`dapatkanGithubRepoSistem_ amaran sifat: ${e2}`);
   }
   return normalisasiRepoGithubUpdate_(defaultRepo) || 'zaimuddin/nizom-RPH';
 }
@@ -165,7 +168,7 @@ function ambilManifestReleaseGitHub_(repo, stateLama) {
       }
     }
   } catch (cdnErr) {
-    Logger.log(`ambilManifestReleaseGitHub_ CDN fallback: ${cdnErr}`);
+    Logger.log(`ambilManifestReleaseGitHub_ kembali ke CDN: ${cdnErr}`);
   }
 
   // Saluran Sekunder: REST API GitHub dengan If-None-Match ETag
@@ -244,7 +247,7 @@ function ambilManifestReleaseGitHub_(repo, stateLama) {
           : `Gagal menyemak GitHub Release (HTTP ${apiCode}).`,
     };
   } catch (apiErr) {
-    Logger.log(`ambilManifestReleaseGitHub_ REST API error: ${apiErr}`);
+    Logger.log(`ambilManifestReleaseGitHub_ ralat REST API: ${apiErr}`);
     return {
       success: false,
       error: `Ralat rangkaian/respon semasa menyemak GitHub Release: ${apiErr?.message || apiErr}`,
@@ -273,7 +276,7 @@ function bentukRingkasanKemasKini_(rawState) {
 
   let sysInfo = {};
   try {
-    sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
   } catch (e2) {}
 
   let scriptId = '';
@@ -388,7 +391,7 @@ function hantarEmelNotifikasiKemasKini_(info) {
     const recipients = Array.from(recipientSet);
     if (recipients.length === 0) return { sent: 0 };
 
-    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
     const namaSekolah = sysInfo?.nama_sekolah || 'Sekolah Anda';
     const repo = normalisasiRepoGithubUpdate_(info.githubRepo || sysInfo?.github_repo) || 'zaimuddin/nizom-RPH';
     const urusUrl = info.webappUrl
@@ -461,7 +464,7 @@ function semakKemasKiniGitHub_(paksaSegar, hantarEmelJikaBaharu) {
         try {
           cache.put(GITHUB_RELEASE_CACHE_KEY, JSON.stringify(rawLama), GITHUB_CACHE_TTL_SECONDS);
         } catch (cachePutErr) {
-          Logger.log(`semakKemasKiniGitHub_ cache put warning: ${cachePutErr}`);
+          Logger.log(`semakKemasKiniGitHub_ amaran menyimpan cache: ${cachePutErr}`);
         }
         return bentukRingkasanKemasKini_(rawLama);
       }
@@ -531,7 +534,7 @@ function semakKemasKiniGitHub_(paksaSegar, hantarEmelJikaBaharu) {
       Logger.log(`semakKemasKiniGitHub_: saiz state melebihi had ScriptProperties (${jsonState.length} aksara).`);
     }
   } catch (propErr) {
-    Logger.log(`semakKemasKiniGitHub_ setProperty warning: ${propErr}`);
+    Logger.log(`semakKemasKiniGitHub_ amaran menetapkan sifat: ${propErr}`);
   }
 
   try {
@@ -539,7 +542,7 @@ function semakKemasKiniGitHub_(paksaSegar, hantarEmelJikaBaharu) {
       cache.put(GITHUB_RELEASE_CACHE_KEY, jsonState, GITHUB_CACHE_TTL_SECONDS);
     }
   } catch (cacheErr) {
-    Logger.log(`semakKemasKiniGitHub_ cache put warning: ${cacheErr}`);
+    Logger.log(`semakKemasKiniGitHub_ amaran menyimpan cache: ${cacheErr}`);
   }
 
   const summary = bentukRingkasanKemasKini_(stateBaharu);
@@ -547,7 +550,7 @@ function semakKemasKiniGitHub_(paksaSegar, hantarEmelJikaBaharu) {
     try {
       summary.emailNotification = hantarEmelNotifikasiKemasKini_(summary);
     } catch (emailErr) {
-      Logger.log(`semakKemasKiniGitHub_ emel warning: ${emailErr}`);
+      Logger.log(`semakKemasKiniGitHub_ amaran emel: ${emailErr}`);
     }
   }
 

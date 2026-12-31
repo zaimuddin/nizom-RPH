@@ -1,3 +1,7 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
+
 /**
  * Kod Pelayan untuk relay owner Web App.
  * Menguruskan token sementara, URL deployment owner,
@@ -74,7 +78,7 @@ function runRefreshAllCachesAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat refresh semua cache sistem: ' + error.message };
+    return { success: false, data: null, error: 'Ralat menyegarkan semua cache sistem: ' + error.message };
   }
 }
 
@@ -120,7 +124,7 @@ function runAuditTeacherPrivateSheetSharingAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat audit share Sheet peribadi: ' + error.message };
+    return { success: false, data: null, error: 'Ralat mengaudit perkongsian Sheet peribadi: ' + error.message };
   }
 }
 
@@ -153,7 +157,7 @@ function runRefreshAllUserCachesAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat refresh semua user cache: ' + error.message };
+    return { success: false, data: null, error: 'Ralat menyegarkan semua cache pengguna: ' + error.message };
   }
 }
 
@@ -170,7 +174,7 @@ function runSetupQueueSystemCompleteAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat setup queue system: ' + error.message };
+    return { success: false, data: null, error: 'Ralat menyediakan sistem queue: ' + error.message };
   }
 }
 
@@ -187,7 +191,7 @@ function runManualProcessAllQueuesAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat process semua queue: ' + error.message };
+    return { success: false, data: null, error: 'Ralat memproses semua queue: ' + error.message };
   }
 }
 
@@ -237,7 +241,9 @@ function getMasterSheetId_() {
       return ss.getId();
     }
   } catch (err) {}
-  throw new Error('Sheet Sistem (nizom RPH) tidak dapat diakses. Sila jalankan "Refresh Semua Cache" terlebih dahulu.');
+  throw new Error(
+    'Sheet Sistem (nizom RPH) tidak dapat diakses. Sila jalankan "Segarkan Semua Cache" terlebih dahulu.',
+  );
 }
 
 function getMasterSpreadsheet_() {
@@ -277,7 +283,7 @@ function getOwnerRelayUrl() {
       if (sheetUrl && isValidOwnerRelayExecUrl_(sheetUrl)) {
         PropertiesService.getScriptProperties().setProperty(OWNER_RELAY_URL_PROP, sheetUrl);
         cache.put(OWNER_RELAY_URL_CACHE_KEY, sheetUrl, 21600);
-        logOwnerRelayEvent_('INFO', 'Owner relay URL recovered dari TetapanAsas', { url: sheetUrl });
+        logOwnerRelayEvent_('INFO', 'URL owner relay dipulihkan daripada TetapanAsas', { url: sheetUrl });
         return sheetUrl;
       }
     }
@@ -314,17 +320,17 @@ function isValidOwnerRelayExecUrl_(url) {
 function persistOwnerRelayUrl_(url) {
   const cleanUrl = String(url || '').trim();
   if (!cleanUrl) {
-    throw new Error('URL Web App owner tidak sah.');
+    throw new Error('URL Web App pemilik tidak sah.');
   }
 
   if (!isValidOwnerRelayExecUrl_(cleanUrl)) {
     throw new Error(
-      'URL owner relay tidak sah. Guna URL /exec deployment production Apps Script yang aktif (termasuk format domain organisasi).',
+      'URL owner relay tidak sah. Gunakan URL /exec deployment pengeluaran Apps Script yang aktif (termasuk format domain organisasi).',
     );
   }
 
   if (cleanUrl.indexOf('/dev') !== -1) {
-    throw new Error('URL owner relay mesti URL deployment production /exec (bukan /dev).');
+    throw new Error('URL owner relay mestilah URL deployment pengeluaran /exec (bukan /dev).');
   }
 
   PropertiesService.getScriptProperties().setProperty(OWNER_RELAY_URL_PROP, cleanUrl);
@@ -394,7 +400,7 @@ function registerUiDeploymentFromSheet_() {
   }
 
   if (!isValidOwnerRelayExecUrl_(deploymentUrl)) {
-    throw new Error('URL UI Web App (webapp_url) di TetapanAsas mesti URL production /exec yang sah.');
+    throw new Error('URL UI Web App (webapp_url) di TetapanAsas mesti URL pengeluaran /exec yang sah.');
   }
 
   const deploymentId = extractDeploymentIdFromUrl_(deploymentUrl);
@@ -441,28 +447,32 @@ function storeMasterSheetId_() {
       // Try to get stored ID from Properties (fallback for owner relay context)
       const storedId = PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID');
       if (storedId) {
-        logOwnerRelayEvent_('WARN', 'Master sheet access denied in owner relay context, using stored ID', {
-          storedId: storedId,
-          error: errorMsg,
-        });
+        logOwnerRelayEvent_(
+          'WARN',
+          'Akses Sheet Sistem ditolak dalam konteks owner relay; menggunakan ID yang disimpan',
+          {
+            storedId: storedId,
+            error: errorMsg,
+          },
+        );
         return {
           masterSheetId: storedId,
           source: 'PropertiesService fallback (owner relay permission denied)',
-          message: 'MASTER_SHEET_ID dari stored fallback (owner relay context permission issue).',
+          message: 'MASTER_SHEET_ID daripada sandaran tersimpan (isu kebenaran konteks owner relay).',
         };
       }
 
       // No stored ID - this is a critical error for owner relay
       throw new Error(
-        'CRITICAL: Master sheet access denied in owner relay context. ' +
-          'Ensure the owner relay deployment has access to the master spreadsheet. ' +
-          'Error: ' +
+        'KRITIKAL: Akses Sheet Sistem ditolak dalam konteks owner relay. ' +
+          'Pastikan deployment owner relay mempunyai akses ke Sheet Sistem. ' +
+          'Ralat: ' +
           errorMsg,
       );
     }
 
     // Other errors
-    throw new Error('Gagal akses master spreadsheet: ' + errorMsg);
+    throw new Error('Gagal mengakses Sheet Sistem: ' + errorMsg);
   }
 }
 
@@ -502,7 +512,7 @@ function setOwnerRelayDebugModeAsAdmin_(enabled) {
     return {
       success: false,
       data: null,
-      error: 'Ralat menetapkan debug mode owner relay: ' + error.message,
+      error: 'Ralat menetapkan mod nyahpepijat owner relay: ' + error.message,
     };
   }
 }
@@ -548,7 +558,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     });
   } catch (storeIdError) {
     const errorMsg = String(storeIdError && storeIdError.message ? storeIdError.message : storeIdError);
-    logOwnerRelayEvent_('ERROR', 'Failed to store master sheet ID', { error: errorMsg });
+    logOwnerRelayEvent_('ERROR', 'Gagal menyimpan ID Sheet Sistem', { error: errorMsg });
     steps.push({
       step: 'storeMasterSheetId',
       result: { success: false, data: null, error: errorMsg },
@@ -573,7 +583,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       });
     } catch (repairErr) {
       const repairErrMsg = String(repairErr && repairErr.message ? repairErr.message : repairErr);
-      logOwnerRelayEvent_('ERROR', 'scanAndRepairPetaSesiAsOwner_ failed', { error: repairErrMsg });
+      logOwnerRelayEvent_('ERROR', 'scanAndRepairPetaSesiAsOwner_ gagal', { error: repairErrMsg });
       steps.push({
         step: 'repairSystemStructure',
         result: { success: false, data: null, error: repairErrMsg },
@@ -585,7 +595,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     String(normalizedOptions.sesi || '').trim() || (typeof getDefaultSesi_ === 'function' ? getDefaultSesi_() : '');
 
   if (normalizedOptions.syncUiDeployment) {
-    const uiSyncResult = setupUiAccessDeployment(null, userInfoFromToken);
+    const uiSyncResult = setupUiAccessDeployment_(null, userInfoFromToken);
     steps.push({ step: 'syncUiDeployment', result: uiSyncResult });
     if (!uiSyncResult.success) {
       throw new Error(uiSyncResult.error || 'Gagal penyegerakan metadata UI Web App.');
@@ -593,7 +603,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
   }
 
   if (normalizedOptions.syncOwnerRelay) {
-    const ownerRelaySyncResult = setupOwnerRelayDeploymentAuto(null, userInfoFromToken);
+    const ownerRelaySyncResult = setupOwnerRelayDeploymentAuto_(null, userInfoFromToken);
     steps.push({ step: 'syncOwnerRelay', result: ownerRelaySyncResult });
     if (!ownerRelaySyncResult.success) {
       throw new Error(ownerRelaySyncResult.error || 'Gagal penyegerakan owner relay URL.');
@@ -608,14 +618,14 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       const allCachesResult = refreshAllCaches(targetSesi);
       // Check if the function itself returned an error (not a thrown exception)
       if (allCachesResult && allCachesResult.success === false) {
-        logOwnerRelayEvent_('ERROR', 'refreshAllCaches returned error', { error: allCachesResult.error });
+        logOwnerRelayEvent_('ERROR', 'refreshAllCaches mengembalikan ralat', { error: allCachesResult.error });
         steps.push({ step: 'refreshAllCaches', result: allCachesResult });
       } else {
         steps.push({ step: 'refreshAllCaches', result: { success: true, data: allCachesResult, error: null } });
       }
     } catch (cacheError) {
       const cachErrorMsg = String(cacheError && cacheError.message ? cacheError.message : cacheError);
-      logOwnerRelayEvent_('ERROR', 'refreshAllCaches threw exception', { error: cachErrorMsg });
+      logOwnerRelayEvent_('ERROR', 'refreshAllCaches melemparkan pengecualian', { error: cachErrorMsg });
       steps.push({ step: 'refreshAllCaches', result: { success: false, data: null, error: cachErrorMsg } });
       // Continue with other operations even if this fails
     }
@@ -629,7 +639,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       const userCachesResult = refreshAllUserCaches(targetSesi);
       // Check if the function itself returned an error (not a thrown exception)
       if (userCachesResult && userCachesResult.success === false) {
-        logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches returned error', { error: userCachesResult.error });
+        logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches mengembalikan ralat', { error: userCachesResult.error });
         steps.push({ step: 'refreshAllUserCaches', result: userCachesResult });
       } else {
         steps.push({ step: 'refreshAllUserCaches', result: { success: true, data: userCachesResult, error: null } });
@@ -638,7 +648,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       const userCacheErrorMsg = String(
         userCacheError && userCacheError.message ? userCacheError.message : userCacheError,
       );
-      logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches threw exception', { error: userCacheErrorMsg });
+      logOwnerRelayEvent_('ERROR', 'refreshAllUserCaches melemparkan pengecualian', { error: userCacheErrorMsg });
       steps.push({ step: 'refreshAllUserCaches', result: { success: false, data: null, error: userCacheErrorMsg } });
       // Continue with other operations even if this fails
     }
@@ -657,7 +667,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       }
     } catch (auditErr) {
       const auditErrMsg = String(auditErr && auditErr.message ? auditErr.message : auditErr);
-      logOwnerRelayEvent_('ERROR', 'auditAndSyncPermissionsAsOwner_ failed', { error: auditErrMsg });
+      logOwnerRelayEvent_('ERROR', 'auditAndSyncPermissionsAsOwner_ gagal', { error: auditErrMsg });
       steps.push({ step: 'auditAndSyncPermissions', result: { success: false, data: null, error: auditErrMsg } });
     }
   }
@@ -675,7 +685,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
             success: false,
             data: null,
             error:
-              'Masa baki tidak mencukupi dalam panggilan relay ini. Sila jalankan "Audit Share Sheet Peribadi" secara berasingan.',
+              'Masa baki tidak mencukupi dalam panggilan relay ini. Sila jalankan "Audit Perkongsian Sheet Peribadi" secara berasingan.',
           },
         });
       } else {
@@ -691,7 +701,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
       const privateAuditMsg = String(
         privateAuditErr && privateAuditErr.message ? privateAuditErr.message : privateAuditErr,
       );
-      logOwnerRelayEvent_('ERROR', 'auditTeacherPrivateSheetSharingAsOwner_ failed', { error: privateAuditMsg });
+      logOwnerRelayEvent_('ERROR', 'auditTeacherPrivateSheetSharingAsOwner_ gagal', { error: privateAuditMsg });
       steps.push({
         step: 'auditTeacherPrivateSheetSharing',
         result: { success: false, data: null, error: privateAuditMsg },
@@ -737,7 +747,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
     }
   }
 
-  const statusResult = apiGetOwnerRelayStatus(userInfoFromToken);
+  const statusResult = getOwnerRelayStatus_(userInfoFromToken);
   steps.push({ step: 'apiGetOwnerRelayStatus', result: statusResult });
 
   // Check if any critical steps failed
@@ -756,7 +766,7 @@ function runOwnerRelayMaintenanceAsAdmin_(options, userInfoFromToken) {
   const message =
     hasFailure ?
       'Penyenggaraan berjaya bagi beberapa operasi, tapi beberapa langkah gagal. Semak detail langkah.'
-    : 'Penyenggaraan pasca deploy/manual setup berjaya dijalankan.';
+    : 'Penyenggaraan pasca deployment/penyediaan manual berjaya dijalankan.';
 
   return {
     success: !hasFailure,
@@ -834,7 +844,7 @@ function humanizeTaskKey_(key) {
     mesej: 'Ringkasan',
     data: 'Butiran Keputusan',
     masterSheetId: 'ID Sheet Sistem',
-    tabs: 'Status Tabsheet',
+    tabs: 'Status Sheet',
     namaTab: 'Nama Tab',
     dicipta: 'Dicipta Baharu',
     disemaiPengurusPertama: 'Pengurus Pertama Disemai',
@@ -877,7 +887,7 @@ function humanizeTaskKey_(key) {
     scriptId: 'Script ID',
     deploymentId: 'Deployment ID',
     enabled: 'Status Aktif',
-    debugMode: 'Mod Debug',
+    debugMode: 'Mod Nyahpepijat',
     updated: 'Dikemas Kini',
     count: 'Bilangan',
     total: 'Jumlah',
@@ -1257,27 +1267,27 @@ function menuRunOwnerRelayStatusCheck() {
 }
 
 function menuEnableOwnerRelayDebugMode() {
-  showBackendTaskResult_('Debug Mode ON', runEnableOwnerRelayDebugMode());
+  showBackendTaskResult_('Aktifkan Mod Nyahpepijat', runEnableOwnerRelayDebugMode());
 }
 
 function menuDisableOwnerRelayDebugMode() {
-  showBackendTaskResult_('Debug Mode OFF', runDisableOwnerRelayDebugMode());
+  showBackendTaskResult_('Nyahaktifkan Mod Nyahpepijat', runDisableOwnerRelayDebugMode());
 }
 
 function menuRunRefreshAllUserCaches() {
-  showBackendTaskResult_('Refresh Semua User Cache', runRefreshAllUserCachesAsAdmin());
+  showBackendTaskResult_('Segarkan Semua Cache Pengguna', runRefreshAllUserCachesAsAdmin());
 }
 
 function menuRunRefreshAllCaches() {
-  showBackendTaskResult_('Refresh Semua Cache Sistem', runRefreshAllCachesAsAdmin());
+  showBackendTaskResult_('Segarkan Semua Cache Sistem', runRefreshAllCachesAsAdmin());
 }
 
 function menuRunAuditTeacherPrivateSheetSharing() {
-  showBackendTaskResult_('Audit Share Sheet Peribadi Guru', runAuditTeacherPrivateSheetSharingAsAdmin());
+  showBackendTaskResult_('Audit Perkongsian Sheet Peribadi Guru', runAuditTeacherPrivateSheetSharingAsAdmin());
 }
 
 function menuRunSetupQueueSystemComplete() {
-  showBackendTaskResult_('Setup Queue System', runSetupQueueSystemCompleteAsAdmin());
+  showBackendTaskResult_('Sediakan Sistem Queue', runSetupQueueSystemCompleteAsAdmin());
 }
 
 function menuRunManualProcessAllQueues() {
@@ -1311,7 +1321,7 @@ function menuBukaWebAppNizom() {
   if (!semakOAuthDanBukaPanduanJikaPerlu_()) return;
   let url = '';
   try {
-    const sys = typeof getSystemInfo === 'function' ? getSystemInfo(true) : null;
+    const sys = typeof getSystemInfo_ === 'function' ? getSystemInfo_(true) : null;
     url = (sys && sys.webapp_url) || '';
   } catch (e) {}
   if (!url) {
@@ -1413,14 +1423,14 @@ function menuInisialisasiSheetSistem() {
   try {
     ensurePemilikAtauPengurusBootstrap_();
     const res = inisialisasiSheetSistemLengkap_({});
-    showBackendTaskResult_('Jana / Lengkapkan 5 Tabsheet Sheet Sistem', res);
+    showBackendTaskResult_('Jana / Lengkapkan 5 Lembaran Sheet Sistem', res);
   } catch (err) {
     const msg = String((err && err.message) || err || '');
     if (msg.indexOf('OAUTH_TIDAK_LENGKAP') !== -1 && typeof paparPanduanTetapanSemulaOAuth_ === 'function') {
       paparPanduanTetapanSemulaOAuth_('sheet');
       return;
     }
-    showBackendTaskResult_('Jana / Lengkapkan 5 Tabsheet Sheet Sistem', { success: false, error: msg });
+    showBackendTaskResult_('Jana / Lengkapkan 5 Lembaran Sheet Sistem', { success: false, error: msg });
   }
 }
 
@@ -1593,7 +1603,7 @@ function setupOwnerRelayDeploymentAuto_(optionsJson, userInfoFromToken) {
 
     const result = setupOwnerRelayDeployment_(ownerRelayUrl);
     if (!result.success) {
-      throw new Error(result.error || 'Gagal mendaftarkan owner relay URL dari sheet.');
+      throw new Error(result.error || 'Gagal mendaftarkan URL owner relay daripada Sheet.');
     }
 
     return {
@@ -1602,7 +1612,7 @@ function setupOwnerRelayDeploymentAuto_(optionsJson, userInfoFromToken) {
       error: null,
     };
   } catch (error) {
-    logOwnerRelayEvent_('ERROR', 'Penyegerakan manual owner relay URL gagal', {
+    logOwnerRelayEvent_('ERROR', 'Penyegerakan manual URL owner relay gagal', {
       error: String(error && error.message ? error.message : error),
     });
     return {
@@ -1660,7 +1670,7 @@ function setupOwnerRelayDeployment_(ownerRelayUrl) {
       error: null,
     };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat setup owner relay: ' + error.message };
+    return { success: false, data: null, error: 'Ralat menyediakan owner relay: ' + error.message };
   }
 }
 
@@ -1679,6 +1689,11 @@ function setupOwnerRelayDeployment(ownerRelayUrl) {
 function validateOwnerRelayAccess_(userInfo, operation) {
   if (!userInfo || !userInfo.authorized) {
     throw new Error('Akses Ditolak. Pengguna tidak sah.');
+  }
+  const allowInactiveReadOnlyOps =
+    operation === 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE' || operation === 'GET_SCHOOL_LOGO_DATA_URL';
+  if (!userInfo.aktif && !allowInactiveReadOnlyOps) {
+    throw new Error('Akses Ditolak. Akaun pengguna tidak aktif.');
   }
 
   const canViewPantau = canUserViewPantau_(userInfo);
@@ -1700,7 +1715,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
       }
       break;
     case 'SAVE_PANTAU_ONTIME_SETTINGS':
-      if (!userInfo.ia_pentadbir_sekolah && !userInfo.ia_pengurus_nizom) {
+      if (userInfo.ia_pelawat || (!userInfo.ia_pentadbir_sekolah && !userInfo.ia_pengurus_nizom)) {
         throw new Error(
           'Akses Ditolak. Hanya Pentadbir Sekolah atau Pengurus nizom dibenarkan mengubah tetapan ketepatan masa penghantaran RPH.',
         );
@@ -1726,22 +1741,24 @@ function validateOwnerRelayAccess_(userInfo, operation) {
       break;
     case 'CHECK_FILE_EXISTS':
     case 'GENERATE_RPH_DOC':
+    case 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE':
+    case 'GET_RPH_IMAGE_DATA_URL_SELF_SERVICE':
+    case 'GET_SCHOOL_LOGO_DATA_URL':
+    case 'GET_CUTI_LIST':
+    case 'HYDRATE_SESI_CACHE':
+    case 'GET_LANGUAGE_PERKARA_CONFIG':
+      break;
     case 'SEND_RPH_EMAIL':
     case 'GET_MY_RPH_SYNC_HASHES':
     case 'SYNC_MY_RPH_WEEK_NOW':
     case 'CLASSROOM_GET_STUDENTS_BY_CLASSES':
     case 'SAVE_PROFILE_SELF_SERVICE':
     case 'UPLOAD_PROFILE_PHOTO_SELF_SERVICE':
-    case 'GET_PROFILE_PHOTO_DATA_URL_SELF_SERVICE':
     case 'UPLOAD_RPH_IMAGE_SELF_SERVICE':
-    case 'GET_RPH_IMAGE_DATA_URL_SELF_SERVICE':
     case 'UPLOAD_RPH_DOC_SELF_SERVICE':
     case 'DELETE_RPH_DOC_SELF_SERVICE':
     case 'CLONE_RPH_IMAGES_TO_SESSION':
-    case 'GET_SCHOOL_LOGO_DATA_URL':
-    case 'GET_CUTI_LIST':
     case 'GET_TEACHER_RPH_CONTEXT':
-    case 'HYDRATE_SESI_CACHE':
     case 'PANITIA_GET_SUBJECTS':
     case 'PANITIA_GET_SUBJECT_DETAILS':
     case 'PANITIA_CREATE_SUBJECT':
@@ -1768,11 +1785,13 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'GET_STUDENT_EMAIL_MAP':
     case 'EMEL_LAPORAN_GET_QUOTA_INFO':
     case 'EMEL_LAPORAN_GET_HISTORY':
-    case 'GET_LANGUAGE_PERKARA_CONFIG':
     case 'CALENDAR_ENSURE_AND_SYNC_TEACHER':
     case 'CALENDAR_SYNC_SINGLE_TEACHER':
     case 'CALENDAR_UNSUBSCRIBE_TEACHER':
     case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
+      if (userInfo.ia_pelawat) {
+        throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan melaksanakan operasi ini.');
+      }
       break;
     case 'SAVE_ARAS_KELAS':
       if (!(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
@@ -1806,7 +1825,7 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'REKOD_MURID_GET_PBD':
     case 'REKOD_MURID_GET_PELAPORAN':
     case 'REKOD_MURID_GET_EMEL_PREVIEW':
-      if (!userInfo.aktif || userInfo.ia_pelawat) {
+      if (userInfo.ia_pelawat) {
         throw new Error(
           'Akses Ditolak. Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul nizom Rekod Murid.',
         );
@@ -1935,13 +1954,13 @@ function issueOwnerRelayToken_(userInfo, operation, sesi) {
   // PropertiesService is guaranteed consistent across both UI and Owner Relay deployments
   try {
     PropertiesService.getScriptProperties().setProperty(tokenKey, tokenJson);
-    logOwnerRelayEvent_('INFO', 'Owner relay token stored in Properties', {
+    logOwnerRelayEvent_('INFO', 'Token owner relay disimpan dalam Properties', {
       tokenId: token.substring(0, 8),
       operation: operation,
       expiresInSeconds: OWNER_RELAY_TOKEN_TTL_SECONDS,
     });
   } catch (propsErr) {
-    logOwnerRelayEvent_('WARN', 'Failed to store token in Properties, using Cache only', {
+    logOwnerRelayEvent_('WARN', 'Gagal menyimpan token dalam Properties; hanya menggunakan Cache', {
       error: propsErr.toString(),
     });
   }
@@ -1977,13 +1996,13 @@ function consumeOwnerRelayToken_(token, operation) {
     try {
       rawPayload = String(PropertiesService.getScriptProperties().getProperty(tokenKey) || '');
       if (rawPayload) {
-        logOwnerRelayEvent_('INFO', 'Owner relay token verified from Properties', {
+        logOwnerRelayEvent_('INFO', 'Token owner relay disahkan daripada Properties', {
           tokenId: cleanToken.substring(0, 8),
           operation: operation,
         });
       }
     } catch (propsErr) {
-      logOwnerRelayEvent_('WARN', 'Properties lookup failed, trying Cache', {
+      logOwnerRelayEvent_('WARN', 'Carian Properties gagal; mencuba Cache', {
         error: propsErr.toString(),
       });
     }
@@ -1992,7 +2011,7 @@ function consumeOwnerRelayToken_(token, operation) {
     if (!rawPayload) {
       rawPayload = CacheService.getScriptCache().get(tokenKey);
       if (rawPayload) {
-        logOwnerRelayEvent_('INFO', 'Owner relay token verified from Cache (fallback)', {
+        logOwnerRelayEvent_('INFO', 'Token owner relay disahkan daripada Cache (sandaran)', {
           tokenId: cleanToken.substring(0, 8),
           operation: operation,
         });
@@ -2005,13 +2024,13 @@ function consumeOwnerRelayToken_(token, operation) {
       try {
         rawPayload = String(PropertiesService.getScriptProperties().getProperty(tokenKey) || '');
       } catch (retryPropsErr) {
-        logOwnerRelayEvent_('WARN', 'Retry Properties lookup failed', { error: String(retryPropsErr) });
+        logOwnerRelayEvent_('WARN', 'Cuba semula carian Properties gagal', { error: String(retryPropsErr) });
       }
       if (!rawPayload) {
         rawPayload = CacheService.getScriptCache().get(tokenKey);
       }
       if (rawPayload) {
-        logOwnerRelayEvent_('INFO', 'Owner relay token verified on retry lookup', {
+        logOwnerRelayEvent_('INFO', 'Token owner relay disahkan semasa carian cuba semula', {
           tokenId: cleanToken.substring(0, 8),
           operation: operation,
         });
@@ -2028,7 +2047,7 @@ function consumeOwnerRelayToken_(token, operation) {
       try {
         PropertiesService.getScriptProperties().deleteProperty(tokenKey);
       } catch (e) {
-        logOwnerRelayEvent_('WARN', 'Failed deleting expired token property', { error: String(e) });
+        logOwnerRelayEvent_('WARN', 'Gagal memadam sifat token yang telah tamat tempoh', { error: String(e) });
       }
       CacheService.getScriptCache().remove(tokenKey);
       throw new Error('Token owner relay telah luput atau tidak dijumpai.');
@@ -2042,7 +2061,7 @@ function consumeOwnerRelayToken_(token, operation) {
     if (tokenPayload.consumed) {
       const elapsedSinceConsume = new Date().getTime() - (tokenPayload.consumedAt || 0);
       if (elapsedSinceConsume < 30000 && tokenPayload.cachedResultJson) {
-        logOwnerRelayEvent_('WARN', 'Owner relay token retry detected within grace window', {
+        logOwnerRelayEvent_('WARN', 'Cuba semula token owner relay dikesan dalam tempoh kelonggaran', {
           tokenId: cleanToken.substring(0, 8),
           operation: operation,
           elapsedMs: elapsedSinceConsume,
@@ -2118,7 +2137,7 @@ function apiGetOwnerRelayBootstrap(operation) {
     const bootstrap = issueOwnerRelayToken_(userInfo, String(operation || '').trim());
     return { success: true, data: bootstrap, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat owner relay bootstrap: ' + error.message };
+    return { success: false, data: null, error: 'Ralat permulaan owner relay: ' + error.message };
   }
 }
 
@@ -2164,7 +2183,7 @@ function getOwnerRelayStatus_(userInfoFromToken) {
         errMsg.indexOf('requested') !== -1
       ) {
         hasSheetAccessError = true;
-        console.warn('Permission denied accessing master sheet for owner relay URL:', errMsg);
+        console.warn('Kebenaran ditolak semasa mengakses Sheet Sistem untuk URL owner relay:', errMsg);
       } else {
         throw sheetError;
       }
@@ -2185,7 +2204,7 @@ function getOwnerRelayStatus_(userInfoFromToken) {
         errMsg.indexOf('requested') !== -1
       ) {
         hasSheetAccessError = true;
-        console.warn('Permission denied accessing master sheet for UI deployment status:', errMsg);
+        console.warn('Kebenaran ditolak semasa mengakses Sheet Sistem untuk status deployment UI:', errMsg);
       } else {
         throw uiError;
       }
@@ -2210,14 +2229,14 @@ function getOwnerRelayStatus_(userInfoFromToken) {
     const warnings = [];
     if (!configured) {
       warnings.push(
-        'URL owner relay belum diset. Isi owner_relay_url di TetapanAsas dan jalankan penyegerakan manual dari menu admin atau Urusnizom.',
+        'URL owner relay belum disetkan. Isi owner_relay_url di TetapanAsas dan jalankan penyegerakan manual daripada menu pentadbir atau Urusnizom.',
       );
     }
     if (configured && !urlValid) {
       warnings.push('URL owner relay tidak mematuhi format /exec Apps Script yang sah.');
     }
     if (looksLikeDevUrl) {
-      warnings.push('URL /dev dikesan. Gunakan URL production /exec.');
+      warnings.push('URL /dev dikesan. Gunakan URL pengeluaran /exec.');
     }
     if (ownerRelaySheetUrl && propertyUrl && ownerRelaySheetUrl !== propertyUrl) {
       warnings.push(
@@ -2225,12 +2244,14 @@ function getOwnerRelayStatus_(userInfoFromToken) {
       );
     }
     if (!uiDeploymentStatus.configured) {
-      warnings.push('URL UI Web App (webapp_url) belum diset di TetapanAsas.');
+      warnings.push('URL UI Web App (webapp_url) belum ditetapkan di TetapanAsas.');
     } else if (!uiDeploymentStatus.urlValid) {
       warnings.push('URL UI Web App (webapp_url) di TetapanAsas tidak sah.');
     }
     if (!masterSheetId) {
-      warnings.push('MASTER_SHEET_ID belum disimpan. Jalankan refresh cache/runtime maintenance selepas redeploy.');
+      warnings.push(
+        'MASTER_SHEET_ID belum disimpan. Jalankan penyegaran cache/penyelenggaraan runtime selepas deployment semula.',
+      );
     }
     if (hasSheetAccessError) {
       warnings.push(
@@ -2241,7 +2262,7 @@ function getOwnerRelayStatus_(userInfoFromToken) {
     let sysInfo = {};
     let sesiReg = {};
     try {
-      sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) || {} : {};
+      sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) || {} : {};
     } catch (sysErr) {
       warnings.push(`Gagal membaca info sistem: ${sysErr.message}`);
     }
@@ -2414,7 +2435,7 @@ function callOwnerRelayWebApp_(url, requestBody, operation) {
         urlUsed: fetchUrl,
       };
 
-      logOwnerRelayEvent_('INFO', 'Owner relay HTTP attempt', {
+      logOwnerRelayEvent_('INFO', 'Percubaan HTTP owner relay', {
         operation: operation,
         attempt: attempt.name,
         urlUsed: fetchUrl,
@@ -2504,7 +2525,7 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
         responseText.indexOf('accounts.google.com') !== -1 ||
         responseText.indexOf('<!DOCTYPE html>') === 0;
 
-      logOwnerRelayEvent_('ERROR', 'Owner relay auth ditolak', {
+      logOwnerRelayEvent_('ERROR', 'Pengesahan owner relay ditolak', {
         operation: operation,
         url: bootstrap.url,
         statusCode: statusCode,
@@ -2519,7 +2540,7 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
           error:
             'Owner relay mengembalikan halaman log masuk (HTTP ' +
             statusCode +
-            '). Semak deployment owner relay: Execute as = Me (owner), Who has access = Anyone, deployment mesti guna manifest owner relay khas, dan gunakan URL /exec deployment OWNER yang aktif.',
+            '). Semak deployment owner relay: Execute as = Me (owner), Who has access = Anyone, deployment mesti menggunakan manifest owner relay khas dan URL /exec deployment OWNER yang aktif.',
         };
       }
 
@@ -2531,7 +2552,7 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
     }
 
     if (statusCode < 200 || statusCode >= 300) {
-      logOwnerRelayEvent_('ERROR', 'Owner relay HTTP bukan 2xx', {
+      logOwnerRelayEvent_('ERROR', 'HTTP owner relay bukan 2xx', {
         operation: operation,
         url: bootstrap.url,
         statusCode: statusCode,
@@ -2546,7 +2567,7 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
     }
 
     if (!responseData) {
-      logOwnerRelayEvent_('ERROR', 'Owner relay respons bukan JSON', {
+      logOwnerRelayEvent_('ERROR', 'Respons owner relay bukan JSON', {
         operation: operation,
         statusCode: statusCode,
         attempt: relayResult.attemptName,
@@ -2566,12 +2587,14 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
       const errStr = String(responseData.error || '');
       const isTokenError = errStr.indexOf('Token owner relay') !== -1 || errStr.indexOf('Token telah luput') !== -1;
       if (isTokenError && !payload._isTokenRetry) {
-        logOwnerRelayEvent_('WARN', 'Auto-retrying relay operation with fresh token', { operation: operation });
+        logOwnerRelayEvent_('WARN', 'Operasi relay dicuba semula secara automatik dengan token baharu', {
+          operation: operation,
+        });
         payload._isTokenRetry = true;
-        return apiRelayOwnerOperation(JSON.stringify(payload), userInfoJsonOptional);
+        return apiRelayOwnerOperation(JSON.stringify(payload));
       }
 
-      logOwnerRelayEvent_('ERROR', 'Owner relay operasi gagal diproses', {
+      logOwnerRelayEvent_('ERROR', 'Operasi owner relay gagal diproses', {
         operation: operation,
         statusCode: statusCode,
         attempt: relayResult.attemptName,
@@ -2598,7 +2621,7 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
       /timed out|timeout|address unavailable|deadline exceeded|exceeded maximum execution time/i.test(errorMessage);
 
     if (isTimeoutError) {
-      logOwnerRelayEvent_('ERROR', 'Owner relay HTTP timeout', {
+      logOwnerRelayEvent_('ERROR', 'HTTP owner relay tamat masa', {
         operation: operation,
         error: errorMessage,
       });
@@ -2620,23 +2643,23 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
       errorMessage.indexOf('requested document') !== -1;
 
     if (isPermissionError) {
-      logOwnerRelayEvent_('ERROR', 'Owner relay owner spreadsheet permission denied', {
+      logOwnerRelayEvent_('ERROR', 'Kebenaran Sheet Sistem owner relay ditolak', {
         error: errorMessage,
-        context: 'This typically means the owner relay deployment owner does not have access to the master spreadsheet',
+        context: 'Pemilik deployment owner relay biasanya tidak mempunyai akses ke Sheet Sistem',
       });
       return {
         success: false,
         data: null,
         error:
-          'Akses spreadsheet ditolak dalam owner relay context. Pastikan owner deployment mempunyai akses ke master spreadsheet. Details: ' +
+          'Akses Sheet ditolak dalam konteks owner relay. Pastikan deployment owner mempunyai akses ke Sheet Sistem. Butiran: ' +
           errorMessage,
       };
     }
 
-    logOwnerRelayEvent_('ERROR', 'Ralat relay owner server-side', {
+    logOwnerRelayEvent_('ERROR', 'Ralat relay owner di sebelah pelayan', {
       error: errorMessage,
     });
-    return { success: false, data: null, error: 'Ralat relay owner server-side: ' + errorMessage };
+    return { success: false, data: null, error: 'Ralat relay owner di sebelah pelayan: ' + errorMessage };
   }
 }
 
@@ -2679,7 +2702,7 @@ function getTeacherSheetIdFromMasterAsOwner_(teacherEmail, sesi) {
 
     return null;
   } catch (error) {
-    Logger.log('SYNC ERROR in getTeacherSheetIdFromMasterAsOwner_: ' + error.toString());
+    Logger.log('RALAT PENYERAGAMAN dalam getTeacherSheetIdFromMasterAsOwner_: ' + error.toString());
     return null;
   }
 }
@@ -2699,7 +2722,7 @@ function getTeacherSheetRPHAsOwner_(teacherEmail, sesi) {
     }
     return sheet;
   } catch (error) {
-    Logger.log('SYNC ERROR: Failed to open teacher sheet - ' + error.toString());
+    Logger.log('RALAT PENYERAGAMAN: Gagal membuka Sheet guru - ' + error.toString());
     return null;
   }
 }
@@ -2727,7 +2750,7 @@ function getTeacherFolderIdFromMasterAsOwner_(teacherEmail, sesi) {
 
     return null;
   } catch (error) {
-    Logger.log('SYNC ERROR in getTeacherFolderIdFromMasterAsOwner_: ' + error.toString());
+    Logger.log('RALAT PENYERAGAMAN dalam getTeacherFolderIdFromMasterAsOwner_: ' + error.toString());
     return null;
   }
 }
@@ -2738,7 +2761,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
 
   const cleanActorEmail = String(actorEmail || '').trim();
   if (!cleanActorEmail) {
-    throw new Error('Emel pengesah tidak sah untuk batch verification.');
+    throw new Error('Emel pengesah tidak sah untuk pengesahan berkelompok.');
   }
 
   if (!Array.isArray(batchItems) || batchItems.length === 0) {
@@ -2747,7 +2770,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
       sesi: targetSesi,
       totalProcessed: 0,
       batchResults: [],
-      message: 'Tiada RPH untuk disahkan dalam batch.',
+      message: 'Tiada RPH untuk disahkan secara berkelompok.',
       metrics: { duration_ms: 0, success_rate: 'N/A', failed_count: 0 },
     };
   }
@@ -2758,105 +2781,120 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
   const syncPayloadByTeacher = {};
 
   try {
-    const sheet = getContainerSheetRPH(targetSesi);
-    const masterData = sheet.getDataRange().getValues();
-    if (!masterData || masterData.length < 2) {
-      throw new Error('Sheet Sesi RPH-' + targetSesi + ' kosong atau tidak terbaca.');
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) {
+      throw new Error('Sistem sibuk memproses pengesahan RPH. Sila cuba sebentar lagi.');
     }
-
-    const masterRPHMap = {};
-    const masterRows = masterData.slice(1);
-    masterRows.forEach((row, idx) => {
-      const rphId = String(row[0] || '').trim();
-      if (rphId) {
-        masterRPHMap[rphId] = {
-          rowNumber: idx + 2,
-          teacherEmail: String(row[2] || '')
-            .trim()
-            .toLowerCase(),
-          data: row,
-        };
-      }
-    });
-
-    const masterUpdates = [];
-
-    batchItems.forEach(item => {
-      const rphId = String(item.rphId || '').trim();
-      if (!rphId) {
-        failedCount++;
-        batchResults.push({
-          rphId: rphId,
-          success: false,
-          message: 'RPH ID kosong atau tidak sah',
-          verified: false,
-          synced: false,
-        });
-        return;
+    try {
+      const sheet = getContainerSheetRPH(targetSesi);
+      const masterData = sheet.getDataRange().getValues();
+      if (!masterData || masterData.length < 2) {
+        throw new Error('Sheet Sesi RPH-' + targetSesi + ' kosong atau tidak terbaca.');
       }
 
-      if (!masterRPHMap[rphId]) {
-        failedCount++;
-        batchResults.push({
-          rphId: rphId,
-          success: false,
-          message: 'RPH tidak dijumpai di Sheet Sesi RPH-' + targetSesi,
-          verified: false,
-          synced: false,
-        });
-        return;
-      }
-
-      const mapEntry = masterRPHMap[rphId];
-      const shouldVerify = !!item.shouldVerify;
-      const verificationDate = shouldVerify ? new Date() : '';
-      const verifierEmail = shouldVerify ? cleanActorEmail : '';
-
-      masterUpdates.push({
-        rowNum: mapEntry.rowNumber,
-        rphId: rphId,
-        teacherEmail: mapEntry.teacherEmail,
-        shouldVerify: shouldVerify,
-        verificationDate: verificationDate,
-        verifierEmail: verifierEmail,
+      const masterRPHMap = {};
+      const masterRows = masterData.slice(1);
+      masterRows.forEach((row, idx) => {
+        const rphId = String(row[0] || '').trim();
+        if (rphId) {
+          masterRPHMap[rphId] = {
+            rowNumber: idx + 2,
+            teacherEmail: String(row[2] || '')
+              .trim()
+              .toLowerCase(),
+            data: row,
+          };
+        }
       });
 
-      if (!syncPayloadByTeacher[mapEntry.teacherEmail]) {
-        syncPayloadByTeacher[mapEntry.teacherEmail] = [];
-      }
-      syncPayloadByTeacher[mapEntry.teacherEmail].push({
-        id: rphId,
-        verified: shouldVerify,
-        emel_pengesah: verifierEmail,
-        tarikh_pengesahan: shouldVerify ? verificationDate.toISOString() : '',
+      const masterUpdates = [];
+      const seenBatchIds = new Set();
+
+      batchItems.forEach(item => {
+        const rphId = String(item.rphId || '').trim();
+        if (!rphId) {
+          failedCount++;
+          batchResults.push({
+            rphId: rphId,
+            success: false,
+            message: 'RPH ID kosong atau tidak sah',
+            verified: false,
+            synced: false,
+          });
+          return;
+        }
+        if (seenBatchIds.has(rphId)) {
+          return;
+        }
+        seenBatchIds.add(rphId);
+
+        if (!masterRPHMap[rphId]) {
+          failedCount++;
+          batchResults.push({
+            rphId: rphId,
+            success: false,
+            message: 'RPH tidak dijumpai di Sheet Sesi RPH-' + targetSesi,
+            verified: false,
+            synced: false,
+          });
+          return;
+        }
+
+        const mapEntry = masterRPHMap[rphId];
+        const shouldVerify = !!item.shouldVerify;
+        const verificationDate = shouldVerify ? new Date() : '';
+        const verifierEmail = shouldVerify ? cleanActorEmail : '';
+
+        masterUpdates.push({
+          rowNum: mapEntry.rowNumber,
+          rphId: rphId,
+          teacherEmail: mapEntry.teacherEmail,
+          shouldVerify: shouldVerify,
+          verificationDate: verificationDate,
+          verifierEmail: verifierEmail,
+        });
       });
-    });
 
-    for (let i = 0; i < masterUpdates.length; i++) {
-      const update = masterUpdates[i];
-      try {
-        sheet.getRange(update.rowNum, 13, 1, 2).setValues([[update.verificationDate, update.verifierEmail]]);
+      const succeededUpdates = [];
+      for (let i = 0; i < masterUpdates.length; i++) {
+        const update = masterUpdates[i];
+        try {
+          sheet.getRange(update.rowNum, 13, 1, 2).setValues([[update.verificationDate, update.verifierEmail]]);
 
-        successCount++;
-        batchResults.push({
-          rphId: update.rphId,
-          success: true,
-          message: update.shouldVerify ? 'RPH berjaya disahkan' : 'Pengesahan RPH dibatalkan',
-          verified: update.shouldVerify,
-          verifiedAt: update.shouldVerify ? update.verificationDate.toISOString() : '',
-          verifierEmail: update.verifierEmail,
-          synced: false,
-        });
-      } catch (execErr) {
-        failedCount++;
-        batchResults.push({
-          rphId: update.rphId,
-          success: false,
-          message: 'Gagal menyimpan di Sheet Sesi: ' + execErr.message,
-          verified: false,
-          synced: false,
-        });
+          successCount++;
+          succeededUpdates.push(update);
+          if (!syncPayloadByTeacher[update.teacherEmail]) {
+            syncPayloadByTeacher[update.teacherEmail] = [];
+          }
+          syncPayloadByTeacher[update.teacherEmail].push({
+            id: update.rphId,
+            verified: update.shouldVerify,
+            emel_pengesah: update.verifierEmail,
+            tarikh_pengesahan: update.shouldVerify ? update.verificationDate.toISOString() : '',
+          });
+          batchResults.push({
+            rphId: update.rphId,
+            success: true,
+            message: update.shouldVerify ? 'RPH berjaya disahkan' : 'Pengesahan RPH dibatalkan',
+            verified: update.shouldVerify,
+            verifiedAt: update.shouldVerify ? update.verificationDate.toISOString() : '',
+            verifierEmail: update.verifierEmail,
+            synced: false,
+          });
+        } catch (execErr) {
+          failedCount++;
+          batchResults.push({
+            rphId: update.rphId,
+            success: false,
+            message: 'Gagal menyimpan di Sheet Sesi: ' + execErr.message,
+            verified: false,
+            synced: false,
+          });
+        }
       }
+      SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
     }
 
     const privateSheetSyncResults = {};
@@ -2880,7 +2918,9 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
           }
         });
       } catch (syncErr) {
-        Logger.log('[BATCH_VERIFY] WARNING: Private sheet sync failed for ' + teacherEmail + ': ' + syncErr.toString());
+        Logger.log(
+          '[BATCH_VERIFY] AMARAN: Penyeragaman Sheet peribadi gagal bagi ' + teacherEmail + ': ' + syncErr.toString(),
+        );
         privateSheetSyncResults[teacherEmail] = {
           success: false,
           error: syncErr.toString(),
@@ -2895,17 +2935,20 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
       const allWeeksList =
         typeof processCalendarWeeks === 'function' ? processCalendarWeeks(true, true, targetSesi) || [] : [];
       const affectedWeekVals = {};
-      masterUpdates.forEach(upd => {
+      const targetUpdatesForCache = succeededUpdates;
+      targetUpdatesForCache.forEach(upd => {
         const rowObj = masterRPHMap[upd.rphId];
         if (rowObj && rowObj.data) {
           const rDate = rowObj.data[3];
-          const dObj = rDate instanceof Date ? rDate : new Date(rDate);
-          if (!isNaN(dObj.getTime())) {
+          const parseFn = typeof parsePantauDateToLocalNoon_ === 'function' ? parsePantauDateToLocalNoon_ : null;
+          const dObj = parseFn ? parseFn(rDate, false) : rDate instanceof Date ? new Date(rDate.getTime()) : new Date(rDate);
+          if (dObj && !isNaN(dObj.getTime())) {
             dObj.setHours(12, 0, 0, 0);
             const mWeek = allWeeksList.find(w => {
-              const ws = new Date(w.startDate);
+              const ws = parseFn ? parseFn(w.startDate || w.weekStart, false) : new Date(w.startDate || w.weekStart);
+              const we = parseFn ? parseFn(w.endDate || w.weekEnd, true) : new Date(w.endDate || w.weekEnd);
+              if (!ws || !we || isNaN(ws.getTime()) || isNaN(we.getTime())) return false;
               ws.setHours(0, 0, 0, 0);
-              const we = new Date(w.endDate);
               we.setHours(23, 59, 59, 999);
               return dObj >= ws && dObj <= we;
             });
@@ -2939,7 +2982,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
         }
       });
     } catch (bCacheErr) {
-      Logger.log('WARNING: Batch verify cache update error: ' + bCacheErr.toString());
+      Logger.log('AMARAN: Ralat kemas kini cache pengesahan berkelompok: ' + bCacheErr.toString());
     }
 
     return {
@@ -2959,9 +3002,9 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
       },
     };
   } catch (error) {
-    Logger.log('[BATCH_VERIFY] FATAL ERROR: ' + error.toString());
+    Logger.log('[BATCH_VERIFY] RALAT MAUT: ' + error.toString());
     let elapsedMs = new Date().getTime() - startTime;
-    throw new Error('Batch verification gagal: ' + error.message + ' (selepas ' + elapsedMs + 'ms)');
+    throw new Error('Pengesahan berkelompok gagal: ' + error.message + ' (selepas ' + elapsedMs + 'ms)');
   }
 }
 
@@ -2972,18 +3015,18 @@ function syncVerificationToPrivateSheetAsOwner_(teacherEmail, rphList, sesi) {
     .trim()
     .toLowerCase();
   if (!cleanEmail) {
-    throw new Error('Email guru tidak sah untuk sync.');
+    throw new Error('Emel guru tidak sah untuk penyeragaman.');
   }
 
   if (!Array.isArray(rphList)) {
-    throw new Error('RPH list harus berupa array.');
+    throw new Error('Senarai RPH mestilah berbentuk tatasusunan.');
   }
 
   if (rphList.length === 0) {
     return {
       success: true,
       sesi: targetSesi,
-      message: 'Tiada RPH untuk di-sync.',
+      message: 'Tiada RPH untuk diseragamkan.',
       synced: 0,
       failed: 0,
       skipped: 0,
@@ -3007,7 +3050,7 @@ function syncVerificationToPrivateSheetAsOwner_(teacherEmail, rphList, sesi) {
 
     const privateData = privateSheet.getDataRange().getValues();
     if (!privateData || privateData.length === 0) {
-      throw new Error('Private sheet kosong atau tidak terbaca untuk guru: ' + cleanEmail);
+      throw new Error('Sheet peribadi kosong atau tidak terbaca untuk guru: ' + cleanEmail);
     }
 
     const privateRows = privateData.slice(1);
@@ -3069,22 +3112,22 @@ function syncVerificationToPrivateSheetAsOwner_(teacherEmail, rphList, sesi) {
       } catch (execErr) {
         failedCount++;
         Logger.log(
-          `syncVerificationToPrivateSheetAsOwner_ write error (row ${update.rowNumber}, id=${update.rphId}): ${execErr?.message || execErr}`,
+          `syncVerificationToPrivateSheetAsOwner_ ralat tulis (baris ${update.rowNumber}, id=${update.rphId}): ${execErr?.message || execErr}`,
         );
       }
     });
 
     let elapsedMs = new Date().getTime() - startTime;
     const summary =
-      'Pengesahan disync ke private sheet (' +
+      'Pengesahan diseragamkan ke Sheet peribadi (' +
       targetSesi +
       '): ' +
       syncedCount +
-      ' updated, ' +
+      ' dikemas kini, ' +
       skippedCount +
-      ' skipped, ' +
+      ' dilangkau, ' +
       failedCount +
-      ' failed';
+      ' gagal';
 
     return {
       success: failedCount === 0,
@@ -3100,9 +3143,11 @@ function syncVerificationToPrivateSheetAsOwner_(teacherEmail, rphList, sesi) {
       },
     };
   } catch (error) {
-    Logger.log('SYNC_VERIFICATION FAILED: ' + error.toString());
+    Logger.log('PENYERAGAMAN_PENGESAHAN GAGAL: ' + error.toString());
     let elapsedMs = new Date().getTime() - startTime;
-    throw new Error('Gagal segerak pengesahan ke private sheet: ' + error.message + ' (selepas ' + elapsedMs + 'ms)');
+    throw new Error(
+      'Gagal menyeragamkan pengesahan ke Sheet peribadi: ' + error.message + ' (selepas ' + elapsedMs + 'ms)',
+    );
   }
 }
 
@@ -3142,13 +3187,13 @@ function queueVerificationSyncAsOwner_(teacherEmail, rphList, sourceLabel, sesi)
     .trim()
     .toLowerCase();
   if (!cleanEmail) {
-    throw new Error('Email guru tidak sah untuk queue verification sync.');
+    throw new Error('Emel guru tidak sah untuk queue penyeragaman pengesahan.');
   }
 
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   const normalizedRphList = normalizeVerificationSyncPayload_(rphList);
   if (normalizedRphList.length === 0) {
-    throw new Error('Tiada RPH sah untuk queue verification sync.');
+    throw new Error('Tiada RPH sah untuk queue penyeragaman pengesahan.');
   }
 
   const timestamp = new Date().getTime();
@@ -3171,7 +3216,7 @@ function queueVerificationSyncAsOwner_(teacherEmail, rphList, sourceLabel, sesi)
     teacherEmail: cleanEmail,
     totalItems: normalizedRphList.length,
     createdAt: queuePayload.createdAt,
-    message: 'Sync pengesahan telah dimasukkan ke background queue.',
+    message: 'Penyeragaman pengesahan telah dimasukkan ke queue latar belakang.',
   };
 }
 
@@ -3183,7 +3228,7 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
   const normalizedRphList = normalizeVerificationSyncPayload_(rphList);
 
   if (!cleanEmail) {
-    throw new Error('Email guru tidak sah untuk segerak pengesahan.');
+    throw new Error('Emel guru tidak sah untuk menyeragamkan pengesahan.');
   }
   if (normalizedRphList.length === 0) {
     throw new Error('Tiada RPH sah untuk segerak pengesahan.');
@@ -3199,7 +3244,7 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
         source: sourceLabel,
         direct: directResult,
         queue: null,
-        message: 'Sync pengesahan direct berjaya.',
+        message: 'Penyeragaman pengesahan terus berjaya.',
       };
     }
 
@@ -3216,7 +3261,7 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
       source: sourceLabel,
       direct: directResult,
       queue: queueResult,
-      message: 'Sync direct separa/gagal; retry telah dimasukkan ke queue.',
+      message: 'Penyeragaman terus separa/gagal; cubaan semula telah dimasukkan ke queue.',
     };
   } catch (error) {
     const queuedFallback = queueVerificationSyncAsOwner_(
@@ -3235,7 +3280,7 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
         error: String(error && error.message ? error.message : error),
       },
       queue: queuedFallback,
-      message: 'Sync direct gagal; fallback queue telah dibuat.',
+      message: 'Penyeragaman terus gagal; queue sandaran telah dibuat.',
     };
   }
 }
@@ -3253,7 +3298,7 @@ function getVerificationSyncQueueEntries_(allPropsOptional) {
       try {
         queueEntries.push({ key: key, data: JSON.parse(allProps[key]) });
       } catch (error) {
-        Logger.log('QUEUE_VERIFYSYNC parse error for ' + key + ': ' + error.toString());
+        Logger.log('Ralat huraian QUEUE_VERIFYSYNC bagi ' + key + ': ' + error.toString());
       }
     }
   }
@@ -3269,7 +3314,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('QUEUE_VERIFYSYNC: lock unavailable, skip cycle.');
+      Logger.log('QUEUE_VERIFYSYNC: kunci tidak tersedia, kitaran dilangkau.');
     }
     return {
       type: 'verification_sync',
@@ -3316,7 +3361,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
           !entry.data.teacherEmail ||
           !Array.isArray(entry.data.rphList)
         ) {
-          throw new Error('Struktur entri queue verification sync tidak sah atau rosak.');
+          throw new Error('Struktur entri queue penyeragaman pengesahan tidak sah atau rosak.');
         }
         logVerificationSyncTrace_('queue_process_item_start', {
           queueKey: entry.key,
@@ -3330,7 +3375,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
           entry.data.sesi || getDefaultSesi_(),
         );
         if (!syncResult.success) {
-          throw new Error(syncResult.message || 'Sync verification queue item tidak berjaya sepenuhnya.');
+          throw new Error(syncResult.message || 'Item queue penyeragaman pengesahan tidak berjaya sepenuhnya.');
         }
 
         props.deleteProperty(entry.key);
@@ -3343,7 +3388,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
       } catch (error) {
         result.errorCount++;
         const errMsg = String(error && error.message ? error.message : error);
-        Logger.log('QUEUE_VERIFYSYNC ERROR for ' + entry.key + ': ' + errMsg);
+        Logger.log('RALAT QUEUE_VERIFYSYNC bagi ' + entry.key + ': ' + errMsg);
         logVerificationSyncTrace_('queue_process_item_error', {
           queueKey: entry.key,
           teacherEmail: entry.data && entry.data.teacherEmail,
@@ -3359,11 +3404,11 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
             updatedData.status = 'failed';
             updatedData.failedAt = new Date().toISOString();
             result.failedCount++;
-            Logger.log('QUEUE_VERIFYSYNC DEAD-LETTER (max retries reached): ' + entry.key);
+            Logger.log('QUEUE_VERIFYSYNC DEAD-LETTER (had cuba semula dicapai): ' + entry.key);
           }
           props.setProperty(entry.key, JSON.stringify(updatedData));
         } catch (persistErr) {
-          Logger.log('QUEUE_VERIFYSYNC gagal mengemas kini status retry: ' + String(persistErr));
+          Logger.log('QUEUE_VERIFYSYNC gagal mengemas kini status cubaan semula: ' + String(persistErr));
         }
       }
     }
@@ -3385,7 +3430,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
 function debugCheckOwnerRelayContext(teacherEmail) {
   ensurePengurusNizomAccess_();
   if (!teacherEmail) {
-    return { error: 'teacherEmail required' };
+    return { error: 'Emel guru diperlukan' };
   }
 
   const result = {
@@ -3412,20 +3457,20 @@ function debugCheckOwnerRelayContext(teacherEmail) {
     };
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('OWNER RELAY CONTEXT DEBUG:');
+      Logger.log('NYAHPEPIJAT KONTEKS OWNER RELAY:');
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  MASTER_SHEET_ID: ' + (result.masterSheetId || 'NOT SET'));
+      Logger.log('  MASTER_SHEET_ID: ' + (result.masterSheetId || 'TIDAK DITETAPKAN'));
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  Current Spreadsheet: ' + result.currentSpreadsheet);
+      Logger.log('  Sheet Semasa: ' + result.currentSpreadsheet);
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  Lookup for ' + teacherEmail + ': ' + (sheetId || 'NOT FOUND'));
+      Logger.log('  Carian bagi ' + teacherEmail + ': ' + (sheetId || 'TIDAK DITEMUI'));
     }
   } catch (error) {
     result.error = error.message;
-    Logger.log('  ERROR: ' + error.message);
+    Logger.log('  RALAT: ' + error.message);
   }
 
   return result;
@@ -3446,7 +3491,7 @@ function debugCheckSetupComplete() {
     // Check 1: MASTER_SHEET_ID
     const masterSheetId = PropertiesService.getScriptProperties().getProperty('MASTER_SHEET_ID');
     result.checks.masterSheetId = {
-      value: masterSheetId || 'NOT SET',
+      value: masterSheetId || 'TIDAK DITETAPKAN',
       status: masterSheetId ? 'OK' : 'MISSING ⚠️',
     };
 
@@ -3496,26 +3541,26 @@ function debugCheckSetupComplete() {
       : 'INCOMPLETE ⚠️';
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('SETUP VERIFICATION:');
+      Logger.log('PENGESAHAN PENYEDIAAN:');
     }
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('  MASTER_SHEET_ID: ' + result.checks.masterSheetId.status);
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  SenaraiGuru: ' + result.checks.senaraiGuru.status + ' (' + totalTeachers + ' teachers)');
+      Logger.log('  SenaraiGuru: ' + result.checks.senaraiGuru.status + ' (' + totalTeachers + ' guru)');
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  Cache System: ' + (result.checks.cacheExample?.status || 'N/A'));
+      Logger.log('  Sistem Cache: ' + (result.checks.cacheExample?.status || 'TIADA'));
     }
     if (DEBUG_LOGS_ENABLED) {
       Logger.log('  Owner Relay: ' + result.checks.ownerRelay.status);
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('  Overall: ' + result.overallStatus);
+      Logger.log('  Keseluruhan: ' + result.overallStatus);
     }
   } catch (error) {
     result.error = error.message;
-    Logger.log('  ERROR: ' + error.message);
+    Logger.log('  RALAT: ' + error.message);
   }
 
   return result;
@@ -3614,7 +3659,7 @@ function getSchoolLogoDataUrlAsOwner_(fileId) {
       dataUrl: 'data:' + mime + ';base64,' + b64,
     };
   } catch (e) {
-    Logger.log('getSchoolLogoDataUrlAsOwner_ error: ' + e.toString());
+    Logger.log('getSchoolLogoDataUrlAsOwner_ ralat: ' + e.toString());
     return { success: false, message: 'Gagal memproses fail logo sekolah: ' + e.message };
   }
 }
@@ -3661,7 +3706,7 @@ function uploadSchoolLogoAsOwner_(payload) {
       folder = parents.next();
     }
   } catch (e) {
-    Logger.log('uploadSchoolLogoAsOwner_: Gagal mendapatkan parent folder Sheet Sistem: ' + e.toString());
+    Logger.log('uploadSchoolLogoAsOwner_: Gagal mendapatkan folder induk Sheet Sistem: ' + e.toString());
   }
 
   if (!folder) {
@@ -3688,7 +3733,7 @@ function uploadSchoolLogoAsOwner_(payload) {
   props.setProperty('ID_LOGO_SEKOLAH', fileId);
 
   try {
-    robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
+    robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
   } catch (e) {}
 
   let templateId = '';
@@ -3702,7 +3747,7 @@ function uploadSchoolLogoAsOwner_(payload) {
 
   try {
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
   } catch (cacheErr) {}
 
   return {
@@ -3719,7 +3764,7 @@ function getTeacherListAsOwner_(payload) {
   const targetSesi = p.sesi ? resolveValidSesi_(p.sesi) : getDefaultSesi_();
   const gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
 
-  const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) || {} : {};
+  const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) || {} : {};
   let allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
   if (targetSesi && allSessions.indexOf(targetSesi) === -1) {
     allSessions = allSessions.concat([targetSesi]);
@@ -3869,7 +3914,7 @@ function getAISettingsAsOwner_() {
     }
   }
 
-  // Pastikan tabsheet AIPrompt berformat 4 lajur dan baca gesaan penuh
+  // Pastikan Lembaran AIPrompt berformat 4 lajur dan baca gesaan penuh
   let gesaanMap = typeof loadAllAiGesaanConfig_ === 'function' ? loadAllAiGesaanConfig_(true) : {};
   try {
     const sheet = getSheetAIPrompt();
@@ -3887,13 +3932,14 @@ function getAISettingsAsOwner_() {
       gesaanMap = mergeGesaanMapWithDefaults_(sheetMap);
     }
   } catch (sheetErr) {
-    Logger.log('getAISettingsAsOwner_ sheet read warning: ' + sheetErr.toString());
+    Logger.log('getAISettingsAsOwner_ amaran baca lembaran: ' + sheetErr.toString());
   }
 
   const defs = typeof AI_DEFAULT_GESAAN_DEFINITIONS_ !== 'undefined' ? AI_DEFAULT_GESAAN_DEFINITIONS_ : [];
+  const langMetaList = typeof GEMINI_LIVE_GREETING_LANG_META_ !== 'undefined' ? GEMINI_LIVE_GREETING_LANG_META_ : [];
   const gesaanList = defs.map(def => {
     const current = gesaanMap[def.kod] || {};
-    return {
+    const baseItem = {
       kod: def.kod,
       tajuk: def.tajuk,
       placeholders: def.placeholders || [],
@@ -3902,6 +3948,27 @@ function getAISettingsAsOwner_() {
       gesaanUtamaLalai: def.gesaanUtamaLalai,
       arahanTambahan: String(current.arahanTambahan || ''),
     };
+    if (def.isMultilingualByLang && def.gesaanUtamaLalaiByLang) {
+      const parsedMulti =
+        typeof normalizeMultilingualGesaanValue_ === 'function' ?
+          normalizeMultilingualGesaanValue_(
+            current.gesaanUtamaByLang || current.gesaanUtama,
+            def.gesaanUtamaLalaiByLang,
+          )
+        : {
+            byLang: { ...def.gesaanUtamaLalaiByLang },
+            rawSerialized: def.gesaanUtamaLalai,
+          };
+      baseItem.isMultilingualByLang = true;
+      baseItem.langMeta = langMetaList;
+      baseItem.gesaanUtamaByLang = parsedMulti.byLang;
+      baseItem.gesaanUtamaLalaiByLang = { ...def.gesaanUtamaLalaiByLang };
+      baseItem.gesaanUtama =
+        typeof serializeMultilingualGesaanMap_ === 'function' ?
+          serializeMultilingualGesaanMap_(parsedMulti.byLang, def.gesaanUtamaLalaiByLang)
+        : parsedMulti.rawSerialized;
+    }
+    return baseItem;
   });
 
   const modelsConfig =
@@ -3918,8 +3985,7 @@ function getAISettingsAsOwner_() {
   const promptGenerate = (gesaanMap.handleGenerateAI && gesaanMap.handleGenerateAI.arahanTambahan) || '';
   const promptTranslate = (gesaanMap.handleTranslateDay && gesaanMap.handleTranslateDay.arahanTambahan) || '';
   const promptMerge = (gesaanMap.handleMergeProcess && gesaanMap.handleMergeProcess.arahanTambahan) || '';
-  const promptPanitia =
-    (gesaanMap.PANITIA_PROCESS_PERKARA_JSON && gesaanMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan) || '';
+  const promptPanitia = (gesaanMap.panitiaProsesPerkaraJson && gesaanMap.panitiaProsesPerkaraJson.arahanTambahan) || '';
 
   return {
     apiKeys: keys,
@@ -3935,120 +4001,134 @@ function getAISettingsAsOwner_() {
 }
 
 function updateTeacherAsOwner_(payload) {
-  const p = payload && typeof payload === 'object' ? payload : {};
-  const sheet = getSheetByNameSafe_('SenaraiGuru');
-  const data = sheet.getDataRange().getValues();
-  const targetEmail = String(p.email || '')
-    .trim()
-    .toLowerCase();
-  if (!targetEmail) throw new Error('Emel guru diperlukan.');
-
-  for (let i = 1; i < data.length; i++) {
-    if (
-      String(data[i][0] || '')
-        .trim()
-        .toLowerCase() === targetEmail
-    ) {
-      const rowIdx = i + 1;
-      const curRow = data[i];
-      const updatedCols = [
-        p.name !== undefined ? String(p.name || '').trim() : curRow[1],
-        p.panggilan !== undefined ? String(p.panggilan || '').trim() : curRow[2],
-        p.jawatan !== undefined ? String(p.jawatan || '').trim() : curRow[3],
-        p.sapaan !== undefined ? String(p.sapaan || '').trim() : curRow[4],
-      ];
-      if (!updatedCols[0]) throw new Error('Nama guru tidak boleh kosong.');
-      sheet.getRange(rowIdx, 2, 1, 4).setValues([updatedCols]);
-
-      let nextPengesah =
-        p.ia_pengesah_rph !== undefined ?
-          Boolean(p.ia_pengesah_rph)
-        : String(curRow[6] || '')
-            .trim()
-            .toLowerCase() === 'ya';
-      let nextPentadbir =
-        p.ia_pentadbir_sekolah !== undefined ?
-          Boolean(p.ia_pentadbir_sekolah)
-        : String(curRow[7] || '')
-            .trim()
-            .toLowerCase() === 'ya';
-      let nextPengurus =
-        p.ia_pengurus_nizom !== undefined ?
-          Boolean(p.ia_pengurus_nizom)
-        : String(curRow[8] || '')
-            .trim()
-            .toLowerCase() === 'ya';
-      let nextPelawat =
-        p.ia_pelawat !== undefined ?
-          Boolean(p.ia_pelawat)
-        : String(curRow[9] || '')
-            .trim()
-            .toLowerCase() === 'ya';
-
-      // Penguatkuasaan mutual exclusivity ia_pelawat
-      if (p.ia_pelawat === true) {
-        nextPengesah = false;
-        nextPentadbir = false;
-        nextPengurus = false;
-        nextPelawat = true;
-      } else if (p.ia_pengesah_rph === true || p.ia_pentadbir_sekolah === true || p.ia_pengurus_nizom === true) {
-        nextPelawat = false;
-      } else if (nextPelawat && (nextPengesah || nextPentadbir || nextPengurus)) {
-        nextPelawat = false;
-      }
-
-      // Halang membuang Pengurus nizom RPH terakhir
-      const wasPengurus =
-        String(curRow[8] || '')
-          .trim()
-          .toLowerCase() === 'ya';
-      if (wasPengurus && !nextPengurus) {
-        let otherPengurusCount = 0;
-        for (let k = 1; k < data.length; k++) {
-          if (k === i) continue;
-          if (
-            String(data[k][8] || '')
-              .trim()
-              .toLowerCase() === 'ya'
-          )
-            otherPengurusCount++;
-        }
-        if (otherPengurusCount === 0) {
-          throw new Error('Sekurang-kurangnya seorang Pengurus Aplikasi (ia_pengurus_nizom) mesti kekal wujud.');
-        }
-      }
-
-      const roleCols = [
-        nextPengesah ? 'ya' : '',
-        nextPentadbir ? 'ya' : '',
-        nextPengurus ? 'ya' : '',
-        nextPelawat ? 'ya' : '',
-      ];
-      sheet.getRange(rowIdx, 7, 1, 4).setValues([roleCols]);
-
-      try {
-        refreshUserInfoCache(targetEmail);
-      } catch (cErr) {}
-
-      if (typeof invalidatePantauSessionCaches_ === 'function') {
-        try {
-          const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
-          const list = sysInfo && Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
-          list.forEach(sKey => {
-            try {
-              const sInf = typeof getSessionInfo === 'function' ? getSessionInfo(sKey, false) : null;
-              if (!sInf || String(sInf.status_sesi || 'aktif').toLowerCase() !== 'arkib') {
-                invalidatePantauSessionCaches_(sKey);
-              }
-            } catch (eInv) {}
-          });
-        } catch (eSys) {}
-      }
-
-      return { message: 'Maklumat guru "' + updatedCols[0] + '" berjaya dikemaskini.' };
-    }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    throw new Error('Sistem sibuk mengemaskini maklumat guru. Sila cuba sebentar lagi.');
   }
-  throw new Error('Guru tidak dijumpai.');
+  try {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const sheet = getSheetByNameSafe_('SenaraiGuru');
+    const data = sheet.getDataRange().getValues();
+    const targetEmail = String(p.email || '')
+      .trim()
+      .toLowerCase();
+    if (!targetEmail) throw new Error('Emel guru diperlukan.');
+
+    for (let i = 1; i < data.length; i++) {
+      if (
+        String(data[i][0] || '')
+          .trim()
+          .toLowerCase() === targetEmail
+      ) {
+        const rowIdx = i + 1;
+        const curRow = data[i];
+        const updatedCols = [
+          p.name !== undefined ? String(p.name || '').trim() : curRow[1],
+          p.panggilan !== undefined ? String(p.panggilan || '').trim() : curRow[2],
+          p.jawatan !== undefined ? String(p.jawatan || '').trim() : curRow[3],
+          p.sapaan !== undefined ? String(p.sapaan || '').trim() : curRow[4],
+        ];
+        if (!updatedCols[0]) throw new Error('Nama guru tidak boleh kosong.');
+
+        let nextPengesah =
+          p.ia_pengesah_rph !== undefined ?
+            Boolean(p.ia_pengesah_rph)
+          : String(curRow[6] || '')
+              .trim()
+              .toLowerCase() === 'ya';
+        let nextPentadbir =
+          p.ia_pentadbir_sekolah !== undefined ?
+            Boolean(p.ia_pentadbir_sekolah)
+          : String(curRow[7] || '')
+              .trim()
+              .toLowerCase() === 'ya';
+        let nextPengurus =
+          p.ia_pengurus_nizom !== undefined ?
+            Boolean(p.ia_pengurus_nizom)
+          : String(curRow[8] || '')
+              .trim()
+              .toLowerCase() === 'ya';
+        let nextPelawat =
+          p.ia_pelawat !== undefined ?
+            Boolean(p.ia_pelawat)
+          : String(curRow[9] || '')
+              .trim()
+              .toLowerCase() === 'ya';
+
+        // Penguatkuasaan mutual exclusivity ia_pelawat
+        if (p.ia_pelawat === true) {
+          nextPengesah = false;
+          nextPentadbir = false;
+          nextPengurus = false;
+          nextPelawat = true;
+        } else if (p.ia_pengesah_rph === true || p.ia_pentadbir_sekolah === true || p.ia_pengurus_nizom === true) {
+          nextPelawat = false;
+        } else if (nextPelawat && (nextPengesah || nextPentadbir || nextPengurus)) {
+          nextPelawat = false;
+        }
+
+        // Halang membuang Pengurus nizom RPH aktif terakhir SEBELUM sebarang penulisan ke Sheet
+        const wasPengurus =
+          String(curRow[8] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        if (wasPengurus && !nextPengurus) {
+          let otherActivePengurusCount = 0;
+          for (let k = 1; k < data.length; k++) {
+            if (k === i) continue;
+            const kIsPengurus =
+              String(data[k][8] || '')
+                .trim()
+                .toLowerCase() === 'ya';
+            const kIsAktif =
+              String(data[k][11] || '')
+                .trim()
+                .toLowerCase() === 'ya';
+            if (kIsPengurus && kIsAktif) otherActivePengurusCount++;
+          }
+          if (otherActivePengurusCount === 0) {
+            throw new Error(
+              'Sekurang-kurangnya seorang Pengurus Aplikasi (ia_pengurus_nizom) aktif mesti kekal wujud.',
+            );
+          }
+        }
+
+        sheet.getRange(rowIdx, 2, 1, 4).setValues([updatedCols]);
+
+        const roleCols = [
+          nextPengesah ? 'ya' : '',
+          nextPentadbir ? 'ya' : '',
+          nextPengurus ? 'ya' : '',
+          nextPelawat ? 'ya' : '',
+        ];
+        sheet.getRange(rowIdx, 7, 1, 4).setValues([roleCols]);
+
+        try {
+          refreshUserInfoCache(targetEmail);
+        } catch (cErr) {}
+
+        if (typeof invalidatePantauSessionCaches_ === 'function') {
+          try {
+            const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : null;
+            const list = sysInfo && Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
+            list.forEach(sKey => {
+              try {
+                const sInf = typeof getSessionInfo === 'function' ? getSessionInfo(sKey, false) : null;
+                if (!sInf || String(sInf.status_sesi || 'aktif').toLowerCase() !== 'arkib') {
+                  invalidatePantauSessionCaches_(sKey);
+                }
+              } catch (eInv) {}
+            });
+          } catch (eSys) {}
+        }
+
+        return { message: 'Maklumat guru "' + updatedCols[0] + '" berjaya dikemaskini.' };
+      }
+    }
+    throw new Error('Guru tidak dijumpai.');
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function hydrateSesiCacheAsOwner_(payload) {
@@ -4109,11 +4189,11 @@ function hydrateSesiCacheAsOwner_(payload) {
         const sesiInfo = loadSessionInfoFromSheet_(targetSesi);
         if (sesiInfo) {
           __MEM_SESI_INFO__[targetSesi] = sesiInfo;
-          robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, sesiInfo, CACHE_TTL_SECONDS);
+          robustCacheSet_(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, sesiInfo, CACHE_TTL_SECONDS);
           results[CACHE_KEY_SESI_INFO_PREFIX] = sesiInfo;
         }
       } catch (siErr) {
-        Logger.log('hydrateSesiCacheAsOwner_ TetapanSesi warning (' + targetSesi + '): ' + siErr.toString());
+        Logger.log('hydrateSesiCacheAsOwner_ amaran TetapanSesi (' + targetSesi + '): ' + siErr.toString());
       }
     }
 
@@ -4126,7 +4206,7 @@ function hydrateSesiCacheAsOwner_(payload) {
         }
         results[CACHE_KEY_CALENDAR_WEEKS] = weeks;
       } catch (wkErr) {
-        Logger.log('hydrateSesiCacheAsOwner_ CalendarWeeks warning (' + targetSesi + '): ' + wkErr.toString());
+        Logger.log('hydrateSesiCacheAsOwner_ amaran CalendarWeeks (' + targetSesi + '): ' + wkErr.toString());
         results[CACHE_KEY_CALENDAR_WEEKS] = [];
       }
     }
@@ -4138,7 +4218,7 @@ function hydrateSesiCacheAsOwner_(payload) {
         sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi, repDays, CACHE_TTL_SECONDS);
         results[CACHE_KEY_REPLACEMENT_DAYS] = repDays;
       } catch (repErr) {
-        Logger.log('hydrateSesiCacheAsOwner_ ReplacementDays warning (' + targetSesi + '): ' + repErr.toString());
+        Logger.log('hydrateSesiCacheAsOwner_ amaran ReplacementDays (' + targetSesi + '): ' + repErr.toString());
         results[CACHE_KEY_REPLACEMENT_DAYS] = [];
       }
     }
@@ -4150,7 +4230,7 @@ function hydrateSesiCacheAsOwner_(payload) {
         sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, cutiList, CACHE_TTL_SECONDS);
         results[CACHE_KEY_CUTI_LIST] = cutiList;
       } catch (cutiErr) {
-        Logger.log('hydrateSesiCacheAsOwner_ CutiList warning (' + targetSesi + '): ' + cutiErr.toString());
+        Logger.log('hydrateSesiCacheAsOwner_ amaran CutiList (' + targetSesi + '): ' + cutiErr.toString());
         results[CACHE_KEY_CUTI_LIST] = [];
       }
     }
@@ -4162,7 +4242,7 @@ function hydrateSesiCacheAsOwner_(payload) {
         sessionCacheSet_(CACHE_KEY_CLASS_LIST, targetSesi, classList, CACHE_TTL_SECONDS);
         results[CACHE_KEY_CLASS_LIST] = classList;
       } catch (clsErr) {
-        Logger.log('hydrateSesiCacheAsOwner_ ClassList warning (' + targetSesi + '): ' + clsErr.toString());
+        Logger.log('hydrateSesiCacheAsOwner_ amaran ClassList (' + targetSesi + '): ' + clsErr.toString());
         results[CACHE_KEY_CLASS_LIST] = [];
       }
     }
@@ -4211,7 +4291,7 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
     case 'CHECK_FILE_EXISTS':
       return {
         success: true,
-        data: checkFileExistsAsOwner_(p),
+        data: checkFileExistsAsOwner_(p, tokenPayload.user, sesi),
         error: null,
       };
     case 'PREGENERATE_RPH_DOCS_FOR_WEEK':
@@ -4242,7 +4322,7 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       assertSessionWritable_(sesi);
       return {
         success: true,
-        data: uploadRphImageAsOwner_(p, tokenPayload.user),
+        data: uploadRphImageAsOwner_(p, tokenPayload.user, sesi),
         error: null,
       };
     case 'GET_RPH_IMAGE_DATA_URL_SELF_SERVICE':
@@ -4685,15 +4765,18 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
 
   let filterStartDate = null;
   let filterEndDate = null;
+  const parseLocalCtxDate_ = (val, isEnd) => {
+    const d = typeof parseDateSafe_ === 'function' ? parseDateSafe_(val) : val instanceof Date ? new Date(val.getTime()) : new Date(val);
+    if (!d || isNaN(d.getTime())) return null;
+    if (isEnd) d.setHours(23, 59, 59, 999);
+    else d.setHours(0, 0, 0, 0);
+    return d;
+  };
   if (payload && payload.startDate) {
-    filterStartDate = new Date(payload.startDate);
-    if (!isNaN(filterStartDate.getTime())) filterStartDate.setHours(0, 0, 0, 0);
-    else filterStartDate = null;
+    filterStartDate = parseLocalCtxDate_(payload.startDate, false);
   }
   if (payload && payload.endDate) {
-    filterEndDate = new Date(payload.endDate);
-    if (!isNaN(filterEndDate.getTime())) filterEndDate.setHours(23, 59, 59, 999);
-    else filterEndDate = null;
+    filterEndDate = parseLocalCtxDate_(payload.endDate, true);
   }
 
   let rawJadual = [];
@@ -4724,26 +4807,26 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
       )
         return false;
       if (filterStartDate && filterEndDate) {
-        const sStart = r[3] instanceof Date ? r[3] : new Date(r[3]);
-        const sEnd = r[4] instanceof Date ? r[4] : new Date(r[4]);
-        if (!isNaN(sStart.getTime()) && !isNaN(sEnd.getTime())) {
+        const sStart = parseLocalCtxDate_(r[3], false);
+        const sEnd = parseLocalCtxDate_(r[4], true);
+        if (sStart && sEnd) {
           return sStart <= filterEndDate && sEnd >= filterStartDate;
-        } else if (!isNaN(sStart.getTime())) {
+        } else if (sStart) {
           return sStart <= filterEndDate;
-        } else if (!isNaN(sEnd.getTime())) {
+        } else if (sEnd) {
           return sEnd >= filterStartDate;
         }
       }
       return true;
     })
     .map(r => {
-      const sDateObj = r[3] instanceof Date ? r[3] : new Date(r[3]);
-      const eDateObj = r[4] instanceof Date ? r[4] : new Date(r[4]);
+      const sDateObj = parseLocalCtxDate_(r[3], false);
+      const eDateObj = parseLocalCtxDate_(r[4], false);
       return {
         id: r[0],
         name: r[2] ? String(r[2]).trim() : '',
-        startDate: !isNaN(sDateObj.getTime()) ? formatDateYMD(sDateObj) : String(r[3] || '').trim(),
-        endDate: !isNaN(eDateObj.getTime()) ? formatDateYMD(eDateObj) : String(r[4] || '').trim(),
+        startDate: sDateObj ? formatDateYMD(sDateObj) : String(r[3] || '').trim(),
+        endDate: eDateObj ? formatDateYMD(eDateObj) : String(r[4] || '').trim(),
         day: r[5] ? String(r[5]).trim() : '',
         subject: r[6] ? String(r[6]).trim() : '',
         className: r[7] ? String(r[7]).trim() : '',
@@ -4781,8 +4864,8 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
       )
         return false;
       if (filterStartDate && filterEndDate) {
-        const rDate = r[3] instanceof Date ? r[3] : new Date(r[3]);
-        if (!isNaN(rDate.getTime())) {
+        const rDate = parseLocalCtxDate_(r[3], false);
+        if (rDate) {
           return rDate >= filterStartDate && rDate <= filterEndDate;
         }
       }
@@ -4801,6 +4884,8 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
         penangguhan: r[9],
         catatan: r[10],
         tarikh_hantar: r[11] instanceof Date ? formatDateYMD(r[11]) : (r[11] ?? ''),
+        verified: Boolean(r[12]),
+        emel_pengesah: String(r[13] || ''),
         pbd: r[14] ?? '',
         kehadiran: r[15] ?? '',
       };
@@ -4822,7 +4907,7 @@ function handleSaveRecordedAudioWebhook_(body) {
     const mimeType = String(body.mimeType || 'audio/webm').trim();
 
     if (!sessionId || !/^[A-Za-z0-9_-]{8,128}$/.test(sessionId)) {
-      return { success: false, error: 'Session ID tidak sah atau kosong.' };
+      return { success: false, error: 'ID sesi tidak sah atau kosong.' };
     }
     if (!audioBase64) {
       return { success: false, error: 'Data audio base64 kosong.' };
@@ -4853,6 +4938,10 @@ function handleSaveRecordedAudioWebhook_(body) {
     entries[`rec_meta_${sessionId}`] = JSON.stringify({
       totalChunks,
       mimeType,
+      ownerEmail:
+        ctxExists && typeof ctxExists === 'object' && ctxExists.ownerEmail ?
+          String(ctxExists.ownerEmail).trim().toLowerCase()
+        : '',
       timestamp: Date.now(),
     });
 
@@ -4934,7 +5023,7 @@ function doPost(e) {
         CacheService.getScriptCache().put(tokenKey, JSON.stringify(persisted), 30);
       }
     } catch (cacheResultErr) {
-      logOwnerRelayEvent_('WARN', 'Failed to persist owner relay replay result', {
+      logOwnerRelayEvent_('WARN', 'Gagal menyimpan hasil ulang main owner relay', {
         operation: operation,
         error: cacheResultErr.toString(),
       });

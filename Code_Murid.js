@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk Pengurusan Kelas & Murid (Sheet Murid khusus: MURID-<sesi>)
  * Menguruskan konfigurasi aras_kelas (TetapanAsas), pautan/penciptaan Sheet Murid
@@ -217,7 +220,7 @@ function getMuridColMap_(sheet, allowAutoMigrate) {
         sheet.getRange(1, map.emel_murid + 1).setValue('emel_murid');
       }
     } catch (hErr) {
-      Logger.log(`getMuridColMap_ migration warning: ${hErr.message}`);
+      Logger.log(`getMuridColMap_ amaran migrasi: ${hErr.message}`);
     }
   }
   return map;
@@ -460,7 +463,7 @@ function invalidatePbdKelasMuridCache_(targetSesi) {
       invalidateJadualKehadiranCache_(cleanSesi);
     }
   } catch (e) {
-    Logger.log(`invalidatePbdKelasMuridCache_ warning: ${e.message}`);
+    Logger.log(`invalidatePbdKelasMuridCache_ amaran: ${e.message}`);
   }
 }
 
@@ -766,9 +769,9 @@ function refreshSessionMuridCaches_(targetSesi, prefetchedSesiInfo) {
   const cleanSesi = resolveValidSesi_(targetSesi);
   try {
     const freshSesiInfo = prefetchedSesiInfo || loadSessionInfoFromSheet_(cleanSesi);
-    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + cleanSesi, freshSesiInfo, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SESI_INFO_PREFIX + cleanSesi, freshSesiInfo, CACHE_TTL_SECONDS);
   } catch (e) {
-    Logger.log(`refreshSessionMuridCaches_ sesi info warning: ${e.message}`);
+    Logger.log(`refreshSessionMuridCaches_ amaran maklumat sesi: ${e.message}`);
   }
   sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, cleanSesi);
   invalidatePbdKelasMuridCache_(cleanSesi);
@@ -972,7 +975,7 @@ function getKelasMuridDataAsOwner_(payload) {
       teachers.sort((a, b) => a.nama_guru.localeCompare(b.nama_guru, 'ms', { sensitivity: 'base' }));
     }
   } catch (e) {
-    Logger.log(`getKelasMuridDataAsOwner_ SenaraiGuru warning: ${e.message}`);
+    Logger.log(`getKelasMuridDataAsOwner_ amaran SenaraiGuru: ${e.message}`);
   }
 
   const baseResponse = {
@@ -1100,7 +1103,7 @@ function saveArasKelasAsOwner_(payload) {
   writeKeyValueSheet_(sheet, { aras_kelas: aras });
 
   const freshSys = loadSystemInfoFromSheet_();
-  robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+  robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
 
   return {
     aras_kelas: aras,

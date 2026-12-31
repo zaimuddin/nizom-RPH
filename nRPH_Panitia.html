@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html>
 
@@ -584,13 +587,46 @@
     }
 
     :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill {
-      border-color: rgba(255, 255, 255, 0.20);
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%) !important;
+      border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+      color: #e2e8f0 !important;
+      box-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     }
 
     :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill:hover {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.50), 0 10px 24px -6px rgba(0, 0, 0, 0.70);
+      background: linear-gradient(135deg, rgba(17, 94, 89, 0.55) 0%, rgba(30, 58, 138, 0.58) 100%) !important;
+      border-color: rgba(45, 212, 191, 0.85) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25), 0 12px 24px -8px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
       transform: translateY(-2px);
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill > button:first-child {
+      color: #f1f5f9 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill:hover > button:first-child {
+      color: #ffffff !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill button[title="Ubah nama subjek"] {
+      background-color: rgba(148, 163, 184, 0.16) !important;
+      color: #cbd5e1 !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill button[title="Ubah nama subjek"]:hover {
+      background-color: rgba(56, 189, 248, 0.28) !important;
+      color: #e0f2fe !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill button[title="Nyahaktifkan mata pelajaran"] {
+      background-color: rgba(245, 158, 11, 0.18) !important;
+      color: #fcd34d !important;
+    }
+
+    :root[data-nizom-theme='gelap'] .page-panitia .panitia-subject-pill button[title="Nyahaktifkan mata pelajaran"]:hover {
+      background-color: rgba(245, 158, 11, 0.34) !important;
+      color: #fef3c7 !important;
     }
 
     .page-panitia .panitia-inactive-panel {
@@ -763,6 +799,26 @@
     .page-panitia .panitia-merge-group-card {
       content-visibility: auto;
       contain-intrinsic-size: 160px;
+    }
+
+    /* Paparan jadual RPT padat khusus untuk mudah alih / telefon pintar */
+    @media (max-width: 639px) {
+      .page-panitia .rph-entry-table .rpt-th-cell:not(.rpt-th-minggu) {
+        min-width: 210px !important;
+        width: 210px !important;
+        padding: 0.5rem 0.625rem !important;
+      }
+      .page-panitia .rph-entry-table td:not(.rpt-td-minggu) {
+        min-width: 210px !important;
+        padding: 0.5rem !important;
+      }
+      .page-panitia .rph-entry-table .rpt-td-minggu,
+      .page-panitia .rph-entry-table .rpt-th-minggu {
+        width: 138px !important;
+        min-width: 138px !important;
+        max-width: 146px !important;
+        padding: 0.5rem !important;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -2512,6 +2568,7 @@
       forms: [],
       savedFormSignatures: {},
       isLoadingSubject: false,
+      isCheckingJsonStatus: false,
       dragOver: null,
       savingByForm: {},
       collapsedLang: buildInitialCollapsedLang('BM'),
@@ -2655,6 +2712,7 @@
             selectedSubject: action.payload || '',
             forms: [],
             savedFormSignatures: {},
+            isCheckingJsonStatus: Boolean(action.payload),
             perkaraJsonMetaByForm: {},
             perkaraSourceMetaByForm: {},
             perkaraDraftByForm: {},
@@ -2665,9 +2723,15 @@
             showPerkaraModal: false,
             activePerkaraFormKey: '',
           };
+        case 'SET_CHECKING_JSON_STATUS':
+          return {
+            ...state,
+            isCheckingJsonStatus: !!action.payload,
+          };
         case 'SET_ALL_PERKARA_JSON_META':
           return {
             ...state,
+            isCheckingJsonStatus: false,
             perkaraJsonMetaByForm: action.payload || {},
           };
         case 'SET_FORMS': {
@@ -4534,6 +4598,7 @@
       selectedSubject,
       savingByForm,
       perkaraJsonMetaByForm,
+      isCheckingJsonStatus = false,
       openLanguageFormKey,
       dragOver,
       draggingItemKey,
@@ -4571,6 +4636,7 @@
       const dropRootKey = `form:${form.formKey}`;
       const meta = perkaraJsonMetaByForm[form.formKey];
       const isSameSubject = !!(meta && meta.subject && meta.subject.toLowerCase() === selectedSubject.toLowerCase());
+      const isJsonStatusPending = !isDraft && isCheckingJsonStatus && !isSameSubject;
       const fileExists = !!(meta && meta.exists !== false && (meta.fileId || (isSameSubject && meta.fileName && meta.exists === true)));
       const displayFileName = (isSameSubject && meta.fileName) || buildPerkaraJsonFileName(selectedSubject, form.formKey);
       const formattedDate = (() => {
@@ -4904,7 +4970,12 @@
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="panitia-json-box-label text-[11px] font-bold text-slate-700">Fail JSON Butiran RPH:</span>
-                  ${fileExists ? html`
+                  ${isJsonStatusPending ? html`
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-300">
+                      <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></span>
+                      Menyemak Drive...
+                    </span>
+                  ` : fileExists ? html`
                     <span className="panitia-badge-available inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                       <span className="panitia-badge-dot-available w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                       Tersedia di Drive${formattedDate ? ` (${formattedDate})` : ''}
@@ -4925,12 +4996,14 @@
                   ${displayFileName}
                 </div>
               </div>
-              <button
-                onClick=${() => handleOpenPerkaraModal(form.formKey)}
-                className=${`panitia-json-edit-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer ${fileExists ? 'is-json-ready' : 'is-json-missing'}`}>
-                ${fileExists ? html`<${IconPencil} size=${12} />` : html`<${IconSparkles} size=${12} />`}
-                <span>${fileExists ? 'Kemaskini' : 'Bina Butiran'}</span>
-              </button>
+              ${!isJsonStatusPending ? html`
+                <button
+                  onClick=${() => handleOpenPerkaraModal(form.formKey)}
+                  className=${`panitia-json-edit-btn flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer ${fileExists ? 'is-json-ready' : 'is-json-missing'}`}>
+                  ${fileExists ? html`<${IconPencil} size=${12} />` : html`<${IconSparkles} size=${12} />`}
+                  <span>${fileExists ? 'Kemaskini' : 'Bina Butiran'}</span>
+                </button>
+              ` : null}
             </div>
           </div>
           ` : null}
@@ -10378,17 +10451,12 @@
                 title=${selectedSubject}
                 subtitle=${`Penyelarasan kurikulum tahunan, status mingguan dan panduan pantas RPH bagi ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}.`}
                 rightContent=${html`
-                  <div className="flex flex-row flex-wrap sm:flex-col items-center sm:items-end gap-1.5 sm:min-w-[138px]">
-                    ${activeSesi ? html`
-                      <div className="bg-white/22 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/45 sm:border-2 text-[11px] sm:text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
-                        Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
-                      </div>
-                    ` : null}
-                    <div className="bg-slate-950/25 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-teal-200/55 sm:border-2 text-[11px] sm:text-xs font-extrabold tracking-wide text-teal-50 shadow-sm text-center sm:text-right">
+                  <div className="flex flex-row flex-wrap sm:flex-col items-center justify-end sm:items-end gap-1.5 w-full sm:w-auto sm:min-w-[138px]">
+                    <div className="bg-slate-950/25 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-teal-200/55 sm:border-2 text-[11px] sm:text-xs font-extrabold tracking-wide text-teal-50 shadow-sm text-right">
                       ${currentForm.formLabel || getFormDisplayName(selectedFormKey)}
                     </div>
                     ${totalUnsavedChanges > 0 ? html`
-                      <div className="bg-amber-400/30 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-lg border border-amber-200/80 text-[10.5px] sm:text-[11px] font-black text-amber-50 shadow-xs text-center sm:text-right">
+                      <div className="bg-amber-400/30 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-lg border border-amber-200/80 text-[10.5px] sm:text-[11px] font-black text-amber-50 shadow-xs text-right">
                         ${dirtyWeekNumbers.length > 0 ? `${dirtyWeekNumbers.length} minggu belum disimpan` : 'Susunan lajur diubah'}
                       </div>
                     ` : null}
@@ -10397,19 +10465,20 @@
               />
             ` : null}
 
-            <!-- Toolbar Atas (Kontras Tinggi Tema Cerah & Gelap) -->
-            <div className="rpt-control-panel bg-white border-2 border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col gap-3">
-              <div className="flex flex-col xl:flex-row items-start xl:items-end justify-between gap-3">
+            <!-- Toolbar Atas (Padat pada Mudah Alih, Kontras Tinggi Tema Cerah & Gelap) -->
+            <div className="rpt-control-panel bg-white border-2 border-slate-200 rounded-2xl p-2.5 sm:p-3.5 shadow-sm flex flex-col gap-2 sm:gap-3">
+              <div className="flex flex-col xl:flex-row items-stretch xl:items-end justify-between gap-2 sm:gap-3">
                 <!-- Kiri: Pilihan Tingkatan + Butang Utama -->
-                <div className="flex flex-wrap items-end gap-2.5">
+                <div className="flex flex-wrap items-center sm:items-end gap-1.5 sm:gap-2.5">
                   <div className="flex flex-col items-center">
-                    <label className="block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+                    <label className="hidden sm:block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
                       Pilihan ${ARAS_KELAS}
                     </label>
                     <select
+                      aria-label=${`Pilihan ${ARAS_KELAS}`}
                       value=${selectedFormKey}
                       onChange=${(e) => handleChangeFormKey(e.target.value)}
-                      className="px-3.5 py-2 pr-8 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-extrabold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
+                      className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 pr-7 sm:pr-8 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-extrabold text-[11px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
                     >
                       ${availableForms.map((f) => html`
                         <option key=${f.formKey} value=${f.formKey}>
@@ -10419,15 +10488,16 @@
                     </select>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick=${handleExportPdf}
                       title="Buka pratonton cetakan interaktif & muat turun PDF rasmi"
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
+                      className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-[11px] sm:text-xs inline-flex items-center gap-1.5 sm:gap-2 shadow-sm hover:shadow transition-all cursor-pointer"
                     >
                       <${IconDownload} size=${14} />
-                      <span>Muat Turun PDF</span>
+                      <span className="sm:hidden">PDF</span>
+                      <span className="hidden sm:inline">Muat Turun PDF</span>
                     </button>
 
                     ${!isArchived && otherSessions.length > 0 ? html`
@@ -10436,10 +10506,11 @@
                         onClick=${() => setShowCopyRptModal(true)}
                         disabled=${isCopyingRpt || isSavingRpt}
                         title="Salin rekod RPT daripada sesi persekolahan lain ke sesi ini"
-                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                        className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-[11px] sm:text-xs inline-flex items-center gap-1.5 sm:gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                       >
                         <${IconCopy} size=${14} />
-                        <span>Salin Sesi Lepas</span>
+                        <span className="sm:hidden">Salin</span>
+                        <span className="hidden sm:inline">Salin Sesi Lepas</span>
                       </button>
                     ` : null}
 
@@ -10448,7 +10519,7 @@
                       onClick=${handleSaveRPT}
                       disabled=${isSavingRpt || isArchived}
                       title=${isArchived ? 'Sesi arkib (baca sahaja)' : totalUnsavedChanges > 0 ? `Simpan perubahan RPT (Ctrl+S)` : 'Tiada perubahan baharu untuk disimpan (Ctrl+S)'}
-                      className=${`px-4 py-2 rounded-xl text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer ${
+                      className=${`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-white font-bold text-[11px] sm:text-xs inline-flex items-center gap-1.5 sm:gap-2 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer ${
                         totalUnsavedChanges > 0
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 ring-2 ring-amber-400/75'
                           : 'bg-gradient-to-r from-slate-600 to-slate-700 hover:from-blue-600 hover:to-indigo-700'
@@ -10457,28 +10528,31 @@
                       ${isSavingRpt
                         ? html`<span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>`
                         : html`<${IconSave} size=${14} />`}
-                      <span>${isSavingRpt ? 'Menyimpan...' : dirtyWeekNumbers.length > 0 ? `Simpan RPT (${dirtyWeekNumbers.length})` : isColumnsDirty ? 'Simpan Lajur' : 'Simpan RPT'}</span>
+                      <span className="sm:hidden">${isSavingRpt ? '...' : dirtyWeekNumbers.length > 0 ? `Simpan (${dirtyWeekNumbers.length})` : 'Simpan'}</span>
+                      <span className="hidden sm:inline">${isSavingRpt ? 'Menyimpan...' : dirtyWeekNumbers.length > 0 ? `Simpan RPT (${dirtyWeekNumbers.length})` : isColumnsDirty ? 'Simpan Lajur' : 'Simpan RPT'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick=${() => setIsFocusMode((prev) => !prev)}
                       title=${isFocusMode ? 'Papar semula banner tajuk RPT' : 'Aktifkan Mod Fokus (lipat banner atas untuk ruang jadual lebih luas)'}
-                      className=${`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                      aria-label=${isFocusMode ? 'Keluar Mod Fokus' : 'Mod Fokus'}
+                      className=${`px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1 ${
                         isFocusMode
                           ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
                           : 'rpt-mini-action-btn'
                       }`}
                     >
-                      <span>${isFocusMode ? '⤡ Keluar Fokus' : '⤢ Mod Fokus'}</span>
+                      <span className="sm:hidden">${isFocusMode ? '⤡' : '⤢'}</span>
+                      <span className="hidden sm:inline">${isFocusMode ? '⤡ Keluar Fokus' : '⤢ Mod Fokus'}</span>
                     </button>
                   </div>
                 </div>
 
                 <!-- Kanan: Kawalan PERKARA, Lebar Kolum & Saiz Fon -->
-                <div className="flex flex-wrap items-end gap-2.5">
-                  <div className="rpt-column-box bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-1.5 flex flex-col items-center gap-1 shadow-2xs min-w-[205px]">
-                    <div className="flex items-center justify-between w-full gap-3">
+                <div className="flex flex-wrap items-center sm:items-end gap-1.5 sm:gap-2.5">
+                  <div className="rpt-column-box bg-slate-50 border-2 border-slate-300 rounded-xl px-2 sm:px-3 py-1 sm:py-1.5 flex flex-col items-center gap-1 shadow-2xs min-w-0 sm:min-w-[205px]">
+                    <div className="flex items-center justify-between w-full gap-1.5 sm:gap-3">
                       <button
                         type="button"
                         disabled=${isArchived}
@@ -10496,7 +10570,7 @@
                       >
                         <${IconPencil} size=${13} />
                       </button>
-                      <span className="text-[11px] font-black tracking-widest text-slate-800 uppercase select-none text-center flex-1">
+                      <span className="text-[10px] sm:text-[11px] font-black tracking-wider sm:tracking-widest text-slate-800 uppercase select-none text-center flex-1">
                         PERKARA
                       </span>
                       <${MultiSelectTransfer}
@@ -10536,13 +10610,14 @@
                   </div>
 
                   <div className="flex flex-col items-center">
-                    <label className="block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+                    <label className="hidden sm:block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
                       Lebar Kolum
                     </label>
                     <select
+                      aria-label="Lebar Kolum"
                       value=${columnWidth}
                       onChange=${(e) => handleColumnWidthChange(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
+                      className="px-2 sm:px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold text-[11px] sm:text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
                     >
                       <option value="Kecil">⛶ Kecil</option>
                       <option value="Sederhana">⛶ Sederhana</option>
@@ -10552,13 +10627,14 @@
                   </div>
 
                   <div className="flex flex-col items-center">
-                    <label className="block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
+                    <label className="hidden sm:block w-full text-center text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1">
                       Saiz Fon
                     </label>
                     <select
+                      aria-label="Saiz Fon"
                       value=${fontSize}
                       onChange=${(e) => handleFontSizeChange(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
+                      className="px-2 sm:px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold text-[11px] sm:text-xs focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer shadow-xs hover:border-teal-400"
                     >
                       <option value="Kecil">Aa Kecil</option>
                       <option value="Sederhana">Aa Sederhana</option>
@@ -10570,14 +10646,14 @@
               </div>
 
               <!-- Bar Kemajuan Liputan RPT, Pil Statistik Jenis Minggu, Penapis & Lompat Minggu Semasa -->
-              <div className="rpt-progress-bar-wrap rounded-xl px-3 py-2 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2.5 min-w-[220px]">
-                  <div className="min-w-[180px] max-w-[210px] flex-1">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <div className="rpt-progress-bar-wrap rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2 sm:gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0 sm:min-w-[220px]">
+                  <div className="min-w-[140px] max-w-[210px] flex-1">
+                    <div className="flex items-center justify-between text-[10.5px] sm:text-[11px] font-bold text-slate-700 mb-0.5 sm:mb-1">
                       <span>Liputan RPT</span>
-                      <span className="text-teal-700 font-black">${progressStats.filled}/${progressStats.total} (${progressStats.pct}%)</span>
+                      <span className="text-teal-700 font-black tabular-nums">${progressStats.filled}/${progressStats.total} (${progressStats.pct}%)</span>
                     </div>
-                    <div className="rpt-progress-track h-2.5 rounded-full overflow-hidden shadow-inner">
+                    <div className="rpt-progress-track h-2 sm:h-2.5 rounded-full overflow-hidden shadow-inner">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
                         style=${{ width: `${progressStats.pct}%` }}
@@ -10586,51 +10662,54 @@
                   </div>
 
                   <!-- Pil Statistik Jenis Minggu -->
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                     ${RPT_STATUS_OPTIONS.map((opt) => {
                       const cnt = (progressStats.byStatus && progressStats.byStatus[opt.value]) || 0;
                       if (cnt <= 0) return null;
                       return html`
                         <span
                           key=${opt.value}
-                          className=${`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border shadow-2xs whitespace-nowrap ${opt.pillClass}`}
+                          className=${`inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-extrabold border shadow-2xs whitespace-nowrap ${opt.pillClass}`}
                         >
-                          <span>${cnt} minggu ${opt.label}</span>
+                          <span className="sm:hidden">${cnt} ${opt.label}</span>
+                          <span className="hidden sm:inline">${cnt} minggu ${opt.label}</span>
                         </span>
                       `;
                     })}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                   <button
                     type="button"
                     onClick=${() => setWeekFilter('all')}
-                    className=${`rpt-filter-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'all' ? 'is-active' : ''}`}
+                    className=${`rpt-filter-chip px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'all' ? 'is-active' : ''}`}
                   >
                     Semua (${progressStats.total})
                   </button>
                   <button
                     type="button"
                     onClick=${() => setWeekFilter('filled')}
-                    className=${`rpt-filter-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'filled' ? 'is-active' : ''}`}
+                    className=${`rpt-filter-chip px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'filled' ? 'is-active' : ''}`}
                   >
-                    Sudah Diisi (${progressStats.filled})
+                    <span className="sm:hidden">Diisi (${progressStats.filled})</span>
+                    <span className="hidden sm:inline">Sudah Diisi (${progressStats.filled})</span>
                   </button>
                   <button
                     type="button"
                     onClick=${() => setWeekFilter('empty')}
-                    className=${`rpt-filter-chip px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'empty' ? 'is-active' : ''}`}
+                    className=${`rpt-filter-chip px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all cursor-pointer ${weekFilter === 'empty' ? 'is-active' : ''}`}
                   >
-                    Belum Diisi (${progressStats.empty})
+                    <span className="sm:hidden">Kosong (${progressStats.empty})</span>
+                    <span className="hidden sm:inline">Belum Diisi (${progressStats.empty})</span>
                   </button>
 
                   <input
                     type="text"
                     value=${searchQuery}
                     onInput=${(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari minggu, SK/SP, catatan..."
-                    className="rpt-week-input px-2.5 py-1 rounded-lg text-xs font-medium w-44 sm:w-52"
+                    placeholder="Cari minggu, SK/SP..."
+                    className="rpt-week-input px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium flex-1 min-w-[120px] sm:flex-none sm:w-52"
                   />
 
                   ${currentWeekNum ? html`
@@ -10638,9 +10717,10 @@
                       type="button"
                       onClick=${handleJumpToCurrentWeek}
                       title=${`Lompat terus ke Minggu ${currentWeekNum} (Minggu Semasa)`}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-teal-50 text-teal-700 border border-teal-300 hover:bg-teal-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                      className="px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-extrabold bg-teal-50 text-teal-700 border border-teal-300 hover:bg-teal-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
                     >
-                      ● Minggu Semasa (M${currentWeekNum})
+                      <span className="sm:hidden">● M${currentWeekNum}</span>
+                      <span className="hidden sm:inline">● Minggu Semasa (M${currentWeekNum})</span>
                     </button>
                   ` : null}
                 </div>
@@ -10762,7 +10842,7 @@
                             className=${`rpt-row transition-colors ${statusMeta.rowClass} ${isDirtyRow ? 'is-dirty' : ''} ${isCurrentRow ? 'is-current-week' : ''}`}
                           >
                             <!-- Kolum 1: Minggu (Emoji), Status, Catatan, Penyunting & Tindakan Pantas + Mod Padam / Simpan -->
-                            <td className="rpt-td-minggu p-3 w-56 min-w-[224px] max-w-[232px] border-r-2 border-b-2 align-top sticky left-0 z-10">
+                            <td className="rpt-td-minggu p-3 w-56 min-w-[224px] max-w-[232px] border-r-2 border-b-2 align-top sticky left-0 z-20">
                               <div className="flex items-center justify-between gap-1.5 mb-1">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span className="text-sm leading-none shrink-0 select-none" aria-hidden="true">${weekEmoji}</span>
@@ -11316,6 +11396,7 @@
         forms,
         savedFormSignatures,
         isLoadingSubject,
+        isCheckingJsonStatus,
         dragOver,
         savingByForm,
         collapsedLang,
@@ -11722,6 +11803,7 @@
       const checkSubjectFilesStatusBackground = (subjectName, formsList) => {
         if (!subjectName) return;
         const targetForms = Array.isArray(formsList) && formsList.length ? formsList.map(f => f.formKey) : ['1', '2', '3', '4', '5'];
+        dispatch({ type: 'SET_CHECKING_JSON_STATUS', payload: true });
 
         runGAS(
           'apiPanitiaCheckSubjectFilesStatus',
@@ -11733,9 +11815,15 @@
             if (payload && payload.jsonMetaByFormKey) {
               dispatch({ type: 'SET_ALL_PERKARA_JSON_META', payload: payload.jsonMetaByFormKey });
               prefetchSubjectPerkaraJsons(subjectName, formsList || [], payload.jsonMetaByFormKey);
+            } else {
+              dispatch({ type: 'SET_CHECKING_JSON_STATUS', payload: false });
             }
           },
-          () => {}
+          () => {
+            if (isMountedRef.current && selectedSubjectRef.current === subjectName) {
+              dispatch({ type: 'SET_CHECKING_JSON_STATUS', payload: false });
+            }
+          }
         );
       };
 
@@ -11838,6 +11926,7 @@
         showImmediateLoading({
           title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Panitia RPH...</span>',
           html: 'Mengesahkan peranan dan akaun pengguna...',
+          delayMs: 400,
           timeoutMs: 35000,
           onTimeout: () => {
             dispatch({ type: 'SET_LOADING', payload: false });
@@ -14221,7 +14310,7 @@
                     <button
                       onClick=${handleCreateSubject}
                       disabled=${!subjectsLoaded}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-br from-teal-600 to-cyan-700 text-white font-bold text-sm inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                      className="px-4 py-2 rounded-xl bg-gradient-to-br from-teal-600 to-cyan-700 hover:from-teal-500 hover:to-cyan-600 text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm hover:shadow-md hover:shadow-teal-500/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
                       <${IconPlus} /> Tambah Mata Pelajaran
                     </button>
                   </div>
@@ -14459,14 +14548,9 @@
                       title=${selectedSubject}
                       subtitle=${`Tetapkan Perkara RPH, bahasa penulisan dan butiran Kurikulum mengikut ${ARAS_KELAS}.`}
                       rightContent=${html`
-                        <div className="flex flex-row flex-wrap sm:flex-col items-center sm:items-end gap-1.5 sm:gap-2 w-full sm:w-auto sm:min-w-[190px]">
-                          ${activeSesi ? html`
-                            <div className="bg-white/22 backdrop-blur-md px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-white/50 sm:border-2 text-[11px] sm:text-xs font-black tracking-wide text-white shadow-sm text-center sm:text-right">
-                              Sesi ${activeSesi}${isArchived ? ' (Arkib)' : ''}
-                            </div>
-                          ` : null}
+                        <div className="flex flex-row items-center justify-end w-full sm:w-auto">
                           <button onClick=${handleAddForm}
-                            className="panitia-btn-add-form px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-all backdrop-blur-md cursor-pointer">
+                            className="panitia-btn-add-form px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-all backdrop-blur-md cursor-pointer ml-auto">
                             <${IconPlus} /> Tambah Ruangan ${ARAS_KELAS}
                           </button>
                         </div>
@@ -14483,8 +14567,8 @@
                       </div>
                     ` : html`
                       <div className="overflow-x-auto">
-                        <div className="grid grid-cols-[1.3fr_0.9fr] gap-3 min-w-[780px]">
-                        <div className="min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
+                        <div className="grid grid-cols-[1.3fr_0.9fr] gap-2 sm:gap-3 min-w-[546px] sm:min-w-[780px]">
+                        <div className="min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm p-2 sm:p-3 h-[calc(100vh-230px)] overflow-auto custom-scrollbar">
                           ${(() => {
                             const quickArasList = getQuickAddArasList();
                             const existingKeysLower = new Set(forms.map((f) => String(f.formKey || '').toLowerCase()));
@@ -14568,6 +14652,7 @@
                                     selectedSubject=${selectedSubject}
                                     savingByForm=${savingByForm}
                                     perkaraJsonMetaByForm=${perkaraJsonMetaByForm}
+                                    isCheckingJsonStatus=${isCheckingJsonStatus}
                                     openLanguageFormKey=${openLanguageFormKey}
                                     dragOver=${dragOver}
                                     draggingItemKey=${draggingItemKey}
@@ -14605,24 +14690,25 @@
                           onDragLeave=${() => dispatch({ type: 'SET_DRAG_OVER', payload: null })}
                           onDrop=${onDropToLibrary}
                           className=${`panitia-aside-library min-w-0 bg-white border border-slate-200 rounded-2xl shadow-sm h-[calc(100vh-230px)] flex flex-col overflow-hidden ${dragOver === 'library-root' ? 'drag-over-ring border-indigo-400' : ''}`}>
-                          <div className="panitia-aside-header px-4 py-3 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h3 className="text-base font-black text-slate-900">Perkara RPH</h3>
-                                <p className="text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan ${ARAS_KELAS}. Seret balik dari kiri ke panel ini untuk padam dari ${ARAS_KELAS}.</p>
+                          <div className="panitia-aside-header px-2.5 py-2 sm:px-4 sm:py-3 space-y-1.5 sm:space-y-2">
+                            <div className="flex items-center sm:items-start justify-between gap-1.5 sm:gap-2">
+                              <div className="min-w-0">
+                                <h3 className="text-xs sm:text-base font-black text-slate-900 truncate">Perkara RPH</h3>
+                                <p className="hidden sm:block text-xs text-slate-500">Seret serpihan teks perkara dari sini ke ruangan ${ARAS_KELAS}. Seret balik dari kiri ke panel ini untuk padam dari ${ARAS_KELAS}.</p>
                               </div>
                               ${inactiveLanguageCount > 0 ? html`
                                 <button
                                   type="button"
                                   onClick=${() => setShowAllLibraryLanguages((v) => !v)}
-                                  className=${`px-2 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap transition-colors ${
+                                  className=${`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg border text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap transition-colors shrink-0 ${
                                     showAllLibraryLanguages
                                       ? 'bg-indigo-600 border-indigo-600 text-white'
                                       : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
                                   }`}
                                   title="Togel paparan bahasa tidak aktif sekolah"
                                 >
-                                  ${showAllLibraryLanguages ? `Aktif Sahaja (${languageOptions.length})` : `Papar Semua (${allLanguageOptions.length})`}
+                                  <span className="sm:hidden">${showAllLibraryLanguages ? `Aktif (${languageOptions.length})` : `Semua (${allLanguageOptions.length})`}</span>
+                                  <span className="hidden sm:inline">${showAllLibraryLanguages ? `Aktif Sahaja (${languageOptions.length})` : `Papar Semua (${allLanguageOptions.length})`}</span>
                                 </button>
                               ` : null}
                             </div>
@@ -14631,8 +14717,8 @@
                                 type="text"
                                 value=${librarySearchQuery}
                                 onInput=${(e) => setLibrarySearchQuery(e.target.value)}
-                                placeholder="Cari perkara RPH dalam mana-mana bahasa..."
-                                className="w-full pl-3 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                                placeholder="Cari perkara RPH..."
+                                className="w-full pl-2.5 sm:pl-3 pr-6 sm:pr-7 py-1 sm:py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] sm:text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                               />
                               ${librarySearchQuery ? html`
                                 <button

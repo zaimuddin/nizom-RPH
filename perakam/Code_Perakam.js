@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Code_Perakam.js - Standalone Web App Perakam Suara & Gemini 4 Live untuk nizom RPH
  *
@@ -16,7 +19,9 @@ function isValidPerakamCallbackUrl_(rawUrl) {
   if (!clean) return false;
   if (!/^https:\/\/script\.(google|googleusercontent)\.com\//i.test(clean)) return false;
   if (/^https:\/\/script\.google\.com\//i.test(clean)) {
-    return /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)(u\/\d+\/)?s\/[A-Za-z0-9_-]+\/(exec|dev)(\/?|\?.*)$/i.test(clean);
+    return /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)(u\/\d+\/)?s\/[A-Za-z0-9_-]+\/(exec|dev)(\/?|\?.*)$/i.test(
+      clean,
+    );
   }
   return true;
 }
@@ -35,28 +40,41 @@ function doGet(e) {
   const params = e && e.parameter ? e.parameter : {};
   const rawSessionId = String(params.sessionId || params.session_id || '').trim();
   const rawCallbackUrl = String(params.callbackUrl || params.callback_url || params.targetUrl || '').trim();
-  const rawMode = String(params.mode || 'voice').trim().toLowerCase();
-  const rawTheme = String(params.theme || params.temaWarna || 'cerah').trim().toLowerCase();
+  const rawMode = String(params.mode || 'voice')
+    .trim()
+    .toLowerCase();
+  const rawTheme = String(params.theme || params.temaWarna || 'cerah')
+    .trim()
+    .toLowerCase();
 
   template.sessionId = /^[A-Za-z0-9_-]{8,128}$/.test(rawSessionId) ? rawSessionId : '';
   template.callbackUrl = isValidPerakamCallbackUrl_(rawCallbackUrl) ? rawCallbackUrl : '';
   template.initialMode = rawMode === 'live' ? 'live' : 'voice';
   template.temaWarna = rawTheme === 'gelap' || rawTheme === 'dark' ? 'gelap' : 'cerah';
-  template.language = String(params.lang || params.language || 'BM').trim().slice(0, 20);
-  template.namaGuru = String(params.namaGuru || params.nama_guru || '').trim().slice(0, 120);
-  template.panggilan = String(params.panggilan || 'Cikgu').trim().slice(0, 40);
-  template.sapaan = String(params.sapaan || 'Salam').trim().slice(0, 60);
-  template.mataPelajaran = String(params.mataPelajaran || params.mata_pelajaran || '').trim().slice(0, 120);
-  template.kelas = String(params.kelas || '').trim().slice(0, 80);
+  template.language = String(params.lang || params.language || 'BM')
+    .trim()
+    .slice(0, 20);
+  template.namaGuru = String(params.namaGuru || params.nama_guru || '')
+    .trim()
+    .slice(0, 120);
+  template.panggilan = String(params.panggilan || 'Cikgu')
+    .trim()
+    .slice(0, 40);
+  template.sapaan = String(params.sapaan || 'Salam')
+    .trim()
+    .slice(0, 60);
+  template.mataPelajaran = String(params.mataPelajaran || params.mata_pelajaran || '')
+    .trim()
+    .slice(0, 120);
+  template.kelas = String(params.kelas || '')
+    .trim()
+    .slice(0, 80);
 
   return template
     .evaluate()
     .setTitle('Perakam Suara & Gemini Live - nizom RPH')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag(
-      'viewport',
-      'width=device-width, initial-scale=1, viewport-fit=cover',
-    )
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setFaviconUrl('https://www.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png');
 }
 

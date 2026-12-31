@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!-- Modul Kongsi: Dokumen RPH Minggu Ini (Butang, Modal 2-Tab, Penapisan & Cache)
      Digunakan bersama oleh nRPH_Pantau.html dan nRPH_Rekod.html.
      Semua gaya menyokong Tema Cerah & Tema Gelap dengan kontras tinggi (WCAG AA). -->
@@ -865,6 +868,10 @@
   }
 
   .nrph-doc-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
     padding: 0.48rem 1.15rem;
     border-radius: 0.58rem;
     border: 1.5px solid #cbd5e1;
@@ -1546,15 +1553,6 @@
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick=${onClose}
-                    title="Tutup"
-                    aria-label="Tutup modal dokumen RPH"
-                    className="nrph-doc-modal-close-icon"
-                  >
-                    ${IconX && html`<${IconX} size=${18} />`}
-                  </button>
                 </div>
 
                 ${canSendEmail && html`
@@ -1778,7 +1776,8 @@
 
                 <div className="nrph-doc-modal-footer">
                   <button type="button" onClick=${onClose} className="nrph-doc-close-btn">
-                    Tutup
+                    ${IconX && html`<${IconX} size=${14} className="shrink-0" />`}
+                    <span>Tutup</span>
                   </button>
                 </div>
               </${React.Fragment}>
@@ -1803,7 +1802,8 @@
                 <p className="nrph-doc-error-msg">${safeMessage}</p>
                 <div className="flex gap-2 w-full">
                   <button type="button" onClick=${onClose} className="nrph-doc-close-btn flex-1">
-                    Tutup
+                    ${IconX && html`<${IconX} size=${14} className="shrink-0" />`}
+                    <span>Tutup</span>
                   </button>
                   <button type="button" onClick=${onRetry} className="nrph-doc-send-btn flex-1">
                     ${isTemplateSetupError ? 'Cuba Lagi (selepas siap)' : 'Cuba Lagi'}

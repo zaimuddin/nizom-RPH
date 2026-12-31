@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk nRPH_Entri.html
  * Menguruskan entri RPH, konteks RPH, dan panggilan AI Gemini.
@@ -92,7 +95,7 @@ function userRphCacheGetManifest_(email, sesi) {
       return JSON.parse(json);
     }
   } catch (e) {
-    Logger.log(`WARNING: userRphCacheGetManifest_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat userRphCacheGetManifest_: ${e.toString()}`);
   }
   return null;
 }
@@ -103,7 +106,7 @@ function userRphCacheSetManifest_(email, manifest, sesi) {
     const json = JSON.stringify(manifest || {});
     userCache.put(getRphManifestCacheKey_(sesi), json, 21600); // 6 jam
   } catch (e) {
-    Logger.log(`WARNING: userRphCacheSetManifest_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat userRphCacheSetManifest_: ${e.toString()}`);
   }
 }
 
@@ -120,7 +123,7 @@ function getCachedWeeklyRPH(email, weekValue, sesi) {
       return { found: true, rphEntries: entries, version: ver, sesi: targetSesi };
     }
   } catch (e) {
-    Logger.log(`WARNING: getCachedWeeklyRPH error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat getCachedWeeklyRPH: ${e.toString()}`);
   }
   return { found: false, rphEntries: [], version: '0', sesi: getActiveSesiForUser_(sesi) };
 }
@@ -136,7 +139,7 @@ function setCachedWeeklyRPH(email, weekValue, rphEntries, version, currentWeekVa
     // Had keselamatan saiz ambang 95KB bait UTF-8 (CacheService had 100KB bait)
     const byteLen = getUtf8BytesLength_(jsonStr);
     if (byteLen >= 95000) {
-      Logger.log(`WARNING: Weekly RPH data exceeds 95KB (${byteLen} bytes). Skipping cache.`);
+      Logger.log(`AMARAN: Data RPH mingguan melebihi 95KB (${byteLen} bait). Cache dilangkau.`);
       return;
     }
 
@@ -161,7 +164,7 @@ function setCachedWeeklyRPH(email, weekValue, rphEntries, version, currentWeekVa
     manifest.lastSyncTimestamp = Date.now();
     userRphCacheSetManifest_(email, manifest, targetSesi);
   } catch (e) {
-    Logger.log(`WARNING: setCachedWeeklyRPH error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat setCachedWeeklyRPH: ${e.toString()}`);
   }
 }
 
@@ -180,7 +183,7 @@ function invalidateCachedWeeklyRPH(email, weekValue, sesi) {
       userRphCacheSetManifest_(email, manifest, targetSesi);
     }
   } catch (e) {
-    Logger.log(`WARNING: invalidateCachedWeeklyRPH error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat invalidateCachedWeeklyRPH: ${e.toString()}`);
   }
 }
 
@@ -257,7 +260,10 @@ function userRphCacheWarmAllWeeksFromSheet_(email, sesi) {
           // Pendua wujud dalam Sheet fizikal: Kekalkan entri yang mempunyai kandungan rph atau tarikh_hantar
           const existingIdx = seenSlotsByWeek[wVal][cKey];
           const existingEntry = entriesByWeek[wVal][existingIdx];
-          if ((!existingEntry.rph && entryObj.rph) || (!existingEntry.id && entryObj.id)) {
+          if (
+            (!existingEntry.rph && entryObj.rph) ||
+            (!existingEntry.rph && !entryObj.rph && !existingEntry.id && entryObj.id)
+          ) {
             entriesByWeek[wVal][existingIdx] = entryObj;
           }
           return;
@@ -309,7 +315,7 @@ function userRphCacheWarmAllWeeksFromSheet_(email, sesi) {
       manifest,
     };
   } catch (e) {
-    Logger.log(`WARNING: userRphCacheWarmAllWeeksFromSheet_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat userRphCacheWarmAllWeeksFromSheet_: ${e.toString()}`);
     return { weeksData: {}, manifest: null };
   }
 }
@@ -370,7 +376,7 @@ function userRphCacheGetAllWeeks_(email, forceReload, sesi) {
       sesi: targetSesi,
     };
   } catch (e) {
-    Logger.log(`WARNING: userRphCacheGetAllWeeks_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat userRphCacheGetAllWeeks_: ${e.toString()}`);
     return { found: false, weeksData: {}, manifest: null };
   }
 }
@@ -398,7 +404,7 @@ function findWeekValueForRphIdInCache_(email, targetSesi, rphId) {
       } catch (parseErr) {}
     }
   } catch (err) {
-    Logger.log(`WARNING: findWeekValueForRphIdInCache_ error: ${err.toString()}`);
+    Logger.log(`AMARAN: ralat findWeekValueForRphIdInCache_: ${err.toString()}`);
   }
   return null;
 }
@@ -412,6 +418,11 @@ function apiSimpanRPHFast(payloadJson, sesi) {
   const lock = LockService.getUserLock();
   let locked = false;
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan menyimpan RPH.' };
+    }
+
     const targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
@@ -573,7 +584,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
         }
       });
 
-      setCachedWeeklyRPH(email, wVal, currentEntries, updatedVersion, currentWeekVal, targetSesi);
+      // Jangan tulis cache optimistik sebelum penulisan ke Google Sheet disahkan (elak data hantu jika gagal)
     });
 
     // Bina savedResults SELEPAS rekonsiliasi ID kunci komposit supaya rphId yang dikembalikan sentiasa tepat
@@ -601,7 +612,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
       const parsedQueue = queueJson ? JSON.parse(queueJson) : [];
       queue = Array.isArray(parsedQueue) ? parsedQueue : [];
     } catch (qParseErr) {
-      Logger.log(`WARNING: Pending queue JSON corrupt for ${targetSesi}, resetting queue.`);
+      Logger.log(`AMARAN: JSON giliran tertunggak rosak bagi ${targetSesi}; giliran ditetapkan semula.`);
       queue = [];
     }
 
@@ -627,9 +638,16 @@ function apiSimpanRPHFast(payloadJson, sesi) {
     const nextQueueJson = JSON.stringify(queue);
     if (getUtf8BytesLength_(nextQueueJson) >= 95000) {
       // Giliran hampir melepasi had 100KB CacheService: siram terus ke Sheet supaya tiada data hilang
-      const flushNow = apiSimpanRPH(nextQueueJson, targetSesi);
+      const flushNow = apiSimpanRPH(nextQueueJson, targetSesi, true);
       if (flushNow?.success) {
         userCache.remove(pendingQueueKey);
+        const pendingSync = Array.isArray(flushNow._pendingAutoSync) ? flushNow._pendingAutoSync : [];
+        if (locked) {
+          lock.releaseLock();
+          locked = false;
+        }
+        const autoSyncedModifiedCount =
+          pendingSync.length > 0 ? runAutoSyncModifiedRph_(email, targetSesi, pendingSync) : 0;
         return {
           success: true,
           cached: false,
@@ -639,6 +657,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
           savedEntries: flushNow.savedEntries || savedResults,
           weekVersion: flushNow.weekVersion || updatedVersion,
           affectedWeeks: flushNow.affectedWeeks || affectedWeeks,
+          autoSyncedModifiedCount,
         };
       }
       return {
@@ -650,7 +669,7 @@ function apiSimpanRPHFast(payloadJson, sesi) {
 
     userCache.put(pendingQueueKey, nextQueueJson, 21600);
 
-    const durableResult = apiSimpanRPH(nextQueueJson, targetSesi);
+    const durableResult = apiSimpanRPH(nextQueueJson, targetSesi, true);
     if (!durableResult || !durableResult.success) {
       return {
         success: false,
@@ -663,18 +682,31 @@ function apiSimpanRPHFast(payloadJson, sesi) {
     }
     userCache.remove(pendingQueueKey);
 
+    const pendingSync = Array.isArray(durableResult._pendingAutoSync) ? durableResult._pendingAutoSync : [];
+    // Lepaskan UserLock sebelum panggilan HTTP Owner Relay supaya tidak menyekat simpanan guru lain/tab lain
+    if (locked) {
+      lock.releaseLock();
+      locked = false;
+    }
+    const autoSyncedModifiedCount =
+      pendingSync.length > 0 ? runAutoSyncModifiedRph_(email, targetSesi, pendingSync) : 0;
+
     return {
       success: true,
       cached: false,
       durable: true,
       sesi: targetSesi,
-      message: durableResult.message || 'Entri RPH berjaya disimpan ke Google Sheet.',
+      message:
+        autoSyncedModifiedCount > 0 ?
+          `Entri RPH disimpan dan ${autoSyncedModifiedCount} RPH sedia ada disegerakkan ke Sheet Sesi.`
+        : durableResult.message || 'Entri RPH berjaya disimpan ke Google Sheet.',
       savedEntries: durableResult.savedEntries || savedResults,
       weekVersion: durableResult.weekVersion || updatedVersion,
       affectedWeeks: durableResult.affectedWeeks || affectedWeeks,
+      autoSyncedModifiedCount,
     };
   } catch (e) {
-    Logger.log(`ERROR in apiSimpanRPHFast: ${e.toString()}`);
+    Logger.log(`RALAT dalam apiSimpanRPHFast: ${e.toString()}`);
     return { success: false, message: `Ralat Simpan RPH (Cache): ${e.message}` };
   } finally {
     if (locked) {
@@ -690,6 +722,11 @@ function apiFlushPendingRphToSheet(sesi) {
   const lock = LockService.getUserLock();
   let locked = false;
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan menyegerakkan RPH.' };
+    }
+
     const targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
@@ -734,7 +771,7 @@ function apiFlushPendingRphToSheet(sesi) {
     }
 
     Logger.log(
-      `WARNING: apiFlushPendingRphToSheet gagal bagi sesi ${targetSesi}: ${simpanResult?.message || 'Gagal menulis ke Sheet.'}`,
+      `AMARAN: apiFlushPendingRphToSheet gagal bagi sesi ${targetSesi}: ${simpanResult?.message || 'Gagal menulis ke Sheet.'}`,
     );
     return {
       success: false,
@@ -742,8 +779,8 @@ function apiFlushPendingRphToSheet(sesi) {
       message: simpanResult?.message || 'Gagal menulis ke Sheet.',
     };
   } catch (e) {
-    Logger.log(`ERROR in apiFlushPendingRphToSheet: ${e.toString()}`);
-    return { success: false, message: `Ralat flush RPH ke Sheet: ${e.message}` };
+    Logger.log(`RALAT dalam apiFlushPendingRphToSheet: ${e.toString()}`);
+    return { success: false, message: `Ralat penyegerakan RPH ke Sheet: ${e.message}` };
   } finally {
     if (locked) lock.releaseLock();
   }
@@ -782,6 +819,20 @@ function parseDateSafe_(val) {
  */
 function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWeeksCount, sesi) {
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
+      return {
+        success: false,
+        error: 'Akses ditolak. Sila log masuk dengan akaun guru aktif.',
+        diagnostic: {},
+        weeks: [],
+        defaultWeekValue: '',
+        schedules: [],
+        rphEntries: [],
+        replacementDays: [],
+        subjectConfig: {},
+      };
+    }
     const email = Session.getActiveUser().getEmail();
     if (!email) {
       return {
@@ -814,7 +865,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       hasTeacherSheetId = false;
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`DEBUG apiGetRPHContext - Sesi=${targetSesi} Sheet ID cached: ${hasTeacherSheetId}`);
+      Logger.log(`NYAHPEPIJAT apiGetRPHContext - Sesi=${targetSesi} ID Sheet dicache: ${hasTeacherSheetId}`);
     }
 
     // 1. Dapatkan Senarai Minggu mengikut sesi
@@ -833,10 +884,13 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     const forceReturnWeeks = allAvailableWeeks.length === 0 || (needWeeksData === false && !clientHasWeeks);
 
     // Tentukan minggu sasaran (weekFilter atau defaultWeekValue)
-    if (weekFilter && !String(weekFilter).startsWith('week-') && !Number.isNaN(Number(weekFilter))) {
-      weekFilter = `week-${String(weekFilter).trim()}`;
+    const wfTrim = String(weekFilter || '').trim();
+    if (wfTrim && !wfTrim.startsWith('week-') && !Number.isNaN(Number(wfTrim))) {
+      weekFilter = `week-${wfTrim}`;
+    } else {
+      weekFilter = wfTrim;
     }
-    const effectiveWeekVal = weekFilter && String(weekFilter).trim() ? String(weekFilter).trim() : defaultWeekValue;
+    const effectiveWeekVal = weekFilter || defaultWeekValue;
 
     if (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) {
       weeksData = limitWeeksFromStartToCurrentPlus2(allAvailableWeeks, null, sessionMeta);
@@ -906,7 +960,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
         }
       }
     } catch (jErr) {
-      Logger.log(`apiGetRPHContext: Jadual cache read warning: ${jErr.toString()}`);
+      Logger.log(`apiGetRPHContext: amaran bacaan cache Jadual: ${jErr.toString()}`);
     }
 
     // Fallback: jika tiada dalam cache, baca daripada Google Sheet peribadi dan panaskan cache
@@ -999,7 +1053,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       // gunakan Owner Relay untuk membaca jadual dan RPH dari Sheet Sesi JadualGuru & RPH secara sah.
       if (DEBUG_LOGS_ENABLED) {
         Logger.log(
-          `apiGetRPHContext: Private sheet unavailable for ${email} (${targetSesi}). Calling Owner Relay GET_TEACHER_RPH_CONTEXT.`,
+          `apiGetRPHContext: Sheet peribadi tidak tersedia bagi ${email} (${targetSesi}). Memanggil Owner Relay GET_TEACHER_RPH_CONTEXT.`,
         );
       }
       try {
@@ -1026,7 +1080,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
           }
         }
       } catch (relayErr) {
-        Logger.log(`apiGetRPHContext: Owner Relay fallback error: ${relayErr.toString()}`);
+        Logger.log(`apiGetRPHContext: ralat laluan alternatif Owner Relay: ${relayErr.toString()}`);
       }
     }
 
@@ -1072,7 +1126,7 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     // FINAL LOG: Show summary counts only
     if (DEBUG_LOGS_ENABLED) {
       Logger.log(
-        `DEBUG apiGetRPHContext - Summary: sesi=${targetSesi} weeks=${weeksData.length} schedules=${teacherSchedule.length} rph=${teacherRPH.length} replacementDays=${(replacementDays || []).length} weekVersion=${weekVersion}`,
+        `NYAHPEPIJAT apiGetRPHContext - Ringkasan: sesi=${targetSesi} weeks=${weeksData.length} schedules=${teacherSchedule.length} rph=${teacherRPH.length} replacementDays=${(replacementDays || []).length} weekVersion=${weekVersion}`,
       );
     }
 
@@ -1103,10 +1157,10 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
     try {
       return JSON.parse(JSON.stringify(result));
     } catch (serializeError) {
-      Logger.log(`ERROR apiGetRPHContext - Serialization failed: ${serializeError.toString()}`);
+      Logger.log(`RALAT apiGetRPHContext - Penyirian gagal: ${serializeError.toString()}`);
       return {
         success: false,
-        error: `Serialization failed: ${serializeError.toString()}`,
+        error: `Penyirian gagal: ${serializeError.toString()}`,
         diagnostic: {
           email,
           teacherSheetId,
@@ -1120,9 +1174,9 @@ function apiGetRPHContext(needSubjectConfig, needWeeksData, weekFilter, clientWe
       };
     }
   } catch (error) {
-    Logger.log(`ERROR apiGetRPHContext - Unhandled: ${error.toString()}`);
+    Logger.log(`RALAT apiGetRPHContext - Tidak dikendalikan: ${error.toString()}`);
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`DEBUG - Error Stack: ${error.stack}`);
+      Logger.log(`NYAHPEPIJAT - Jejak ralat: ${error.stack}`);
     }
     return {
       success: false,
@@ -1147,6 +1201,10 @@ function apiUpdateJadualPerkaraRph(payloadJson, sesi) {
   const lock = LockService.getUserLock();
   let locked = false;
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan mengemaskini jadual.' };
+    }
     const payload = JSON.parse(payloadJson || '{}');
     const email = Session.getActiveUser().getEmail();
     const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
@@ -1223,19 +1281,12 @@ function apiUpdateJadualPerkaraRph(payloadJson, sesi) {
           affectedScheduleNames.forEach((sName) => {
             const sObj = warmedJad.schedules[sName];
             if (!sObj || !Array.isArray(sObj.slots)) return;
-            const dayGroupsMap = {};
-            sObj.slots.forEach((sl) => {
-              const dKey = sl.day || '';
-              if (!dayGroupsMap[dKey]) dayGroupsMap[dKey] = [];
-              dayGroupsMap[dKey].push(sl);
-            });
-            const dayGroups = Object.keys(dayGroupsMap).map((dKey) => ({ day: dKey, slots: dayGroupsMap[dKey] }));
-            queueJadualSync(email, sName, sObj.startDate, sObj.endDate, dayGroups, targetSesi);
+            queueJadualSync(email, sName, sObj.startDate, sObj.endDate, [], targetSesi);
           });
         }
       }
     } catch (syncErr) {
-      Logger.log(`WARNING apiUpdateJadualPerkaraRph cache/queue sync: ${syncErr.toString()}`);
+      Logger.log(`AMARAN penyegerakan cache/giliran apiUpdateJadualPerkaraRph: ${syncErr.toString()}`);
     }
 
     return {
@@ -1252,21 +1303,94 @@ function apiUpdateJadualPerkaraRph(payloadJson, sesi) {
   }
 }
 
+function runAutoSyncModifiedRph_(email, targetSesi, modifiedAlreadySentEntries) {
+  if (!Array.isArray(modifiedAlreadySentEntries) || modifiedAlreadySentEntries.length === 0) return 0;
+  let autoSyncedModifiedCount = 0;
+  const syncWeeks = processCalendarWeeks(false, true, targetSesi) || [];
+  const idsByWeek = {};
+  modifiedAlreadySentEntries.forEach((mod) => {
+    const entryDate = parseDateSafe_(mod.tarikh);
+    if (!entryDate || !mod.id) return;
+    entryDate.setHours(12, 0, 0, 0);
+    const wObj = syncWeeks.find((w) => {
+      const wStart = parseDateSafe_(w.weekStart || w.startDate);
+      const wEnd = parseDateSafe_(w.weekEnd || w.endDate);
+      if (!wStart || !wEnd) return false;
+      wStart.setHours(0, 0, 0, 0);
+      wEnd.setHours(23, 59, 59, 999);
+      return entryDate >= wStart && entryDate <= wEnd;
+    });
+    if (!wObj) return;
+    if (!idsByWeek[wObj.value]) {
+      idsByWeek[wObj.value] = {
+        weekObj: wObj,
+        ids: new Set(),
+      };
+    }
+    idsByWeek[wObj.value].ids.add(String(mod.id));
+  });
+
+  Object.keys(idsByWeek).forEach((wVal) => {
+    const info = idsByWeek[wVal];
+    const onlyIds = Array.from(info.ids);
+    const wStartStr = String(info.weekObj.weekStart || info.weekObj.startDate || '');
+    const wEndStr = String(info.weekObj.weekEnd || info.weekObj.endDate || '');
+    let syncedDirect = false;
+    try {
+      const relayRes = apiRelayOwnerOperation(
+        JSON.stringify({
+          operation: 'SYNC_MY_RPH_WEEK_NOW',
+          payload: {
+            sesi: targetSesi,
+            weekValue: wVal,
+            startDate: wStartStr,
+            endDate: wEndStr,
+            onlyEntryIds: onlyIds,
+          },
+        }),
+      );
+      if (relayRes && relayRes.success === true) {
+        syncedDirect = true;
+        autoSyncedModifiedCount += onlyIds.length;
+        const syncStats = relayRes.data || {};
+        if (Number(syncStats.verifiedBackfilled || 0) > 0 || Number(syncStats.updated || 0) > 0) {
+          try {
+            invalidateCachedWeeklyRPH(email, wVal, targetSesi);
+          } catch (invCacheErr) {}
+        }
+      }
+    } catch (directSyncErr) {
+      Logger.log(`AMARAN apiSimpanRPH penyegerakan delta terus beralih ke giliran (${wVal}): ${directSyncErr.toString()}`);
+    }
+    if (!syncedDirect && typeof queueRphSync === 'function') {
+      queueRphSync(email, wVal, wStartStr, wEndStr, targetSesi, onlyIds);
+    }
+  });
+  return autoSyncedModifiedCount;
+}
+
 /**
  * API: Simpan Entri RPH
  */
-function apiSimpanRPH(payloadJson, sesi) {
-  const lock = LockService.getScriptLock();
-  let locked = false;
-  // Cuba dapatkan lock selama 30 saat
+function apiSimpanRPH(payloadJson, sesi, _deferAutoSync) {
+  const lock = LockService.getUserLock();
+  let acquiredOwnLock = false;
+  // Cuba dapatkan UserLock (reentrant jika dipanggil daripada apiSimpanRPHFast) selama 30 saat
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan menyimpan RPH.' };
+    }
+
     const targetSesi = getActiveSesiForUser_(sesi);
     assertSessionWritable_(targetSesi);
 
-    if (!lock.tryLock(30000)) {
-      return { success: false, message: 'Sistem sedang sibuk. Sila cuba sebentar lagi.' };
+    if (!lock.hasLock()) {
+      if (!lock.tryLock(30000)) {
+        return { success: false, message: 'Sistem sedang sibuk. Sila cuba sebentar lagi.' };
+      }
+      acquiredOwnLock = true;
     }
-    locked = true;
 
     const parsedPayload = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
     const entries = Array.isArray(parsedPayload) ? parsedPayload : parsedPayload ? [parsedPayload] : [];
@@ -1280,10 +1404,16 @@ function apiSimpanRPH(payloadJson, sesi) {
         ensureRphSheetHeaders_(sheet);
       }
     } catch (sheetError) {
-      Logger.log(`Failed to access teacher sheet for ${email} (${targetSesi}): ${sheetError.toString()}`);
+      Logger.log(`Gagal mengakses Sheet guru bagi ${email} (${targetSesi}): ${sheetError.toString()}`);
       return {
         success: false,
-        message: `Gagal mengakses sheet RPH peribadi bagi sesi ${targetSesi}. Sila hubungi pentadbir untuk setup sheet.`,
+        message: `Gagal mengakses Sheet RPH peribadi bagi sesi ${targetSesi}. Sila hubungi pentadbir untuk menyediakan Sheet.`,
+      };
+    }
+    if (!sheet) {
+      return {
+        success: false,
+        message: `Gagal mengakses Sheet RPH peribadi bagi sesi ${targetSesi}. Sila hubungi pentadbir untuk menyediakan Sheet.`,
       };
     }
 
@@ -1370,10 +1500,20 @@ function apiSimpanRPH(payloadJson, sesi) {
       }
     });
 
-    // 1. Simpan/Update Entri Aktif
+    // 1. Pra-kumpul baris sasaran aktif mengikut ID supaya swap slot dalam satu batch tidak saling memadam
+    const activeTargetRows = new Set();
+    activeEntries.forEach((ae) => {
+      const aeId = ae && ae.id ? String(ae.id).trim() : '';
+      if (aeId && idMap[aeId] && !rowsToDelete.includes(idMap[aeId])) {
+        activeTargetRows.add(idMap[aeId]);
+      }
+    });
+
+    // Simpan/Update Entri Aktif
     let nextAppendRow = Math.max(sheet.getLastRow() + 1, data.length + 1, 2);
     const writtenActiveIds = [];
     const modifiedAlreadySentEntries = [];
+    const previousEntryDates = [];
     activeEntries.forEach((entry) => {
       let rphId = entry.id ? String(entry.id).trim() : '';
       let isNew = false;
@@ -1390,15 +1530,23 @@ function apiSimpanRPH(payloadJson, sesi) {
       }
       // Semakan 2: Padanan Kunci Komposit (tarikh + mata_pelajaran + kelas + masa)
       else if (compMatch) {
-        matchedRowNum = compMatch.rowNum;
-        originalRow = data[compMatch.rowIndex];
-        rphId = compMatch.rphId || rphId || Utilities.getUuid();
+        if (rowsToDelete.includes(compMatch.rowNum)) {
+          // Slot lama sedang dipadam oleh entri isDelete dalam batch sama — cipta baris baharu yang bersih
+          matchedRowNum = null;
+          originalRow = null;
+        } else {
+          matchedRowNum = compMatch.rowNum;
+          originalRow = data[compMatch.rowIndex];
+          rphId = compMatch.rphId || rphId || Utilities.getUuid();
+        }
       }
 
       // Auto-prune: Masukkan sebarang baris pendua lebihan sedia ada bagi slot ini untuk dipadam
-      if (compMatch?.duplicateRowNums?.length > 0) {
-        compMatch.duplicateRowNums.forEach((dupNum) => {
-          if (!rowsToDelete.includes(dupNum)) {
+      // PENTING: Jangan padam matchedRowNum sendiri atau baris milik entri aktif lain dalam batch sama
+      if (compMatch) {
+        const dupCandidates = [compMatch.rowNum, ...(compMatch.duplicateRowNums || [])];
+        dupCandidates.forEach((dupNum) => {
+          if (dupNum && dupNum !== matchedRowNum && !activeTargetRows.has(dupNum) && !rowsToDelete.includes(dupNum)) {
             rowsToDelete.push(dupNum);
           }
         });
@@ -1409,6 +1557,8 @@ function apiSimpanRPH(payloadJson, sesi) {
           rphId = Utilities.getUuid();
         }
         isNew = true;
+      } else if (originalRow && originalRow[3]) {
+        previousEntryDates.push(originalRow[3]);
       }
 
       let kehadiranVal = entry.kehadiran !== undefined ? entry.kehadiran || '' : isNew ? '' : originalRow ? originalRow[15] : '';
@@ -1448,6 +1598,7 @@ function apiSimpanRPH(payloadJson, sesi) {
         kehadiranVal,
       ];
 
+      let didWriteRow = false;
       if (isNew) {
         // Guna penulisan julat eksplisit (setValues) bukannya appendRow supaya kalis pepijat Filter aktif Google Sheets
         const targetRowNum = nextAppendRow;
@@ -1466,6 +1617,7 @@ function apiSimpanRPH(payloadJson, sesi) {
             duplicateRowNums: [],
           };
         }
+        didWriteRow = true;
       } else if (!rowsToDelete.includes(matchedRowNum)) {
         // Pastikan row ini belum disenaraikan untuk dipadam
         rowData[11] = originalRow ? originalRow[11] : '';
@@ -1473,9 +1625,10 @@ function apiSimpanRPH(payloadJson, sesi) {
         rowData[13] = originalRow ? originalRow[13] : '';
         sheet.getRange(matchedRowNum, 1, 1, rowData.length).setValues([rowData]);
         data[matchedRowNum - 1] = rowData;
+        didWriteRow = true;
       }
 
-      if (rphId) {
+      if (rphId && didWriteRow) {
         writtenActiveIds.push(rphId);
         // Jejak hanya RPH yang SUDAH pernah dihantar (tarikh_hantar wujud) untuk auto-sync bersasar
         if (!isNew && originalRow && originalRow[11] && String(originalRow[11]).trim() !== '') {
@@ -1544,6 +1697,9 @@ function apiSimpanRPH(payloadJson, sesi) {
       deletedDates.forEach((dVal) => {
         addDateToAffectedWeeks(dVal);
       });
+      previousEntryDates.forEach((dVal) => {
+        addDateToAffectedWeeks(dVal);
+      });
 
       // Kemaskini UserCache bagi setiap minggu terlibat (hanya jika semua entri aktif disahkan wujud dalam sheet)
       const freshSheetData = sheet.getDataRange().getValues().slice(1);
@@ -1556,7 +1712,7 @@ function apiSimpanRPH(payloadJson, sesi) {
         const missingIds = writtenActiveIds.filter((id) => !freshIdSet.has(id));
         if (missingIds.length > 0) {
           Logger.log(
-            `ERROR: apiSimpanRPH post-write verification failed for sesi ${targetSesi} missingIds=${JSON.stringify(missingIds)}`,
+            `RALAT: Pengesahan selepas penulisan apiSimpanRPH gagal bagi sesi ${targetSesi} missingIds=${JSON.stringify(missingIds)}`,
           );
           return {
             success: false,
@@ -1612,70 +1768,35 @@ function apiSimpanRPH(payloadJson, sesi) {
         setCachedWeeklyRPH(email, wVal, weekRows, updatedWeekVersion, currentWeekVal, targetSesi);
       });
     } catch (cacheErr) {
-      Logger.log(`WARNING: Failed to update UserCache in apiSimpanRPH: ${cacheErr.toString()}`);
+      Logger.log(`AMARAN: Gagal mengemas kini UserCache dalam apiSimpanRPH: ${cacheErr.toString()}`);
     }
 
     // Aliran Penyegerakan Baharu:
     // - RPH baharu (belum ada tarikh_hantar) TIDAK disegerakkan secara automatik ke Sheet Sesi.
     // - RPH yang SUDAH dihantar (tarikh_hantar wujud) dan diubah suai disegerakkan SERTA-MERTA
     //   menggunakan Delta Sync bersasar (onlyEntryIds) dengan fallback automatik ke Queue Trigger.
-    let autoSyncedModifiedCount = 0;
-    if (modifiedAlreadySentEntries.length > 0) {
-      const syncWeeks = processCalendarWeeks(false, true, targetSesi) || [];
-      const idsByWeek = {};
-      modifiedAlreadySentEntries.forEach((mod) => {
-        const entryDate = parseDateSafe_(mod.tarikh);
-        if (!entryDate || !mod.id) return;
-        entryDate.setHours(12, 0, 0, 0);
-        const wObj = syncWeeks.find((w) => {
-          const wStart = parseDateSafe_(w.weekStart || w.startDate);
-          const wEnd = parseDateSafe_(w.weekEnd || w.endDate);
-          if (!wStart || !wEnd) return false;
-          wStart.setHours(0, 0, 0, 0);
-          wEnd.setHours(23, 59, 59, 999);
-          return entryDate >= wStart && entryDate <= wEnd;
-        });
-        if (!wObj) return;
-        if (!idsByWeek[wObj.value]) {
-          idsByWeek[wObj.value] = {
-            weekObj: wObj,
-            ids: new Set(),
-          };
-        }
-        idsByWeek[wObj.value].ids.add(String(mod.id));
-      });
-
-      Object.keys(idsByWeek).forEach((wVal) => {
-        const info = idsByWeek[wVal];
-        const onlyIds = Array.from(info.ids);
-        const wStartStr = String(info.weekObj.weekStart || info.weekObj.startDate || '');
-        const wEndStr = String(info.weekObj.weekEnd || info.weekObj.endDate || '');
-        let syncedDirect = false;
-        try {
-          const relayRes = apiRelayOwnerOperation(
-            JSON.stringify({
-              operation: 'SYNC_MY_RPH_WEEK_NOW',
-              payload: {
-                sesi: targetSesi,
-                weekValue: wVal,
-                startDate: wStartStr,
-                endDate: wEndStr,
-                onlyEntryIds: onlyIds,
-              },
-            }),
-          );
-          if (relayRes && relayRes.success === true) {
-            syncedDirect = true;
-            autoSyncedModifiedCount += onlyIds.length;
-          }
-        } catch (directSyncErr) {
-          Logger.log(`WARNING apiSimpanRPH direct delta sync fallback ke queue (${wVal}): ${directSyncErr.toString()}`);
-        }
-        if (!syncedDirect && typeof queueRphSync === 'function') {
-          queueRphSync(email, wVal, wStartStr, wEndStr, targetSesi, onlyIds);
-        }
-      });
+    if (_deferAutoSync === true) {
+      return {
+        success: true,
+        sesi: targetSesi,
+        message: 'Entri RPH berjaya disimpan/dikemaskini.',
+        savedEntries: savedResults,
+        weekVersion: updatedWeekVersion,
+        affectedWeeks,
+        autoSyncedModifiedCount: 0,
+        _pendingAutoSync: modifiedAlreadySentEntries,
+      };
     }
+
+    // Lepaskan UserLock sebelum panggilan HTTP Owner Relay supaya tidak menyekat simpanan lain
+    if (acquiredOwnLock) {
+      lock.releaseLock();
+      acquiredOwnLock = false;
+    }
+    const autoSyncedModifiedCount =
+      modifiedAlreadySentEntries.length > 0 ?
+        runAutoSyncModifiedRph_(email, targetSesi, modifiedAlreadySentEntries)
+      : 0;
 
     return {
       success: true,
@@ -1689,10 +1810,10 @@ function apiSimpanRPH(payloadJson, sesi) {
       autoSyncedModifiedCount,
     };
   } catch (e) {
-    Logger.log(`ERROR in apiSimpanRPH (sesi=${sesi}): ${e.toString()}`);
+    Logger.log(`RALAT dalam apiSimpanRPH (sesi=${sesi}): ${e.toString()}`);
     return { success: false, message: `Ralat Simpan: ${e.message}` };
   } finally {
-    if (locked) {
+    if (acquiredOwnLock) {
       lock.releaseLock();
     }
   }
@@ -1704,6 +1825,10 @@ function apiSimpanRPH(payloadJson, sesi) {
  */
 function apiGetWeeklyRPH(weekValue, clientVersion, sesi) {
   try {
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
+      return { success: false, error: 'Akses ditolak. Akaun guru tidak aktif atau tidak sah.' };
+    }
     const email = Session.getActiveUser().getEmail();
     const targetSesi = getActiveSesiForUser_(sesi);
     if (!weekValue) {
@@ -1746,7 +1871,7 @@ function apiGetWeeklyRPH(weekValue, clientVersion, sesi) {
       perkaraManifest,
     };
   } catch (err) {
-    Logger.log(`ERROR: apiGetWeeklyRPH failed: ${err.toString()}`);
+    Logger.log(`RALAT: apiGetWeeklyRPH gagal: ${err.toString()}`);
     return { success: false, error: err.toString() };
   }
 }
@@ -1870,7 +1995,7 @@ function uploadRphImageAsOwner_(payloadInput, actorUserInfo, sesi) {
   try {
     folder = DriveApp.getFolderById(actorCtx.folderId);
   } catch (folderErr) {
-    Logger.log(`uploadRphImageAsOwner_: Failed get folder for ${actorCtx.email}: ${folderErr.toString()}`);
+    Logger.log(`uploadRphImageAsOwner_: Gagal mendapatkan folder bagi ${actorCtx.email}: ${folderErr.toString()}`);
     return { success: false, message: 'Folder simpanan imej tidak boleh diakses.' };
   }
 
@@ -1978,7 +2103,7 @@ function uploadRphDocFileAsOwner_(payloadInput, actorUserInfo, sesi) {
   try {
     folder = DriveApp.getFolderById(actorCtx.folderId);
   } catch (folderErr) {
-    Logger.log(`uploadRphDocFileAsOwner_: Failed get folder for ${actorCtx.email}: ${folderErr.toString()}`);
+    Logger.log(`uploadRphDocFileAsOwner_: Gagal mendapatkan folder bagi ${actorCtx.email}: ${folderErr.toString()}`);
     return { success: false, message: 'Folder persendirian guru tidak boleh diakses.' };
   }
 
@@ -2041,7 +2166,7 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
         };
       }
     }
-    const systemInfo = getSystemInfo(false);
+    const systemInfo = getSystemInfo_(false);
     const sessionList = Array.isArray(systemInfo.senarai_sesi)
       ? systemInfo.senarai_sesi.slice()
       : [];
@@ -2049,7 +2174,13 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
       sessionList.push(targetSesi);
     }
     for (let s = 0; s < sessionList.length; s++) {
-      const sheetRph = getContainerSheetRPH(sessionList[s]);
+      let sheetRph = null;
+      try {
+        const sSs = getSessionSpreadsheet_(sessionList[s]);
+        sheetRph = sSs ? sSs.getSheetByName('RPH') : null;
+      } catch (sErr) {
+        sheetRph = null;
+      }
       if (sheetRph && sheetRph.getLastRow() > 1) {
         const values = sheetRph.getRange(2, 1, sheetRph.getLastRow() - 1, 16).getValues();
         const stillReferenced = values.some((row) =>
@@ -2074,7 +2205,7 @@ function deleteRphDocFileAsOwner_(fileId, actorUserInfo, sesi) {
       message: 'Fail dokumentasi berjaya dipindahkan ke Google Drive Trash.',
     };
   } catch (error) {
-    Logger.log(`deleteRphDocFileAsOwner_ error: ${error.toString()}`);
+    Logger.log(`deleteRphDocFileAsOwner_ ralat: ${error.toString()}`);
     return { success: false, message: `Gagal memadam fail dokumentasi: ${error.message}` };
   }
 }
@@ -2093,7 +2224,7 @@ function getRphImageDataUrlAsOwner_(fileId, actorUserInfo, sesi) {
     if (actorCtx.folderId && isFileInTeacherFolder_(file, actorCtx.folderId)) {
       authorized = true;
     } else {
-      const sysInfo = getSystemInfo(false);
+      const sysInfo = getSystemInfo_(false);
       const allSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
       for (const sKey of allSesiList) {
         if (sKey === actorCtx.sesi) continue;
@@ -2130,7 +2261,7 @@ function getRphImageDataUrlAsOwner_(fileId, actorUserInfo, sesi) {
       dataUrl: `data:${mimeType};base64,${b64}`,
     };
   } catch (error) {
-    Logger.log(`getRphImageDataUrlAsOwner_ error: ${error.toString()}`);
+    Logger.log(`getRphImageDataUrlAsOwner_ ralat: ${error.toString()}`);
     return { success: false, message: 'Gagal memproses imej item RPH.' };
   }
 }
@@ -2149,6 +2280,12 @@ function cloneRphImagesToSessionAsOwner_(payloadInput, actorUserInfo) {
   }
 
   const targetCtx = getRphSelfServiceActorContext_(actorUserInfo, targetSesi);
+  if (targetCtx.isPelawat) {
+    return {
+      success: false,
+      message: 'Akaun pelawat tidak dibenarkan mengklon fail RPH.',
+    };
+  }
   if (!targetCtx.folderId) {
     return {
       success: false,
@@ -2168,7 +2305,7 @@ function cloneRphImagesToSessionAsOwner_(payloadInput, actorUserInfo) {
   let otherSessionFolderIds = null;
   const getOtherSessionFolderIds = () => {
     if (otherSessionFolderIds !== null) return otherSessionFolderIds;
-    const sysInfo = getSystemInfo(false);
+    const sysInfo = getSystemInfo_(false);
     const allSesiList = Array.isArray(sysInfo?.senarai_sesi) ? sysInfo.senarai_sesi : [];
     const list = [];
     for (const sKey of allSesiList) {
@@ -2208,7 +2345,7 @@ function cloneRphImagesToSessionAsOwner_(payloadInput, actorUserInfo) {
       mapping[fid] = cloned.getId();
       clonedCount++;
     } catch (cloneErr) {
-      Logger.log(`cloneRphImagesToSessionAsOwner_ warning for ${fid}: ${cloneErr.toString()}`);
+      Logger.log(`cloneRphImagesToSessionAsOwner_ amaran bagi ${fid}: ${cloneErr.toString()}`);
     }
   });
 
@@ -2246,7 +2383,7 @@ function apiCloneRphImagesForSession(sourceSesi, targetSesi, fileIds) {
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log(`apiCloneRphImagesForSession error: ${error.toString()}`);
+    Logger.log(`apiCloneRphImagesForSession ralat: ${error.toString()}`);
     return { success: false, message: `Ralat klon imej RPH: ${error.message}` };
   }
 }
@@ -2274,7 +2411,7 @@ function apiUploadRphImage(payloadJson, sesi) {
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log(`apiUploadRphImage error: ${error.toString()}`);
+    Logger.log(`apiUploadRphImage ralat: ${error.toString()}`);
     return { success: false, message: `Ralat: ${error.message}` };
   }
 }
@@ -2304,13 +2441,13 @@ function apiGetRphImageDataUrl(fileId, sesi) {
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log(`apiGetRphImageDataUrl error: ${error.toString()}`);
+    Logger.log(`apiGetRphImageDataUrl ralat: ${error.toString()}`);
     return { success: false, message: 'Gagal memproses imej item RPH.' };
   }
 }
 
 /**
- * API: Muat naik fail dokumentasi (PDF/DOCX atau JPG/PNG) bagi Catatan Tiada RPH / Penangguhan PdPc
+ * API: Muat naik fail dokumentasi (PDF/DOCX atau JPG/PNG) bagi Catatan Tiada RPH / Penangguhan PdP
  */
 function apiUploadRphDocFile(payloadJson, sesi) {
   try {
@@ -2335,7 +2472,7 @@ function apiUploadRphDocFile(payloadJson, sesi) {
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log(`apiUploadRphDocFile error: ${error.toString()}`);
+    Logger.log(`apiUploadRphDocFile ralat: ${error.toString()}`);
     return { success: false, message: `Ralat: ${error.message}` };
   }
 }
@@ -2367,7 +2504,7 @@ function apiDeleteRphDocFile(fileId, sesi) {
 
     return relayResponse.data || { success: false, message: 'Respons owner relay tidak sah.' };
   } catch (error) {
-    Logger.log(`apiDeleteRphDocFile error: ${error.toString()}`);
+    Logger.log(`apiDeleteRphDocFile ralat: ${error.toString()}`);
     return { success: false, message: `Ralat: ${error.message}` };
   }
 }
@@ -2384,8 +2521,8 @@ function apiDeleteRphDocFile(fileId, sesi) {
 function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
   try {
     const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
-    if (userInfo && !userInfo.authorized) {
-      return { success: false, message: 'Akses ditolak. Pengguna tidak sah.' };
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan menggunakan Gemini AI.' };
     }
 
     let finalPrompt = '';
@@ -2443,7 +2580,7 @@ function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
     if (!httpResult.ok) {
       return {
         success: false,
-        message: httpResult.message || `Gemini Error (${httpResult.code}) model ${modelName}`,
+        message: httpResult.message || `Ralat Gemini (${httpResult.code}) pada model ${modelName}`,
       };
     }
 
@@ -2453,7 +2590,7 @@ function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
     } catch (parseHttpErr) {
       return {
         success: false,
-        message: `Gemini response JSON parse failed: ${parseHttpErr}`,
+        message: `Penghuraian JSON respons Gemini gagal: ${parseHttpErr}`,
       };
     }
 
@@ -2478,7 +2615,7 @@ function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
       };
     }
   } catch (e) {
-    Logger.log(`apiCallGemini error: ${e.toString()}`);
+    Logger.log(`apiCallGemini ralat: ${e.toString()}`);
     return { success: false, message: `Ralat Gemini: ${e.message}` };
   }
 }
@@ -2494,8 +2631,8 @@ function apiCallGemini(promptOrPayload, functionType, keyIndexOffset) {
 function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
   try {
     const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
-    if (userInfo && !userInfo.authorized) {
-      return { success: false, message: 'Akses ditolak. Pengguna tidak sah.' };
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, message: 'Akses ditolak. Hanya guru aktif dibenarkan menggunakan transkripsi AI.' };
     }
 
     let rawBase64 = String(audioBase64 || '').trim();
@@ -2583,8 +2720,8 @@ function apiCallGeminiTranscribe(audioBase64, mimeType, keyIndexOffset) {
       modelUsed: modelName,
     };
   } catch (e) {
-    Logger.log(`apiCallGeminiTranscribe fatal error: ${e.toString()}`);
-    return { success: false, message: `Ralat Gemini Transcribe: ${e.message}` };
+    Logger.log(`apiCallGeminiTranscribe ralat kritikal: ${e.toString()}`);
+    return { success: false, message: `Ralat transkripsi Gemini: ${e.message}` };
   }
 }
 
@@ -2601,7 +2738,7 @@ function apiGetUrlPerakamSuara() {
     const url = getUrlPerakamSuara_();
     return { success: true, url };
   } catch (err) {
-    Logger.log(`apiGetUrlPerakamSuara error: ${err.toString()}`);
+    Logger.log(`apiGetUrlPerakamSuara ralat: ${err.toString()}`);
     return { success: false, url: '', error: err.message };
   }
 }
@@ -2612,11 +2749,19 @@ function apiGetUrlPerakamSuara() {
  */
 function apiCheckRecordedAudio(sessionId) {
   try {
-    const cleanId = String(sessionId || '').trim();
-    if (!cleanId) {
-      return { success: false, ready: false, error: 'Session ID diperlukan.' };
+    const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+      return { success: false, ready: false, error: 'Akses ditolak. Hanya guru aktif dibenarkan mengakses audio rakaman.' };
     }
 
+    const cleanId = String(sessionId || '').trim();
+    if (!cleanId || !/^[A-Za-z0-9_-]{8,128}$/.test(cleanId)) {
+      return { success: false, ready: false, error: 'ID sesi tidak sah atau diperlukan.' };
+    }
+
+    const actorEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
     const cache = CacheService.getScriptCache();
     const metaRaw = cache.get(`rec_meta_${cleanId}`);
     if (!metaRaw) {
@@ -2624,6 +2769,12 @@ function apiCheckRecordedAudio(sessionId) {
     }
 
     const meta = JSON.parse(metaRaw);
+    const metaOwner = String(meta.ownerEmail || '')
+      .trim()
+      .toLowerCase();
+    if (metaOwner && actorEmail && metaOwner !== actorEmail) {
+      return { success: false, ready: false, error: 'Akses ditolak. Rakaman ini bukan milik akaun anda.' };
+    }
     if (meta.resultType === 'live_transcript') {
       const liveData = readChunkedScriptCache_('rec_live', cleanId, true);
       if (!liveData?.transcript) {
@@ -2663,7 +2814,7 @@ function apiCheckRecordedAudio(sessionId) {
     try {
       cache.removeAll(keys);
     } catch (removeErr) {
-      Logger.log(`apiCheckRecordedAudio remove cache error: ${removeErr.toString()}`);
+      Logger.log(`apiCheckRecordedAudio ralat membuang cache: ${removeErr.toString()}`);
     }
 
     return {
@@ -2674,7 +2825,7 @@ function apiCheckRecordedAudio(sessionId) {
       mimeType,
     };
   } catch (err) {
-    Logger.log(`apiCheckRecordedAudio error: ${err.toString()}`);
+    Logger.log(`apiCheckRecordedAudio ralat: ${err.toString()}`);
     return { success: false, ready: false, error: err.message };
   }
 }

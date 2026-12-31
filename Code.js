@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan (Server-side) untuk Sistem nizom RPH
  * Menguruskan routing halaman, pengesahan pengguna, dan pangkalan data RPH.
@@ -24,7 +27,21 @@ const NIZOM_FAVICON_URL = 'https://zaimuddin.github.io/nizom-RPH/favicon.png';
 const CACHE_KEY_SYSTEM_INFO = 'system_info';
 const CACHE_KEY_LANG_PERKARA = 'LANG_PERKARA_CFG_V1';
 const BAHASA_PERKARA_SHEET_NAME = 'BahasaPerkara';
-const ALL_SUPPORTED_LANGUAGE_CODES_ = ['BM', 'Jawi', 'BA', 'BI', 'BC', 'BT', 'IBN', 'KDZ', 'SEM', 'FR', 'JP', 'DE', 'KR'];
+const ALL_SUPPORTED_LANGUAGE_CODES_ = [
+  'BM',
+  'Jawi',
+  'BA',
+  'BI',
+  'BC',
+  'BT',
+  'IBN',
+  'KDZ',
+  'SEM',
+  'FR',
+  'JP',
+  'DE',
+  'KR',
+];
 const CACHE_KEY_SESI_INFO_PREFIX = 'sesi_info_';
 const CACHE_KEY_SUBJECT_CONFIG = 'subject_config';
 const CACHE_KEY_SUBJECT_CONFIG_INACTIVE = 'subject_config_inactive';
@@ -67,9 +84,9 @@ function safeGetScriptProperty_(key) {
       if (attempt === 0) {
         try {
           Utilities.sleep(200);
-        } catch (sErr) { }
+        } catch (sErr) {}
       } else {
-        Logger.log(`WARNING: safeGetScriptProperty_(${k}) gagal: ${err.toString()}`);
+        Logger.log(`AMARAN: safeGetScriptProperty_(${k}) gagal: ${err.toString()}`);
       }
     }
   }
@@ -85,9 +102,9 @@ function safeGetAllScriptProperties_() {
       if (attempt === 0) {
         try {
           Utilities.sleep(250);
-        } catch (sErr) { }
+        } catch (sErr) {}
       } else {
-        Logger.log(`WARNING: safeGetAllScriptProperties_ gagal: ${err.toString()}`);
+        Logger.log(`AMARAN: safeGetAllScriptProperties_ gagal: ${err.toString()}`);
       }
     }
   }
@@ -109,7 +126,9 @@ function hasOwnKey_(obj, key) {
 
 function parseSenaraiGuruRow_(row, emailOverride) {
   const r = Array.isArray(row) ? row : [];
-  const rowEmail = String(emailOverride || r[0] || '').trim().toLowerCase();
+  const rowEmail = String(emailOverride || r[0] || '')
+    .trim()
+    .toLowerCase();
   if (!rowEmail) return null;
   return {
     authorized: true,
@@ -119,12 +138,27 @@ function parseSenaraiGuruRow_(row, emailOverride) {
     jawatan: String(r[3] ?? '').trim(),
     sapaan: String(r[4] ?? '').trim(),
     id_foto: sanitizePhotoRef(r[5]),
-    ia_pengesah_rph: String(r[6] ?? '').trim().toLowerCase() === 'ya',
-    ia_pentadbir_sekolah: String(r[7] ?? '').trim().toLowerCase() === 'ya',
-    ia_pengurus_nizom: String(r[8] ?? '').trim().toLowerCase() === 'ya',
-    ia_pelawat: String(r[9] ?? '').trim().toLowerCase() === 'ya',
+    ia_pengesah_rph:
+      String(r[6] ?? '')
+        .trim()
+        .toLowerCase() === 'ya',
+    ia_pentadbir_sekolah:
+      String(r[7] ?? '')
+        .trim()
+        .toLowerCase() === 'ya',
+    ia_pengurus_nizom:
+      String(r[8] ?? '')
+        .trim()
+        .toLowerCase() === 'ya',
+    ia_pelawat:
+      String(r[9] ?? '')
+        .trim()
+        .toLowerCase() === 'ya',
     tema_ui: normalizeTemaUIKey(r[10]),
-    aktif: String(r[11] ?? '').trim().toLowerCase() === 'ya',
+    aktif:
+      String(r[11] ?? '')
+        .trim()
+        .toLowerCase() === 'ya',
     tarikh_akhir_aktif: normalizeYmdValue_(r[12]),
   };
 }
@@ -143,13 +177,13 @@ function chunkedL2Remove_(cacheKey) {
           props.deleteProperty(`${baseProp}_${i}`);
         }
       } catch (mErr) {
-        Logger.log(`chunkedL2Remove_ meta parse warning (${cacheKey}): ${mErr?.message || mErr}`);
+        Logger.log(`chunkedL2Remove_ amaran huraian meta (${cacheKey}): ${mErr?.message || mErr}`);
       }
       props.deleteProperty(metaKey);
     }
     props.deleteProperty(baseProp);
   } catch (err) {
-    Logger.log(`chunkedL2Remove_ warning (${cacheKey}): ${err?.message || err}`);
+    Logger.log(`chunkedL2Remove_ amaran (${cacheKey}): ${err?.message || err}`);
   }
 }
 
@@ -165,7 +199,7 @@ function chunkedL2Set_(cacheKey, jsonData) {
         const cnt = Number(JSON.parse(oldMetaRaw)?.count || 0);
         for (let i = 0; i < cnt; i++) props.deleteProperty(`${baseProp}_${i}`);
       } catch (e) {
-        Logger.log(`chunkedL2Set_ old meta cleanup warning (${cacheKey}): ${e?.message || e}`);
+        Logger.log(`chunkedL2Set_ amaran pembersihan meta lama (${cacheKey}): ${e?.message || e}`);
       }
       props.deleteProperty(metaKey);
     }
@@ -179,7 +213,7 @@ function chunkedL2Set_(cacheKey, jsonData) {
     const oldMetaRaw = props.getProperty(metaKey);
     if (oldMetaRaw) oldCount = Number(JSON.parse(oldMetaRaw)?.count || 0);
   } catch (e) {
-    Logger.log(`chunkedL2Set_ read meta warning (${cacheKey}): ${e?.message || e}`);
+    Logger.log(`chunkedL2Set_ amaran baca meta (${cacheKey}): ${e?.message || e}`);
   }
   const chunks = [];
   for (let i = 0; i < jsonData.length; i += L2_PROP_CHUNK_SIZE) {
@@ -215,7 +249,7 @@ function chunkedL2Get_(cacheKey) {
     }
     return parts.join('');
   } catch (err) {
-    Logger.log(`chunkedL2Get_ warning (${cacheKey}): ${err?.message || err}`);
+    Logger.log(`chunkedL2Get_ amaran (${cacheKey}): ${err?.message || err}`);
     return null;
   }
 }
@@ -234,7 +268,7 @@ function invalidateSesiMetaMapClientCache_() {
   __MEM_SESI_INFO__ = {};
   try {
     CacheService.getScriptCache().remove(SESI_META_MAP_CLIENT_CACHE_KEY);
-  } catch (e) { }
+  } catch (e) {}
 }
 
 const API_BATCH_ALLOWLIST = {
@@ -287,14 +321,14 @@ function parseActiveLanguagesList_(rawValue) {
     const item = String(entry || '').trim();
     if (!item) continue;
     const lower = item.toLowerCase();
-    const matched = ALL_SUPPORTED_LANGUAGE_CODES_.find((code) => code.toLowerCase() === lower);
+    const matched = ALL_SUPPORTED_LANGUAGE_CODES_.find(code => code.toLowerCase() === lower);
     if (matched) seen.add(matched);
   }
   if (seen.size === 0) {
     return [...ALL_SUPPORTED_LANGUAGE_CODES_];
   }
   seen.add('BM');
-  return ALL_SUPPORTED_LANGUAGE_CODES_.filter((code) => seen.has(code));
+  return ALL_SUPPORTED_LANGUAGE_CODES_.filter(code => seen.has(code));
 }
 
 function loadLanguagePerkaraConfigFromSheet_() {
@@ -344,23 +378,31 @@ function loadLanguagePerkaraConfigFromSheet_() {
       const aktIdx = colIndexMap.aktif !== undefined ? colIndexMap.aktif : 2;
       const aliasIdx = colIndexMap.alias_tambahan !== undefined ? colIndexMap.alias_tambahan : 16;
 
-      const kod = String(row[kodIdx] || '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+      const kod = String(row[kodIdx] || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_]/g, '_');
       if (!kod) continue;
 
       const labels = {};
       ALL_SUPPORTED_LANGUAGE_CODES_.forEach((langCode, lc) => {
-        const cIdx = colIndexMap[langCode] !== undefined ? colIndexMap[langCode] : (3 + lc);
+        const cIdx = colIndexMap[langCode] !== undefined ? colIndexMap[langCode] : 3 + lc;
         labels[langCode] = cIdx < row.length ? String(row[cIdx] || '').trim() : '';
       });
 
       const rawAktif = row[aktIdx];
-      const isAktif = rawAktif === '' || rawAktif === null || rawAktif === undefined
-        ? true
-        : (rawAktif !== false && !['false', '0', 'tidak'].includes(String(rawAktif).trim().toLowerCase()));
+      const isAktif =
+        rawAktif === '' || rawAktif === null || rawAktif === undefined ?
+          true
+        : rawAktif !== false && !['false', '0', 'tidak'].includes(String(rawAktif).trim().toLowerCase());
 
       const rawAliases = aliasIdx < row.length ? String(row[aliasIdx] || '').trim() : '';
-      const aliases = rawAliases
-        ? rawAliases.split('|').map((a) => String(a || '').trim()).filter(Boolean)
+      const aliases =
+        rawAliases ?
+          rawAliases
+            .split('|')
+            .map(a => String(a || '').trim())
+            .filter(Boolean)
         : [];
 
       concepts.push({
@@ -380,7 +422,7 @@ function loadLanguagePerkaraConfigFromSheet_() {
       concepts,
     };
   } catch (err) {
-    Logger.log(`loadLanguagePerkaraConfigFromSheet_ warning: ${err.toString()}`);
+    Logger.log(`loadLanguagePerkaraConfigFromSheet_ amaran: ${err.toString()}`);
     // Jangan pulangkan objek lalai palsu supaya ralat kebenaran tidak meracuni cache L1/L2
     return null;
   }
@@ -390,13 +432,13 @@ function getLanguagePerkaraConfig_(forceRefresh) {
   if (forceRefresh) {
     const fresh = loadLanguagePerkaraConfigFromSheet_();
     if (fresh) {
-      robustCacheSet(CACHE_KEY_LANG_PERKARA, fresh, CACHE_TTL_SECONDS);
+      robustCacheSet_(CACHE_KEY_LANG_PERKARA, fresh, CACHE_TTL_SECONDS);
       return fresh;
     }
-    const existing = robustCacheGetCacheOnly(CACHE_KEY_LANG_PERKARA);
+    const existing = robustCacheGetCacheOnly_(CACHE_KEY_LANG_PERKARA);
     return existing || { hasSheet: false, activeLanguages: [...ALL_SUPPORTED_LANGUAGE_CODES_], concepts: [] };
   }
-  const cachedOrFresh = robustCacheGet(CACHE_KEY_LANG_PERKARA, loadLanguagePerkaraConfigFromSheet_, CACHE_TTL_SECONDS);
+  const cachedOrFresh = robustCacheGet_(CACHE_KEY_LANG_PERKARA, loadLanguagePerkaraConfigFromSheet_, CACHE_TTL_SECONDS);
   return cachedOrFresh || { hasSheet: false, activeLanguages: [...ALL_SUPPORTED_LANGUAGE_CODES_], concepts: [] };
 }
 
@@ -421,7 +463,7 @@ function parseSenaraiSesi_(rawValue) {
   const joined = Array.isArray(rawValue) ? rawValue.join('|') : String(rawValue || '');
   const seen = new Set();
   const list = [];
-  joined.split('|').forEach((part) => {
+  joined.split('|').forEach(part => {
     const item = String(part || '').trim();
     if (item && !seen.has(item)) {
       seen.add(item);
@@ -451,7 +493,7 @@ function writeKeyValueSheet_(sheet, updatesObj) {
   if (!sheet || !updatesObj) return;
   const kv = readKeyValueSheet_(sheet);
   const rowsToAppend = [];
-  Object.keys(updatesObj).forEach((rawKey) => {
+  Object.keys(updatesObj).forEach(rawKey => {
     const k = String(rawKey || '').trim();
     if (!k) return;
     const v = updatesObj[rawKey] !== undefined && updatesObj[rawKey] !== null ? updatesObj[rawKey] : '';
@@ -485,7 +527,7 @@ function getSystemSpreadsheet_() {
   if (ss) {
     try {
       props.setProperty('MASTER_SHEET_ID', ss.getId());
-    } catch (propErr) { }
+    } catch (propErr) {}
     return ss;
   }
   throw new Error('Tidak dapat membuka Sheet Sistem (nizom RPH).');
@@ -528,7 +570,7 @@ function loadSystemInfoFromSheet_() {
   const ss = getSystemSpreadsheet_();
   const sheet = ss.getSheetByName('TetapanAsas');
   if (!sheet) {
-    throw new Error('Tabsheet TetapanAsas tidak dijumpai dalam Sheet Sistem.');
+    throw new Error('Lembaran TetapanAsas tidak dijumpai dalam Sheet Sistem.');
   }
 
   const { map: kv } = readKeyValueSheet_(sheet);
@@ -541,7 +583,7 @@ function loadSystemInfoFromSheet_() {
         petaSesi = parsedMap;
       }
     } catch (e) {
-      Logger.log(`WARNING: Gagal parse peta_sesi dalam TetapanAsas: ${e.toString()}`);
+      Logger.log(`AMARAN: Gagal menghuraikan peta_sesi dalam TetapanAsas: ${e.toString()}`);
     }
   }
 
@@ -580,8 +622,7 @@ function loadSystemInfoFromSheet_() {
       String(kv.github_repo || '').trim() ||
       (typeof NIZOM_GITHUB_REPO_DEFAULT !== 'undefined' ? NIZOM_GITHUB_REPO_DEFAULT : 'zaimuddin/nizom-RPH'),
     versi_sistem:
-      String(kv.versi_sistem || '').trim() ||
-      (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+      String(kv.versi_sistem || '').trim() || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
     bahasa_rph_aktif: bahasaAktif,
     bahasa_rph_aktif_str: bahasaAktif.join('|'),
     tetapan_model_ai: String(kv.tetapan_model_ai || '').trim(),
@@ -617,28 +658,28 @@ function loadSystemInfoFromSheet_() {
     if (Object.keys(petaSesi).length > 0) {
       saveSesiRegistryMap_(petaSesi);
     }
-  } catch (syncPropErr) { }
+  } catch (syncPropErr) {}
 
   __MEM_SYSTEM_INFO__ = sysInfo;
   return sysInfo;
 }
 
-function getSystemInfo(allowSheetFallback = true) {
+function getSystemInfo_(allowSheetFallback = true) {
   if (__MEM_SYSTEM_INFO__) {
     return __MEM_SYSTEM_INFO__;
   }
   let info = null;
   if (allowSheetFallback) {
-    info = robustCacheGet(CACHE_KEY_SYSTEM_INFO, () => {
+    info = robustCacheGet_(CACHE_KEY_SYSTEM_INFO, () => {
       try {
         return loadSystemInfoFromSheet_();
       } catch (e) {
-        Logger.log(`getSystemInfo sheet fallback failed: ${e.toString()}`);
+        Logger.log(`getSystemInfo_ sandaran lembaran gagal: ${e.toString()}`);
         return null;
       }
     });
   } else {
-    info = robustCacheGetCacheOnly(CACHE_KEY_SYSTEM_INFO);
+    info = robustCacheGetCacheOnly_(CACHE_KEY_SYSTEM_INFO);
   }
 
   if (!info) {
@@ -651,7 +692,7 @@ function getSystemInfo(allowSheetFallback = true) {
       try {
         const rawReg = props.getProperty(SESI_REGISTRY_PROP_KEY);
         if (rawReg) regMap = JSON.parse(rawReg) || {};
-      } catch (regErr) { }
+      } catch (regErr) {}
       if (props.getProperty('NAMA_SEKOLAH') || senaraiSesi.length > 0 || Object.keys(regMap).length > 0) {
         const bahasaAktif = parseActiveLanguagesList_(props.getProperty('BAHASA_RPH_AKTIF') || '');
         const propUiUrl = String(props.getProperty('UI_WEBAPP_URL') || '').trim();
@@ -683,13 +724,15 @@ function getSystemInfo(allowSheetFallback = true) {
             const parsedExtra = parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM'));
             return parsedExtra;
           })(),
-          tetapan_tambahan_nizom_str: JSON.stringify(parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM'))),
+          tetapan_tambahan_nizom_str: JSON.stringify(
+            parseTetapanTambahanNizom_(props.getProperty('TETAPAN_TAMBAHAN_NIZOM')),
+          ),
           deployment_id: extractDeploymentIdFromUrl_(propUiUrl),
           owner_relay_deployment_id: extractDeploymentIdFromUrl_(propRelayUrl),
         };
-        robustCacheSet(CACHE_KEY_SYSTEM_INFO, info, CACHE_TTL_SECONDS);
+        robustCacheSet_(CACHE_KEY_SYSTEM_INFO, info, CACHE_TTL_SECONDS);
       }
-    } catch (err) { }
+    } catch (err) {}
   }
 
   if (!info) {
@@ -722,7 +765,9 @@ function getSystemInfo(allowSheetFallback = true) {
   info.gas_url = String(info.gas_url || '').trim() || getCurrentGasEditorUrl_();
   info.deployment_id = extractDeploymentIdFromUrl_(info.webapp_url);
   info.owner_relay_deployment_id = extractDeploymentIdFromUrl_(info.owner_relay_url);
-  info.tetapan_tambahan_nizom = parseTetapanTambahanNizom_(info.tetapan_tambahan_nizom || info.tetapan_tambahan_nizom_str);
+  info.tetapan_tambahan_nizom = parseTetapanTambahanNizom_(
+    info.tetapan_tambahan_nizom || info.tetapan_tambahan_nizom_str,
+  );
   info.tetapan_tambahan_nizom_str = JSON.stringify(info.tetapan_tambahan_nizom);
   if (!info.aras_kelas) {
     info.aras_kelas = 'Tingkatan';
@@ -746,10 +791,10 @@ function saveSesiRegistryMap_(mapObj) {
   __MEM_SESI_REGISTRY__ = cleanMap;
   try {
     PropertiesService.getScriptProperties().setProperty(SESI_REGISTRY_PROP_KEY, json);
-  } catch (e) { }
+  } catch (e) {}
   try {
     CacheService.getScriptCache().put(SESI_REGISTRY_CACHE_KEY, json, CACHE_TTL_SECONDS);
-  } catch (e2) { }
+  } catch (e2) {}
   return cleanMap;
 }
 
@@ -766,7 +811,7 @@ function getSesiRegistryMap_(allowSheetFallback = false) {
         return parsed;
       }
     }
-  } catch (e1) { }
+  } catch (e1) {}
 
   try {
     const rawProp = safeGetScriptProperty_(SESI_REGISTRY_PROP_KEY);
@@ -776,13 +821,13 @@ function getSesiRegistryMap_(allowSheetFallback = false) {
         __MEM_SESI_REGISTRY__ = parsedProp;
         try {
           CacheService.getScriptCache().put(SESI_REGISTRY_CACHE_KEY, rawProp, CACHE_TTL_SECONDS);
-        } catch (cErr) { }
+        } catch (cErr) {}
         return parsedProp;
       }
     }
-  } catch (e2) { }
+  } catch (e2) {}
 
-  const sysInfo = getSystemInfo(allowSheetFallback);
+  const sysInfo = getSystemInfo_(allowSheetFallback);
   if (sysInfo?.peta_sesi && Object.keys(sysInfo.peta_sesi).length > 0) {
     saveSesiRegistryMap_(sysInfo.peta_sesi);
     return sysInfo.peta_sesi;
@@ -791,7 +836,7 @@ function getSesiRegistryMap_(allowSheetFallback = false) {
 }
 
 function getDefaultSesi_() {
-  const sysInfo = getSystemInfo(false);
+  const sysInfo = getSystemInfo_(false);
   const list = Array.isArray(sysInfo?.senarai_sesi) ? sysInfo.senarai_sesi : [];
   const explicit = String(sysInfo?.sesi_semasa || '').trim();
   if (explicit && (list.length === 0 || list.includes(explicit))) {
@@ -808,7 +853,7 @@ function getDefaultSesi_() {
 }
 
 function getAvailableSesiList_() {
-  const sysInfo = getSystemInfo(false);
+  const sysInfo = getSystemInfo_(false);
   const list = Array.isArray(sysInfo?.senarai_sesi) ? [...sysInfo.senarai_sesi] : [];
   if (list.length > 0) return list;
   return Object.keys(getSesiRegistryMap_(false));
@@ -839,7 +884,7 @@ function getActiveSesiForUser_(requestedSesi) {
         return cleanUc;
       }
     }
-  } catch (e) { }
+  } catch (e) {}
   return getDefaultSesi_();
 }
 
@@ -859,7 +904,7 @@ function getSessionSpreadsheet_(sesi) {
       entry = reg[targetSesi];
       sheetId = entry?.s ? String(entry.s).trim() : '';
     } catch (repairErr) {
-      Logger.log(`WARNING: Auto-repair peta_sesi gagal bagi sesi ${targetSesi}: ${repairErr.toString()}`);
+      Logger.log(`AMARAN: Pembaikan automatik peta_sesi gagal bagi sesi ${targetSesi}: ${repairErr.toString()}`);
     }
   }
   if (!sheetId) {
@@ -894,7 +939,9 @@ function getMuridSpreadsheet_(sesi, options) {
         `Fail Sheet Murid (${muridSheetId}) bagi sesi "${targetSesi}" tidak ditemui atau tiada kebenaran akses. (${err?.message || err})`,
       );
     }
-    Logger.log(`WARNING: Gagal membuka Sheet Murid (${muridSheetId}) bagi sesi ${targetSesi}: ${err?.toString() || err}`);
+    Logger.log(
+      `AMARAN: Gagal membuka Sheet Murid (${muridSheetId}) bagi sesi ${targetSesi}: ${err?.toString() || err}`,
+    );
     return null;
   }
 }
@@ -904,10 +951,12 @@ function loadSessionInfoFromSheet_(sesi) {
   const ss = getSessionSpreadsheet_(targetSesi);
   const sheet = ss.getSheetByName('TetapanSesi');
   if (!sheet) {
-    throw new Error(`Tabsheet TetapanSesi tidak dijumpai dalam Sheet Sesi RPH-${targetSesi}`);
+    throw new Error(`Lembaran TetapanSesi tidak dijumpai dalam Sheet Sesi RPH-${targetSesi}`);
   }
   const { map: kv } = readKeyValueSheet_(sheet);
-  let statusVal = String(kv.status_sesi || 'aktif').trim().toLowerCase();
+  let statusVal = String(kv.status_sesi || 'aktif')
+    .trim()
+    .toLowerCase();
   if (statusVal !== 'arkib') statusVal = 'aktif';
   let tetapanTambahan = {};
   const rawExtra = String(kv.tetapan_tambahan || '').trim();
@@ -917,7 +966,7 @@ function loadSessionInfoFromSheet_(sesi) {
       if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
         tetapanTambahan = parsedExtra;
       }
-    } catch (extraErr) { }
+    } catch (extraErr) {}
   }
   return {
     tahun_persekolahan: String(kv.tahun_persekolahan || targetSesi).trim(),
@@ -975,7 +1024,7 @@ function hydrateSessionCacheViaOwnerRelay_(sesi, baseKey, forceRefresh) {
       if (scriptCache.get(cooldownKey)) {
         return null;
       }
-    } catch (cdErr) { }
+    } catch (cdErr) {}
   }
 
   if (typeof apiRelayOwnerOperation !== 'function') {
@@ -1005,13 +1054,13 @@ function hydrateSessionCacheViaOwnerRelay_(sesi, baseKey, forceRefresh) {
         __MEM_SESSION_CACHE__[cacheKey] = hydratedData;
         try {
           scriptCache.remove(cooldownKey);
-        } catch (rmCdErr) { }
+        } catch (rmCdErr) {}
         return hydratedData;
       }
       // Data kosong (cth: KalendarCuti belum diisi bagi sesi ini) — tetapkan cooldown pendek 60s
       try {
         scriptCache.put(cooldownKey, 'empty', HYDRATE_COOLDOWN_TTL_SECONDS);
-      } catch (cdSetErr) { }
+      } catch (cdSetErr) {}
       return hydratedData;
     }
 
@@ -1021,14 +1070,14 @@ function hydrateSessionCacheViaOwnerRelay_(sesi, baseKey, forceRefresh) {
     );
     try {
       scriptCache.put(cooldownKey, 'err', HYDRATE_COOLDOWN_TTL_SECONDS);
-    } catch (cdErr2) { }
+    } catch (cdErr2) {}
     return null;
   } catch (relayErr) {
     __MEM_HYDRATE_DONE__[targetSesi] = true;
-    Logger.log(`hydrateSessionCacheViaOwnerRelay_ exception untuk sesi ${targetSesi}: ${relayErr.toString()}`);
+    Logger.log(`hydrateSessionCacheViaOwnerRelay_ pengecualian untuk sesi ${targetSesi}: ${relayErr.toString()}`);
     try {
       scriptCache.put(cooldownKey, 'err', HYDRATE_COOLDOWN_TTL_SECONDS);
-    } catch (cdErr3) { }
+    } catch (cdErr3) {}
     return null;
   } finally {
     delete __MEM_HYDRATE_IN_FLIGHT__[targetSesi];
@@ -1059,7 +1108,7 @@ function apiHydrateSessionCache(sesi, forceRefresh) {
       delete __MEM_HYDRATE_DONE__[targetSesi];
       try {
         CacheService.getScriptCache().remove(`${HYDRATE_COOLDOWN_PREFIX}${targetSesi}`);
-      } catch (e) { }
+      } catch (e) {}
     }
 
     let weeks = hydrateSessionCacheViaOwnerRelay_(targetSesi, CACHE_KEY_CALENDAR_WEEKS, Boolean(forceRefresh));
@@ -1071,7 +1120,7 @@ function apiHydrateSessionCache(sesi, forceRefresh) {
           sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, directWeeks, CACHE_TTL_SECONDS);
           weeks = directWeeks;
         }
-      } catch (directErr) { }
+      } catch (directErr) {}
     }
 
     const count = Array.isArray(weeks) ? weeks.length : 0;
@@ -1080,9 +1129,9 @@ function apiHydrateSessionCache(sesi, forceRefresh) {
       sesi: targetSesi,
       weeksCount: count,
       message:
-        count > 0
-          ? `Cache sesi ${targetSesi} berjaya diperbaharui (${count} minggu).`
-          : `Tiada data minggu ditemui dalam KalendarCuti bagi sesi ${targetSesi}.`,
+        count > 0 ?
+          `Cache sesi ${targetSesi} berjaya diperbaharui (${count} minggu).`
+        : `Tiada data minggu ditemui dalam KalendarCuti bagi sesi ${targetSesi}.`,
     };
   } catch (e) {
     return {
@@ -1114,24 +1163,26 @@ function sessionCacheGet_(baseKey, sesi, allowSheetFallback, fallbackFn, cacheTT
         return parsedL1;
       }
     }
-  } catch (e1) { }
+  } catch (e1) {}
 
-  // L2: ScriptProperties (sandaran kekal untuk sesi semasa sahaja)
+  // L2: ScriptProperties (sandaran kekal untuk sesi semasa sahaja; sokong simpanan chunkedL2Set_)
   const defaultSesi = getDefaultSesi_();
   if (targetSesi === defaultSesi) {
     try {
-      const l2 = PropertiesService.getScriptProperties().getProperty(`CACHE_${key}`);
+      const l2 = chunkedL2Get_(key);
       if (l2) {
         const parsedL2 = JSON.parse(l2);
         if (!isSessionCacheDataEmpty_(baseKey, parsedL2)) {
           try {
-            scriptCache.put(key, l2, cacheTTL);
-          } catch (wErr) { }
+            if (l2.length < 95000) {
+              scriptCache.put(key, l2, cacheTTL);
+            }
+          } catch (wErr) {}
           __MEM_SESSION_CACHE__[key] = parsedL2;
           return parsedL2;
         }
       }
-    } catch (e2) { }
+    } catch (e2) {}
   }
 
   // L3A: Bacaan terus daripada Sheet Sesi (apabila dibenarkan atau berada dalam konteks Owner Relay)
@@ -1143,7 +1194,7 @@ function sessionCacheGet_(baseKey, sesi, allowSheetFallback, fallbackFn, cacheTT
         return fresh;
       }
     } catch (e3) {
-      Logger.log(`sessionCacheGet_ fallback failed for ${key}: ${e3.toString()}`);
+      Logger.log(`sessionCacheGet_ sandaran gagal bagi ${key}: ${e3.toString()}`);
     }
   }
 
@@ -1170,16 +1221,16 @@ function sessionCacheSet_(baseKey, sesi, data, cacheTTL = CACHE_TTL_SECONDS) {
     try {
       CacheService.getScriptCache().put(key, jsonData, cacheTTL);
       CacheService.getScriptCache().remove(`${HYDRATE_COOLDOWN_PREFIX}${targetSesi}`);
-    } catch (cErr) { }
+    } catch (cErr) {}
     if (targetSesi === getDefaultSesi_()) {
       try {
         chunkedL2Set_(key, jsonData);
       } catch (pErr) {
-        Logger.log(`sessionCacheSet_ L2 warning for ${key}: ${pErr?.message || pErr}`);
+        Logger.log(`sessionCacheSet_ amaran L2 bagi ${key}: ${pErr?.message || pErr}`);
       }
     }
   } catch (e) {
-    Logger.log(`sessionCacheSet_ failed for ${key}: ${e.toString()}`);
+    Logger.log(`sessionCacheSet_ gagal bagi ${key}: ${e.toString()}`);
   }
 }
 
@@ -1191,7 +1242,7 @@ function sessionCacheInvalidate_(baseKey, sesi) {
   try {
     CacheService.getScriptCache().remove(key);
     CacheService.getScriptCache().remove(`${HYDRATE_COOLDOWN_PREFIX}${targetSesi}`);
-  } catch (e1) { }
+  } catch (e1) {}
   chunkedL2Remove_(key);
 }
 
@@ -1203,7 +1254,7 @@ function getSessionInfo(sesi, allowSheetFallback = true) {
   const key = `${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`;
   let info = null;
   if (allowSheetFallback) {
-    info = robustCacheGet(key, () => {
+    info = robustCacheGet_(key, () => {
       try {
         return loadSessionInfoFromSheet_(targetSesi);
       } catch (e) {
@@ -1211,11 +1262,11 @@ function getSessionInfo(sesi, allowSheetFallback = true) {
       }
     });
   } else {
-    info = robustCacheGetCacheOnly(key);
+    info = robustCacheGetCacheOnly_(key);
   }
   if (!info) {
     const reg = getSesiRegistryMap_(false);
-    const entry = hasOwnKey_(reg, targetSesi) ? (reg[targetSesi] || {}) : {};
+    const entry = hasOwnKey_(reg, targetSesi) ? reg[targetSesi] || {} : {};
     info = {
       tahun_persekolahan: targetSesi,
       status_sesi: entry.status || 'aktif',
@@ -1237,7 +1288,11 @@ function getSessionInfo(sesi, allowSheetFallback = true) {
 
 function isSessionArchived_(sesi) {
   const sInfo = getSessionInfo(sesi, false);
-  return String(sInfo?.status_sesi || 'aktif').trim().toLowerCase() === 'arkib';
+  return (
+    String(sInfo?.status_sesi || 'aktif')
+      .trim()
+      .toLowerCase() === 'arkib'
+  );
 }
 
 function assertSessionWritable_(sesi) {
@@ -1253,8 +1308,10 @@ function saveSessionGsGuruMap_(sesi, mapObj) {
   if (!targetSesi) return;
   const cleanMap = {};
   if (mapObj && typeof mapObj === 'object') {
-    Object.keys(mapObj).forEach((emailKey) => {
-      const cleanEmail = String(emailKey || '').trim().toLowerCase();
+    Object.keys(mapObj).forEach(emailKey => {
+      const cleanEmail = String(emailKey || '')
+        .trim()
+        .toLowerCase();
       if (!cleanEmail) return;
       const entry = mapObj[emailKey] || {};
       cleanMap[cleanEmail] = {
@@ -1277,7 +1334,7 @@ function saveSessionGsGuruMap_(sesi, mapObj) {
       CacheService.getScriptCache().remove(cacheKey);
     }
   } catch (cErr) {
-    Logger.log(`saveSessionGsGuruMap_ cache warning (${targetSesi}): ${cErr?.message || cErr}`);
+    Logger.log(`saveSessionGsGuruMap_ amaran cache (${targetSesi}): ${cErr?.message || cErr}`);
   }
 
   const props = PropertiesService.getScriptProperties();
@@ -1287,7 +1344,7 @@ function saveSessionGsGuruMap_(sesi, mapObj) {
   if (oldMetaRaw) {
     try {
       oldCount = Number(JSON.parse(oldMetaRaw)?.count || 0);
-    } catch (mErr) { }
+    } catch (mErr) {}
   }
 
   const chunks = [];
@@ -1321,17 +1378,17 @@ function clearSessionGsGuruMap_(sesi) {
   const cacheKey = `${GS_GURU_CACHE_PREFIX}${targetSesi}`;
   try {
     CacheService.getScriptCache().remove(cacheKey);
-  } catch (e1) { }
+  } catch (e1) {}
   try {
     const props = PropertiesService.getScriptProperties();
     const allProps = safeGetAllScriptProperties_();
     const prefix = `${cacheKey}_`;
-    Object.keys(allProps).forEach((k) => {
+    Object.keys(allProps).forEach(k => {
       if (k.startsWith(prefix)) {
         props.deleteProperty(k);
       }
     });
-  } catch (e2) { }
+  } catch (e2) {}
 }
 
 function normalizeYmdValue_(val) {
@@ -1353,7 +1410,7 @@ function ensureSenaraiGuruTarikhAkhirHeader_(sheet) {
     if (sheet.getLastColumn() < 13 || !String(sheet.getRange(1, 13).getValue() || '').trim()) {
       sheet.getRange(1, 13).setValue('tarikh_akhir_aktif');
     }
-  } catch (e) { }
+  } catch (e) {}
 }
 
 function loadSessionGsGuruFromSheet_(sesi) {
@@ -1365,8 +1422,10 @@ function loadSessionGsGuruFromSheet_(sesi) {
   const numCols = Math.min(Math.max(sheet.getLastColumn(), 4), 5);
   const values = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   const map = {};
-  values.forEach((row) => {
-    const email = String(row[0] || '').trim().toLowerCase();
+  values.forEach(row => {
+    const email = String(row[0] || '')
+      .trim()
+      .toLowerCase();
     if (!email) return;
     map[email] = {
       s: String(row[1] || '').trim(),
@@ -1394,7 +1453,7 @@ function getSessionGsGuruMap_(sesi, allowSheetFallback = false) {
         return parsed;
       }
     }
-  } catch (e1) { }
+  } catch (e1) {}
 
   try {
     const metaRaw = safeGetScriptProperty_(`${cacheKey}_META`);
@@ -1419,12 +1478,12 @@ function getSessionGsGuruMap_(sesi, allowSheetFallback = false) {
             if (combined.length < 95000) {
               CacheService.getScriptCache().put(cacheKey, combined, CACHE_TTL_SECONDS);
             }
-          } catch (wErr) { }
+          } catch (wErr) {}
           return parsedPropMap;
         }
       }
     }
-  } catch (e2) { }
+  } catch (e2) {}
 
   if (allowSheetFallback) {
     try {
@@ -1432,7 +1491,7 @@ function getSessionGsGuruMap_(sesi, allowSheetFallback = false) {
       __MEM_GS_GURU__[targetSesi] = loaded;
       return loaded;
     } catch (e3) {
-      Logger.log(`getSessionGsGuruMap_ sheet fallback error for ${targetSesi}: ${e3.toString()}`);
+      Logger.log(`getSessionGsGuruMap_ ralat sandaran lembaran bagi ${targetSesi}: ${e3.toString()}`);
     }
   }
   return {};
@@ -1440,7 +1499,9 @@ function getSessionGsGuruMap_(sesi, allowSheetFallback = false) {
 
 function updateTeacherCalendarIdInSession_(sesi, email, calendarId) {
   const targetSesi = assertSessionWritable_(sesi || getDefaultSesi_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const cleanCalId = String(calendarId || '').trim();
   if (!cleanEmail) return false;
 
@@ -1453,9 +1514,9 @@ function updateTeacherCalendarIdInSession_(sesi, email, calendarId) {
     let shGsGuru = ssSesi.getSheetByName('SenaraiGSGuru');
     if (!shGsGuru) {
       shGsGuru = ssSesi.insertSheet('SenaraiGSGuru');
-      shGsGuru.getRange(1, 1, 1, 5).setValues([
-        ['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph', 'tarikh_tamat_sesi'],
-      ]);
+      shGsGuru
+        .getRange(1, 1, 1, 5)
+        .setValues([['emel_guru', 'id_gsheet_rph', 'id_gdrive_folder_rph', 'id_gcalendar_rph', 'tarikh_tamat_sesi']]);
     } else if (shGsGuru.getMaxColumns() < 5) {
       shGsGuru.insertColumnsAfter(shGsGuru.getMaxColumns(), 5 - shGsGuru.getMaxColumns());
     }
@@ -1465,7 +1526,11 @@ function updateTeacherCalendarIdInSession_(sesi, email, calendarId) {
     if (lastRow > 1) {
       const rows = shGsGuru.getRange(2, 1, lastRow - 1, 5).getValues();
       for (let i = 0; i < rows.length; i++) {
-        if (String(rows[i][0] || '').trim().toLowerCase() === cleanEmail) {
+        if (
+          String(rows[i][0] || '')
+            .trim()
+            .toLowerCase() === cleanEmail
+        ) {
           targetRowNum = i + 2;
           break;
         }
@@ -1506,13 +1571,15 @@ function getMingguTerkiniForSesi_(sesi) {
       const map = JSON.parse(raw);
       if (map?.[targetSesi]) return String(map[targetSesi]).trim();
     }
-  } catch (e) { }
+  } catch (e) {}
   return '';
 }
 
 function setMingguTerkiniForSesi_(sesi, weekNum) {
   const targetSesi = resolveValidSesi_(sesi);
-  const cleanWeek = String(weekNum || '').replace('week-', '').trim();
+  const cleanWeek = String(weekNum || '')
+    .replace('week-', '')
+    .trim();
   if (!cleanWeek) return;
   const current = getMingguTerkiniForSesi_(targetSesi);
   if (current === cleanWeek) return;
@@ -1526,14 +1593,14 @@ function setMingguTerkiniForSesi_(sesi, weekNum) {
       try {
         map = JSON.parse(raw) || {};
       } catch (pe) {
-        Logger.log(`setMingguTerkiniForSesi_ parse warning: ${pe?.message || pe}`);
+        Logger.log(`setMingguTerkiniForSesi_ amaran huraian: ${pe?.message || pe}`);
       }
     }
     if (map[targetSesi] === cleanWeek) return;
     map[targetSesi] = cleanWeek;
     props.setProperty(MINGGU_TERKINI_MAP_PROP_KEY, JSON.stringify(map));
   } catch (e) {
-    Logger.log(`setMingguTerkiniForSesi_ warning: ${e?.message || e}`);
+    Logger.log(`setMingguTerkiniForSesi_ amaran: ${e?.message || e}`);
   } finally {
     if (locked) lock.releaseLock();
   }
@@ -1573,7 +1640,10 @@ function getSessionWeekTimingMeta_(sesi, weeksInput) {
     isPast: phase === 'past',
     isFuture: phase === 'future',
     isCurrent: phase === 'current',
-    isArchived: String(sInfo.status_sesi || 'aktif').trim().toLowerCase() === 'arkib',
+    isArchived:
+      String(sInfo.status_sesi || 'aktif')
+        .trim()
+        .toLowerCase() === 'arkib',
     startDate: startStr,
     endDate: endStr,
   };
@@ -1586,12 +1656,12 @@ function buildSesiMetaMapForClient_() {
       const parsed = JSON.parse(cached);
       if (parsed && typeof parsed === 'object') return parsed;
     }
-  } catch (e) { }
+  } catch (e) {}
 
-  const sysInfo = getSystemInfo(false);
+  const sysInfo = getSystemInfo_(false);
   const list = sysInfo.senarai_sesi || [];
   const metaMap = {};
-  list.forEach((sesiKey) => {
+  list.forEach(sesiKey => {
     const sInfo = getSessionInfo(sesiKey, false) || {};
     const gsMap = getSessionGsGuruMap_(sesiKey, false) || {};
     metaMap[sesiKey] = {
@@ -1605,17 +1675,14 @@ function buildSesiMetaMapForClient_() {
   });
   try {
     CacheService.getScriptCache().put(SESI_META_MAP_CLIENT_CACHE_KEY, JSON.stringify(metaMap), 300);
-  } catch (e2) { }
+  } catch (e2) {}
   return metaMap;
 }
 
 function canUserViewPantau_(userInfo) {
   if (!userInfo?.authorized) return false;
   return Boolean(
-    userInfo.ia_pengesah_rph ||
-    userInfo.ia_pentadbir_sekolah ||
-    userInfo.ia_pengurus_nizom ||
-    userInfo.ia_pelawat
+    userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat,
   );
 }
 
@@ -1638,7 +1705,19 @@ function doGet(e) {
     }
   }
 
-  const userInfo = getUserInfoLightweight();
+  let userInfo = getUserInfoLightweight();
+  let isBootstrapOwner = false;
+
+  if (!userInfo.authorized) {
+    if (typeof dapatkanPenggunaBootstrapWebApp_ === 'function') {
+      const bootstrapUser = dapatkanPenggunaBootstrapWebApp_();
+      if (bootstrapUser?.authorized) {
+        userInfo = bootstrapUser;
+        isBootstrapOwner = true;
+        page = 'urusnizom';
+      }
+    }
+  }
 
   if (!userInfo.authorized) {
     if (
@@ -1742,19 +1821,68 @@ function doGet(e) {
       break;
   }
 
-  const sysInfo = getSystemInfo(false);
+  const sysInfo = getSystemInfo_(false);
   const requestedSesi = e?.parameter?.sesi ? decodeRouteParam_(e.parameter.sesi) : '';
-  const activeSesi = getActiveSesiForUser_(requestedSesi);
-  if (requestedSesi && requestedSesi === activeSesi) {
+  const activeSesi = isBootstrapOwner ? '' : getActiveSesiForUser_(requestedSesi);
+  if (!isBootstrapOwner && requestedSesi && requestedSesi === activeSesi) {
     try {
       CacheService.getUserCache().put(USER_ACTIVE_SESI_CACHE_KEY, activeSesi, CACHE_TTL_SECONDS);
-    } catch (ucErr) { }
+    } catch (ucErr) {}
   }
 
-  const sessionInfo = getSessionInfo(activeSesi, false) || {};
-  const teacherSheetId = getTeacherSheetId(userInfo.emel_guru, activeSesi);
-  const teacherFolderId = getTeacherFolderId(userInfo.emel_guru, activeSesi);
-  const sesiMetaMap = buildSesiMetaMapForClient_();
+  const sessionInfo = !isBootstrapOwner && activeSesi ? getSessionInfo(activeSesi, false) || {} : {};
+  const teacherSheetId = !isBootstrapOwner && activeSesi ? getTeacherSheetId(userInfo.emel_guru, activeSesi) : '';
+  const teacherFolderId = !isBootstrapOwner && activeSesi ? getTeacherFolderId(userInfo.emel_guru, activeSesi) : '';
+  const sesiMetaMap = isBootstrapOwner ? {} : buildSesiMetaMapForClient_();
+
+  const rawSetup = e?.parameter?.setup ? String(e.parameter.setup).trim().toLowerCase() : '';
+  const rawInstall = e?.parameter?.install ? decodeRouteParam_(e.parameter.install) : '';
+  const wantsManualSetup = rawSetup === '1' || rawSetup === 'true' || rawSetup === 'ya';
+
+  let setupBootstrapObj = null;
+  if (page === 'urusnizom' && userInfo.ia_pengurus_nizom) {
+    const evalSetup =
+      typeof nilaiStatusPemasanganWebApp_ === 'function' ?
+        nilaiStatusPemasanganWebApp_()
+      : {
+          perluKunciBestari: isBootstrapOwner,
+          sebabKritikal: isBootstrapOwner ? ['TIADA_PENGURUS'] : [],
+          pascaPemasangan: { bilanganGuruAktif: 0, adaKunciApiAi: false },
+        };
+
+    const perluKunci = Boolean(isBootstrapOwner || evalSetup.perluKunciBestari);
+    const setupMode = perluKunci ? 'locked' : wantsManualSetup ? 'manual' : 'normal';
+    let initialStatus = null;
+    let initialStatusError = '';
+
+    if (setupMode !== 'normal' && typeof semakKeadaanPemasanganAsas_ === 'function') {
+      try {
+        initialStatus = semakKeadaanPemasanganAsas_();
+      } catch (stErr) {
+        initialStatusError = String(stErr?.message || stErr || '');
+      }
+    }
+
+    const asetKurangRingan =
+      !sysInfo.owner_relay_url ||
+      !sysInfo.webapp_url ||
+      !sysInfo.id_folder_perkara_rph ||
+      !sysInfo.id_folder_foto_guru ||
+      !sysInfo.id_gdoc_templat_rph;
+
+    setupBootstrapObj = {
+      mode: setupMode,
+      perluKunciBestari: perluKunci,
+      sebabKritikal: Array.isArray(evalSetup.sebabKritikal) ? evalSetup.sebabKritikal : [],
+      bootstrapOwner: isBootstrapOwner,
+      initialInstallPayload: rawInstall,
+      initialStatus,
+      initialStatusError,
+      nonCriticalWarning: !perluKunci && asetKurangRingan,
+      pascaPemasangan: evalSetup.pascaPemasangan || { bilanganGuruAktif: 0, adaKunciApiAi: false },
+    };
+  }
+  template.setupBootstrapJson = safeJsonForScript_(setupBootstrapObj);
 
   template.jsonUserData = safeJsonForScript_({
     authorized: userInfo.authorized,
@@ -1784,12 +1912,11 @@ function doGet(e) {
     has_teacher_sheet: Boolean(teacherSheetId),
     id_gsheet_rph: teacherSheetId || '',
     id_gdrive_folder: teacherFolderId || '',
-    versi_sistem:
-      sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
+    versi_sistem: sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0'),
     update_info:
-      userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function'
-        ? dapatkanRingkasanKemasKiniDariCache_()
-        : null,
+      userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function' ?
+        dapatkanRingkasanKemasKiniDariCache_()
+      : null,
   });
 
   template.namaGuru = userInfo.nama_guru || '...';
@@ -1801,7 +1928,8 @@ function doGet(e) {
   template.sesiMetaMapJson = safeJsonForScript_(sesiMetaMap);
 
   template.appUrl = ScriptApp.getService().getUrl();
-  template.namaSekolah = sysInfo.nama_sekolah || PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
+  template.namaSekolah =
+    sysInfo.nama_sekolah || PropertiesService.getScriptProperties().getProperty('NAMA_SEKOLAH') || '';
   template.idLogoSekolah = sysInfo.id_logo_sekolah || '';
   template.arasKelas = sysInfo.aras_kelas || 'Tingkatan';
   template.tetapanTambahanNizomJson = safeJsonForScript_(parseTetapanTambahanNizom_(sysInfo.tetapan_tambahan_nizom));
@@ -1822,11 +1950,15 @@ function doGet(e) {
     rawWeek = `week-${rawWeek}`;
   }
   const rawSubject = e?.parameter?.subject ? decodeRouteParam_(e.parameter.subject) : '';
-  const rawClassName = (e?.parameter?.className || e?.parameter?.class) ? decodeRouteParam_(e.parameter.className || e.parameter.class) : '';
+  const rawClassName =
+    e?.parameter?.className || e?.parameter?.class ? decodeRouteParam_(e.parameter.className || e.parameter.class) : '';
   const rawSchedule = e?.parameter?.schedule ? decodeRouteParam_(e.parameter.schedule) : '';
   let rawClassId = e?.parameter?.classId ? decodeRouteParam_(e.parameter.classId) : '';
   const rawDate = e?.parameter?.date ? decodeRouteParam_(e.parameter.date) : '';
-  const rawFormKey = (e?.parameter?.formKey || e?.parameter?.tingkatan || e?.parameter?.form) ? decodeRouteParam_(e.parameter.formKey || e.parameter.tingkatan || e.parameter.form) : '';
+  const rawFormKey =
+    e?.parameter?.formKey || e?.parameter?.tingkatan || e?.parameter?.form ?
+      decodeRouteParam_(e.parameter.formKey || e.parameter.tingkatan || e.parameter.form)
+    : '';
   const rawTab = e?.parameter?.tab ? decodeRouteParam_(e.parameter.tab) : '';
 
   if (!rawClassId && rawSubject && rawClassName && rawSchedule) {
@@ -1844,6 +1976,8 @@ function doGet(e) {
     formKey: rawFormKey,
     tingkatan: rawFormKey,
     tab: rawTab,
+    setup: rawSetup,
+    install: rawInstall,
   });
 
   return template
@@ -1896,7 +2030,7 @@ function sanitizePhotoUrl(url) {
   // Only allow https:// URLs (use startsWith for clarity and performance)
   if (url.substring(0, 8) !== 'https://') {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Invalid URL scheme (non-HTTPS): ' + url);
+      Logger.log('Skema URL tidak sah (bukan HTTPS): ' + url);
     }
     return '';
   }
@@ -1905,7 +2039,7 @@ function sanitizePhotoUrl(url) {
   const hostnameMatch = url.match(/^https:\/\/([^\/]+)/);
   if (!hostnameMatch) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Invalid URL: cannot extract hostname: ${url}`);
+      Logger.log(`URL tidak sah: nama hos tidak dapat diekstrak: ${url}`);
     }
     return '';
   }
@@ -1916,7 +2050,7 @@ function sanitizePhotoUrl(url) {
   // Reject: consecutive dots, trailing dots, leading hyphens, hyphen before dot
   if (hostnamePart.match(/(\.\.|\.($|-))|^-/)) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Invalid hostname format (dots/hyphens): ${hostnamePart}`);
+      Logger.log(`Format nama hos tidak sah (titik/sempang): ${hostnamePart}`);
     }
     return '';
   }
@@ -1934,14 +2068,14 @@ function sanitizePhotoUrl(url) {
     if (portOnly) {
       if (!portOnly.match(/^\d+$/)) {
         if (DEBUG_LOGS_ENABLED) {
-          Logger.log(`Invalid port (non-numeric or contains scheme): ${portOnly}`);
+          Logger.log(`Port tidak sah (bukan angka atau mengandungi skema): ${portOnly}`);
         }
         return '';
       }
       const portNum = parseInt(portOnly, 10);
       if (portNum < 1 || portNum > 65535) {
         if (DEBUG_LOGS_ENABLED) {
-          Logger.log(`Invalid port number (out of range 1-65535): ${portNum}`);
+          Logger.log(`Nombor port tidak sah (di luar julat 1-65535): ${portNum}`);
         }
         return '';
       }
@@ -1957,7 +2091,7 @@ function sanitizePhotoUrl(url) {
     // Each segment must start and end with alphanumeric (no leading/trailing hyphens)
     if (!segment.match(/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$/)) {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log(`Invalid hostname segment: ${segment}`);
+        Logger.log(`Segmen nama hos tidak sah: ${segment}`);
       }
       return '';
     }
@@ -1967,9 +2101,12 @@ function sanitizePhotoUrl(url) {
   // Allow raw = ? & / in URLs (for query strings and paths)
   // Block: quotes, angle brackets, backticks, parentheses, semicolons, braces, brackets
   // Block percent-encoded: %0-1 (control chars, CRLF), %2x, %3x (except %3D =), %7x ranges
-  if (/[\x00-\x1f\s\\'"`<>;\(\)\{\}\[\]]/.test(url) || url.match(/%[01][0-9A-F]|%2[1-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)) {
+  if (
+    /[\x00-\x1f\s\\'"`<>;\(\)\{\}\[\]]/.test(url) ||
+    url.match(/%[01][0-9A-F]|%2[1-9ACEFacef]|%3[BCbcEe]|%7[BCDbcd]/i)
+  ) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Invalid URL contains HTML-sensitive or encoded special characters: ${url}`);
+      Logger.log(`URL tidak sah mengandungi aksara khas sensitif HTML atau berkod: ${url}`);
     }
     return '';
   }
@@ -2005,7 +2142,9 @@ function sanitizePhotoRef(photoRef) {
 }
 
 function normalizeTemaUIKey(value) {
-  const normalized = String(value || '').toLowerCase().trim();
+  const normalized = String(value || '')
+    .toLowerCase()
+    .trim();
   return normalized === 'gelap' ? 'gelap' : 'cerah';
 }
 
@@ -2019,7 +2158,9 @@ function normalizeTemaUIKey(value) {
  * @returns {string} Cache key
  */
 function getUserInfoCacheKey(email) {
-  return `user_info_light_${String(email || '').trim().toLowerCase()}`;
+  return `user_info_light_${String(email || '')
+    .trim()
+    .toLowerCase()}`;
 }
 
 /**
@@ -2029,7 +2170,9 @@ function getUserInfoCacheKey(email) {
  * @returns {object} User information or error object
  */
 function loadUserInfoFromSheet(email) {
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   if (!cleanEmail) {
     return { authorized: false, email: '', aktif: false };
   }
@@ -2053,7 +2196,9 @@ function loadUserInfoFromSheet(email) {
 
     for (let i = 1; i < data.length; i++) {
       const row = data[i];
-      const rowEmail = String(row[0] || '').trim().toLowerCase();
+      const rowEmail = String(row[0] || '')
+        .trim()
+        .toLowerCase();
       if (rowEmail && rowEmail === cleanEmail) {
         userFound = parseSenaraiGuruRow_(row, rowEmail);
         break;
@@ -2062,12 +2207,12 @@ function loadUserInfoFromSheet(email) {
 
     return userFound ?? { authorized: false, email: cleanEmail, aktif: false };
   } catch (error) {
-    Logger.log(`Error loading user info from sheet for ${cleanEmail}: ${error.toString()}`);
+    Logger.log(`Ralat memuatkan maklumat pengguna daripada lembaran untuk ${cleanEmail}: ${error.toString()}`);
     return {
       authorized: false,
       email: cleanEmail,
       aktif: false,
-      error: 'Tiada akses ke sheet SenaraiGuru. Cache perlu di-refresh oleh admin.',
+      error: 'Tiada akses ke Sheet SenaraiGuru. Cache perlu disegarkan oleh pentadbir.',
     };
   }
 }
@@ -2078,7 +2223,9 @@ function loadUserInfoFromSheet(email) {
  * Tidak menyimpan objek tidak sah atau ralat ke cache L1/L2 (elak cache poisoning).
  */
 function getUserInfoLightweight() {
-  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const email = String(Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
   if (!email) {
     return {
       authorized: false,
@@ -2089,17 +2236,19 @@ function getUserInfoLightweight() {
   }
   const cacheKey = getUserInfoCacheKey(email);
 
-  const cachedOnly = robustCacheGetCacheOnly(cacheKey, 21600);
+  const cachedOnly = robustCacheGetCacheOnly_(cacheKey, 21600);
   let userInfo = cachedOnly;
   if (!userInfo) {
     try {
       const loaded = loadUserInfoFromSheet(email);
       if (loaded?.authorized === true) {
-        robustCacheSet(cacheKey, loaded, 21600);
+        robustCacheSet_(cacheKey, loaded, 21600);
       }
       userInfo = loaded;
     } catch (e) {
-      Logger.log(`getUserInfoLightweight: System sheet access failed (expected for web apps): ${email} - ${e.toString()}`);
+      Logger.log(
+        `getUserInfoLightweight: Akses Sheet Sistem gagal (dijangka untuk aplikasi web): ${email} - ${e.toString()}`,
+      );
       userInfo = null;
     }
   }
@@ -2124,7 +2273,9 @@ function getUserInfoLightweight() {
 
 // 3. Fungsi Mendapatkan Maklumat Pengguna (Full version with session-aware heavy data)
 function getUserInfo(sesi) {
-  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const email = String(Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
   const userInfo = getUserInfoLightweight();
 
   if (!userInfo.authorized) {
@@ -2132,7 +2283,7 @@ function getUserInfo(sesi) {
   }
 
   const activeSesi = getActiveSesiForUser_(sesi);
-  const sysInfo = getSystemInfo(false);
+  const sysInfo = getSystemInfo_(false);
   const sessionInfo = getSessionInfo(activeSesi, false) || {};
   const teacherSheetId = getTeacherSheetId(email, activeSesi);
   const teacherFolderId = getTeacherFolderId(email, activeSesi);
@@ -2162,9 +2313,9 @@ function getUserInfo(sesi) {
   userInfo.versi_sistem =
     sysInfo.versi_sistem || (typeof NIZOM_APP_VERSION !== 'undefined' ? NIZOM_APP_VERSION : '2.0.0');
   userInfo.update_info =
-    userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function'
-      ? dapatkanRingkasanKemasKiniDariCache_()
-      : null;
+    userInfo.ia_pengurus_nizom && typeof dapatkanRingkasanKemasKiniDariCache_ === 'function' ?
+      dapatkanRingkasanKemasKiniDariCache_()
+    : null;
 
   return userInfo;
 }
@@ -2193,8 +2344,12 @@ function apiSwitchSession(targetSesi, pageKey) {
       return { success: false, message: `Sesi "${reqSesi}" tidak wujud dalam senarai sesi sekolah.` };
     }
 
-    const email = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-    const cleanPage = String(pageKey || 'index').trim().toLowerCase();
+    const email = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
+    const cleanPage = String(pageKey || 'index')
+      .trim()
+      .toLowerCase();
     const isPersonalPage = ['entri', 'jadual', 'rekod', 'pentaksiran', 'kehadiran'].includes(cleanPage);
 
     const teacherSheetId = getTeacherSheetId(email, reqSesi);
@@ -2215,34 +2370,34 @@ function apiSwitchSession(targetSesi, pageKey) {
           userJadualCacheWarmFromSheet_(email, reqSesi);
         }
       } catch (jErr) {
-        Logger.log(`apiSwitchSession jadual warm warning: ${jErr.toString()}`);
+        Logger.log(`apiSwitchSession amaran pemanasan jadual: ${jErr.toString()}`);
       }
       try {
         if (typeof userRphCacheWarmAllWeeksFromSheet_ === 'function') {
           userRphCacheWarmAllWeeksFromSheet_(email, reqSesi);
         }
       } catch (rErr) {
-        Logger.log(`apiSwitchSession rph warm warning: ${rErr.toString()}`);
+        Logger.log(`apiSwitchSession amaran pemanasan RPH: ${rErr.toString()}`);
       }
       try {
         if (typeof userPbdCacheWarmFromSheet_ === 'function') {
           userPbdCacheWarmFromSheet_(email, reqSesi);
         }
       } catch (pErr) {
-        Logger.log(`apiSwitchSession pbd warm warning: ${pErr.toString()}`);
+        Logger.log(`apiSwitchSession amaran pemanasan PBD: ${pErr.toString()}`);
       }
       try {
         if (typeof userKehadiranCacheWarmFromSheet_ === 'function') {
           userKehadiranCacheWarmFromSheet_(email, reqSesi);
         }
       } catch (kErr) {
-        Logger.log(`apiSwitchSession kehadiran warm warning: ${kErr.toString()}`);
+        Logger.log(`apiSwitchSession amaran pemanasan kehadiran: ${kErr.toString()}`);
       }
     }
 
     try {
       CacheService.getUserCache().put(USER_ACTIVE_SESI_CACHE_KEY, reqSesi, CACHE_TTL_SECONDS);
-    } catch (ucErr) { }
+    } catch (ucErr) {}
 
     const sessionInfo = getSessionInfo(reqSesi, true) || {};
     const weeks = processCalendarWeeks(true, false, reqSesi) || [];
@@ -2285,18 +2440,18 @@ function refreshUserInfoCache(email) {
     const userInfo = loadUserInfoFromSheet(email);
     if (userInfo?.authorized) {
       const cacheKey = getUserInfoCacheKey(email);
-      robustCacheSet(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)
+      robustCacheSet_(cacheKey, userInfo, 21600); // 6 hours TTL (consistent with other caches)
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log(`✓ User info cache refreshed for: ${email}`);
+        Logger.log(`✓ Cache maklumat pengguna disegarkan untuk: ${email}`);
       }
-      return { success: true, message: `Cache refreshed for ${email}` };
+      return { success: true, message: `Cache disegarkan untuk ${email}` };
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`✗ User not found or not authorized: ${email}`);
+      Logger.log(`✗ Pengguna tidak ditemui atau tidak dibenarkan: ${email}`);
     }
-    return { success: false, error: `User not found: ${email}` };
+    return { success: false, error: `Pengguna tidak ditemui: ${email}` };
   } catch (error) {
-    Logger.log(`ERROR refreshing user cache for ${email}: ${error.toString()}`);
+    Logger.log(`RALAT menyegarkan cache pengguna untuk ${email}: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -2320,12 +2475,12 @@ function getUserInfoForEmail(email) {
   try {
     // Try cache first
     const cacheKey = getUserInfoCacheKey(email);
-    const cached = robustCacheGet(cacheKey, () => {
+    const cached = robustCacheGet_(cacheKey, () => {
       // Fallback: load from sheet
       try {
         return loadUserInfoFromSheet(email);
       } catch (e) {
-        Logger.log(`getUserInfoForEmail: Container access failed: ${e.toString()}`);
+        Logger.log(`getUserInfoForEmail: Akses kontena gagal: ${e.toString()}`);
         return null;
       }
     });
@@ -2345,13 +2500,34 @@ function getUserInfoForEmail(email) {
       authorized: false,
     };
   } catch (e) {
-    Logger.log(`Error getting user info for email ${email}: ${e.message}`);
+    Logger.log(`Ralat mendapatkan maklumat pengguna untuk emel ${email}: ${e.message}`);
     return {
       name: 'Guru',
       email,
       authorized: false,
     };
   }
+}
+
+/**
+ * Baca peta emel -> nama guru daripada ScriptProperties (menyokong TEACHER_NAMES_MAP tunggal dan TEACHER_NAMES_MAP_BIG chunked).
+ * @returns {Object<string, string>}
+ */
+function getTeacherNamesMap_() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const rawSingle = props.getProperty('TEACHER_NAMES_MAP');
+    const raw = rawSingle || (typeof chunkedL2Get_ === 'function' ? chunkedL2Get_('TEACHER_NAMES_MAP_BIG') : null);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    Logger.log(`AMARAN: Ralat getTeacherNamesMap_: ${e?.message || e}`);
+  }
+  return {};
 }
 
 /**
@@ -2363,7 +2539,7 @@ function getUserInfoForEmail(email) {
 function refreshAllUserCaches(sesi) {
   try {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('=== REFRESH ALL USER CACHES START ===');
+      Logger.log('=== PENYEGARAN SEMUA CACHE PENGGUNA BERMULA ===');
     }
 
     const ss = getSystemSpreadsheet_();
@@ -2372,7 +2548,7 @@ function refreshAllUserCaches(sesi) {
     const sheet = ss.getSheetByName('SenaraiGuru');
 
     if (!sheet) {
-      return { success: false, error: 'Sheet SenaraiGuru not found' };
+      return { success: false, error: 'Sheet SenaraiGuru tidak ditemui' };
     }
 
     const data = sheet.getDataRange().getValues();
@@ -2384,7 +2560,9 @@ function refreshAllUserCaches(sesi) {
 
     for (let i = 1; i < data.length; i++) {
       const row = data[i];
-      const email = String(row[0] || '').trim().toLowerCase();
+      const email = String(row[0] || '')
+        .trim()
+        .toLowerCase();
 
       if (!email) continue;
 
@@ -2403,7 +2581,7 @@ function refreshAllUserCaches(sesi) {
 
         successCount++;
       } catch (error) {
-        Logger.log(`Error caching user ${email}: ${error.toString()}`);
+        Logger.log(`Ralat menyimpan cache pengguna ${email}: ${error.toString()}`);
         errorCount++;
       }
     }
@@ -2421,7 +2599,7 @@ function refreshAllUserCaches(sesi) {
       try {
         scriptCache.putAll(chunkObj, 21600);
       } catch (putAllErr) {
-        Logger.log(`WARNING: ScriptCache.putAll gagal: ${putAllErr.toString()}`);
+        Logger.log(`AMARAN: ScriptCache.putAll gagal: ${putAllErr.toString()}`);
       }
     }
 
@@ -2431,12 +2609,14 @@ function refreshAllUserCaches(sesi) {
       try {
         if (namesJson.length <= L2_PROP_CHUNK_SIZE) {
           props.setProperty('TEACHER_NAMES_MAP', namesJson);
+          chunkedL2Remove_('TEACHER_NAMES_MAP_BIG');
         } else {
           chunkedL2Set_('TEACHER_NAMES_MAP_BIG', namesJson);
-          Logger.log(`INFO: TEACHER_NAMES_MAP besar (${namesJson.length} bait) disimpan secara chunked.`);
+          props.deleteProperty('TEACHER_NAMES_MAP');
+          Logger.log(`MAKLUMAT: TEACHER_NAMES_MAP besar (${namesJson.length} bait) disimpan secara berpecah.`);
         }
       } catch (nameErr) {
-        Logger.log(`WARNING: Gagal simpan TEACHER_NAMES_MAP: ${nameErr?.message || nameErr}`);
+        Logger.log(`AMARAN: Gagal simpan TEACHER_NAMES_MAP: ${nameErr?.message || nameErr}`);
       }
     }
 
@@ -2452,7 +2632,7 @@ function refreshAllUserCaches(sesi) {
       try {
         props.setProperties(propChunk, false);
       } catch (propBatchErr) {
-        Logger.log(`WARNING: ScriptProperties.setProperties gagal: ${propBatchErr.toString()}`);
+        Logger.log(`AMARAN: ScriptProperties.setProperties gagal: ${propBatchErr.toString()}`);
       }
     }
 
@@ -2460,7 +2640,7 @@ function refreshAllUserCaches(sesi) {
     try {
       const allPropsNow = safeGetAllScriptProperties_();
       const stalePropPrefix = 'CACHE_user_info_light_';
-      Object.keys(allPropsNow).forEach((pk) => {
+      Object.keys(allPropsNow).forEach(pk => {
         if (!pk.startsWith(stalePropPrefix)) return;
         if (!hasOwnKey_(propsBatch, pk)) {
           const staleCacheKey = pk.slice('CACHE_'.length);
@@ -2469,7 +2649,7 @@ function refreshAllUserCaches(sesi) {
         }
       });
     } catch (purgeErr) {
-      Logger.log(`WARNING: Gagal bersihkan cache guru dipadam: ${purgeErr?.message || purgeErr}`);
+      Logger.log(`AMARAN: Gagal membersihkan cache guru yang dipadam: ${purgeErr?.message || purgeErr}`);
     }
 
     // Refresh SenaraiGSGuru cache: jika sesi dinyatakan, hanya refresh sesi tersebut (elak timeout)
@@ -2487,20 +2667,20 @@ function refreshAllUserCaches(sesi) {
           try {
             loadSessionGsGuruFromSheet_(sKey);
           } catch (gsErr) {
-            Logger.log(`WARNING: Gagal cache SenaraiGSGuru untuk sesi ${sKey}: ${gsErr.toString()}`);
+            Logger.log(`AMARAN: Gagal menyimpan cache SenaraiGSGuru untuk sesi ${sKey}: ${gsErr.toString()}`);
           }
         }
       }
-    } catch (sesiGsErr) { }
+    } catch (sesiGsErr) {}
 
     return {
       success: true,
-      message: `Cached ${successCount} users`,
+      message: `${successCount} pengguna berjaya disimpan dalam cache`,
       successCount,
       errorCount,
     };
   } catch (error) {
-    Logger.log(`ERROR in refreshAllUserCaches: ${error.toString()}`);
+    Logger.log(`RALAT dalam refreshAllUserCaches: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -2533,15 +2713,14 @@ function apiBatchRequest(operationsJson) {
     const results = {};
     const scope = typeof globalThis === 'object' ? globalThis : this;
 
-    operations.forEach((op) => {
+    operations.forEach(op => {
       const fnName = String(op?.fn || '').trim();
       const resultKey = String(op?.key || op?.id || fnName).trim() || fnName;
       const args = Array.isArray(op?.args) ? op.args : [];
 
       try {
         const isAllowed =
-          Object.prototype.hasOwnProperty.call(API_BATCH_ALLOWLIST, fnName) &&
-          API_BATCH_ALLOWLIST[fnName] === true;
+          Object.prototype.hasOwnProperty.call(API_BATCH_ALLOWLIST, fnName) && API_BATCH_ALLOWLIST[fnName] === true;
         if (!isAllowed) {
           results[resultKey] = {
             success: false,
@@ -2554,7 +2733,7 @@ function apiBatchRequest(operationsJson) {
         } else {
           results[resultKey] = {
             success: false,
-            error: `Function ${fnName} not found`,
+            error: `Fungsi ${fnName} tidak ditemui`,
           };
         }
       } catch (error) {
@@ -2573,7 +2752,7 @@ function apiBatchRequest(operationsJson) {
   } catch (error) {
     return {
       success: false,
-      error: `Batch request parsing error: ${error.toString()}`,
+      error: `Ralat menghuraikan permintaan kelompok: ${error.toString()}`,
     };
   }
 }
@@ -2613,7 +2792,7 @@ function apiBatchRequest(operationsJson) {
  * @param {number} cacheTTL - ScriptCache TTL in seconds
  * @returns {{found:boolean, data:object|null}} Parsed cached payload if available
  */
-function getCachedFromLayersAndWarm(key, cacheTTL) {
+function getCachedFromLayersAndWarm_(key, cacheTTL) {
   const scriptCache = CacheService.getScriptCache();
 
   // Level 1: ScriptCache
@@ -2625,7 +2804,7 @@ function getCachedFromLayersAndWarm(key, cacheTTL) {
         return { found: true, data: parsedL1 };
       }
     } catch (parseError1) {
-      Logger.log(`WARNING: ScriptCache parse error for key ${key}: ${parseError1}`);
+      Logger.log(`AMARAN: Ralat huraian ScriptCache bagi kunci ${key}: ${parseError1}`);
     }
   }
 
@@ -2641,12 +2820,12 @@ function getCachedFromLayersAndWarm(key, cacheTTL) {
             scriptCache.put(key, propData, cacheTTL);
           }
         } catch (cacheWriteErr) {
-          Logger.log(`WARNING: Failed warming ScriptCache for key ${key}: ${cacheWriteErr}`);
+          Logger.log(`AMARAN: Gagal memanaskan ScriptCache bagi kunci ${key}: ${cacheWriteErr}`);
         }
         return { found: true, data: parsedData };
       }
     } catch (parseError2) {
-      Logger.log(`WARNING: ScriptProperties parse error for key ${key}: ${parseError2}`);
+      Logger.log(`AMARAN: Ralat huraian ScriptProperties bagi kunci ${key}: ${parseError2}`);
     }
   }
 
@@ -2660,9 +2839,9 @@ function getCachedFromLayersAndWarm(key, cacheTTL) {
  * @param {number} cacheTTL - Time to live in seconds for ScriptCache (default: 21600 = 6h)
  * @returns {object|null} Cached data or regenerated data
  */
-function robustCacheGet(key, fallbackFn, cacheTTL = 21600) {
+function robustCacheGet_(key, fallbackFn, cacheTTL = 21600) {
   try {
-    const cachedResult = getCachedFromLayersAndWarm(key, cacheTTL);
+    const cachedResult = getCachedFromLayersAndWarm_(key, cacheTTL);
     if (cachedResult.found) {
       return cachedResult.data;
     }
@@ -2670,31 +2849,31 @@ function robustCacheGet(key, fallbackFn, cacheTTL = 21600) {
     // Level 3: Cache miss - regenerate from source
     if (typeof fallbackFn === 'function') {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log(`Cache miss for ${key} - regenerating from source`);
+        Logger.log(`Cache tidak kena bagi ${key} - dijana semula daripada sumber`);
       }
       const freshData = fallbackFn();
 
       // Store in both caches only when non-null/defined (avoid poisoning caches on transient errors)
       if (freshData !== null && freshData !== undefined) {
-        robustCacheSet(key, freshData, cacheTTL);
+        robustCacheSet_(key, freshData, cacheTTL);
       }
 
       return freshData;
     }
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`ERROR: Cache miss for ${key} and no fallback function provided`);
+      Logger.log(`RALAT: Cache tidak kena bagi ${key} dan tiada fungsi sandaran disediakan`);
     }
     return null;
   } catch (error) {
-    Logger.log(`CRITICAL: robustCacheGet failed for ${key}: ${error}`);
+    Logger.log(`KRITIKAL: robustCacheGet_ gagal bagi ${key}: ${error}`);
 
     // Emergency fallback: try to regenerate if possible
     if (typeof fallbackFn === 'function') {
       try {
         return fallbackFn();
       } catch (fallbackError) {
-        Logger.log(`CRITICAL: Fallback function failed: ${fallbackError}`);
+        Logger.log(`KRITIKAL: Fungsi sandaran gagal: ${fallbackError}`);
       }
     }
 
@@ -2709,12 +2888,12 @@ function robustCacheGet(key, fallbackFn, cacheTTL = 21600) {
  * @param {number} cacheTTL - Time to live in seconds for ScriptCache restore
  * @returns {object|null} Cached data or null
  */
-function robustCacheGetCacheOnly(key, cacheTTL = 21600) {
+function robustCacheGetCacheOnly_(key, cacheTTL = 21600) {
   try {
-    const cachedResult = getCachedFromLayersAndWarm(key, cacheTTL);
+    const cachedResult = getCachedFromLayersAndWarm_(key, cacheTTL);
     return cachedResult.found ? cachedResult.data : null;
   } catch (error) {
-    Logger.log(`CRITICAL: robustCacheGetCacheOnly failed for ${key}: ${error}`);
+    Logger.log(`KRITIKAL: robustCacheGetCacheOnly_ gagal bagi ${key}: ${error}`);
     return null;
   }
 }
@@ -2725,7 +2904,7 @@ function robustCacheGetCacheOnly(key, cacheTTL = 21600) {
  * @param {object} data - Data to cache (will be JSON stringified)
  * @param {number} cacheTTL - Time to live in seconds for ScriptCache
  */
-function robustCacheSet(key, data, cacheTTL = 21600) {
+function robustCacheSet_(key, data, cacheTTL = 21600) {
   if (data === null || data === undefined) return;
   try {
     if (key === CACHE_KEY_SYSTEM_INFO) {
@@ -2743,17 +2922,17 @@ function robustCacheSet(key, data, cacheTTL = 21600) {
       const scriptCache = CacheService.getScriptCache();
       scriptCache.put(key, jsonData, cacheTTL);
     } catch (cacheError) {
-      Logger.log(`WARNING: Failed to write to ScriptCache: ${cacheError}`);
+      Logger.log(`AMARAN: Gagal menulis ke ScriptCache: ${cacheError}`);
     }
 
     // Level 2: Store in ScriptProperties (permanent backup, chunked safely under 9 KB/key)
     try {
       chunkedL2Set_(key, jsonData);
     } catch (propError) {
-      Logger.log(`WARNING: Failed to write to ScriptProperties: ${propError}`);
+      Logger.log(`AMARAN: Gagal menulis ke ScriptProperties: ${propError}`);
     }
   } catch (error) {
-    Logger.log(`ERROR: robustCacheSet failed for ${key}: ${error}`);
+    Logger.log(`RALAT: robustCacheSet_ gagal bagi ${key}: ${error}`);
   }
 }
 
@@ -2761,7 +2940,7 @@ function robustCacheSet(key, data, cacheTTL = 21600) {
  * Invalidate cache entry (remove from all levels)
  * @param {string} key - Cache key to invalidate
  */
-function robustCacheInvalidate(key) {
+function robustCacheInvalidate_(key) {
   try {
     if (key === CACHE_KEY_SYSTEM_INFO) {
       __MEM_SYSTEM_INFO__ = null;
@@ -2776,10 +2955,10 @@ function robustCacheInvalidate(key) {
     chunkedL2Remove_(key);
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Cache invalidated: ${key}`);
+      Logger.log(`Cache dibatalkan: ${key}`);
     }
   } catch (error) {
-    Logger.log(`ERROR: Failed to invalidate cache ${key}: ${error}`);
+    Logger.log(`RALAT: Gagal membatalkan cache ${key}: ${error}`);
   }
 }
 
@@ -2809,7 +2988,7 @@ function validateCacheHealth(sesi) {
   const scriptCache = CacheService.getScriptCache();
   const props = PropertiesService.getScriptProperties();
 
-  sysChecks.forEach((cacheConfig) => {
+  sysChecks.forEach(cacheConfig => {
     const check = {
       key: cacheConfig.key,
       scriptCache: false,
@@ -2818,10 +2997,12 @@ function validateCacheHealth(sesi) {
     };
     try {
       check.scriptCache = scriptCache.get(cacheConfig.key) !== null;
-      check.scriptProperties = props.getProperty(`CACHE_${cacheConfig.key}`) !== null;
+      check.scriptProperties =
+        props.getProperty(`CACHE_${cacheConfig.key}`) !== null ||
+        props.getProperty(`CACHE_${cacheConfig.key}_META`) !== null;
       if (!check.scriptCache && !check.scriptProperties) {
         const freshData = cacheConfig.fallback();
-        robustCacheSet(cacheConfig.key, freshData);
+        robustCacheSet_(cacheConfig.key, freshData);
         check.recovered = true;
         report.recoveries.push(cacheConfig.key);
       }
@@ -2838,7 +3019,7 @@ function validateCacheHealth(sesi) {
     { baseKey: CACHE_KEY_CLASS_LIST, fallback: () => loadClassListFromSheet(targetSesi) },
   ];
 
-  sesiChecks.forEach((sc) => {
+  sesiChecks.forEach(sc => {
     const fullKey = getSessionCacheKey_(sc.baseKey, targetSesi);
     const check = {
       key: fullKey,
@@ -2848,7 +3029,8 @@ function validateCacheHealth(sesi) {
     };
     try {
       check.scriptCache = scriptCache.get(fullKey) !== null;
-      check.scriptProperties = props.getProperty(`CACHE_${fullKey}`) !== null;
+      check.scriptProperties =
+        props.getProperty(`CACHE_${fullKey}`) !== null || props.getProperty(`CACHE_${fullKey}_META`) !== null;
       if (!check.scriptCache && !check.scriptProperties) {
         const freshData = sc.fallback();
         if (!isSessionCacheDataEmpty_(sc.baseKey, freshData)) {
@@ -2877,23 +3059,23 @@ function validateCacheHealth(sesi) {
 function refreshAllCaches(sesi) {
   try {
     const systemInfo = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, systemInfo);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, systemInfo);
 
     try {
       const langPerkaraCfg = loadLanguagePerkaraConfigFromSheet_();
-      robustCacheSet(CACHE_KEY_LANG_PERKARA, langPerkaraCfg, CACHE_TTL_SECONDS);
+      robustCacheSet_(CACHE_KEY_LANG_PERKARA, langPerkaraCfg, CACHE_TTL_SECONDS);
     } catch (lpCacheErr) {
-      Logger.log(`WARNING: Gagal cache BahasaPerkara dalam refreshAllCaches: ${lpCacheErr.toString()}`);
+      Logger.log(`AMARAN: Gagal menyimpan cache BahasaPerkara dalam refreshAllCaches: ${lpCacheErr.toString()}`);
     }
 
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
 
     const mataPelajaranSplit = loadMataPelajaranSplitFromSheet_();
-    robustCacheSet(CACHE_KEY_SUBJECT_CONFIG, mataPelajaranSplit.active);
-    robustCacheSet(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, mataPelajaranSplit.inactive);
+    robustCacheSet_(CACHE_KEY_SUBJECT_CONFIG, mataPelajaranSplit.active);
+    robustCacheSet_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, mataPelajaranSplit.inactive);
 
     const sesiInfo = loadSessionInfoFromSheet_(targetSesi);
-    robustCacheSet(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, sesiInfo);
+    robustCacheSet_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, sesiInfo);
 
     const calendarWeeks = generateCalendarWeeks(true, targetSesi);
     sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, targetSesi, calendarWeeks, CACHE_TTL_SECONDS);
@@ -2908,12 +3090,12 @@ function refreshAllCaches(sesi) {
       const cutiList = loadCutiListFromSheet(targetSesi);
       sessionCacheSet_(CACHE_KEY_CUTI_LIST, targetSesi, cutiList, CACHE_TTL_SECONDS);
     } catch (cutiErr) {
-      Logger.log(`WARNING: Gagal cache Cuti List dalam refreshAllCaches: ${cutiErr.toString()}`);
+      Logger.log(`AMARAN: Gagal menyimpan cache CutiList dalam refreshAllCaches: ${cutiErr.toString()}`);
     }
 
     try {
       CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', targetSesi));
-    } catch (e) { }
+    } catch (e) {}
 
     const cacheVersion = Date.now();
     PropertiesService.getScriptProperties().setProperty('CACHE_VERSION', cacheVersion.toString());
@@ -2934,7 +3116,7 @@ function refreshAllCaches(sesi) {
       ],
     };
   } catch (error) {
-    Logger.log(`ERROR: Failed to refresh caches: ${error}`);
+    Logger.log(`RALAT: Gagal menyegarkan cache: ${error}`);
     return {
       success: false,
       error: error.toString(),
@@ -2952,7 +3134,7 @@ function loadSchoolInfoFromSheet(sesi) {
   let sesiInfo = {};
   try {
     sesiInfo = loadSessionInfoFromSheet_(targetSesi);
-  } catch (e) { }
+  } catch (e) {}
   return {
     nama_sekolah: sysInfo.nama_sekolah || '',
     emel_sekolah: sysInfo.emel_sekolah || '',
@@ -2982,9 +3164,9 @@ function loadSchoolInfoFromSheet(sesi) {
 /**
  * Get merged system + session school info with robust caching
  */
-function getSchoolInfo(allowSheetFallback = true, sesi) {
+function getSchoolInfo_(allowSheetFallback = true, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const sysInfo = getSystemInfo(allowSheetFallback) || {};
+  const sysInfo = getSystemInfo_(allowSheetFallback) || {};
   const sesiInfo = getSessionInfo(targetSesi, allowSheetFallback) || {};
 
   return {
@@ -3027,7 +3209,7 @@ function apiGetSchoolInfo(sesi) {
   if (!userInfo?.authorized) {
     return null;
   }
-  const info = getSchoolInfo(true, sesi);
+  const info = getSchoolInfo_(true, sesi);
   if (!info || userInfo.ia_pengurus_nizom) return info;
   const filtered = { ...info };
   delete filtered.peta_sesi;
@@ -3046,7 +3228,7 @@ function loadCutiListFromSheet(sesi) {
       return getCutiListAsOwner_(sesi);
     }
   } catch (e) {
-    Logger.log(`loadCutiListFromSheet failed: ${e.toString()}`);
+    Logger.log(`loadCutiListFromSheet gagal: ${e.toString()}`);
   }
   return [];
 }
@@ -3078,14 +3260,14 @@ function dailyCacheRefresh() {
     const refreshRes = refreshAllCaches(defaultSesi);
     const userCacheResult = refreshAllUserCaches();
     const health = validateCacheHealth(defaultSesi);
-    const sysInfo = getSystemInfo(false);
+    const sysInfo = getSystemInfo_(false);
 
     if (health.status !== 'healthy' && sysInfo?.emel_sekolah) {
       try {
         MailApp.sendEmail({
           to: sysInfo.emel_sekolah,
           subject: 'nizom RPH: Amaran Kesihatan Cache',
-          body: `Semakan kesihatan cache mengesan beberapa isu:\n\n${JSON.stringify(health, null, 2)}\n\nSila semak Apps Script Execution Logs untuk maklumat lanjut.`,
+          body: `Semakan kesihatan cache mengesan beberapa isu:\n\n${JSON.stringify(health, null, 2)}\n\nSila semak Log Pelaksanaan Apps Script untuk maklumat lanjut.`,
         });
       } catch (emailError) {
         Logger.log(`Gagal menghantar emel amaran kesihatan cache: ${emailError}`);
@@ -3098,12 +3280,12 @@ function dailyCacheRefresh() {
         githubUpdateCheck = semakKemasKiniGitHub_(false, true);
       }
     } catch (githubCheckErr) {
-      Logger.log(`dailyCacheRefresh GitHub check warning: ${githubCheckErr}`);
+      Logger.log(`dailyCacheRefresh amaran semakan GitHub: ${githubCheckErr}`);
     }
 
     return {
       success: true,
-      message: 'Daily cache refresh completed',
+      message: 'Penyegaran cache harian selesai',
       sesi: defaultSesi,
       refreshResult: refreshRes,
       health,
@@ -3111,7 +3293,7 @@ function dailyCacheRefresh() {
       githubUpdateCheck,
     };
   } catch (error) {
-    Logger.log(`ERROR in dailyCacheRefresh: ${error.toString()}`);
+    Logger.log(`RALAT dalam dailyCacheRefresh: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -3122,7 +3304,7 @@ function dailyCacheRefresh() {
  */
 function testRobustCacheSystem() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Testing Robust Cache System ===\n');
+    Logger.log('=== MENGUJI SISTEM CACHE MANTAP ===\n');
   }
 
   const results = {
@@ -3131,78 +3313,78 @@ function testRobustCacheSystem() {
   };
 
   // Test 1: Get School Info
-  if (DEBUG_LOGS_ENABLED) Logger.log('Test 1: School Info');
+  if (DEBUG_LOGS_ENABLED) Logger.log('Ujian 1: Maklumat Sekolah');
   try {
-    const schoolInfo = getSchoolInfo();
+    const schoolInfo = getSchoolInfo_();
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`School: ${schoolInfo.nama_sekolah}`);
-      Logger.log(`Year: ${schoolInfo.tahun_persekolahan}`);
+      Logger.log(`Sekolah: ${schoolInfo.nama_sekolah}`);
+      Logger.log(`Tahun: ${schoolInfo.tahun_persekolahan}`);
     }
     results.tests.push({
-      name: 'School Info',
+      name: 'Maklumat Sekolah',
       status: 'PASS',
       data: { nama_sekolah: schoolInfo.nama_sekolah, tahun: schoolInfo.tahun_persekolahan },
     });
   } catch (e) {
-    Logger.log(`ERROR: ${e}`);
-    results.tests.push({ name: 'School Info', status: 'FAIL', error: e.toString() });
+    Logger.log(`RALAT: ${e}`);
+    results.tests.push({ name: 'Maklumat Sekolah', status: 'FAIL', error: e.toString() });
   }
 
   // Test 2: Get Mata Pelajaran
-  if (DEBUG_LOGS_ENABLED) Logger.log('\nTest 2: Mata Pelajaran');
+  if (DEBUG_LOGS_ENABLED) Logger.log('\nUjian 2: Mata Pelajaran');
   try {
     const mataPelajaran = getCachedMataPelajaranMap();
     const count = Object.keys(mataPelajaran).length;
-    if (DEBUG_LOGS_ENABLED) Logger.log(`Subjects loaded: ${count}`);
+    if (DEBUG_LOGS_ENABLED) Logger.log(`Mata pelajaran dimuatkan: ${count}`);
     results.tests.push({ name: 'Mata Pelajaran', status: 'PASS', data: { count } });
   } catch (e) {
-    Logger.log(`ERROR: ${e}`);
+    Logger.log(`RALAT: ${e}`);
     results.tests.push({ name: 'Mata Pelajaran', status: 'FAIL', error: e.toString() });
   }
 
   // Test 3: Get Calendar Weeks
-  if (DEBUG_LOGS_ENABLED) Logger.log('\nTest 3: Calendar Weeks');
+  if (DEBUG_LOGS_ENABLED) Logger.log('\nUjian 3: Minggu Kalendar');
   try {
     const weeks = processCalendarWeeks();
-    if (DEBUG_LOGS_ENABLED) Logger.log(`Weeks loaded: ${weeks.length}`);
-    results.tests.push({ name: 'Calendar Weeks', status: 'PASS', data: { count: weeks.length } });
+    if (DEBUG_LOGS_ENABLED) Logger.log(`Minggu dimuatkan: ${weeks.length}`);
+    results.tests.push({ name: 'Minggu Kalendar', status: 'PASS', data: { count: weeks.length } });
   } catch (e) {
-    Logger.log(`ERROR: ${e}`);
-    results.tests.push({ name: 'Calendar Weeks', status: 'FAIL', error: e.toString() });
+    Logger.log(`RALAT: ${e}`);
+    results.tests.push({ name: 'Minggu Kalendar', status: 'FAIL', error: e.toString() });
   }
 
   // Test 4: Cache Status
-  if (DEBUG_LOGS_ENABLED) Logger.log('\nTest 4: Cache Status');
+  if (DEBUG_LOGS_ENABLED) Logger.log('\nUjian 4: Status Cache');
   try {
     const status = apiGetCacheStatus();
     if (DEBUG_LOGS_ENABLED) Logger.log(JSON.stringify(status, null, 2));
-    results.tests.push({ name: 'Cache Status', status: 'PASS', data: status });
+    results.tests.push({ name: 'Status Cache', status: 'PASS', data: status });
   } catch (e) {
-    Logger.log(`ERROR: ${e}`);
-    results.tests.push({ name: 'Cache Status', status: 'FAIL', error: e.toString() });
+    Logger.log(`RALAT: ${e}`);
+    results.tests.push({ name: 'Status Cache', status: 'FAIL', error: e.toString() });
   }
 
   // Test 5: Health Check
-  if (DEBUG_LOGS_ENABLED) Logger.log('\nTest 5: Health Check');
+  if (DEBUG_LOGS_ENABLED) Logger.log('\nUjian 5: Semakan Kesihatan');
   try {
     const health = validateCacheHealth();
     if (DEBUG_LOGS_ENABLED) {
       Logger.log(`Status: ${health.status}`);
-      Logger.log(`Recoveries: ${health.recoveries.length}`);
+      Logger.log(`Pemulihan: ${health.recoveries.length}`);
     }
     results.tests.push({
-      name: 'Health Check',
+      name: 'Semakan Kesihatan',
       status: 'PASS',
       data: { health_status: health.status, recoveries: health.recoveries },
     });
   } catch (e) {
-    Logger.log(`ERROR: ${e}`);
-    results.tests.push({ name: 'Health Check', status: 'FAIL', error: e.toString() });
+    Logger.log(`RALAT: ${e}`);
+    results.tests.push({ name: 'Semakan Kesihatan', status: 'FAIL', error: e.toString() });
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('\n✅ All tests completed!');
-    Logger.log(`Summary: ${JSON.stringify(results, null, 2)}`);
+    Logger.log('\n✅ Semua ujian selesai!');
+    Logger.log(`Ringkasan: ${JSON.stringify(results, null, 2)}`);
   }
 
   return results;
@@ -3218,40 +3400,40 @@ function emergencyReset(sesi) {
     return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
   }
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  if (DEBUG_LOGS_ENABLED) Logger.log('⚠️ EMERGENCY CACHE RESET INITIATED');
+  if (DEBUG_LOGS_ENABLED) Logger.log('⚠️ RESET CACHE KECEMASAN DIMULAKAN');
 
   try {
     // Step 1: Clear all caches using current multi-sesi keys
-    robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-    robustCacheInvalidate(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
-    robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
-    robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG_INACTIVE);
+    robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
+    robustCacheInvalidate_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
+    robustCacheInvalidate_(CACHE_KEY_SUBJECT_CONFIG);
+    robustCacheInvalidate_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE);
     sessionCacheInvalidate_(CACHE_KEY_CALENDAR_WEEKS, targetSesi);
     sessionCacheInvalidate_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi);
     sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
     sessionCacheInvalidate_(CACHE_KEY_CUTI_LIST, targetSesi);
 
-    if (DEBUG_LOGS_ENABLED) Logger.log('✅ All caches cleared');
+    if (DEBUG_LOGS_ENABLED) Logger.log('✅ Semua cache dibersihkan');
 
     // Step 2: Rebuild from authoritative sources
     const result = refreshAllCaches(targetSesi);
-    if (DEBUG_LOGS_ENABLED) Logger.log(`✅ Caches rebuilt: ${JSON.stringify(result)}`);
+    if (DEBUG_LOGS_ENABLED) Logger.log(`✅ Cache dibina semula: ${JSON.stringify(result)}`);
 
     // Step 3: Verify health
     const health = validateCacheHealth(targetSesi);
-    if (DEBUG_LOGS_ENABLED) Logger.log(`✅ Health check: ${health.status}`);
+    if (DEBUG_LOGS_ENABLED) Logger.log(`✅ Semakan kesihatan: ${health.status}`);
 
     if (health.status === 'healthy') {
-      if (DEBUG_LOGS_ENABLED) Logger.log('✅ EMERGENCY RESET SUCCESSFUL');
-      return { success: true, message: 'Emergency reset completed successfully', health };
+      if (DEBUG_LOGS_ENABLED) Logger.log('✅ RESET KECEMASAN BERJAYA');
+      return { success: true, message: 'Reset kecemasan selesai dengan jayanya', health };
     }
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('⚠️ WARNING: System still degraded - check logs');
+      Logger.log('⚠️ AMARAN: Sistem masih merosot - semak log');
       Logger.log(JSON.stringify(health, null, 2));
     }
-    return { success: false, message: 'System still degraded after reset', health };
+    return { success: false, message: 'Sistem masih merosot selepas reset', health };
   } catch (error) {
-    Logger.log(`❌ EMERGENCY RESET FAILED: ${error}`);
+    Logger.log(`❌ RESET KECEMASAN GAGAL: ${error}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -3276,29 +3458,29 @@ function monitorCachePerformance(sesi) {
   // Test 1: School Info (warm cache)
   let startTime = Date.now();
   for (let i = 0; i < iterations; i++) {
-    getSchoolInfo(false, targetSesi);
+    getSchoolInfo_(false, targetSesi);
   }
   let endTime = Date.now();
   const duration = endTime - startTime;
   const avgWarm = (duration / iterations).toFixed(2);
-  if (DEBUG_LOGS_ENABLED) Logger.log(`School Info (warm): ${avgWarm}ms per call`);
-  results.tests.push({ name: 'School Info (warm)', avgMs: avgWarm });
+  if (DEBUG_LOGS_ENABLED) Logger.log(`Maklumat Sekolah (panas): ${avgWarm}ms setiap panggilan`);
+  results.tests.push({ name: 'Maklumat Sekolah (panas)', avgMs: avgWarm });
 
   // Test 2: Clear cache and test cold
-  robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-  robustCacheInvalidate(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
+  robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
+  robustCacheInvalidate_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
   startTime = Date.now();
-  getSchoolInfo(true, targetSesi);
+  getSchoolInfo_(true, targetSesi);
   endTime = Date.now();
   const coldMs = endTime - startTime;
-  if (DEBUG_LOGS_ENABLED) Logger.log(`School Info (cold): ${coldMs}ms`);
-  results.tests.push({ name: 'School Info (cold)', ms: coldMs });
+  if (DEBUG_LOGS_ENABLED) Logger.log(`Maklumat Sekolah (sejuk): ${coldMs}ms`);
+  results.tests.push({ name: 'Maklumat Sekolah (sejuk)', ms: coldMs });
 
   // Rebuild cache for next tests
   refreshAllCaches(targetSesi);
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Performance monitoring complete: ${JSON.stringify(results, null, 2)}`);
+    Logger.log(`Pemantauan prestasi selesai: ${JSON.stringify(results, null, 2)}`);
   }
   return results;
 }
@@ -3347,7 +3529,7 @@ function ensureMainRphFolder(sesi) {
             return freshFolder;
           }
         } catch (fErr) {
-          Logger.log(`ensureMainRphFolder recheck warning (${targetSesi}): ${fErr?.message || fErr}`);
+          Logger.log(`ensureMainRphFolder amaran semakan semula (${targetSesi}): ${fErr?.message || fErr}`);
         }
       }
       const sysSs = getSystemSpreadsheet_();
@@ -3370,8 +3552,8 @@ function ensureMainRphFolder(sesi) {
       if (sheetTetapanAsas) {
         writeKeyValueSheet_(sheetTetapanAsas, { peta_sesi: JSON.stringify(reg) });
       }
-      robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
-      robustCacheInvalidate(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
+      robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
+      robustCacheInvalidate_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`);
     } finally {
       lock.releaseLock();
     }
@@ -3399,7 +3581,7 @@ const JADUAL_SHEET_HEADERS = [
 ];
 
 const WAKTU_PDP_ALLOWED_DURATIONS_ = [20, 25, 30, 35, 40, 45];
-const WAKTU_PDP_MIN_START_MIN_ = 300;  // 5:00 AM
+const WAKTU_PDP_MIN_START_MIN_ = 300; // 5:00 AM
 const WAKTU_PDP_MAX_START_MIN_ = 1140; // 7:00 PM
 
 function normalizeIdSetWaktu_(val) {
@@ -3442,7 +3624,7 @@ function ensureJadualSheetHeaders_(sheet) {
       }
     }
   } catch (e) {
-    Logger.log(`ensureJadualSheetHeaders_ warning: ${e.toString()}`);
+    Logger.log(`ensureJadualSheetHeaders_ amaran: ${e.toString()}`);
   }
   return sheet;
 }
@@ -3488,7 +3670,7 @@ function formatWaktuPdpMinutes12h_(totalMin) {
   const h24 = Math.floor(mNorm / 60);
   const min = mNorm % 60;
   const period = h24 >= 12 ? 'PM' : 'AM';
-  const h12 = (h24 % 12) || 12;
+  const h12 = h24 % 12 || 12;
   const timePart = `${h12}:${String(min).padStart(2, '0')}`;
   return { timePart, period, full: `${timePart} ${period}` };
 }
@@ -3533,7 +3715,7 @@ function computeWaktuPdpSummaryServer_(masaInput, idSetWaktu, sets) {
   const targetId = normalizeIdSetWaktu_(idSetWaktu);
   if (!targetId || !Array.isArray(sets) || sets.length === 0) return '';
 
-  const setObj = sets.find((item) => item && normalizeIdSetWaktu_(item.id) === targetId) || null;
+  const setObj = sets.find(item => item && normalizeIdSetWaktu_(item.id) === targetId) || null;
   if (!setObj?.slot || typeof setObj.slot !== 'object') return '';
 
   const slotNums = parseWaktuPdpMasaSlotNums_(masaInput);
@@ -3568,7 +3750,7 @@ function computeWaktuPdpSummaryServer_(masaInput, idSetWaktu, sets) {
   segments.push(current);
 
   return segments
-    .map((seg) => formatWaktuPdpRange12h_(seg.startMin, seg.endMin))
+    .map(seg => formatWaktuPdpRange12h_(seg.startMin, seg.endMin))
     .filter(Boolean)
     .join(', ');
 }
@@ -3596,7 +3778,7 @@ function sanitizeWaktuPdpSets_(rawSets, existingSets) {
   const existingById = {};
   const usedIds = {};
   if (Array.isArray(existingSets)) {
-    existingSets.forEach((ex) => {
+    existingSets.forEach(ex => {
       const exId = ex?.id ? normalizeIdSetWaktu_(ex.id) : '';
       if (exId) {
         existingById[exId] = true;
@@ -3612,7 +3794,9 @@ function sanitizeWaktuPdpSets_(rawSets, existingSets) {
     const item = rawSets[sIdx];
     if (!item || typeof item !== 'object') continue;
 
-    let nama = String(item.nama || '').replace(/\s+/g, ' ').trim();
+    let nama = String(item.nama || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!nama) {
       throw new Error(`Nama set Waktu PdP ke-${sIdx + 1} tidak boleh dikosongkan.`);
     }
@@ -3621,9 +3805,7 @@ function sanitizeWaktuPdpSets_(rawSets, existingSets) {
     }
 
     const reqId = normalizeIdSetWaktu_(item.id);
-    const resolvedId = reqId && existingById[reqId] && !batchIds[reqId]
-      ? reqId
-      : generateUniqueWaktuPdpId_(usedIds);
+    const resolvedId = reqId && existingById[reqId] && !batchIds[reqId] ? reqId : generateUniqueWaktuPdpId_(usedIds);
     batchIds[resolvedId] = true;
 
     const rawSlotMap = item.slot && typeof item.slot === 'object' ? item.slot : {};
@@ -3733,7 +3915,7 @@ function ensureRphSheetHeaders_(sheet) {
       }
     }
   } catch (e) {
-    Logger.log(`ensureRphSheetHeaders_ warning: ${e.toString()}`);
+    Logger.log(`ensureRphSheetHeaders_ amaran: ${e.toString()}`);
   }
   return sheet;
 }
@@ -3766,13 +3948,85 @@ const KEHADIRAN_SHEET_HEADERS = [
   'tidak_terlibat',
   'bersebab_json',
   'muktamad_json',
+  'kelas_tambahan_json',
 ];
 
 const KEHADIRAN_SESSION_SHEET_HEADERS = [...KEHADIRAN_SHEET_HEADERS];
-const KEHADIRAN_TEACHER_SYNC_COL_COUNT = 14; // Lajur A–N (id..bersebab_json); Lajur O (muktamad_json) kekal Source of Truth di Sheet Sesi
+const KEHADIRAN_TEACHER_SYNC_COL_COUNT = 14; // Lajur A–N (id..bersebab_json); Lajur O (muktamad_json) kekal Source of Truth di Sheet Sesi; Lajur P (kelas_tambahan_json) disegerakkan secara khusus
+
+function parseKehadiranKelasTambahanJson_(val) {
+  const empty = { isKelasTambahan: false, jenis: '', tajuk: '' };
+  if (!val) return empty;
+  let obj = null;
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    obj = val;
+  } else {
+    const raw = String(val || '').trim();
+    if (!raw) return empty;
+    if (raw.toUpperCase() === 'KELAS_TAMBAHAN' || raw.toLowerCase() === 'kelas tambahan') {
+      return { isKelasTambahan: true, jenis: 'KELAS_TAMBAHAN', tajuk: '' };
+    }
+    if (raw.charAt(0) !== '{') return empty;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        obj = parsed;
+      }
+    } catch (e) {
+      return empty;
+    }
+  }
+  if (!obj) return empty;
+  const jenisRaw = String(obj.jenis || '')
+    .trim()
+    .toUpperCase();
+  const isKt = obj.isKelasTambahan === true || obj.is_kelas_tambahan === true || jenisRaw === 'KELAS_TAMBAHAN';
+  if (!isKt) return empty;
+  const tajuk = String(obj.tajuk || obj.tajuk_sesi || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  return { isKelasTambahan: true, jenis: 'KELAS_TAMBAHAN', tajuk };
+}
+
+function serializeKehadiranKelasTambahanJson_(valOrFlag, tajukOpt) {
+  if (valOrFlag === true) {
+    const cleanTajuk = String(tajukOpt || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+    const out = { jenis: 'KELAS_TAMBAHAN' };
+    if (cleanTajuk) out.tajuk = cleanTajuk;
+    return JSON.stringify(out);
+  }
+  const parsed = parseKehadiranKelasTambahanJson_(valOrFlag);
+  if (!parsed.isKelasTambahan) return '';
+  const cleanTajuk = String(tajukOpt !== undefined ? tajukOpt : parsed.tajuk || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  const out = { jenis: 'KELAS_TAMBAHAN' };
+  if (cleanTajuk) out.tajuk = cleanTajuk;
+  return JSON.stringify(out);
+}
+
+function isKehadiranKelasTambahan_(valOrRec) {
+  if (!valOrRec) return false;
+  if (typeof valOrRec === 'object' && !Array.isArray(valOrRec)) {
+    if (valOrRec.is_kelas_tambahan === true || valOrRec.isKelasTambahan === true) return true;
+    if (valOrRec.kelas_tambahan_json) {
+      return parseKehadiranKelasTambahanJson_(valOrRec.kelas_tambahan_json).isKelasTambahan;
+    }
+    return parseKehadiranKelasTambahanJson_(valOrRec).isKelasTambahan;
+  }
+  return parseKehadiranKelasTambahanJson_(valOrRec).isKelasTambahan;
+}
 
 function normalizeKehadiranSebabKey_(rawKey) {
-  const clean = String(rawKey || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const clean = String(rawKey || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
   if (!clean) return '';
   const noSpace = clean.replace(/\s+/g, '');
   if (/\d/.test(noSpace) && /^[0-9A-Z-]{5,24}$/.test(noSpace)) {
@@ -3782,11 +4036,17 @@ function normalizeKehadiranSebabKey_(rawKey) {
 }
 
 function extractKehadiranStudentKeyServer_(rawEntry) {
-  const clean = String(rawEntry || '').replace(/\s+/g, ' ').trim();
+  const clean = String(rawEntry || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!clean) return '';
   const idx = clean.lastIndexOf(' ');
   if (idx > 0) {
-    const maybeId = clean.substring(idx + 1).replace(/\s+/g, '').trim().toUpperCase();
+    const maybeId = clean
+      .substring(idx + 1)
+      .replace(/\s+/g, '')
+      .trim()
+      .toUpperCase();
     if (/\d/.test(maybeId) && /^[0-9A-Z-]{5,24}$/.test(maybeId)) {
       return maybeId;
     }
@@ -3816,7 +4076,10 @@ function parseKehadiranBersebabJson_(val) {
   const keys = Object.keys(obj);
   for (let i = 0; i < keys.length; i++) {
     const k = normalizeKehadiranSebabKey_(keys[i]);
-    const reason = String(obj[keys[i]] || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const reason = String(obj[keys[i]] || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
     if (k && reason) {
       out[k] = reason;
     }
@@ -3833,7 +4096,9 @@ function serializeKehadiranBersebabJson_(val, allowedAbsentListOpt) {
   if (Array.isArray(allowedAbsentListOpt)) {
     const allowedMap = {};
     for (let i = 0; i < allowedAbsentListOpt.length; i++) {
-      const entry = String(allowedAbsentListOpt[i] || '').replace(/\s+/g, ' ').trim();
+      const entry = String(allowedAbsentListOpt[i] || '')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (!entry) continue;
       const primaryKey = extractKehadiranStudentKeyServer_(entry);
       const upperEntry = entry.toUpperCase();
@@ -3872,7 +4137,9 @@ function parseKehadiranMuktamadJson_(val) {
     }
   }
   if (!obj) return empty;
-  const emel = String(obj.emel || '').trim().toLowerCase();
+  const emel = String(obj.emel || '')
+    .trim()
+    .toLowerCase();
   let tarikh = String(obj.tarikh || '').trim();
   if (tarikh && typeof formatKehadiranTimestamp_ === 'function') {
     tarikh = formatKehadiranTimestamp_(tarikh);
@@ -3882,7 +4149,9 @@ function parseKehadiranMuktamadJson_(val) {
 }
 
 function serializeKehadiranMuktamadJson_(emel, tarikh) {
-  const cleanEmel = String(emel || '').trim().toLowerCase();
+  const cleanEmel = String(emel || '')
+    .trim()
+    .toLowerCase();
   if (!cleanEmel) return '';
   let cleanTarikh = String(tarikh || '').trim();
   if (cleanTarikh && typeof formatKehadiranTimestamp_ === 'function') {
@@ -3894,9 +4163,8 @@ function serializeKehadiranMuktamadJson_(emel, tarikh) {
 function ensureKehadiranSheetHeaders_(sheet, expectedHeadersOpt) {
   if (!sheet) return sheet;
   try {
-    const headers = Array.isArray(expectedHeadersOpt) && expectedHeadersOpt.length > 0
-      ? expectedHeadersOpt
-      : KEHADIRAN_SHEET_HEADERS;
+    const headers =
+      Array.isArray(expectedHeadersOpt) && expectedHeadersOpt.length > 0 ? expectedHeadersOpt : KEHADIRAN_SHEET_HEADERS;
     const colCount = headers.length;
     if (sheet.getMaxColumns() < colCount) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), colCount - sheet.getMaxColumns());
@@ -3911,25 +4179,32 @@ function ensureKehadiranSheetHeaders_(sheet, expectedHeadersOpt) {
       }
     }
   } catch (e) {
-    Logger.log(`ensureKehadiranSheetHeaders_ warning: ${e.toString()}`);
+    Logger.log(`ensureKehadiranSheetHeaders_ amaran: ${e.toString()}`);
   }
   return sheet;
 }
 
 function isJadualGantiSubjectServer_(mataPelajaran) {
-  return String(mataPelajaran || '').replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+  return (
+    String(mataPelajaran || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase() === 'jadual ganti'
+  );
 }
 
 function normalizeTtStudentListServer_(val) {
-  const arr = Array.isArray(val)
-    ? val
-    : String(val || '').trim()
-      ? String(val).trim().split('|')
-      : [];
+  const arr =
+    Array.isArray(val) ? val
+    : String(val || '').trim() ? String(val).trim().split('|')
+    : [];
   const seen = {};
   const out = [];
   for (let i = 0; i < arr.length; i++) {
-    const clean = String(arr[i] || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+    const clean = String(arr[i] || '')
+      .replace(/\|/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!clean) continue;
     const k = clean.toLowerCase();
     if (!seen[k]) {
@@ -3940,15 +4215,23 @@ function normalizeTtStudentListServer_(val) {
   return out;
 }
 
-function buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas) {
+function buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas, isKelasTambahanOpt) {
   const cleanSesi = String(sesi || '').trim();
   if (!cleanSesi || isJadualGantiSubjectServer_(mataPelajaran)) return '';
-  const mpNorm = typeof normalizeRphString_ === 'function'
-    ? normalizeRphString_(mataPelajaran)
-    : String(mataPelajaran || '').replace(/\s+/g, ' ').trim().toUpperCase();
-  const kelasNorm = typeof normalizeRphString_ === 'function'
-    ? normalizeRphString_(kelas)
-    : String(kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const mpNorm =
+    typeof normalizeRphString_ === 'function' ?
+      normalizeRphString_(mataPelajaran)
+    : String(mataPelajaran || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+  const kelasNorm =
+    typeof normalizeRphString_ === 'function' ?
+      normalizeRphString_(kelas)
+    : String(kelas || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
   if (!mpNorm || !kelasNorm) return '';
   const digestBytes = Utilities.computeDigest(
     Utilities.DigestAlgorithm.MD5,
@@ -3956,15 +4239,16 @@ function buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas) {
     Utilities.Charset.UTF_8,
   );
   const hex = digestBytes
-    .map((b) => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
+    .map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
     .join('')
     .slice(0, 16);
-  return `TT_PREF_${cleanSesi}_${hex}`;
+  const prefix = isKelasTambahanOpt ? 'TT_PREF_KT_' : 'TT_PREF_';
+  return `${prefix}${cleanSesi}_${hex}`;
 }
 
-function getTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas) {
+function getTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas, isKelasTambahanOpt) {
   try {
-    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas);
+    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas, isKelasTambahanOpt);
     if (!key) return [];
     const raw = PropertiesService.getUserProperties().getProperty(key);
     if (!raw) return [];
@@ -3974,14 +4258,26 @@ function getTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas) {
     }
     return normalizeTtStudentListServer_(raw);
   } catch (e) {
-    Logger.log(`getTeacherTidakTerlibatPref_ warning: ${e.toString()}`);
+    Logger.log(`getTeacherTidakTerlibatPref_ amaran: ${e.toString()}`);
     return [];
   }
 }
 
-function saveTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas, studentList) {
+function extractTtMykadKeyServer_(entry) {
+  const s = String(entry || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  const idx = s.lastIndexOf(' ');
+  const token = idx > 0 ? s.substring(idx + 1).trim() : s;
+  const digits = token.replace(/[^0-9]/g, '');
+  if (digits.length === 12) return digits;
+  const compact = token.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  if (compact.length >= 6 && /\d{4,}/.test(compact)) return compact;
+  return '';
+}
+
+function saveTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas, studentList, isKelasTambahanOpt) {
   try {
-    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas);
+    const key = buildTeacherTidakTerlibatPropKey_(sesi, mataPelajaran, kelas, isKelasTambahanOpt);
     if (!key) return false;
     const props = PropertiesService.getUserProperties();
     const list = normalizeTtStudentListServer_(studentList);
@@ -3989,30 +4285,36 @@ function saveTeacherTidakTerlibatPref_(sesi, mataPelajaran, kelas, studentList) 
       props.deleteProperty(key);
       return true;
     }
-    const mpClean = String(mataPelajaran || '').replace(/\s+/g, ' ').trim();
-    const kelasClean = String(kelas || '').replace(/\s+/g, ' ').trim();
+    const mpClean = String(mataPelajaran || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const kelasClean = String(kelas || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const mykads = Array.from(new Set(list.map(extractTtMykadKeyServer_).filter(Boolean)));
     props.setProperty(
       key,
       JSON.stringify({
         mp: mpClean,
         kelas: kelasClean,
         list,
+        mykads,
         updatedAt: Date.now(),
       }),
     );
     return true;
   } catch (e) {
-    Logger.log(`saveTeacherTidakTerlibatPref_ warning: ${e.toString()}`);
+    Logger.log(`saveTeacherTidakTerlibatPref_ amaran: ${e.toString()}`);
     return false;
   }
 }
 
-function getAllTeacherTidakTerlibatPrefsForSesi_(sesi) {
+function getAllTeacherTidakTerlibatPrefsForSesi_(sesi, isKelasTambahanOpt) {
   const result = {};
   try {
     const cleanSesi = String(sesi || '').trim();
     if (!cleanSesi) return result;
-    const prefix = `TT_PREF_${cleanSesi}_`;
+    const prefix = isKelasTambahanOpt ? `TT_PREF_KT_${cleanSesi}_` : `TT_PREF_${cleanSesi}_`;
     const allProps = PropertiesService.getUserProperties().getProperties() || {};
     const keys = Object.keys(allProps);
     for (let i = 0; i < keys.length; i++) {
@@ -4024,34 +4326,60 @@ function getAllTeacherTidakTerlibatPrefsForSesi_(sesi) {
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.mp || !parsed.kelas) continue;
         if (isJadualGantiSubjectServer_(parsed.mp)) continue;
-        const mpNorm = typeof normalizeRphString_ === 'function'
-          ? normalizeRphString_(parsed.mp)
+        const mpNorm =
+          typeof normalizeRphString_ === 'function' ?
+            normalizeRphString_(parsed.mp)
           : String(parsed.mp).replace(/\s+/g, ' ').trim().toUpperCase();
-        const kelasNorm = typeof normalizeRphString_ === 'function'
-          ? normalizeRphString_(parsed.kelas)
+        const kelasNorm =
+          typeof normalizeRphString_ === 'function' ?
+            normalizeRphString_(parsed.kelas)
           : String(parsed.kelas).replace(/\s+/g, ' ').trim().toUpperCase();
         const list = normalizeTtStudentListServer_(parsed.list);
         if (mpNorm && kelasNorm && list.length > 0) {
           result[`${mpNorm}||${kelasNorm}`] = list;
         }
-      } catch (parseErr) { }
+      } catch (parseErr) {}
     }
   } catch (e) {
-    Logger.log(`getAllTeacherTidakTerlibatPrefsForSesi_ warning: ${e.toString()}`);
+    Logger.log(`getAllTeacherTidakTerlibatPrefsForSesi_ amaran: ${e.toString()}`);
   }
   return result;
 }
 
-function apiGetTeacherTidakTerlibatPref(mataPelajaran, kelas, sesi) {
+function apiGetTeacherTidakTerlibatPref(mataPelajaran, kelas, sesi, isKelasTambahan) {
   try {
     const userInfo = getUserInfoLightweight();
     if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
       throw new Error('Akses ditolak.');
     }
     const targetSesi = getActiveSesiForUser_(sesi);
-    const students = getTeacherTidakTerlibatPref_(targetSesi, mataPelajaran, kelas);
+    const students = getTeacherTidakTerlibatPref_(targetSesi, mataPelajaran, kelas, Boolean(isKelasTambahan));
     return {
       success: true,
+      sesi: targetSesi,
+      students,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      students: [],
+    };
+  }
+}
+
+function apiSaveTeacherTidakTerlibatPref(mataPelajaran, kelas, studentList, sesi, isKelasTambahan) {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
+      throw new Error('Akses ditolak.');
+    }
+    const targetSesi = getActiveSesiForUser_(sesi);
+    const isKt = Boolean(isKelasTambahan);
+    const saved = saveTeacherTidakTerlibatPref_(targetSesi, mataPelajaran, kelas, studentList, isKt);
+    const students = getTeacherTidakTerlibatPref_(targetSesi, mataPelajaran, kelas, isKt);
+    return {
+      success: Boolean(saved),
       sesi: targetSesi,
       students,
     };
@@ -4111,7 +4439,7 @@ function ensurePbdSheetHeaders_(sheet) {
       }
     }
   } catch (e) {
-    Logger.log(`ensurePbdSheetHeaders_ warning: ${e.toString()}`);
+    Logger.log(`ensurePbdSheetHeaders_ amaran: ${e.toString()}`);
   }
   return sheet;
 }
@@ -4134,7 +4462,7 @@ function getContainerSheetPBD(sesi) {
  */
 function getMasterSheetIds_() {
   const ids = [];
-  const addId = (val) => {
+  const addId = val => {
     const clean = String(val || '').trim();
     if (clean && !ids.includes(clean)) ids.push(clean);
   };
@@ -4142,14 +4470,14 @@ function getMasterSheetIds_() {
     const props = PropertiesService.getScriptProperties();
     addId(props.getProperty('MASTER_SHEET_ID'));
     addId(props.getProperty('ID_SHEET_RPH'));
-  } catch (e) { }
+  } catch (e) {}
 
   try {
     const reg = getSesiRegistryMap_(false);
-    Object.values(reg).forEach((entry) => {
+    Object.values(reg).forEach(entry => {
       if (entry?.s) addId(entry.s);
     });
-  } catch (regErr) { }
+  } catch (regErr) {}
 
   return ids;
 }
@@ -4171,7 +4499,7 @@ function getTeacherSheetId(email, sesi) {
     const rawId = String(entry.s).trim();
     const masterIds = getMasterSheetIds_();
     if (masterIds.includes(rawId)) {
-      Logger.log(`WARNING: id_gsheet_rph for ${cleanEmail} (${targetSesi}) matches protected Sheet ID (${rawId}).`);
+      Logger.log(`AMARAN: id_gsheet_rph bagi ${cleanEmail} (${targetSesi}) sepadan dengan ID Sheet yang dilindungi (${rawId}).`);
       return null;
     }
     return rawId;
@@ -4210,7 +4538,7 @@ function getTeacherSpreadsheet(email, sesi) {
   }
 
   throw new Error(
-    `Gagal membuka Google Sheet RPH peribadi (Sesi ${targetSesi}) selepas ${attempts} percubaan. ID=${id}. Error=${lastErr?.message ?? lastErr}`,
+    `Gagal membuka Google Sheet RPH peribadi (Sesi ${targetSesi}) selepas ${attempts} percubaan. ID=${id}. Ralat=${lastErr?.message ?? lastErr}`,
   );
 }
 
@@ -4236,7 +4564,9 @@ function apiCheckTeacherSheet(payload) {
     if (!userInfo?.authorized || !userInfo?.aktif) {
       return { success: false, message: 'Akses ditolak. Akaun tidak sah atau tidak aktif.' };
     }
-    const callerEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    const callerEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
     let email = null;
     let requestedSesi = '';
     if (typeof payload === 'string') {
@@ -4252,7 +4582,9 @@ function apiCheckTeacherSheet(payload) {
       requestedSesi = payload.sesi || '';
     }
 
-    email = String(email || callerEmail).trim().toLowerCase();
+    email = String(email || callerEmail)
+      .trim()
+      .toLowerCase();
     if (!userInfo.ia_pengurus_nizom && email !== callerEmail) {
       return { success: false, message: 'Akses ditolak. Hanya Pengurus nizom dibenarkan menyemak sheet guru lain.' };
     }
@@ -4262,7 +4594,7 @@ function apiCheckTeacherSheet(payload) {
 
     const id = getTeacherSheetId(email, targetSesi);
     if (!id) {
-      return { success: false, message: 'ID Google Sheet tidak ditemui untuk email ini.', diagnostic: result };
+      return { success: false, message: 'ID Google Sheet tidak ditemui untuk emel ini.', diagnostic: result };
     }
 
     result.id = String(id).trim();
@@ -4273,12 +4605,12 @@ function apiCheckTeacherSheet(payload) {
       result.mimeType = file.getMimeType();
       result.url = file.getUrl();
       try {
-        result.editors = file.getEditors().map((u) => u.getEmail());
+        result.editors = file.getEditors().map(u => u.getEmail());
       } catch (e) {
         result.editorsError = String(e?.message ?? e);
       }
       try {
-        result.owners = file.getOwners().map((u) => u.getEmail());
+        result.owners = file.getOwners().map(u => u.getEmail());
       } catch (e) {
         /* ignore */
       }
@@ -4294,7 +4626,7 @@ function apiCheckTeacherSheet(payload) {
       const ss = SpreadsheetApp.openById(result.id);
       const sheets = ss.getSheets();
       result.sheetCount = sheets.length;
-      result.sheetNames = sheets.map((s) => s.getName());
+      result.sheetNames = sheets.map(s => s.getName());
     } catch (openErr) {
       result.openError = openErr?.message ?? String(openErr);
       return {
@@ -4330,10 +4662,10 @@ function debugCheckMasterSheetId() {
   };
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('MASTER_SHEET_ID DEBUG:');
-    Logger.log(`  Stored: ${masterSheetId || 'NOT SET'}`);
-    Logger.log(`  Current: ${currentSheetId}`);
-    Logger.log(`  Match: ${masterSheetId === currentSheetId ? 'YES ✓' : 'NO ✗'}`);
+    Logger.log('NYAHPEPIJAT MASTER_SHEET_ID:');
+    Logger.log(`  Disimpan: ${masterSheetId || 'TIDAK DITETAPKAN'}`);
+    Logger.log(`  Semasa: ${currentSheetId}`);
+    Logger.log(`  Sepadan: ${masterSheetId === currentSheetId ? 'YA ✓' : 'TIDAK ✗'}`);
   }
 
   return result;
@@ -4349,7 +4681,7 @@ function debugCheckUserCache(email) {
     return { error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.' };
   }
   if (!email) {
-    return { error: 'Email required' };
+    return { error: 'Emel diperlukan' };
   }
 
   const cacheKey = getUserInfoCacheKey(email);
@@ -4371,19 +4703,19 @@ function debugCheckUserCache(email) {
       result.id_gsheet_rph = obj.id_gsheet_rph || null;
 
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log(`USER CACHE DEBUG for ${email}:`);
-        Logger.log(`  Cache Key: ${cacheKey}`);
-        Logger.log('  Cache Hit: YES ✓');
-        Logger.log(`  id_gsheet_rph: ${obj.id_gsheet_rph || 'NOT SET'}`);
+        Logger.log(`NYAHPEPIJAT CACHE PENGGUNA bagi ${email}:`);
+        Logger.log(`  Kunci Cache: ${cacheKey}`);
+        Logger.log('  Cache Kena: YA ✓');
+        Logger.log(`  id_gsheet_rph: ${obj.id_gsheet_rph || 'TIDAK DITETAPKAN'}`);
       }
     } catch (parseErr) {
       result.cacheParseError = parseErr.message;
-      Logger.log(`  Cache Parse Error: ${parseErr.message}`);
+      Logger.log(`  Ralat Huraian Cache: ${parseErr.message}`);
     }
   } else if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`USER CACHE DEBUG for ${email}:`);
-    Logger.log(`  Cache Key: ${cacheKey}`);
-    Logger.log('  Cache Hit: NO ✗ (Cache miss)');
+    Logger.log(`NYAHPEPIJAT CACHE PENGGUNA bagi ${email}:`);
+    Logger.log(`  Kunci Cache: ${cacheKey}`);
+    Logger.log('  Cache Kena: TIDAK ✗ (Cache tidak kena)');
   }
 
   return result;
@@ -4403,7 +4735,7 @@ function debugCheckCacheRefresh(sesi) {
     const sheet = ss.getSheetByName('SenaraiGuru');
 
     if (!sheet) {
-      return { error: 'SenaraiGuru sheet not found' };
+      return { error: 'Sheet SenaraiGuru tidak ditemui' };
     }
 
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
@@ -4420,7 +4752,9 @@ function debugCheckCacheRefresh(sesi) {
     const checkLimit = Math.min(5, data.length - 1);
     for (let i = 1; i <= checkLimit; i++) {
       const row = data[i];
-      const email = String(row[0] || '').trim().toLowerCase();
+      const email = String(row[0] || '')
+        .trim()
+        .toLowerCase();
       const gsEntry = gsMap[email] || {};
 
       result.teachers.push({
@@ -4449,7 +4783,7 @@ function getTeacherSheetJadual(email, sesi) {
           sheet = ss.insertSheet('JadualGuru');
           sheet.getRange(1, 1, 1, JADUAL_SHEET_HEADERS.length).setValues([JADUAL_SHEET_HEADERS]);
         } catch (createError) {
-          Logger.log(`getTeacherSheetJadual: Failed to create sheet - ${createError.toString()}`);
+          Logger.log(`getTeacherSheetJadual: Gagal mencipta lembaran - ${createError.toString()}`);
           return null;
         }
       } else {
@@ -4460,7 +4794,7 @@ function getTeacherSheetJadual(email, sesi) {
     }
     return sheet;
   } catch (e) {
-    Logger.log(`getTeacherSheetJadual failed for ${email}: ${e.toString()}`);
+    Logger.log(`getTeacherSheetJadual gagal bagi ${email}: ${e.toString()}`);
     return null;
   }
 }
@@ -4476,7 +4810,7 @@ function getTeacherSheetRPH(email, sesi) {
         sheet = ss.insertSheet('RPH');
         sheet.getRange(1, 1, 1, RPH_SHEET_HEADERS.length).setValues([RPH_SHEET_HEADERS]);
       } catch (createError) {
-        Logger.log(`getTeacherSheetRPH: Failed to create sheet - ${createError.toString()}`);
+        Logger.log(`getTeacherSheetRPH: Gagal mencipta lembaran - ${createError.toString()}`);
         return null;
       }
     } else {
@@ -4484,7 +4818,7 @@ function getTeacherSheetRPH(email, sesi) {
     }
     return sheet;
   } catch (e) {
-    Logger.log(`getTeacherSheetRPH failed for ${email}: ${e.toString()}`);
+    Logger.log(`getTeacherSheetRPH gagal bagi ${email}: ${e.toString()}`);
     return null;
   }
 }
@@ -4500,7 +4834,7 @@ function getTeacherSheetKehadiran(email, sesi) {
         sheet = ss.insertSheet('KehadiranMurid');
         sheet.getRange(1, 1, 1, KEHADIRAN_SHEET_HEADERS.length).setValues([KEHADIRAN_SHEET_HEADERS]);
       } catch (createError) {
-        Logger.log(`getTeacherSheetKehadiran: Failed to create sheet - ${createError.toString()}`);
+        Logger.log(`getTeacherSheetKehadiran: Gagal mencipta lembaran - ${createError.toString()}`);
         return null;
       }
     } else {
@@ -4508,7 +4842,7 @@ function getTeacherSheetKehadiran(email, sesi) {
     }
     return sheet;
   } catch (e) {
-    Logger.log(`getTeacherSheetKehadiran failed for ${email}: ${e.toString()}`);
+    Logger.log(`getTeacherSheetKehadiran gagal bagi ${email}: ${e.toString()}`);
     return null;
   }
 }
@@ -4524,7 +4858,7 @@ function getTeacherSheetPBD(email, sesi) {
         sheet = ss.insertSheet('PBD');
         sheet.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
       } catch (createError) {
-        Logger.log(`getTeacherSheetPBD: Failed to create sheet - ${createError.toString()}`);
+        Logger.log(`getTeacherSheetPBD: Gagal mencipta lembaran - ${createError.toString()}`);
         return null;
       }
     } else {
@@ -4532,7 +4866,7 @@ function getTeacherSheetPBD(email, sesi) {
     }
     return sheet;
   } catch (e) {
-    Logger.log(`getTeacherSheetPBD failed for ${email}: ${e.toString()}`);
+    Logger.log(`getTeacherSheetPBD gagal bagi ${email}: ${e.toString()}`);
     return null;
   }
 }
@@ -4673,7 +5007,7 @@ function loadReplacementDaysFromSheet(sesi) {
     }
 
     const kalendarData = sheetKalendar.getRange(2, 1, sheetKalendar.getLastRow() - 1, 5).getValues();
-    kalendarData.forEach((row) => {
+    kalendarData.forEach(row => {
       const dateCutiGanti = parseKalendarDateCell_(row[2]); // C
       const dateGanti = parseKalendarDateCell_(row[4]); // E
 
@@ -4685,20 +5019,22 @@ function loadReplacementDaysFromSheet(sesi) {
       }
     });
   } catch (e) {
-    Logger.log(`loadReplacementDaysFromSheet failed: ${e.toString()}`);
+    Logger.log(`loadReplacementDaysFromSheet gagal: ${e.toString()}`);
   }
   return replacementDays;
 }
 
 function getCachedReplacementDays(allowSheetFallback = true, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  return sessionCacheGet_(
-    CACHE_KEY_REPLACEMENT_DAYS,
-    targetSesi,
-    allowSheetFallback,
-    loadReplacementDaysFromSheet,
-    CACHE_TTL_SECONDS,
-  ) || [];
+  return (
+    sessionCacheGet_(
+      CACHE_KEY_REPLACEMENT_DAYS,
+      targetSesi,
+      allowSheetFallback,
+      loadReplacementDaysFromSheet,
+      CACHE_TTL_SECONDS,
+    ) || []
+  );
 }
 
 // --- FUNGSI BAHARU: PENGURUSAN MATA PELAJARAN (CACHE - PERINGKAT SISTEM) ---
@@ -4761,7 +5097,7 @@ function getSheetKelasMurid(sesi, options) {
  */
 function loadMataPelajaranSplitFromSheet_() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Loading mata pelajaran split from sheet (cache miss)');
+    Logger.log('Memuatkan pecahan mata pelajaran daripada lembaran (cache tidak kena)');
   }
 
   const sheet = getSheetMataPelajaran();
@@ -4770,7 +5106,7 @@ function loadMataPelajaranSplitFromSheet_() {
   const activeMap = {};
   const inactiveMap = {};
 
-  data.forEach((row) => {
+  data.forEach(row => {
     const id = String(row[0] || '').trim();
     const subject = String(row[1] || '').trim();
     const form = String(row[2] || '').trim();
@@ -4787,8 +5123,8 @@ function loadMataPelajaranSplitFromSheet_() {
       bahasa: lang,
       perkara: sidebarStr
         .split('|')
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0),
+        .map(s => s.trim())
+        .filter(s => s.length > 0),
     };
 
     if (isActive) {
@@ -4809,8 +5145,8 @@ function loadMataPelajaranSplitFromSheet_() {
 function loadMataPelajaranFromSheet() {
   const split = loadMataPelajaranSplitFromSheet_();
   try {
-    robustCacheSet(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, split.inactive);
-  } catch (cacheErr) { }
+    robustCacheSet_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, split.inactive);
+  } catch (cacheErr) {}
   return split.active;
 }
 
@@ -4821,14 +5157,14 @@ function loadMataPelajaranFromSheet() {
  */
 function getCachedInactiveMataPelajaranMap(allowSheetFallback = true) {
   if (!allowSheetFallback) {
-    return robustCacheGetCacheOnly(CACHE_KEY_SUBJECT_CONFIG_INACTIVE) || {};
+    return robustCacheGetCacheOnly_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE) || {};
   }
 
-  return robustCacheGet(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, () => {
+  return robustCacheGet_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, () => {
     try {
       return loadMataPelajaranSplitFromSheet_().inactive;
     } catch (e) {
-      Logger.log(`getCachedInactiveMataPelajaranMap: Container access failed (expected for web apps): ${e.toString()}`);
+      Logger.log(`getCachedInactiveMataPelajaranMap: Akses kontena gagal (dijangka untuk aplikasi web): ${e.toString()}`);
       return {};
     }
   });
@@ -4844,13 +5180,13 @@ function getCachedInactiveMataPelajaranMap(allowSheetFallback = true) {
 function getCachedMataPelajaranMap(allowSheetFallback = true, includeInactive) {
   let activeMap;
   if (!allowSheetFallback) {
-    activeMap = robustCacheGetCacheOnly(CACHE_KEY_SUBJECT_CONFIG) || {};
+    activeMap = robustCacheGetCacheOnly_(CACHE_KEY_SUBJECT_CONFIG) || {};
   } else {
-    activeMap = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG, () => {
+    activeMap = robustCacheGet_(CACHE_KEY_SUBJECT_CONFIG, () => {
       try {
         return loadMataPelajaranFromSheet();
       } catch (e) {
-        Logger.log(`getCachedMataPelajaranMap: Container access failed (expected for web apps): ${e.toString()}`);
+        Logger.log(`getCachedMataPelajaranMap: Akses kontena gagal (dijangka untuk aplikasi web): ${e.toString()}`);
         return {};
       }
     });
@@ -4913,10 +5249,14 @@ function loadClassListFromSheet(sesi) {
       return [];
     }
 
-    const headerRow = values[0].map((h) => String(h || '').trim().toLowerCase());
+    const headerRow = values[0].map(h =>
+      String(h || '')
+        .trim()
+        .toLowerCase(),
+    );
 
     // 1. Kenal pasti indeks kolum untuk 'nama_kelas' atau 'kelas'
-    let colIdx = headerRow.findIndex((h) => ['nama_kelas', 'nama kelas', 'kelas'].includes(h));
+    let colIdx = headerRow.findIndex(h => ['nama_kelas', 'nama kelas', 'kelas'].includes(h));
 
     // 2. Fallback jika nama header tiada: Default ke Lajur B
     if (colIdx === -1) {
@@ -4935,7 +5275,7 @@ function loadClassListFromSheet(sesi) {
         if (rawVal.startsWith('[') && rawVal.endsWith(']')) {
           rawVal = rawVal.slice(1, -1);
         }
-        rawVal.split(',').forEach((item) => {
+        rawVal.split(',').forEach(item => {
           const cleaned = item.trim();
           if (cleaned && !seenC.has(cleaned) && isValidClassName_(cleaned)) {
             seenC.add(cleaned);
@@ -4950,7 +5290,7 @@ function loadClassListFromSheet(sesi) {
 
     return classes;
   } catch (e) {
-    Logger.log(`loadClassListFromSheet failed: ${e.toString()}`);
+    Logger.log(`loadClassListFromSheet gagal: ${e.toString()}`);
     return [];
   }
 }
@@ -4962,15 +5302,11 @@ function loadClassListFromSheet(sesi) {
  */
 function getCachedClassList(allowSheetFallback = true, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  let list = sessionCacheGet_(
-    CACHE_KEY_CLASS_LIST,
-    targetSesi,
-    allowSheetFallback,
-    loadClassListFromSheet,
-    CACHE_TTL_SECONDS,
-  ) || [];
+  let list =
+    sessionCacheGet_(CACHE_KEY_CLASS_LIST, targetSesi, allowSheetFallback, loadClassListFromSheet, CACHE_TTL_SECONDS) ||
+    [];
 
-  if (allowSheetFallback && Array.isArray(list) && list.some((c) => !isValidClassName_(c))) {
+  if (allowSheetFallback && Array.isArray(list) && list.some(c => !isValidClassName_(c))) {
     Logger.log(`getCachedClassList: Terkesan data tidak sah dalam cache Kelas (${targetSesi}). Memperbaharui...`);
     sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
     try {
@@ -4997,9 +5333,9 @@ function hapusCacheSenaraiMinggu(sesi) {
   }
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   sessionCacheInvalidate_(CACHE_KEY_CALENDAR_WEEKS, targetSesi);
-  robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG);
-  robustCacheInvalidate(CACHE_KEY_SUBJECT_CONFIG_INACTIVE);
-  robustCacheInvalidate(CACHE_KEY_LANG_PERKARA);
+  robustCacheInvalidate_(CACHE_KEY_SUBJECT_CONFIG);
+  robustCacheInvalidate_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE);
+  robustCacheInvalidate_(CACHE_KEY_LANG_PERKARA);
   sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, targetSesi);
   sessionCacheInvalidate_(CACHE_KEY_REPLACEMENT_DAYS, targetSesi);
   sessionCacheInvalidate_(CACHE_KEY_CUTI_LIST, targetSesi);
@@ -5007,7 +5343,7 @@ function hapusCacheSenaraiMinggu(sesi) {
   try {
     CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', targetSesi));
   } catch (e) {
-    Logger.log(`hapusCacheSenaraiMinggu dropdown cache warning: ${e?.message || e}`);
+    Logger.log(`hapusCacheSenaraiMinggu amaran cache senarai tarik turun: ${e?.message || e}`);
   }
 
   const cacheVersion = Date.now();
@@ -5039,18 +5375,19 @@ function apiGetCacheStatus(sesi) {
     CACHE_KEY_SUBJECT_CONFIG,
     CACHE_KEY_SUBJECT_CONFIG_INACTIVE,
     `${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`,
-  ].forEach((key) => {
+  ].forEach(key => {
     robustCaches[key] = {
       scriptCache: scriptCache.get(key) !== null,
-      scriptProperties: props.getProperty(`CACHE_${key}`) !== null,
+      scriptProperties: props.getProperty(`CACHE_${key}`) !== null || props.getProperty(`CACHE_${key}_META`) !== null,
     };
   });
 
-  [CACHE_KEY_CALENDAR_WEEKS, CACHE_KEY_REPLACEMENT_DAYS, CACHE_KEY_CLASS_LIST, CACHE_KEY_CUTI_LIST].forEach((baseKey) => {
+  [CACHE_KEY_CALENDAR_WEEKS, CACHE_KEY_REPLACEMENT_DAYS, CACHE_KEY_CLASS_LIST, CACHE_KEY_CUTI_LIST].forEach(baseKey => {
     const fullKey = getSessionCacheKey_(baseKey, targetSesi);
     robustCaches[fullKey] = {
       scriptCache: scriptCache.get(fullKey) !== null,
-      scriptProperties: props.getProperty(`CACHE_${fullKey}`) !== null,
+      scriptProperties:
+        props.getProperty(`CACHE_${fullKey}`) !== null || props.getProperty(`CACHE_${fullKey}_META`) !== null,
     };
   });
 
@@ -5058,7 +5395,7 @@ function apiGetCacheStatus(sesi) {
   try {
     const rawMeta = props.getProperty(`${GS_GURU_CACHE_PREFIX}${targetSesi}_META`);
     if (rawMeta) gsMeta = JSON.parse(rawMeta);
-  } catch (e) { }
+  } catch (e) {}
 
   return {
     version: cacheVersion,
@@ -5125,7 +5462,7 @@ function purgeLegacyCacheKeys() {
 
   try {
     const scriptCache = CacheService.getScriptCache();
-    legacyScriptCacheKeys.forEach((key) => {
+    legacyScriptCacheKeys.forEach(key => {
       const existing = scriptCache.get(key);
       if (existing !== null) {
         scriptCache.remove(key);
@@ -5140,7 +5477,7 @@ function purgeLegacyCacheKeys() {
 
   try {
     const props = PropertiesService.getScriptProperties();
-    legacyScriptPropertiesKeys.forEach((key) => {
+    legacyScriptPropertiesKeys.forEach(key => {
       const existing = props.getProperty(key);
       if (existing !== null) {
         props.deleteProperty(key);
@@ -5171,7 +5508,7 @@ function runCacheKeyMigrationOnce(forceRun) {
     return {
       success: true,
       skipped: true,
-      message: `Migration already applied for version ${CACHE_KEY_MIGRATION_VERSION}`,
+      message: `Migrasi telah digunakan untuk versi ${CACHE_KEY_MIGRATION_VERSION}`,
       currentVersion,
     };
   }
@@ -5275,7 +5612,7 @@ function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate, sessionMet
   if (!Array.isArray(weeksInput) || weeksInput.length === 0) return [];
 
   const weeks = weeksInput
-    .filter((week) => {
+    .filter(week => {
       const w = week || {};
       return Boolean(w.startDate || w.weekStart) && Boolean(w.endDate || w.weekEnd);
     })
@@ -5291,9 +5628,7 @@ function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate, sessionMet
 
   if (weeks.length === 0) return [];
 
-  const timing = sessionMeta?.phase
-    ? sessionMeta
-    : getSessionWeekTimingMeta_(sessionMeta?.sesi || '', weeks);
+  const timing = sessionMeta?.phase ? sessionMeta : getSessionWeekTimingMeta_(sessionMeta?.sesi || '', weeks);
 
   if (timing.isPast) {
     return weeks;
@@ -5311,9 +5646,7 @@ function limitWeeksFromStartToCurrentPlus2(weeksInput, referenceDate, sessionMet
 
 function resolveDefaultWeekForSession_(weeksInput, sessionMeta) {
   if (!Array.isArray(weeksInput) || weeksInput.length === 0) return null;
-  const timing = sessionMeta?.phase
-    ? sessionMeta
-    : getSessionWeekTimingMeta_(sessionMeta?.sesi || '', weeksInput);
+  const timing = sessionMeta?.phase ? sessionMeta : getSessionWeekTimingMeta_(sessionMeta?.sesi || '', weeksInput);
 
   if (timing.isPast) {
     return weeksInput[weeksInput.length - 1];
@@ -5328,9 +5661,10 @@ function resolveDefaultWeekForSession_(weeksInput, sessionMeta) {
 
 function normalizeWeekSchema(week) {
   const w = week || {};
-  const schoolDays = Array.isArray(w.daysInWeek)
-    ? w.daysInWeek
-    : (Array.isArray(w.days) ? w.days : []);
+  const schoolDays =
+    Array.isArray(w.daysInWeek) ? w.daysInWeek
+    : Array.isArray(w.days) ? w.days
+    : [];
 
   return {
     label: w.label || '',
@@ -5346,7 +5680,7 @@ function normalizeWeekSchema(week) {
 
 function normalizeWeeksSchema(weeksInput) {
   if (!Array.isArray(weeksInput)) return [];
-  return weeksInput.map((week) => normalizeWeekSchema(week));
+  return weeksInput.map(week => normalizeWeekSchema(week));
 }
 
 // ==========================================
@@ -5367,7 +5701,7 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
 
   const replacementDates = new Set();
   const replacementMap = {}; // actualDate -> originalDate
-  dataValues.forEach((r) => {
+  dataValues.forEach(r => {
     const dGanti = parseKalendarDateCell_(r[2]);
     const dAsal = parseKalendarDateCell_(r[0]);
     if (dGanti && dAsal) {
@@ -5385,12 +5719,12 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
 
   const dayMap = { ahad: 0, isnin: 1, selasa: 2, rabu: 3, khamis: 4, jumaat: 5, sabtu: 6 };
   const weekendIndices = new Set();
-  weekendDays.split(',').forEach((d) => {
+  weekendDays.split(',').forEach(d => {
     const dTrim = d.trim();
     if (dayMap[dTrim] !== undefined) weekendIndices.add(dayMap[dTrim]);
   });
 
-  dataValues.forEach((r) => {
+  dataValues.forEach(r => {
     const d = parseKalendarDateCell_(r[0]); // Col C
     const holiday = r[1]; // Col D
 
@@ -5420,7 +5754,7 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
   let currentWeekEnd = null;
   let daysInWeek = [];
 
-  const computeWeekBounds = (dateInWeek) => {
+  const computeWeekBounds = dateInWeek => {
     const base = new Date(dateInWeek);
     const sunday = new Date(base);
     sunday.setDate(base.getDate() - base.getDay());
@@ -5435,7 +5769,7 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
 
   const buildWeekPayload = (weekNumber, startDateObj, endDateObj, weekDays) => {
     const bounds = computeWeekBounds(startDateObj);
-    const normalizedDays = (weekDays || []).map((day) => ({
+    const normalizedDays = (weekDays || []).map(day => ({
       date: day.date,
       name: day.name,
       dayIdx: day.dayIdx,
@@ -5480,7 +5814,14 @@ function generateCalendarWeeks(allWeeksUncut, sesi) {
     if (origDateForDay) {
       const origParts = origDateForDay.split('-');
       if (origParts.length === 3) {
-        const pDate = new Date(parseInt(origParts[0], 10), parseInt(origParts[1], 10) - 1, parseInt(origParts[2], 10), 12, 0, 0);
+        const pDate = new Date(
+          parseInt(origParts[0], 10),
+          parseInt(origParts[1], 10) - 1,
+          parseInt(origParts[2], 10),
+          12,
+          0,
+          0,
+        );
         if (!Number.isNaN(pDate.getTime())) repDayIdx = pDate.getDay();
       }
     }
@@ -5524,7 +5865,7 @@ function processCalendarWeeks(allowSheetFallback = true, allWeeksUncut, sesi) {
     CACHE_KEY_CALENDAR_WEEKS,
     targetSesi,
     allowSheetFallback,
-    (s) => generateCalendarWeeks(true, s),
+    s => generateCalendarWeeks(true, s),
     CACHE_TTL_SECONDS,
   );
 
@@ -5559,7 +5900,7 @@ function parseRPHMarkdownSim(md) {
   // Flag untuk detect jika header pertama dijumpai
   let firstHeaderFound = false;
 
-  lines.forEach((rawLine) => {
+  lines.forEach(rawLine => {
     const line = rawLine.trim();
     if (!line) return;
 
@@ -5617,7 +5958,9 @@ function getTeacherFolderId(email, sesi) {
 
 function assertQueueActor_(targetEmail) {
   if (__IN_OWNER_RELAY_EXEC__) {
-    const cleanRelayEmail = String(targetEmail || '').trim().toLowerCase();
+    const cleanRelayEmail = String(targetEmail || '')
+      .trim()
+      .toLowerCase();
     if (!cleanRelayEmail) throw new Error('Emel guru tidak sah.');
     return cleanRelayEmail;
   }
@@ -5625,8 +5968,12 @@ function assertQueueActor_(targetEmail) {
   if (!userInfo?.authorized || userInfo.ia_pelawat) {
     throw new Error('Akses ditolak. Akaun tidak sah atau pelawat tidak dibenarkan.');
   }
-  const callerEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-  const cleanTarget = String(targetEmail || callerEmail).trim().toLowerCase();
+  const callerEmail = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  const cleanTarget = String(targetEmail || callerEmail)
+    .trim()
+    .toLowerCase();
   if (!cleanTarget) {
     throw new Error('Emel guru tidak sah.');
   }
@@ -5672,10 +6019,10 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, ses
       message: 'Jadual telah dijadualkan untuk segerak ke sistem.',
     };
   } catch (e) {
-    Logger.log(`Error queueing jadual sync: ${e.message}`);
+    Logger.log(`Ralat mengatur penyeragaman jadual: ${e.message}`);
     return {
       success: false,
-      message: `Ralat menjadualkan sync: ${e.message}`,
+      message: `Ralat menjadualkan penyeragaman: ${e.message}`,
     };
   }
 }
@@ -5685,11 +6032,11 @@ function queueJadualSync(email, scheduleName, startDate, endDate, dayGroups, ses
  * FIXED: Only pick up QUEUE_JADUAL_ entries, not QUEUE_VERIFYSYNC_ or other queue types
  * @returns {Array} Array of {key: string, data: object}
  */
-function getQueueEntries(allPropsOptional, includeFailed = false) {
+function getQueueEntries_(allPropsOptional, includeFailed = false) {
   const allProps = allPropsOptional || safeGetAllScriptProperties_();
   const queueEntries = [];
 
-  Object.keys(allProps).forEach((key) => {
+  Object.keys(allProps).forEach(key => {
     if (!key.startsWith('QUEUE_JADUAL_')) return;
     try {
       const data = JSON.parse(allProps[key]);
@@ -5699,7 +6046,7 @@ function getQueueEntries(allPropsOptional, includeFailed = false) {
         queueEntries.push({ key, data });
       }
     } catch (e) {
-      Logger.log(`Error parsing queue entry ${key}: ${e.message}`);
+      Logger.log(`Ralat menghuraikan entri queue ${key}: ${e.message}`);
     }
   });
 
@@ -5720,7 +6067,7 @@ function deleteQueueEntry_(key) {
   }
   PropertiesService.getScriptProperties().deleteProperty(cleanKey);
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Deleted queue entry: ${cleanKey}`);
+    Logger.log(`Entri queue dipadam: ${cleanKey}`);
   }
 }
 
@@ -5731,7 +6078,7 @@ function deleteQueueEntry_(key) {
 function cleanupStaleQueueEntries() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
-    Logger.log('cleanupStaleQueueEntries skipped: lock unavailable.');
+    Logger.log('cleanupStaleQueueEntries dilangkau: kunci tidak tersedia.');
     return 0;
   }
   try {
@@ -5742,7 +6089,7 @@ function cleanupStaleQueueEntries() {
     const maxFailedAge = 7 * 24 * 60 * 60 * 1000; // 7 hari untuk semakan admin
     let cleanedCount = 0;
 
-    Object.keys(allProps).forEach((key) => {
+    Object.keys(allProps).forEach(key => {
       if (!key.startsWith('QUEUE_')) return;
       try {
         const data = JSON.parse(allProps[key]);
@@ -5754,13 +6101,13 @@ function cleanupStaleQueueEntries() {
           props.deleteProperty(key);
           cleanedCount++;
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log(`Cleaned stale queue entry: ${key} (status=${data?.status}, age=${Math.round(age / 3600000)}h)`);
+            Logger.log(`Entri queue lapuk dibersihkan: ${key} (status=${data?.status}, usia=${Math.round(age / 3600000)}j)`);
           }
         }
       } catch (e) {
         props.deleteProperty(key);
         cleanedCount++;
-        Logger.log(`Cleaned corrupted queue entry: ${key}`);
+        Logger.log(`Entri queue rosak dibersihkan: ${key}`);
       }
     });
 
@@ -5768,12 +6115,12 @@ function cleanupStaleQueueEntries() {
       try {
         cleanupExpiredOwnerRelayTokens_(allProps);
       } catch (tokCleanErr) {
-        Logger.log(`cleanupExpiredOwnerRelayTokens_ warning: ${tokCleanErr?.message || tokCleanErr}`);
+        Logger.log(`cleanupExpiredOwnerRelayTokens_ amaran: ${tokCleanErr?.message || tokCleanErr}`);
       }
     }
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Cleanup complete. Removed ${cleanedCount} stale entries.`);
+      Logger.log(`Pembersihan selesai. ${cleanedCount} entri lapuk dibuang.`);
     }
     return cleanedCount;
   } finally {
@@ -5794,7 +6141,7 @@ function processJadualQueue(options = {}) {
   // Try lock for 30 seconds
   if (!lock.tryLock(30000)) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Could not obtain lock. Another process may be running.');
+      Logger.log('Kunci tidak dapat diperoleh. Proses lain mungkin sedang berjalan.');
     }
     return;
   }
@@ -5809,12 +6156,12 @@ function processJadualQueue(options = {}) {
 
   try {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('=== Starting Jadual Queue Processing ===');
+      Logger.log('=== PEMPROSESAN QUEUE JADUAL BERMULA ===');
     }
 
-    const queueEntries = getQueueEntries();
+    const queueEntries = getQueueEntries_();
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`Found ${queueEntries.length} pending queue entries`);
+      Logger.log(`${queueEntries.length} entri queue belum selesai ditemui`);
     }
     result.totalPending = queueEntries.length;
 
@@ -5822,12 +6169,14 @@ function processJadualQueue(options = {}) {
     let errorCount = 0;
     const props = PropertiesService.getScriptProperties();
     const qStartMs = Date.now();
-    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : (qStartMs + 240000);
+    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : qStartMs + 240000;
 
     // Process each queue entry dengan bajet masa selamat (elak DEADLINE_EXCEEDED)
     for (let qIdx = 0; qIdx < queueEntries.length; qIdx++) {
       if (Date.now() >= effectiveDeadline) {
-        Logger.log(`processJadualQueue berhenti awal mengikut bajet masa (${queueEntries.length - qIdx} entri berbaki).`);
+        Logger.log(
+          `processJadualQueue berhenti awal mengikut bajet masa (${queueEntries.length - qIdx} entri berbaki).`,
+        );
         result.partial = true;
         result.remainingCount = queueEntries.length - qIdx;
         break;
@@ -5838,13 +6187,13 @@ function processJadualQueue(options = {}) {
         const maxRetries = Number(entry.data.maxRetries) || 5;
         if (DEBUG_LOGS_ENABLED) {
           Logger.log(
-            `Processing queue entry: ${entry.key} for ${entry.data.email} (Retry: ${retryCount}/${maxRetries})`,
+            `Memproses entri queue: ${entry.key} untuk ${entry.data.email} (Cuba semula: ${retryCount}/${maxRetries})`,
           );
         }
 
         if (!entry.data.scheduleName) {
           if (DEBUG_LOGS_ENABLED) {
-            Logger.log(`Skip queue entry (invalid jadual payload, scheduleName missing): ${entry.key}`);
+            Logger.log(`Langkau entri queue (muatan jadual tidak sah, scheduleName tiada): ${entry.key}`);
           }
           deleteQueueEntry_(entry.key);
           continue;
@@ -5867,7 +6216,7 @@ function processJadualQueue(options = {}) {
         } catch (syncError) {
           errorCount++;
           const errorMsg = syncError.message || syncError.toString();
-          Logger.log(`Error processing queue entry ${entry.key}: ${errorMsg}`);
+          Logger.log(`Ralat memproses entri queue ${entry.key}: ${errorMsg}`);
 
           // RETRY LOGIC + dead-letter status='failed' selepas maksimum cuba semula
           if (retryCount < maxRetries) {
@@ -5878,15 +6227,15 @@ function processJadualQueue(options = {}) {
             props.setProperty(entry.key, JSON.stringify(entry.data));
 
             if (DEBUG_LOGS_ENABLED) {
-              Logger.log(`Queue entry ${entry.key} will retry. Current retry count: ${entry.data.retryCount}`);
+              Logger.log(`Entri queue ${entry.key} akan dicuba semula. Bilangan cuba semula semasa: ${entry.data.retryCount}`);
             }
           } else {
-            Logger.log(`CRITICAL: Queue entry ${entry.key} failed after ${maxRetries} retries (dead-letter)`);
+            Logger.log(`KRITIKAL: Entri queue ${entry.key} gagal selepas ${maxRetries} percubaan (dead-letter)`);
 
             try {
               sendEmailNotificationJadualSyncFailed(entry.data.email, entry.data.scheduleName, errorMsg);
             } catch (emailError) {
-              Logger.log(`Warning: Failed to send email notification: ${emailError.message}`);
+              Logger.log(`Amaran: Gagal menghantar notifikasi emel: ${emailError.message}`);
             }
 
             entry.data.status = 'failed';
@@ -5902,13 +6251,13 @@ function processJadualQueue(options = {}) {
         }
       } catch (e) {
         errorCount++;
-        Logger.log(`Unexpected error in processJadualQueue: ${e.message}`);
+        Logger.log(`Ralat tidak dijangka dalam processJadualQueue: ${e.message}`);
       }
     }
 
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('=== Queue Processing Complete ===');
-      Logger.log(`Processed: ${processedCount}, Errors: ${errorCount}`);
+      Logger.log('=== PEMPROSESAN QUEUE SELESAI ===');
+      Logger.log(`Diproses: ${processedCount}, Ralat: ${errorCount}`);
     }
 
     result.processedCount = processedCount;
@@ -5922,25 +6271,25 @@ function processJadualQueue(options = {}) {
   if (includeRphBridge) {
     try {
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log('processJadualQueue bridge: invoking processRphQueue() to handle QUEUE_RPH entries');
+        Logger.log('Jambatan processJadualQueue: memanggil processRphQueue() untuk mengendalikan entri QUEUE_RPH');
       }
       processRphQueue({ fromJadualBridge: true });
     } catch (bridgeError) {
-      Logger.log(`processJadualQueue bridge error (RPH): ${bridgeError.message}`);
+      Logger.log(`Ralat jambatan processJadualQueue (RPH): ${bridgeError.message}`);
     }
     try {
       if (typeof processPbdQueue === 'function') {
         processPbdQueue({ fromJadualBridge: true });
       }
     } catch (pbdBridgeError) {
-      Logger.log(`processJadualQueue bridge error (PBD): ${pbdBridgeError.message}`);
+      Logger.log(`Ralat jambatan processJadualQueue (PBD): ${pbdBridgeError.message}`);
     }
     try {
       if (typeof processKehadiranQueue === 'function') {
         processKehadiranQueue({ fromJadualBridge: true });
       }
     } catch (kehadBridgeError) {
-      Logger.log(`processJadualQueue bridge error (Kehadiran): ${kehadBridgeError.message}`);
+      Logger.log(`Ralat jambatan processJadualQueue (Kehadiran): ${kehadBridgeError.message}`);
     }
   }
 
@@ -5965,7 +6314,9 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
 
   try {
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     const targetScheduleName = String(scheduleName || '');
 
     const privateSheet = getTeacherSheetJadual(cleanEmail, targetSesi);
@@ -5975,7 +6326,10 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
     const privateData = privateSheet.getDataRange().getValues().slice(1);
 
     const scheduleEntries = privateData.filter(
-      (row) => String(row[1] || '').trim().toLowerCase() === cleanEmail && String(row[2] || '').trim() === targetScheduleName.trim(),
+      row =>
+        String(row[1] || '')
+          .trim()
+          .toLowerCase() === cleanEmail && String(row[2] || '').trim() === targetScheduleName.trim(),
     );
 
     const containerSheet = getContainerSheetJadual(targetSesi);
@@ -5983,7 +6337,7 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
     const existingContainerData = containerSheet.getDataRange().getValues().slice(1);
     const header = [...JADUAL_SHEET_HEADERS];
 
-    const normalizedScheduleEntries = scheduleEntries.map((row) => {
+    const normalizedScheduleEntries = scheduleEntries.map(row => {
       const normalized = normalizeJadualRowLength_(row);
       normalized[1] = cleanEmail;
       return normalized;
@@ -5991,8 +6345,10 @@ function syncJadualToContainerAsOwner(email, scheduleName, startDate, endDate, d
 
     // Hanya buang baris milik cleanEmail & jadual sasaran (cegah padam/ubah rekod guru lain jika ID bertindih)
     const filteredContainer = existingContainerData
-      .filter((row) => {
-        const rowEmail = String(row[1] || '').trim().toLowerCase();
+      .filter(row => {
+        const rowEmail = String(row[1] || '')
+          .trim()
+          .toLowerCase();
         const rowScheduleName = String(row[2] || '').trim();
         if (rowEmail === cleanEmail && rowScheduleName === targetScheduleName.trim()) {
           return false;
@@ -6047,7 +6403,7 @@ function setupDailyCleanupTrigger() {
     ensurePengurusNizomAccess_();
   }
   // Delete existing triggers untuk fungsi ini
-  ScriptApp.getProjectTriggers().forEach((trigger) => {
+  ScriptApp.getProjectTriggers().forEach(trigger => {
     if (trigger.getHandlerFunction() === 'cleanupStaleQueueEntries') {
       ScriptApp.deleteTrigger(trigger);
     }
@@ -6057,7 +6413,7 @@ function setupDailyCleanupTrigger() {
   ScriptApp.newTrigger('cleanupStaleQueueEntries').timeBased().atHour(2).everyDays(1).create();
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Daily cleanup trigger created for cleanupStaleQueueEntries (2 AM)');
+    Logger.log('Trigger pembersihan harian dicipta untuk cleanupStaleQueueEntries (2:00 pagi)');
   }
 
   return {
@@ -6072,15 +6428,21 @@ function setupDailyCleanupTrigger() {
 function apiGetQueueStatus() {
   const userInfo = getUserInfoLightweight();
   if (!userInfo?.ia_pengurus_nizom) {
-    return { success: false, error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.', totalPending: 0, totalFailed: 0, entries: [] };
+    return {
+      success: false,
+      error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.',
+      totalPending: 0,
+      totalFailed: 0,
+      entries: [],
+    };
   }
-  const allEntries = getQueueEntries(undefined, true);
-  const pendingEntries = allEntries.filter((e) => e.data?.status === 'pending');
-  const failedEntries = allEntries.filter((e) => e.data?.status === 'failed');
+  const allEntries = getQueueEntries_(undefined, true);
+  const pendingEntries = allEntries.filter(e => e.data?.status === 'pending');
+  const failedEntries = allEntries.filter(e => e.data?.status === 'failed');
   return {
     totalPending: pendingEntries.length,
     totalFailed: failedEntries.length,
-    entries: allEntries.map((e) => ({
+    entries: allEntries.map(e => ({
       key: e.key,
       email: e.data.email,
       scheduleName: e.data.scheduleName,
@@ -6103,12 +6465,13 @@ function sendEmailNotificationRphSyncFailed(email, weekValue, errorMsg, action =
     const teacherInfo = getUserInfoForEmail(email);
     const teacherName = teacherInfo.name || email;
 
-    const sysInfo = getSystemInfo(false);
+    const sysInfo = getSystemInfo_(false);
     const schoolName = sysInfo?.nama_sekolah || '';
     const isDelete = action === 'delete';
 
-    const subject = isDelete
-      ? `[nizom RPH] ⚠️ Pemadaman RPH Gagal Disegerakkan - Minggu ${weekValue}`
+    const subject =
+      isDelete ?
+        `[nizom RPH] ⚠️ Pemadaman RPH Gagal Disegerakkan - Minggu ${weekValue}`
       : `[nizom RPH] ⚠️ RPH Gagal Disimpan - Minggu ${weekValue}`;
 
     const body = `Assalamualaikum/Selamat sejahtera ${teacherName},
@@ -6141,10 +6504,10 @@ nizom RPH ${schoolName}`;
 
     return {
       success: true,
-      message: `Email notification sent to ${email}`,
+      message: `Notifikasi emel dihantar kepada ${email}`,
     };
   } catch (e) {
-    Logger.log(`Error sending RPH email notification: ${e.message}`);
+    Logger.log(`Ralat menghantar notifikasi emel RPH: ${e.message}`);
     return {
       success: false,
       error: e.message,
@@ -6160,7 +6523,7 @@ function sendEmailNotificationJadualSyncFailed(email, scheduleName, errorMsg) {
     const teacherInfo = getUserInfoForEmail(email);
     const teacherName = teacherInfo.name || email;
 
-    const sysInfo = getSystemInfo(false);
+    const sysInfo = getSystemInfo_(false);
     const schoolName = sysInfo?.nama_sekolah || '';
 
     const subject = `[nizom RPH] ⚠️ Jadual Gagal Disimpan - ${scheduleName}`;
@@ -6194,10 +6557,10 @@ nizom RPH ${schoolName}`;
 
     return {
       success: true,
-      message: `Email notification sent to ${email}`,
+      message: `Notifikasi emel dihantar kepada ${email}`,
     };
   } catch (e) {
-    Logger.log(`Error sending email notification: ${e.message}`);
+    Logger.log(`Ralat menghantar notifikasi emel: ${e.message}`);
     return {
       success: false,
       error: e.message,
@@ -6218,8 +6581,9 @@ function queueRphSync(email, weekValue, startDate, endDate, sesi, onlyEntryIds) 
     const timestamp = Date.now();
     const randomId = Math.random().toString(36).substring(2, 9);
     const queueKey = `QUEUE_RPH_${timestamp}_${randomId}`;
-    const cleanOnlyIds = Array.isArray(onlyEntryIds)
-      ? Array.from(new Set(onlyEntryIds.map((id) => String(id || '').trim()).filter(Boolean)))
+    const cleanOnlyIds =
+      Array.isArray(onlyEntryIds) ?
+        Array.from(new Set(onlyEntryIds.map(id => String(id || '').trim()).filter(Boolean)))
       : null;
 
     const queueEntry = {
@@ -6248,10 +6612,10 @@ function queueRphSync(email, weekValue, startDate, endDate, sesi, onlyEntryIds) 
       message: 'RPH telah dijadualkan untuk segerak ke sistem.',
     };
   } catch (e) {
-    Logger.log(`Error queueing RPH sync: ${e.message}`);
+    Logger.log(`Ralat mengatur penyeragaman RPH: ${e.message}`);
     return {
       success: false,
-      message: `Ralat menjadualkan sync: ${e.message}`,
+      message: `Ralat menjadualkan penyeragaman: ${e.message}`,
     };
   }
 }
@@ -6291,7 +6655,7 @@ function queueRphDelete(email, entryId, weekValue, sesi) {
       message: 'Pemadaman RPH telah dijadualkan untuk segerak ke sistem induk.',
     };
   } catch (e) {
-    Logger.log(`Error queueing RPH delete: ${e.message}`);
+    Logger.log(`Ralat mengatur pemadaman RPH: ${e.message}`);
     return {
       success: false,
       message: `Ralat menjadualkan pemadaman: ${e.message}`,
@@ -6303,11 +6667,11 @@ function queueRphDelete(email, entryId, weekValue, sesi) {
  * Dapatkan semua RPH queue entries yang pending
  * @returns {Array} Array of {key: string, data: object}
  */
-function getRphQueueEntries(allPropsOptional, includeFailed = false) {
+function getRphQueueEntries_(allPropsOptional, includeFailed = false) {
   const allProps = allPropsOptional || safeGetAllScriptProperties_();
   const queueEntries = [];
 
-  Object.keys(allProps).forEach((key) => {
+  Object.keys(allProps).forEach(key => {
     if (!key.startsWith('QUEUE_RPH_')) return;
     try {
       const data = JSON.parse(allProps[key]);
@@ -6315,7 +6679,7 @@ function getRphQueueEntries(allPropsOptional, includeFailed = false) {
         queueEntries.push({ key, data });
       }
     } catch (e) {
-      Logger.log(`Error parsing RPH queue entry ${key}: ${e.message}`);
+      Logger.log(`Ralat menghuraikan entri queue RPH ${key}: ${e.message}`);
     }
   });
 
@@ -6336,7 +6700,7 @@ function processRphQueue(options = {}) {
   // Try lock for 30 seconds
   if (!lock.tryLock(30000)) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('Could not obtain lock for RPH queue. Another process may be running.');
+      Logger.log('Kunci tidak dapat diperoleh untuk queue RPH. Proses lain mungkin sedang berjalan.');
     }
     return;
   }
@@ -6351,10 +6715,10 @@ function processRphQueue(options = {}) {
   };
 
   try {
-    const queueEntries = getRphQueueEntries();
+    const queueEntries = getRphQueueEntries_();
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('=== Starting RPH Queue Processing ===');
-      Logger.log(`Found ${queueEntries.length} pending RPH queue entries`);
+      Logger.log('=== PEMPROSESAN QUEUE RPH BERMULA ===');
+      Logger.log(`${queueEntries.length} entri queue RPH belum selesai ditemui`);
     }
     result.totalPending = queueEntries.length;
 
@@ -6363,7 +6727,7 @@ function processRphQueue(options = {}) {
     const props = PropertiesService.getScriptProperties();
     const affectedWeeksBySesi = {};
     const rphStartMs = Date.now();
-    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : (rphStartMs + 240000);
+    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : rphStartMs + 240000;
 
     // Process each queue entry dengan bajet masa selamat (elak DEADLINE_EXCEEDED)
     for (let rIdx = 0; rIdx < queueEntries.length; rIdx++) {
@@ -6402,7 +6766,7 @@ function processRphQueue(options = {}) {
         } catch (syncError) {
           errorCount++;
           const errorMsg = syncError.message || syncError.toString();
-          Logger.log(`Error processing RPH queue entry ${entry.key}: ${errorMsg}`);
+          Logger.log(`Ralat memproses entri queue RPH ${entry.key}: ${errorMsg}`);
 
           if (retryCount < maxRetries) {
             entry.data.retryCount = retryCount + 1;
@@ -6411,7 +6775,7 @@ function processRphQueue(options = {}) {
             entry.data.lastAttempt = new Date().toISOString();
             props.setProperty(entry.key, JSON.stringify(entry.data));
           } else {
-            Logger.log(`CRITICAL: RPH queue entry ${entry.key} failed after ${maxRetries} retries (dead-letter)`);
+            Logger.log(`KRITIKAL: Entri queue RPH ${entry.key} gagal selepas ${maxRetries} percubaan (dead-letter)`);
             try {
               sendEmailNotificationRphSyncFailed(
                 entry.data.email,
@@ -6420,7 +6784,7 @@ function processRphQueue(options = {}) {
                 entry.data.action || 'sync',
               );
             } catch (emailError) {
-              Logger.log(`Warning: Failed to send RPH email notification: ${emailError.message}`);
+              Logger.log(`Amaran: Gagal menghantar notifikasi emel RPH: ${emailError.message}`);
             }
             entry.data.status = 'failed';
             entry.data.failedAt = new Date().toISOString();
@@ -6437,7 +6801,7 @@ function processRphQueue(options = {}) {
         }
       } catch (e) {
         errorCount++;
-        Logger.log(`Unexpected error in processRphQueue: ${e.message}`);
+        Logger.log(`Ralat tidak dijangka dalam processRphQueue: ${e.message}`);
       }
     }
 
@@ -6449,7 +6813,7 @@ function processRphQueue(options = {}) {
             pantauCacheSyncOnQueueProcessed_(affectedWeeksList, sesiKey);
           }
         } catch (pSyncErr) {
-          Logger.log(`WARNING: pantauCacheSyncOnQueueProcessed_ failed (${sesiKey}): ${pSyncErr.toString()}`);
+          Logger.log(`AMARAN: pantauCacheSyncOnQueueProcessed_ gagal (${sesiKey}): ${pSyncErr.toString()}`);
         }
       }
     });
@@ -6482,7 +6846,9 @@ function deleteRphFromContainerAsOwner(entryId, email, skipLock, weekValue, sesi
     }
 
     const cleanEntryId = String(entryId || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     if (!cleanEntryId || !cleanEmail) {
       throw new Error('ID RPH dan emel pemilik diperlukan untuk pemadaman.');
     }
@@ -6496,7 +6862,9 @@ function deleteRphFromContainerAsOwner(entryId, email, skipLock, weekValue, sesi
           if (rowIndex <= sheetContainer.getLastRow()) {
             const checkRow = sheetContainer.getRange(rowIndex, 1, 1, 3).getValues()[0];
             const checkId = String(checkRow[0] || '').trim();
-            const checkEmail = String(checkRow[2] || '').trim().toLowerCase();
+            const checkEmail = String(checkRow[2] || '')
+              .trim()
+              .toLowerCase();
             if (checkId === cleanEntryId && checkEmail === cleanEmail) {
               sheetContainer.deleteRow(rowIndex);
               deletedViaCache = true;
@@ -6504,7 +6872,7 @@ function deleteRphFromContainerAsOwner(entryId, email, skipLock, weekValue, sesi
           }
         }
       } catch (cacheSearchErr) {
-        Logger.log(`deleteRphFromContainerAsOwner cache lookup warning: ${cacheSearchErr?.message || cacheSearchErr}`);
+        Logger.log(`deleteRphFromContainerAsOwner amaran carian cache: ${cacheSearchErr?.message || cacheSearchErr}`);
       }
     }
 
@@ -6513,7 +6881,9 @@ function deleteRphFromContainerAsOwner(entryId, email, skipLock, weekValue, sesi
     const dataContainer = sheetContainer.getDataRange().getValues();
     for (let j = dataContainer.length - 1; j >= 1; j--) {
       const cId = String(dataContainer[j][0] || '').trim();
-      const cEmail = String(dataContainer[j][2] || '').trim().toLowerCase();
+      const cEmail = String(dataContainer[j][2] || '')
+        .trim()
+        .toLowerCase();
       if (cId === cleanEntryId && cEmail === cleanEmail) {
         sheetContainer.deleteRow(j + 1);
       }
@@ -6534,12 +6904,15 @@ function deleteRphFromContainerAsOwner(entryId, email, skipLock, weekValue, sesi
  */
 function computeRphContentHash_(rawRow) {
   const r = Array.isArray(rawRow) ? rawRow : [];
-  const normStr = (v) => String(v === null || v === undefined ? '' : v).replace(/\r\n?/g, '\n').trim();
+  const normStr = v =>
+    String(v === null || v === undefined ? '' : v)
+      .replace(/\r\n?/g, '\n')
+      .trim();
   const parsedDate = parseKalendarDateCell_(r[3]);
   const normDate = parsedDate ? formatDateYMD(parsedDate) : normStr(r[3]);
   const parts = [
     normStr(r[1]), // id_jadual
-    normDate,      // tarikh (YYYY-MM-DD)
+    normDate, // tarikh (YYYY-MM-DD)
     normStr(r[4]), // mata_pelajaran
     normStr(r[5]), // kelas
     normStr(r[6]), // masa
@@ -6576,8 +6949,9 @@ function rphMetaCellEqual_(a, b) {
 function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLock, sesi, onlyEntryIds) {
   let lock = null;
   const needLock = skipLock !== true;
-  const onlyIdSet = Array.isArray(onlyEntryIds) && onlyEntryIds.length > 0
-    ? new Set(onlyEntryIds.map((id) => String(id || '').trim()).filter(Boolean))
+  const onlyIdSet =
+    Array.isArray(onlyEntryIds) && onlyEntryIds.length > 0 ?
+      new Set(onlyEntryIds.map(id => String(id || '').trim()).filter(Boolean))
     : null;
 
   if (needLock) {
@@ -6590,7 +6964,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
   try {
     const now = new Date();
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
 
     const sheetPrivate = getTeacherSheetRPH(cleanEmail, targetSesi);
     if (!sheetPrivate) {
@@ -6608,7 +6984,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
     for (let i = 1; i < dataPrivate.length; i++) {
       const row = dataPrivate[i];
       const rowId = String(row[0] || '').trim();
-      const rowEmail = String(row[2] || '').trim().toLowerCase();
+      const rowEmail = String(row[2] || '')
+        .trim()
+        .toLowerCase();
       if (!rowId) continue;
       if (rowEmail && rowEmail !== cleanEmail) continue;
       if (onlyIdSet && !onlyIdSet.has(rowId)) continue;
@@ -6646,7 +7024,7 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
     let unchanged = 0;
     let verifiedBackfilled = 0;
 
-    targetPrivateRows.forEach((item) => {
+    targetPrivateRows.forEach(item => {
       const pRow = item.data;
       const pId = String(pRow[0] || '').trim();
       const privateRowUpdates = {};
@@ -6654,9 +7032,13 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
       if (containerIdMap.has(pId)) {
         const cRowIndex = containerIdMap.get(pId);
         const cRowOriginal = normalizeRphRowLength_(dataContainer[cRowIndex - 1] || []);
-        const cRowOwner = String(cRowOriginal[2] || '').trim().toLowerCase();
+        const cRowOwner = String(cRowOriginal[2] || '')
+          .trim()
+          .toLowerCase();
         if (cRowOwner && cRowOwner !== cleanEmail) {
-          Logger.log(`syncRphToContainerAsOwner OWNER MISMATCH skipped (id=${pId}, actor=${cleanEmail}, owner=${cRowOwner})`);
+          Logger.log(
+            `syncRphToContainerAsOwner PEMILIK TIDAK SEPADAN, dilangkau (id=${pId}, pelaku=${cleanEmail}, pemilik=${cRowOwner})`,
+          );
           return;
         }
         const pHash = computeRphContentHash_(pRow);
@@ -6672,12 +7054,22 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
         // kekalkan pengesahan jika hanya nota pasca-PdP (penangguhan, catatan, pbd, kehadiran) diubah.
         const coreChanged =
           !rphMetaCellEqual_(pRow[1], cRowOriginal[1]) ||
-          !rphMetaCellEqual_(parseKalendarDateCell_(pRow[3]) ? formatDateYMD(parseKalendarDateCell_(pRow[3])) : pRow[3], parseKalendarDateCell_(cRowOriginal[3]) ? formatDateYMD(parseKalendarDateCell_(cRowOriginal[3])) : cRowOriginal[3]) ||
+          !rphMetaCellEqual_(
+            parseKalendarDateCell_(pRow[3]) ? formatDateYMD(parseKalendarDateCell_(pRow[3])) : pRow[3],
+            parseKalendarDateCell_(cRowOriginal[3]) ?
+              formatDateYMD(parseKalendarDateCell_(cRowOriginal[3]))
+            : cRowOriginal[3],
+          ) ||
           !rphMetaCellEqual_(pRow[4], cRowOriginal[4]) ||
           !rphMetaCellEqual_(pRow[5], cRowOriginal[5]) ||
           !rphMetaCellEqual_(pRow[6], cRowOriginal[6]) ||
           !rphMetaCellEqual_(pRow[7], cRowOriginal[7]) ||
-          String(pRow[8] ?? '').replace(/\r\n?/g, '\n').trim() !== String(cRowOriginal[8] ?? '').replace(/\r\n?/g, '\n').trim();
+          String(pRow[8] ?? '')
+            .replace(/\r\n?/g, '\n')
+            .trim() !==
+            String(cRowOriginal[8] ?? '')
+              .replace(/\r\n?/g, '\n')
+              .trim();
         if (coreChanged && (verifiedDate || verifiedBy)) {
           verifiedDate = '';
           verifiedBy = '';
@@ -6755,7 +7147,7 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
           pantauCacheSyncOnQueueProcessed_([String(weekValue)], targetSesi);
         }
       } catch (pSyncErr) {
-        Logger.log(`WARNING: direct pantauCacheSyncOnQueueProcessed_ failed (${targetSesi}): ${pSyncErr.toString()}`);
+        Logger.log(`AMARAN: pantauCacheSyncOnQueueProcessed_ terus gagal (${targetSesi}): ${pSyncErr.toString()}`);
       }
     }
 
@@ -6779,7 +7171,9 @@ function syncRphToContainerAsOwner(email, weekValue, startDate, endDate, skipLoc
  */
 function processAllQueues() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Starting Combined Queue Processing (Jadual + RPH + PBD + Kehadiran + Profil + Verification Sync) ===');
+    Logger.log(
+      '=== PEMPROSESAN QUEUE GABUNGAN BERMULA (Jadual + RPH + PBD + Kehadiran + Profil + Penyeragaman Pengesahan) ===',
+    );
   }
 
   // Kongsi satu bajet masa 4.5 minit (jauh di bawah had keras 6 minit GAS)
@@ -6796,14 +7190,14 @@ function processAllQueues() {
   try {
     result.jadual = processJadualQueue({ includeRphBridge: false, deadlineMs });
   } catch (e) {
-    Logger.log(`Error processing Jadual queue: ${e.message}`);
+    Logger.log(`Ralat memproses queue Jadual: ${e.message}`);
   }
 
   if (Date.now() < deadlineMs) {
     try {
       result.rph = processRphQueue({ deadlineMs });
     } catch (e) {
-      Logger.log(`Error processing RPH queue: ${e.message}`);
+      Logger.log(`Ralat memproses queue RPH: ${e.message}`);
     }
   }
 
@@ -6813,7 +7207,7 @@ function processAllQueues() {
         result.pbd = processPbdQueue({ deadlineMs });
       }
     } catch (e) {
-      Logger.log(`Error processing PBD queue: ${e.message}`);
+      Logger.log(`Ralat memproses queue PBD: ${e.message}`);
     }
   }
 
@@ -6823,7 +7217,7 @@ function processAllQueues() {
         result.kehadiran = processKehadiranQueue({ deadlineMs });
       }
     } catch (e) {
-      Logger.log(`Error processing Kehadiran queue: ${e.message}`);
+      Logger.log(`Ralat memproses queue Kehadiran: ${e.message}`);
     }
   }
 
@@ -6831,7 +7225,7 @@ function processAllQueues() {
     try {
       result.profilProcessedCount = processProfilQueue();
     } catch (e) {
-      Logger.log(`Error processing Profil queue: ${e.message}`);
+      Logger.log(`Ralat memproses queue Profil: ${e.message}`);
     }
   }
 
@@ -6841,12 +7235,12 @@ function processAllQueues() {
         result.verificationSync = processVerificationSyncQueue_(deadlineMs);
       }
     } catch (e) {
-      Logger.log(`Error processing Verification Sync queue: ${e.message}`);
+      Logger.log(`Ralat memproses queue Penyeragaman Pengesahan: ${e.message}`);
     }
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Combined Queue Processing Complete ===');
+    Logger.log('=== PEMPROSESAN QUEUE GABUNGAN SELESAI ===');
   }
 
   // Analytics rollup — piggyback on this 5-min trigger jika masih dalam bajet masa
@@ -6854,7 +7248,7 @@ function processAllQueues() {
     try {
       processAnalyticsRollup();
     } catch (e) {
-      Logger.log(`Analytics rollup warning: ${e.message}`);
+      Logger.log(`Amaran penggabungan analitik: ${e.message}`);
     }
   }
 
@@ -6865,7 +7259,7 @@ function processAllQueues() {
         result.pantauWarmer = warmPantauCacheCurrentWeek_();
       }
     } catch (pantauWarmerErr) {
-      Logger.log(`Pantau cache warmer warning: ${pantauWarmerErr.message}`);
+      Logger.log(`Amaran pemanas cache Pantau: ${pantauWarmerErr.message}`);
     }
   }
 
@@ -6889,7 +7283,7 @@ function setupCombinedQueueTrigger() {
     'processKehadiranQueue',
     'processAllQueues',
   ]);
-  ScriptApp.getProjectTriggers().forEach((trigger) => {
+  ScriptApp.getProjectTriggers().forEach(trigger => {
     if (legacyHandlers.has(trigger.getHandlerFunction())) {
       ScriptApp.deleteTrigger(trigger);
     }
@@ -6899,12 +7293,12 @@ function setupCombinedQueueTrigger() {
   ScriptApp.newTrigger('processAllQueues').timeBased().everyMinutes(5).create();
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Combined time trigger created for processAllQueues (every 5 minutes)');
+    Logger.log('Trigger masa gabungan dicipta untuk processAllQueues (setiap 5 minit)');
   }
 
   return {
     success: true,
-    message: 'Combined trigger berjaya dicipta. Jadual & RPH queue akan diproses setiap 5 minit.',
+    message: 'Trigger gabungan berjaya dicipta. Queue Jadual dan RPH akan diproses setiap 5 minit.',
   };
 }
 
@@ -6935,7 +7329,7 @@ function apiRecoverQueueSyncSystem() {
     return {
       success: false,
       error: e.toString(),
-      message: 'Gagal memulihkan sistem queue sync.',
+      message: 'Gagal memulihkan sistem penyeragaman queue.',
     };
   }
 }
@@ -6943,19 +7337,25 @@ function apiRecoverQueueSyncSystem() {
 function apiGetRphQueueStatus(sesi) {
   const userInfo = getUserInfoLightweight();
   if (!userInfo?.ia_pengurus_nizom) {
-    return { success: false, error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.', totalPending: 0, totalFailed: 0, entries: [] };
+    return {
+      success: false,
+      error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.',
+      totalPending: 0,
+      totalFailed: 0,
+      entries: [],
+    };
   }
   const targetSesi = sesi ? resolveValidSesi_(sesi) : '';
-  const allEntries = getRphQueueEntries(undefined, true).filter((e) => {
+  const allEntries = getRphQueueEntries_(undefined, true).filter(e => {
     if (!targetSesi) return true;
     return (e.data?.sesi || getDefaultSesi_()) === targetSesi;
   });
-  const pendingEntries = allEntries.filter((e) => e.data?.status === 'pending');
-  const failedEntries = allEntries.filter((e) => e.data?.status === 'failed');
+  const pendingEntries = allEntries.filter(e => e.data?.status === 'pending');
+  const failedEntries = allEntries.filter(e => e.data?.status === 'failed');
   return {
     totalPending: pendingEntries.length,
     totalFailed: failedEntries.length,
-    entries: allEntries.map((e) => ({
+    entries: allEntries.map(e => ({
       key: e.key,
       sesi: e.data.sesi || getDefaultSesi_(),
       email: e.data.email,
@@ -6984,11 +7384,11 @@ function apiGetMyPendingRphSyncWeeks(sesi) {
       return { success: true, sesi: targetSesi, pendingWeeks: {}, pendingTimestamps: {} };
     }
 
-    const queueEntries = getRphQueueEntries();
+    const queueEntries = getRphQueueEntries_();
     const pendingWeeks = {};
     const pendingTimestamps = {};
 
-    queueEntries.forEach((entry) => {
+    queueEntries.forEach(entry => {
       const entryEmail = String(entry?.data?.email || '')
         .trim()
         .toLowerCase();
@@ -7026,18 +7426,24 @@ function apiGetMyPendingRphSyncWeeks(sesi) {
 function apiGetAllQueueStatus() {
   const userInfo = getUserInfoLightweight();
   if (!userInfo?.ia_pengurus_nizom) {
-    return { success: false, error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.', totalPending: 0, totalFailed: 0 };
+    return {
+      success: false,
+      error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.',
+      totalPending: 0,
+      totalFailed: 0,
+    };
   }
   const allProps = safeGetAllScriptProperties_();
-  const jadualAll = getQueueEntries(allProps, true);
-  const rphAll = getRphQueueEntries(allProps, true);
-  const pbdAll = getPbdQueueEntries(allProps, true);
-  const kehadiranAll = typeof getKehadiranQueueEntries === 'function' ? getKehadiranQueueEntries(allProps, true) : [];
-  const verifyAll = typeof getVerificationSyncQueueEntries_ === 'function' ? getVerificationSyncQueueEntries_(allProps) : [];
+  const jadualAll = getQueueEntries_(allProps, true);
+  const rphAll = getRphQueueEntries_(allProps, true);
+  const pbdAll = getPbdQueueEntries_(allProps, true);
+  const kehadiranAll = typeof getKehadiranQueueEntries_ === 'function' ? getKehadiranQueueEntries_(allProps, true) : [];
+  const verifyAll =
+    typeof getVerificationSyncQueueEntries_ === 'function' ? getVerificationSyncQueueEntries_(allProps) : [];
 
-  const split = (arr) => ({
-    pending: arr.filter((e) => !e.data?.status || e.data.status === 'pending'),
-    failed: arr.filter((e) => e.data?.status === 'failed'),
+  const split = arr => ({
+    pending: arr.filter(e => !e.data?.status || e.data.status === 'pending'),
+    failed: arr.filter(e => e.data?.status === 'failed'),
   });
   const jS = split(jadualAll);
   const rS = split(rphAll);
@@ -7049,7 +7455,7 @@ function apiGetAllQueueStatus() {
     jadual: {
       totalPending: jS.pending.length,
       totalFailed: jS.failed.length,
-      entries: jadualAll.map((e) => ({
+      entries: jadualAll.map(e => ({
         key: e.key,
         email: e.data.email,
         scheduleName: e.data.scheduleName,
@@ -7061,7 +7467,7 @@ function apiGetAllQueueStatus() {
     rph: {
       totalPending: rS.pending.length,
       totalFailed: rS.failed.length,
-      entries: rphAll.map((e) => ({
+      entries: rphAll.map(e => ({
         key: e.key,
         email: e.data.email,
         action: e.data.action || 'sync',
@@ -7074,28 +7480,34 @@ function apiGetAllQueueStatus() {
     pbd: {
       totalPending: pS.pending.length,
       totalFailed: pS.failed.length,
-      entries: pbdAll.map((e) => ({
+      entries: pbdAll.map(e => ({
         key: e.key,
         email: e.data.email,
         action: e.data.action || 'sync',
         scope: e.data.scope || '',
         status: e.data.status,
         lastError: e.data.lastError || null,
-        count: Array.isArray(e.data.ids) ? e.data.ids.length : (e.data.pbdId ? 1 : 0),
+        count:
+          Array.isArray(e.data.ids) ? e.data.ids.length
+          : e.data.pbdId ? 1
+          : 0,
         timestamp: e.data.createdAt,
       })),
     },
     kehadiran: {
       totalPending: kS.pending.length,
       totalFailed: kS.failed.length,
-      entries: kehadiranAll.map((e) => ({
+      entries: kehadiranAll.map(e => ({
         key: e.key,
         email: e.data.email,
         action: e.data.action || 'sync',
         scope: e.data.scope || '',
         status: e.data.status,
         lastError: e.data.lastError || null,
-        count: Array.isArray(e.data.ids) ? e.data.ids.length : (e.data.kehadiranId ? 1 : 0),
+        count:
+          Array.isArray(e.data.ids) ? e.data.ids.length
+          : e.data.kehadiranId ? 1
+          : 0,
         timestamp: e.data.createdAt,
       })),
     },
@@ -7123,9 +7535,7 @@ function queuePbdSync(email, syncPayload, sesi) {
     const queueKey = `QUEUE_PBD_${timestamp}_${randomId}`;
 
     const payload = syncPayload && typeof syncPayload === 'object' ? syncPayload : {};
-    const ids = Array.isArray(payload.ids)
-      ? payload.ids.map((id) => String(id || '').trim()).filter(Boolean)
-      : [];
+    const ids = Array.isArray(payload.ids) ? payload.ids.map(id => String(id || '').trim()).filter(Boolean) : [];
 
     const queueEntry = {
       type: 'pbd',
@@ -7153,7 +7563,7 @@ function queuePbdSync(email, syncPayload, sesi) {
       message: 'Rekod PBD telah dijadualkan untuk segerak ke sistem.',
     };
   } catch (e) {
-    Logger.log(`Error queueing PBD sync: ${e.message}`);
+    Logger.log(`Ralat mengatur penyeragaman PBD: ${e.message}`);
     return {
       success: false,
       message: `Ralat menjadualkan segerak PBD: ${e.message}`,
@@ -7195,7 +7605,7 @@ function queuePbdDelete(email, pbdId, sesi) {
       message: 'Pemadaman PBD telah dijadualkan untuk segerak ke sistem induk.',
     };
   } catch (e) {
-    Logger.log(`Error queueing PBD delete: ${e.message}`);
+    Logger.log(`Ralat mengatur pemadaman PBD: ${e.message}`);
     return {
       success: false,
       message: `Ralat menjadualkan pemadaman PBD: ${e.message}`,
@@ -7203,11 +7613,11 @@ function queuePbdDelete(email, pbdId, sesi) {
   }
 }
 
-function getPbdQueueEntries(allPropsOptional, includeFailed = false) {
+function getPbdQueueEntries_(allPropsOptional, includeFailed = false) {
   const allProps = allPropsOptional || safeGetAllScriptProperties_();
   const queueEntries = [];
 
-  Object.keys(allProps).forEach((key) => {
+  Object.keys(allProps).forEach(key => {
     if (!key.startsWith('QUEUE_PBD_')) return;
     try {
       const data = JSON.parse(allProps[key]);
@@ -7215,7 +7625,7 @@ function getPbdQueueEntries(allPropsOptional, includeFailed = false) {
         queueEntries.push({ key, data });
       }
     } catch (e) {
-      Logger.log(`Error parsing PBD queue entry ${key}: ${e.message}`);
+      Logger.log(`Ralat menghuraikan entri queue PBD ${key}: ${e.message}`);
     }
   });
 
@@ -7227,17 +7637,23 @@ function getPbdQueueEntries(allPropsOptional, includeFailed = false) {
 function apiGetPbdQueueStatus(sesi) {
   const userInfo = getUserInfoLightweight();
   if (!userInfo?.ia_pengurus_nizom) {
-    return { success: false, error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.', totalPending: 0, totalFailed: 0, entries: [] };
+    return {
+      success: false,
+      error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.',
+      totalPending: 0,
+      totalFailed: 0,
+      entries: [],
+    };
   }
   const targetSesi = sesi ? resolveValidSesi_(sesi) : '';
-  const allEntries = getPbdQueueEntries(undefined, true).filter((e) => {
+  const allEntries = getPbdQueueEntries_(undefined, true).filter(e => {
     if (!targetSesi) return true;
     return (e.data?.sesi || getDefaultSesi_()) === targetSesi;
   });
   return {
-    totalPending: allEntries.filter((e) => e.data?.status === 'pending').length,
-    totalFailed: allEntries.filter((e) => e.data?.status === 'failed').length,
-    entries: allEntries.map((e) => ({
+    totalPending: allEntries.filter(e => e.data?.status === 'pending').length,
+    totalFailed: allEntries.filter(e => e.data?.status === 'failed').length,
+    entries: allEntries.map(e => ({
       key: e.key,
       sesi: e.data.sesi || getDefaultSesi_(),
       email: e.data.email,
@@ -7302,7 +7718,9 @@ function writeContiguousSheetRows_(sheet, updates, numCols, startCol = 1) {
 
 function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPrivateOpt) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const sheetPrivate = sheetPrivateOpt || getTeacherSheetPBD(cleanEmail, targetSesi);
   if (!sheetPrivate) {
     throw new Error(`Sheet PBD peribadi tidak dijumpai untuk ${cleanEmail} (Sesi ${targetSesi})`);
@@ -7313,7 +7731,7 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPriv
 
   let allowSet = null;
   if (Array.isArray(idsFilter) && idsFilter.length > 0) {
-    allowSet = new Set(idsFilter.map((id) => String(id || '').trim()).filter(Boolean));
+    allowSet = new Set(idsFilter.map(id => String(id || '').trim()).filter(Boolean));
   }
 
   const colCount = PBD_SHEET_HEADERS.length;
@@ -7321,7 +7739,9 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPriv
   for (let i = 1; i < dataPrivate.length; i++) {
     const row = dataPrivate[i];
     const pId = String(row[0] || '').trim();
-    const pEmail = String(row[1] || '').trim().toLowerCase();
+    const pEmail = String(row[1] || '')
+      .trim()
+      .toLowerCase();
     if (!pId || (pEmail && pEmail !== cleanEmail)) continue;
     if (allowSet && !allowSet.has(pId)) continue;
 
@@ -7349,14 +7769,18 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPriv
 
   const toUpdate = [];
   const toInsert = [];
-  targetRows.forEach((r) => {
+  targetRows.forEach(r => {
     const rId = String(r[0] || '').trim();
     const existingRowIdx = containerIdRowMap[rId];
     if (existingRowIdx) {
       const existingRow = dataContainer[existingRowIdx - 1] || [];
-      const existingOwner = String(existingRow[1] || '').trim().toLowerCase();
+      const existingOwner = String(existingRow[1] || '')
+        .trim()
+        .toLowerCase();
       if (existingOwner && existingOwner !== cleanEmail) {
-        Logger.log(`syncPbdToContainerAsOwner_ OWNER MISMATCH skipped (id=${rId}, actor=${cleanEmail}, owner=${existingOwner})`);
+        Logger.log(
+          `syncPbdToContainerAsOwner_ PEMILIK TIDAK SEPADAN, dilangkau (id=${rId}, pelaku=${cleanEmail}, pemilik=${existingOwner})`,
+        );
         return;
       }
       if (!areSyncRowsEqual_(r, existingRow, colCount)) {
@@ -7403,7 +7827,9 @@ function syncPbdToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPriv
 function deletePbdFromContainerAsOwner_(pbdId, email, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   const cleanId = String(pbdId || '').trim();
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   if (!cleanId || !cleanEmail) return false;
 
   const sheetContainer = getContainerSheetPBD(targetSesi);
@@ -7412,7 +7838,9 @@ function deletePbdFromContainerAsOwner_(pbdId, email, sesi) {
   const dataContainer = sheetContainer.getDataRange().getValues();
   for (let j = dataContainer.length - 1; j >= 1; j--) {
     const cId = String(dataContainer[j][0] || '').trim();
-    const cEmail = String(dataContainer[j][1] || '').trim().toLowerCase();
+    const cEmail = String(dataContainer[j][1] || '')
+      .trim()
+      .toLowerCase();
     if (cId === cleanId && cEmail === cleanEmail) {
       sheetContainer.deleteRow(j + 1);
       return true;
@@ -7437,11 +7865,11 @@ function processPbdQueue(options = {}) {
   };
 
   try {
-    const queueEntries = getPbdQueueEntries();
+    const queueEntries = getPbdQueueEntries_();
     result.totalPending = queueEntries.length;
     const props = PropertiesService.getScriptProperties();
     const startMs = Date.now();
-    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : (startMs + 180000);
+    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : startMs + 180000;
 
     for (let i = 0; i < queueEntries.length; i++) {
       if (Date.now() >= effectiveDeadline) {
@@ -7476,7 +7904,7 @@ function processPbdQueue(options = {}) {
           entry.data.lastError = errMsg;
           props.setProperty(entry.key, JSON.stringify(entry.data));
           result.failedAfterRetries.push(entry.key);
-          Logger.log(`CRITICAL: PBD queue entry ${entry.key} failed after ${maxRetries} retries: ${errMsg}`);
+          Logger.log(`KRITIKAL: Entri queue PBD ${entry.key} gagal selepas ${maxRetries} percubaan: ${errMsg}`);
         }
       }
     }
@@ -7502,9 +7930,7 @@ function queueKehadiranSync(email, syncPayload, sesi) {
     const queueKey = `QUEUE_KEHADIRAN_${timestamp}_${randomId}`;
 
     const payload = syncPayload && typeof syncPayload === 'object' ? syncPayload : {};
-    const ids = Array.isArray(payload.ids)
-      ? payload.ids.map((id) => String(id || '').trim()).filter(Boolean)
-      : [];
+    const ids = Array.isArray(payload.ids) ? payload.ids.map(id => String(id || '').trim()).filter(Boolean) : [];
 
     const queueEntry = {
       type: 'kehadiran',
@@ -7532,7 +7958,7 @@ function queueKehadiranSync(email, syncPayload, sesi) {
       message: 'Rekod kehadiran murid telah dijadualkan untuk segerak ke sistem.',
     };
   } catch (e) {
-    Logger.log(`Error queueing Kehadiran sync: ${e.message}`);
+    Logger.log(`Ralat mengatur penyeragaman Kehadiran: ${e.message}`);
     return {
       success: false,
       message: `Ralat menjadualkan segerak kehadiran: ${e.message}`,
@@ -7574,7 +8000,7 @@ function queueKehadiranDelete(email, kehadiranId, sesi) {
       message: 'Pemadaman rekod kehadiran dijadualkan untuk segerak ke sistem induk.',
     };
   } catch (e) {
-    Logger.log(`Error queueing Kehadiran delete: ${e.message}`);
+    Logger.log(`Ralat mengatur pemadaman Kehadiran: ${e.message}`);
     return {
       success: false,
       message: `Ralat menjadualkan pemadaman rekod kehadiran: ${e.message}`,
@@ -7582,11 +8008,11 @@ function queueKehadiranDelete(email, kehadiranId, sesi) {
   }
 }
 
-function getKehadiranQueueEntries(allPropsOptional, includeFailed = false) {
+function getKehadiranQueueEntries_(allPropsOptional, includeFailed = false) {
   const allProps = allPropsOptional || safeGetAllScriptProperties_();
   const queueEntries = [];
 
-  Object.keys(allProps).forEach((key) => {
+  Object.keys(allProps).forEach(key => {
     if (!key.startsWith('QUEUE_KEHADIRAN_')) return;
     try {
       const data = JSON.parse(allProps[key]);
@@ -7594,7 +8020,7 @@ function getKehadiranQueueEntries(allPropsOptional, includeFailed = false) {
         queueEntries.push({ key, data });
       }
     } catch (e) {
-      Logger.log(`Error parsing Kehadiran queue entry ${key}: ${e.message}`);
+      Logger.log(`Ralat menghuraikan entri queue Kehadiran ${key}: ${e.message}`);
     }
   });
 
@@ -7606,17 +8032,23 @@ function getKehadiranQueueEntries(allPropsOptional, includeFailed = false) {
 function apiGetKehadiranQueueStatus(sesi) {
   const userInfo = getUserInfoLightweight();
   if (!userInfo?.ia_pengurus_nizom) {
-    return { success: false, error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.', totalPending: 0, totalFailed: 0, entries: [] };
+    return {
+      success: false,
+      error: 'Akses ditolak. Hanya Pengurus nizom dibenarkan.',
+      totalPending: 0,
+      totalFailed: 0,
+      entries: [],
+    };
   }
   const targetSesi = sesi ? resolveValidSesi_(sesi) : '';
-  const allEntries = getKehadiranQueueEntries(undefined, true).filter((e) => {
+  const allEntries = getKehadiranQueueEntries_(undefined, true).filter(e => {
     if (!targetSesi) return true;
     return (e.data?.sesi || getDefaultSesi_()) === targetSesi;
   });
   return {
-    totalPending: allEntries.filter((e) => e.data?.status === 'pending').length,
-    totalFailed: allEntries.filter((e) => e.data?.status === 'failed').length,
-    entries: allEntries.map((e) => ({
+    totalPending: allEntries.filter(e => e.data?.status === 'pending').length,
+    totalFailed: allEntries.filter(e => e.data?.status === 'failed').length,
+    entries: allEntries.map(e => ({
       key: e.key,
       sesi: e.data.sesi || getDefaultSesi_(),
       email: e.data.email,
@@ -7634,7 +8066,9 @@ function apiGetKehadiranQueueStatus(sesi) {
 
 function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, sheetPrivateOpt) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const sheetPrivate = sheetPrivateOpt || getTeacherSheetKehadiran(cleanEmail, targetSesi);
   if (!sheetPrivate) {
     throw new Error(`Sheet KehadiranMurid peribadi tidak dijumpai untuk ${cleanEmail} (Sesi ${targetSesi})`);
@@ -7645,7 +8079,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
 
   let allowSet = null;
   if (Array.isArray(idsFilter) && idsFilter.length > 0) {
-    allowSet = new Set(idsFilter.map((id) => String(id || '').trim()).filter(Boolean));
+    allowSet = new Set(idsFilter.map(id => String(id || '').trim()).filter(Boolean));
   }
 
   const syncColCount = KEHADIRAN_TEACHER_SYNC_COL_COUNT;
@@ -7653,13 +8087,16 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
   for (let i = 1; i < dataPrivate.length; i++) {
     const row = dataPrivate[i];
     const kId = String(row[0] || '').trim();
-    const kEmail = String(row[2] || '').trim().toLowerCase();
+    const kEmail = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     if (!kId || (kEmail && kEmail !== cleanEmail)) continue;
     if (allowSet && !allowSet.has(kId)) continue;
 
     const normalizedRow = Array.from({ length: syncColCount }, (_, col) => row[col] ?? '');
     normalizedRow[2] = cleanEmail;
-    targetRows.push(normalizedRow);
+    const ktJsonStr = serializeKehadiranKelasTambahanJson_(row[15]);
+    targetRows.push({ base: normalizedRow, ktJsonStr });
   }
 
   if (targetRows.length === 0) return 0;
@@ -7688,46 +8125,63 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
 
   const toUpdate = [];
   const toClearMuktamad = [];
+  const toUpdateKt = [];
   const toInsert = [];
-  targetRows.forEach((r) => {
+  targetRows.forEach(item => {
+    const r = item.base;
+    const ktJsonStr = item.ktJsonStr || '';
+    const isKt = Boolean(ktJsonStr);
     const rId = String(r[0] || '').trim();
     const hasTidakTerlibat = String(r[12] || '').trim() !== '';
     const existingRowIdx = containerIdRowMap[rId];
     if (existingRowIdx) {
       const existingRow = dataContainer[existingRowIdx - 1] || [];
-      const existingOwner = String(existingRow[2] || '').trim().toLowerCase();
+      const existingOwner = String(existingRow[2] || '')
+        .trim()
+        .toLowerCase();
       if (existingOwner && existingOwner !== cleanEmail) {
-        Logger.log(`syncKehadiranToContainerAsOwner_ OWNER MISMATCH skipped (id=${rId}, actor=${cleanEmail}, owner=${existingOwner})`);
+        Logger.log(
+          `syncKehadiranToContainerAsOwner_ PEMILIK TIDAK SEPADAN, dilangkau (id=${rId}, pelaku=${cleanEmail}, pemilik=${existingOwner})`,
+        );
         return;
       }
       const rowChanged = !areSyncRowsEqual_(r, existingRow, syncColCount);
+      const existingKtStr = String(existingRow[15] || '').trim();
+      const ktChanged = existingKtStr !== ktJsonStr;
       const hasExistingMuktamad = String(existingRow[14] || '').trim() !== '';
-      const mustClearMuktamad = hasTidakTerlibat && hasExistingMuktamad;
+      const mustClearMuktamad = (hasTidakTerlibat || isKt) && hasExistingMuktamad;
       if (rowChanged) {
         toUpdate.push({ rowIndex: existingRowIdx, data: r });
       }
       if (mustClearMuktamad) {
         toClearMuktamad.push({ rowIndex: existingRowIdx, data: [''] });
       }
-      if (rowChanged || mustClearMuktamad) {
-        // Jika ada tidak_terlibat, kosongkan muktamad_json (kolum O); jika tiada, pelihara nilai sedia ada di Sheet Sesi
-        dataContainer[existingRowIdx - 1] = hasTidakTerlibat
-          ? [...r, '']
-          : existingRow.length > syncColCount
-            ? [...r, ...existingRow.slice(syncColCount)]
-            : [...r, ''];
+      if (ktChanged) {
+        toUpdateKt.push({ rowIndex: existingRowIdx, data: [ktJsonStr] });
+      }
+      if (rowChanged || mustClearMuktamad || ktChanged) {
+        // Jika ada tidak_terlibat atau Kelas Tambahan, kosongkan muktamad_json (kolum O); jika tiada, pelihara nilai sedia ada di Sheet Sesi
+        const preservedMuktamad = hasTidakTerlibat || isKt ? '' : (existingRow[14] ?? '');
+        dataContainer[existingRowIdx - 1] = [...r, preservedMuktamad, ktJsonStr];
       }
     } else {
-      toInsert.push([...r, '']);
+      toInsert.push([...r, '', ktJsonStr]);
     }
   });
 
   if (toUpdate.length > 0) {
+    toUpdate.forEach(u => {
+      sheetContainer.getRange(u.rowIndex, 4, 1, 2).setNumberFormat('@');
+    });
     writeContiguousSheetRows_(sheetContainer, toUpdate, syncColCount, 1);
   }
 
   if (toClearMuktamad.length > 0) {
     writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 1, 15);
+  }
+
+  if (toUpdateKt.length > 0) {
+    writeContiguousSheetRows_(sheetContainer, toUpdateKt, 1, 16);
   }
 
   if (toInsert.length > 0) {
@@ -7737,6 +8191,7 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     if (neededLastRow > maxRows) {
       sheetContainer.insertRowsAfter(maxRows, neededLastRow - maxRows);
     }
+    sheetContainer.getRange(startRow, 4, toInsert.length, 2).setNumberFormat('@');
     sheetContainer.getRange(startRow, 1, toInsert.length, sessionColCount).setValues(toInsert);
 
     while (dataContainer.length < startRow - 1) {
@@ -7752,7 +8207,10 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
     });
   }
 
-  if (!sharedCtx?.deferFlush && (toUpdate.length > 0 || toClearMuktamad.length > 0 || toInsert.length > 0)) {
+  if (
+    !sharedCtx?.deferFlush &&
+    (toUpdate.length > 0 || toClearMuktamad.length > 0 || toUpdateKt.length > 0 || toInsert.length > 0)
+  ) {
     SpreadsheetApp.flush();
   }
   return targetRows.length;
@@ -7761,7 +8219,9 @@ function syncKehadiranToContainerAsOwner_(email, idsFilter, sesi, sharedCtx, she
 function deleteKehadiranFromContainerAsOwner_(kehadiranId, email, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   const cleanId = String(kehadiranId || '').trim();
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   if (!cleanId || !cleanEmail) return false;
 
   const sheetContainer = getContainerSheetKehadiran(targetSesi);
@@ -7770,7 +8230,9 @@ function deleteKehadiranFromContainerAsOwner_(kehadiranId, email, sesi) {
   const dataContainer = sheetContainer.getDataRange().getValues();
   for (let j = dataContainer.length - 1; j >= 1; j--) {
     const cId = String(dataContainer[j][0] || '').trim();
-    const cEmail = String(dataContainer[j][2] || '').trim().toLowerCase();
+    const cEmail = String(dataContainer[j][2] || '')
+      .trim()
+      .toLowerCase();
     if (cId === cleanId && cEmail === cleanEmail) {
       sheetContainer.deleteRow(j + 1);
       return true;
@@ -7795,11 +8257,11 @@ function processKehadiranQueue(options = {}) {
   };
 
   try {
-    const queueEntries = getKehadiranQueueEntries();
+    const queueEntries = getKehadiranQueueEntries_();
     result.totalPending = queueEntries.length;
     const props = PropertiesService.getScriptProperties();
     const startMs = Date.now();
-    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : (startMs + 180000);
+    const effectiveDeadline = Number(options.deadlineMs) > 0 ? Number(options.deadlineMs) : startMs + 180000;
 
     for (let i = 0; i < queueEntries.length; i++) {
       if (Date.now() >= effectiveDeadline) {
@@ -7834,7 +8296,7 @@ function processKehadiranQueue(options = {}) {
           entry.data.lastError = errMsg;
           props.setProperty(entry.key, JSON.stringify(entry.data));
           result.failedAfterRetries.push(entry.key);
-          Logger.log(`CRITICAL: Kehadiran queue entry ${entry.key} failed after ${maxRetries} retries: ${errMsg}`);
+          Logger.log(`KRITIKAL: Entri queue Kehadiran ${entry.key} gagal selepas ${maxRetries} percubaan: ${errMsg}`);
         }
       }
     }

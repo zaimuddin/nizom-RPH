@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html>
 
@@ -2015,6 +2018,11 @@
       };
 
       useEffect(() => {
+        setImageDataUrlMap({});
+        requestedImgIdsRef.current = new Set();
+      }, [rph?.id]);
+
+      useEffect(() => {
         if (!window.google?.script) return;
         let active = true;
 
@@ -2041,6 +2049,8 @@
               if (!active) return;
               if (res?.success && res.dataUrl) {
                 setImageDataUrlMap((prev) => ({ ...prev, [fileId]: res.dataUrl }));
+              } else {
+                requestedImgIdsRef.current.delete(fileId);
               }
             })
             .withFailureHandler((error) => {
@@ -2255,7 +2265,7 @@
         if (e && e.stopPropagation) e.stopPropagation();
 
         if (!contentList || contentList.length === 0) {
-          Swal.fire({
+          fireOverlaySafeSwal({
             icon: 'warning',
             title: 'Tiada Kandungan',
             text: 'Tiada data untuk disalin.',
@@ -2552,7 +2562,7 @@
           if (rawNote) {
             const cleanNote = rawNote.replace(/\[(DOC|IMG):([a-zA-Z0-9_-]{15,})(?:\|([^\]]*))?\]/g, '').replace(/\s{2,}/g, ' ').trim();
             printRows.push({
-              label: rawPenangguhan ? 'Penangguhan PdPc' : 'Catatan Tiada RPH',
+              label: rawPenangguhan ? 'Penangguhan PdP' : 'Catatan Tiada RPH',
               items: [{ type: 'text', text: cleanNote || '-' }],
             });
           }
@@ -2822,7 +2832,7 @@
           return html`
                     <div className=${`p-4 rounded-xl border shadow-sm text-left ${isPenangguhan ? 'border-amber-300 bg-amber-50' : 'border-rose-200 bg-rose-50/70'}`} dir="ltr">
                       <div className=${`text-xs font-bold uppercase tracking-wider mb-2 ${isPenangguhan ? 'text-amber-900' : 'text-rose-900'}`}>
-                        ${isPenangguhan ? 'Penangguhan PdPc' : 'Catatan Tiada RPH / Pengecualian'}
+                        ${isPenangguhan ? 'Penangguhan PdP' : 'Catatan Tiada RPH / Pengecualian'}
                       </div>
                       <div className="p-3 bg-white rounded-lg border border-gray-200 text-gray-800 font-medium text-sm leading-relaxed whitespace-pre-wrap shadow-xs">
                         ${cleanText || '-'}
@@ -2958,7 +2968,7 @@
       `;
     }
 
-    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, onDeleteSuccess, userData, activeSesi = '', isArchived = false, schoolLogoUrl = '', waktuPdpSets = [], jadualWaktuMap = {}, scheduleLookupData = null }) {
+    function OrphanedEntriesModal({ orphanedEntries, selectedEntry, allSchedules, isLoading, isProcessing, processingText, error, processedCount, onSelectEntry, onExecuteBatch, onClose, onDeleteSuccess, userData, activeSesi = '', isArchived = false, schoolLogoUrl = '', waktuPdpSets = [], jadualWaktuMap = {}, jadualSlotMap = {}, scheduleLookupData = null }) {
       const [selectedScheduleId, setSelectedScheduleId] = useState(null);
       const [customDate, setCustomDate] = useState('');
       const [loadingProgress, setLoadingProgress] = useState(0);
@@ -3475,7 +3485,7 @@
               rph=${viewingRph}
               weekText="Entri RPH Yatim"
               dateLabel=${viewingRph.date ? `${viewingRph.date.split('-')[2]}/${viewingRph.date.split('-')[1]}` : ''}
-              jadualSlotMap=${(typeof jadualSlotMap !== 'undefined' && jadualSlotMap) ? jadualSlotMap : {}}
+              jadualSlotMap=${jadualSlotMap || {}}
               userData=${userData}
               activeSesi=${activeSesi}
               isArchived=${isArchived}
@@ -3484,9 +3494,9 @@
               jadualWaktuMap=${jadualWaktuMap}
               scheduleLookupData=${scheduleLookupData}
               onDeleteSuccess=${(deletedRph) => {
-                setViewingRph(null);
-                if (typeof onDeleteSuccess === 'function') onDeleteSuccess(deletedRph);
-              }}
+            setViewingRph(null);
+            if (typeof onDeleteSuccess === 'function') onDeleteSuccess(deletedRph);
+          }}
               onClose=${() => setViewingRph(null)}
             />`}
           </div>
@@ -3570,6 +3580,12 @@
       const [rphData, setRphData] = useState({});
       const rphDataRef = useRef(rphData);
       rphDataRef.current = rphData;
+      const isArchivedRef = useRef(isArchived);
+      isArchivedRef.current = isArchived;
+      const weeksRef = useRef([]);
+      const syncStatusReqIdRef = useRef(0);
+      const syncStatusTimerRef = useRef(null);
+      const lastSlotEventRef = useRef('');
       const [schedules, setSchedules] = useState([]); // Raw Schedules
 
       // Modal Context
@@ -3606,6 +3622,16 @@
       // --- ORPHANED ENTRIES STATE ---
       const [isOrphanedModalOpen, setIsOrphanedModalOpen] = useState(false);
       const [orphanedEntries, setOrphanedEntries] = useState([]);
+      const orphanedEntriesRef = useRef(orphanedEntries);
+      orphanedEntriesRef.current = orphanedEntries;
+      useEffect(() => {
+        return () => {
+          if (syncStatusTimerRef.current) {
+            clearTimeout(syncStatusTimerRef.current);
+            syncStatusTimerRef.current = null;
+          }
+        };
+      }, []);
       const [allSchedules, setAllSchedules] = useState([]);
       const [selectedOrphanedEntry, setSelectedOrphanedEntry] = useState(null);
       const [orphanedLoading, setOrphanedLoading] = useState(false);
@@ -3649,8 +3675,8 @@
       };
 
       const triggerAutoSyncModifiedEntries = (statusesMap, targetSesi) => {
-        if (isArchived || !statusesMap || !window.google?.script) return;
-        const rphByWeek = rphDataRef.current || rphData || {};
+        if (isArchivedRef.current || !statusesMap || !window.google?.script) return;
+        const rphByWeek = rphDataRef.current || {};
         const weekIdsToAutoSync = {};
         Object.keys(rphByWeek).forEach((wVal) => {
           const dayLists = rphByWeek[wVal];
@@ -3669,7 +3695,7 @@
         });
 
         Object.keys(weekIdsToAutoSync).forEach((wVal) => {
-          const weekObj = (weeks || []).find((w) => w.value === wVal);
+          const weekObj = (weeksRef.current || []).find((w) => w.value === wVal);
           const onlyIds = weekIdsToAutoSync[wVal];
           if (!weekObj || !onlyIds || onlyIds.length === 0) return;
           google.script.run
@@ -3679,10 +3705,12 @@
                 if (res.mode === 'queued') {
                   refreshPendingSyncWeeks(targetSesi);
                 } else {
+                  const nowIso = new Date().toISOString();
+                  setSyncTimestamps((prev) => ({ ...prev, [wVal]: nowIso }));
                   setRphSyncStatuses((prev) => {
                     const next = { ...prev };
                     onlyIds.forEach((id) => {
-                      next[id] = { ...(next[id] || {}), state: 'synced' };
+                      next[id] = { ...(next[id] || {}), state: 'synced', sent: (next[id] && next[id].sent) || nowIso };
                     });
                     return next;
                   });
@@ -3708,22 +3736,27 @@
       const refreshRphSyncStatus = (sesiOverride) => {
         const targetSesi = String(sesiOverride || activeSesiRef.current || activeSesi || '').trim();
         if (!window.google?.script) return;
+        const reqId = ++syncStatusReqIdRef.current;
         setRphSyncChecking(true);
         google.script.run
           .withSuccessHandler((res) => {
-            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
+            if (reqId !== syncStatusReqIdRef.current) return;
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) {
+              setRphSyncChecking(false);
+              return;
+            }
             setRphSyncChecking(false);
             if (res?.success && res.statuses && typeof res.statuses === 'object') {
               // Papar status modified sebagai disegerakkan secara automatik sementara auto-sync latar belakang berjalan
               const hasModified = Object.values(res.statuses).some((st) => st && st.state === 'modified');
               setRphSyncStatuses(res.statuses);
-              if (hasModified && !isArchived) {
+              if (hasModified && !isArchivedRef.current) {
                 triggerAutoSyncModifiedEntries(res.statuses, targetSesi);
               }
             }
           })
           .withFailureHandler(() => {
-            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
+            if (reqId !== syncStatusReqIdRef.current) return;
             setRphSyncChecking(false);
           })
           .apiGetMyRphSyncStatus(targetSesi);
@@ -3774,7 +3807,7 @@
                   } catch (_e) { }
                 }
                 if (mode === 'direct') {
-                  const weekDays = rphData[week.value] || [];
+                  const weekDays = (rphDataRef.current && rphDataRef.current[week.value]) || [];
                   setRphSyncStatuses((prev) => {
                     const next = { ...prev };
                     weekDays.forEach((dayList) => {
@@ -3787,6 +3820,12 @@
                     return next;
                   });
                   setPendingSyncWeeks((prev) => {
+                    if (!prev[week.value]) return prev;
+                    const next = { ...prev };
+                    delete next[week.value];
+                    return next;
+                  });
+                  setSyncRequestedWeeks((prev) => {
                     if (!prev[week.value]) return prev;
                     const next = { ...prev };
                     delete next[week.value];
@@ -3894,6 +3933,7 @@
 
         google.script.run
           .withSuccessHandler((res) => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
             setOrphanedLoading(false);
             if (res && res.success) {
               const nextEntries = res.data || [];
@@ -3907,11 +3947,13 @@
               // Load schedules
               google.script.run
                 .withSuccessHandler((schedRes) => {
+                  if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
                   if (schedRes && schedRes.success) {
                     setAllSchedules(schedRes.data || []);
                   }
                 })
                 .withFailureHandler(() => {
+                  if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
                   setAllSchedules([]);
                 })
                 .apiGetTeacherSchedulesForAssignment(targetSesi);
@@ -3921,6 +3963,7 @@
             }
           })
           .withFailureHandler((err) => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
             setOrphanedLoading(false);
             setOrphanedCount(0);
             setOrphanedError(err && err.message ? err.message : 'Ralat memanggil API');
@@ -4205,14 +4248,11 @@
         setOrphanedActionText('');
 
         if (successEntryIds.length > 0) {
-          let remainingAfterBatch = 0;
-          setOrphanedEntries((prev) => {
-            const updated = prev.filter((e) => !successEntryIds.includes(e.entryId));
-            remainingAfterBatch = updated.length;
-            setOrphanedCount(updated.length);
-            setSelectedOrphanedEntry(updated.length > 0 ? updated[0] : null);
-            return updated;
-          });
+          const updatedOrphaned = (orphanedEntriesRef.current || []).filter((e) => !successEntryIds.includes(e.entryId));
+          const remainingAfterBatch = updatedOrphaned.length;
+          setOrphanedEntries(updatedOrphaned);
+          setOrphanedCount(remainingAfterBatch);
+          setSelectedOrphanedEntry(remainingAfterBatch > 0 ? updatedOrphaned[0] : null);
           setProcessedCount((prev) => prev + successEntryIds.length);
           syncOrphanedBadgeFromServer();
 
@@ -4293,6 +4333,7 @@
       const [subjects, setSubjects] = useState([]);
       const [forms, setForms] = useState([]);
       const [weeks, setWeeks] = useState([]);
+      weeksRef.current = weeks;
       const [scheduleLookupData, setScheduleLookupData] = useState(null);
       const [holidayDescriptions, setHolidayDescriptions] = useState({});
       const readReplacementDaysForSesi = (targetSesi) => {
@@ -4460,14 +4501,13 @@
         const parseToLocalNoon = (dStr) => {
           if (!dStr) return new Date();
 
-          // Handle ISO string format: 2026-01-10T16:00:00.000Z
+          // Handle ISO string format: 2026-01-10T16:00:00.000Z (guna tarikh tempatan Malaysia UTC+8)
           if (typeof dStr === 'string' && dStr.includes('T')) {
             const isoDate = new Date(dStr);
             if (!isNaN(isoDate.getTime())) {
-              // Extract just the date part and create new date at noon local time
-              const y = isoDate.getUTCFullYear();
-              const m = isoDate.getUTCMonth();
-              const d = isoDate.getUTCDate();
+              const y = isoDate.getFullYear();
+              const m = isoDate.getMonth();
+              const d = isoDate.getDate();
               return new Date(y, m, d, 12, 0, 0);
             }
           }
@@ -4692,6 +4732,7 @@
         showImmediateLoading({
           title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Rekod RPH...</span>',
           html: 'Mengesahkan akaun dan sesi pengguna...',
+          delayMs: 400,
           timeoutMs: 35000,
           onTimeout: () => {
             setIsLoading(false);
@@ -4891,6 +4932,12 @@
             setSyncRequestedWeeks({});
             setPendingSyncWeeks({});
             setRphSyncStatuses({});
+            setRphSyncChecking(false);
+            syncStatusReqIdRef.current += 1;
+            if (syncStatusTimerRef.current) {
+              clearTimeout(syncStatusTimerRef.current);
+              syncStatusTimerRef.current = null;
+            }
             autoSyncedModifiedIdsRef.current = new Set();
             setSyncTimestamps(readSyncTimestampsForSesi(res.sesi));
             fetchRekodRPHData(false, res.sesi, res.timingMeta || null);
@@ -5061,7 +5108,11 @@
 
             refreshPendingSyncWeeks(targetSesi);
             // Semak perbandingan hash antara Sheet Peribadi & Sheet Sesi di latar belakang tanpa menyekat paparan awal
-            setTimeout(() => refreshRphSyncStatus(targetSesi), 60);
+            if (syncStatusTimerRef.current) clearTimeout(syncStatusTimerRef.current);
+            syncStatusTimerRef.current = setTimeout(() => {
+              syncStatusTimerRef.current = null;
+              refreshRphSyncStatus(targetSesi);
+            }, 60);
 
             if (!silent) {
               setTimeout(() => {
@@ -5113,14 +5164,21 @@
             }
           }
 
+          // Deduplikasi acara berganda antara 'storage' dan BroadcastChannel
+          const eventKey = `${data.type || ''}|${entryId}|${targetDate}|${data._timestamp || data.timestamp || ''}`;
+          if (eventKey && eventKey !== '|||' && lastSlotEventRef.current === eventKey) {
+            return;
+          }
+          lastSlotEventRef.current = eventKey;
+
           // 1. KEMASKINI rphData PADA PAPARAN KAD nRPH_Rekod
           setRphData((prev) => {
             const next = { ...prev };
-            if (!targetWeek || !next[targetWeek] || !Array.isArray(next[targetWeek])) {
+            if (!targetWeek) {
               return prev;
             }
 
-            const weekArr = [...next[targetWeek]];
+            const weekArr = Array.isArray(next[targetWeek]) ? [...next[targetWeek]] : [[], [], [], [], [], [], []];
             const dayIndicesToCheck = derivedDayIdx >= 0 ? [derivedDayIdx] : [0, 1, 2, 3, 4, 5, 6];
 
             if (isDelete) {
@@ -5141,6 +5199,7 @@
                 id: entryId || `slot-${schedId || ''}-${targetDate || ''}`,
                 id_jadual: schedId || '',
                 date: targetDate || '',
+                masa: data.masa || '',
                 subject: data.subject || '',
                 className: data.className || '',
                 language: data.language || '',
@@ -5160,7 +5219,15 @@
                 const existIdx = dayEntries.findIndex((r) => {
                   if (entryId && r.id === entryId) return true;
                   if (schedId && targetDate && r.id_jadual === schedId && r.date === targetDate) return true;
-                  if (data.subject && data.className && r.subject === data.subject && r.className === data.className && r.date === targetDate) return true;
+                  if (
+                    data.subject &&
+                    data.className &&
+                    data.masa &&
+                    r.subject === data.subject &&
+                    r.className === data.className &&
+                    r.masa === data.masa &&
+                    r.date === targetDate
+                  ) return true;
                   return false;
                 });
 
@@ -5176,6 +5243,21 @@
             next[targetWeek] = weekArr;
             return next;
           });
+
+          if (!isDelete && entryId) {
+            setRphSyncStatuses((prev) => {
+              const cur = prev[entryId];
+              const nextState = cur && (cur.state === 'synced' || cur.state === 'modified') ? 'modified' : 'unsent';
+              return { ...prev, [entryId]: { ...(cur || {}), state: nextState } };
+            });
+          } else if (isDelete && entryId) {
+            setRphSyncStatuses((prev) => {
+              if (!prev[entryId]) return prev;
+              const next = { ...prev };
+              delete next[entryId];
+              return next;
+            });
+          }
 
           // 2. KEMASKINI modalData JIKA RPHModal SEDANG TERBUKA UNTUK ENTRI INI
           setModalData((prev) => {
@@ -5233,7 +5315,7 @@
           try {
             const subTitle = data.subject ? ` (${data.subject} - ${data.className || ''})` : '';
             if (isDelete) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'info',
                 title: 'Entri Dipadam',
                 text: `Slot RPH${subTitle} telah dipadam dan dikemas kini.`,
@@ -5243,7 +5325,7 @@
                 timer: 3000
               });
             } else {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'success',
                 title: 'RPH Dikemas Kini',
                 text: `Slot RPH${subTitle} berjaya diselaraskan serta-merta.`,
@@ -5385,6 +5467,16 @@
           }
           return next;
         });
+        if (deletedRph.id) {
+          setRphSyncStatuses((prev) => {
+            if (!prev[deletedRph.id]) return prev;
+            const next = { ...prev };
+            delete next[deletedRph.id];
+            return next;
+          });
+        }
+        refreshPendingSyncWeeks();
+        syncOrphanedBadgeFromServer();
       };
 
       const handleRphClick = (rph, weekValue, dayIndex) => {
@@ -5632,19 +5724,22 @@
                 <div className="flex-shrink-0 self-start flex flex-col items-end gap-1">
                   ${isDone ? html`<${React.Fragment}>
                     ${(() => {
-                      const isWeekQueued = Boolean(pendingSyncWeeks[weekObj.value]);
-                      const syncInfo = rphSyncStatuses[rph.id];
-                      if (isWeekQueued) {
-                        return html`<span className="rekod-sync-badge is-queued" title="Minggu ini sedang berada dalam giliran penyegerakan ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Giliran</span></span>`;
-                      }
-                      if (syncInfo && syncInfo.state === 'unsent') {
-                        return html`<span className="rekod-sync-badge is-unsent" title="RPH ini belum dihantar ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Belum</span></span>`;
-                      }
-                      if (syncInfo && (syncInfo.state === 'synced' || syncInfo.state === 'modified')) {
-                        return html`<span className="rekod-sync-badge is-synced" title=${syncInfo.state === 'modified' ? 'Sedang menyegerakkan perubahan secara automatik ke Sheet Sesi' : 'Kandungan RPH ini segerak dengan Sheet Sesi'}><${IconCloudCheck} size=${11} /></span>`;
-                      }
-                      return null;
-                    })()}
+                const isWeekQueued = Boolean(pendingSyncWeeks[weekObj.value]);
+                const syncInfo = rphSyncStatuses[rph.id];
+                if (isWeekQueued) {
+                  return html`<span className="rekod-sync-badge is-queued" title="Minggu ini sedang berada dalam giliran penyegerakan ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Giliran</span></span>`;
+                }
+                if (syncInfo && syncInfo.state === 'unsent') {
+                  return html`<span className="rekod-sync-badge is-unsent" title="RPH ini belum dihantar ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Belum</span></span>`;
+                }
+                if (syncInfo && syncInfo.state === 'modified') {
+                  return html`<span className="rekod-sync-badge is-queued" title="Sedang menyegerakkan perubahan secara automatik ke Sheet Sesi"><span className="rekod-sync-dot"></span><span>Segerak...</span></span>`;
+                }
+                if (syncInfo && syncInfo.state === 'synced') {
+                  return html`<span className="rekod-sync-badge is-synced" title="Kandungan RPH ini segerak dengan Sheet Sesi"><${IconCloudCheck} size=${11} /></span>`;
+                }
+                return null;
+              })()}
                     ${rph.verified && html`<${IconCheck} size=${14} className="text-emerald-600 drop-shadow-sm" title="RPH telah disahkan" />`}
                   </${React.Fragment}>` : html`
                     <button
@@ -5721,6 +5816,7 @@
 
           google.script.run
             .withSuccessHandler((res) => {
+              if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
               if (res && res.exists) {
                 setProcessingModalData(prev => {
                   if (!prev) return null;
@@ -5740,9 +5836,10 @@
               }
             })
             .withFailureHandler((err) => {
+              if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
               const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
               console.error('apiCheckFileExists failed:', errMsg, err);
-              handleProcessRPH(teacher, currentWeekObj, true, mode);
+              setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: errMsg } : null);
             })
             .apiCheckFileExists(cached.id || cached.url);
           return;
@@ -5759,6 +5856,7 @@
 
         google.script.run
           .withSuccessHandler((res) => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
             if (!res || (res.success === false)) {
               const errMsg = res?.message || res?.error || 'Gagal menjana dokumen.';
               console.warn('apiGenerateRphDoc: Backend error:', errMsg);
@@ -5802,6 +5900,7 @@
             }
           })
           .withFailureHandler((err) => {
+            if (targetSesi && activeSesiRef.current && String(targetSesi) !== String(activeSesiRef.current)) return;
             const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
             console.error('apiGenerateRphDoc failed:', errMsg, err);
             setProcessingModalData(prev => prev ? { ...prev, status: 'error', message: errMsg } : null);
@@ -5940,23 +6039,34 @@
             syncBtnMobile = 'Giliran...';
             syncBtnTitle = 'Permintaan penyelarasan minggu ini sedang menunggu giliran pemprosesan pelayan';
           } else if (hasHashComparison) {
-            if (unsentCount > 0) {
+            if (unsentCount > 0 || totalDoneUnfiltered > hashCheckedCount) {
               syncBtnState = 'unsent';
               syncBtnDesktop = 'Hantar RPH Minggu Ini';
               syncBtnMobile = 'Hantar RPH';
-              syncBtnTitle = `${unsentCount} RPH baharu belum dihantar ke Sheet Sesi — klik untuk hantar sekarang`;
+              const belumCount = unsentCount + Math.max(0, totalDoneUnfiltered - hashCheckedCount);
+              syncBtnTitle = `${belumCount} RPH baharu belum dihantar/disemak ke Sheet Sesi — klik untuk hantar sekarang`;
+            } else if (modifiedCount > 0) {
+              syncBtnState = 'queued';
+              syncBtnDesktop = 'Menyegerakkan Perubahan...';
+              syncBtnMobile = 'Segerak...';
+              syncBtnTitle = `${modifiedCount} RPH yang diubah suai sedang disegerakkan ke Sheet Sesi — klik untuk segerak semula sekarang`;
             } else {
               syncBtnState = 'synced';
-              syncBtnDesktop = 'Semua Telah Segerak';
-              syncBtnMobile = 'Semua Segerak';
-              syncBtnTitle = `Semua ${syncedCount + modifiedCount} RPH selesai minggu ini telah disegerakkan ke Sheet Sesi (klik untuk semakan penyegerakan semula di latar belakang)`;
+              syncBtnDesktop = rphSyncChecking ? 'Menyemak...' : 'Semua Telah Segerak';
+              syncBtnMobile = rphSyncChecking ? 'Semak...' : 'Semua Segerak';
+              syncBtnTitle = rphSyncChecking
+                ? 'Semakan status penyegerakan sedang berjalan di latar belakang...'
+                : `Semua ${syncedCount} RPH selesai minggu ini telah disegerakkan ke Sheet Sesi (klik untuk semakan penyegerakan semula di latar belakang)`;
             }
           } else if (latestSyncDate || syncRequestedWeeks[week.value]) {
             syncBtnState = 'synced';
             syncBtnDesktop = rphSyncChecking ? 'Menyemak...' : 'Semua Telah Segerak';
             syncBtnMobile = rphSyncChecking ? 'Semak...' : 'Semua Segerak';
-            syncBtnTitle = 'Klik untuk semakan penyegerakan semula dengan Sheet Sesi di latar belakang';
+            syncBtnTitle = rphSyncChecking
+              ? 'Semakan status penyegerakan sedang berjalan di latar belakang...'
+              : 'Klik untuk semakan penyegerakan semula dengan Sheet Sesi di latar belakang';
           }
+          const isWeekChecking = Boolean(rphSyncChecking && !isWeekSyncing && !isWeekQueued && syncBtnState === 'synced');
 
           return html`<tr key=${week.value} className=${`transition-colors ${isCurrent ? 'bg-pink-50/30' : 'hover:bg-gray-50/50'}`}>
         <td className="sticky-col sticky left-0 z-20 bg-white border-r border-b border-gray-200 p-0 align-top shadow-[.125rem_0_.3125rem_-0.125rem_rgba(0,0,0,0.05)]">
@@ -6002,15 +6112,15 @@
                   <button
                     type="button"
                     title=${syncBtnTitle}
-                    onClick=${(e) => { e.stopPropagation(); handleSyncRPH(week); }}
-                    disabled=${isWeekSyncing}
-                    className=${`week-btn-hantar is-state-${syncBtnState} w-full py-1.5 px-2 border rounded-lg text-[10.5px] sm:text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 shadow-sm`}
+                    onClick=${(e) => { e.stopPropagation(); if (isWeekChecking || isWeekQueued) return; handleSyncRPH(week); }}
+                    disabled=${isWeekSyncing || isWeekChecking || isWeekQueued}
+                    className=${`week-btn-hantar is-state-${syncBtnState} w-full py-1.5 px-2 border rounded-lg text-[10.5px] sm:text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-75 disabled:cursor-not-allowed`}
                   >
-                    ${isWeekSyncing || isWeekQueued
-                      ? html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin flex-shrink-0"></div><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
-                      : syncBtnState === 'synced' && hasHashComparison
-                        ? html`<${React.Fragment}><${IconCloudCheck} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
-                        : html`<${React.Fragment}><${IconPaperJet} size=${12} className="drop-shadow-sm flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`}
+                    ${isWeekSyncing || isWeekQueued || isWeekChecking
+                  ? html`<${React.Fragment}><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin flex-shrink-0"></div><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
+                  : syncBtnState === 'synced' && hasHashComparison
+                    ? html`<${React.Fragment}><${IconCloudCheck} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`
+                    : html`<${React.Fragment}><${IconPaperJet} size=${12} className="drop-shadow-sm flex-shrink-0" /><span className="sm:hidden truncate">${syncBtnMobile}</span><span className="hidden sm:inline truncate">${syncBtnDesktop}</span></${React.Fragment}>`}
                   </button>
                 `}
 
@@ -6018,30 +6128,30 @@
                   <div className="rekod-sync-pill animate-fadeIn">
                     <span className="truncate">
                       <span className="hidden sm:inline">Penyelarasan: </span>${(() => {
-                        const d = latestSyncDate;
-                        const hours = d.getHours();
-                        const minutes = String(d.getMinutes()).padStart(2, '0');
-                        const ampm = hours >= 12 ? 'PM' : 'AM';
-                        const hours12 = String(hours % 12 || 12).padStart(2, '0');
-                        return `${formatDisplayDate(d, false)}, ${hours12}:${minutes} ${ampm}`;
-                      })()}
+                  const d = latestSyncDate;
+                  const hours = d.getHours();
+                  const minutes = String(d.getMinutes()).padStart(2, '0');
+                  const ampm = hours >= 12 ? 'PM' : 'AM';
+                  const hours12 = String(hours % 12 || 12).padStart(2, '0');
+                  return `${formatDisplayDate(d, false)}, ${hours12}:${minutes} ${ampm}`;
+                })()}
                     </span>
                   </div>
                 `}
 
                 ${eligibleDocCount > 0
-                  ? (docModRow && docModRow.RphDocButton
-                    ? html`<${docModRow.RphDocButton}
+                ? (docModRow && docModRow.RphDocButton
+                  ? html`<${docModRow.RphDocButton}
                         html=${html}
                         IconFileText=${IconFileText}
                         compactMobile=${true}
                         onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'unified'); }}
                         title=${!isArchived ? 'Buka Dokumen Google Doc, PDF, Word atau Hantar Emel RPH Minggu Ini' : 'Buka Dokumen Google Doc, PDF atau Word RPH Minggu Ini'}
                       />`
-                    : html`<button type="button" onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'unified'); }} className="nrph-doc-btn is-compact-mobile"><${IconFileText} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">Dokumen RPH</span><span className="hidden sm:inline truncate">Dokumen RPH Minggu Ini</span></button>`)
-                  : (totalDoneUnfiltered > 0 && docModRow && docModRow.RphDocEmptyNote
-                    ? html`<${docModRow.RphDocEmptyNote} html=${html} />`
-                    : null)}
+                  : html`<button type="button" onClick=${(e) => { e.stopPropagation(); handleProcessRPH({ id: 'me', emel_guru: userData?.emel_guru, nama_guru: userData?.nama_guru }, week, false, 'unified'); }} className="nrph-doc-btn is-compact-mobile"><${IconFileText} size=${13} className="flex-shrink-0" /><span className="sm:hidden truncate">Dokumen RPH</span><span className="hidden sm:inline truncate">Dokumen RPH Minggu Ini</span></button>`)
+                : (totalDoneUnfiltered > 0 && docModRow && docModRow.RphDocEmptyNote
+                  ? html`<${docModRow.RphDocEmptyNote} html=${html} />`
+                  : null)}
               </div>
             `}
 
@@ -6049,10 +6159,10 @@
         </td>
 
               ${DAYS.map((day) => {
-                  return html`<td key=${day.idx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
+                    return html`<td key=${day.idx} className="border-b border-r border-gray-200 p-2 align-top bg-white/50 min-w-[13.75rem] w-[13.75rem] max-w-[16rem]">
                     ${renderCell(week, day.idx)}
                   </td>`;
-                })
+                  })
             }
 
 
@@ -6133,7 +6243,7 @@
           window.removeEventListener('resize', onScrollOrResize);
           if (rafId) window.cancelAnimationFrame(rafId);
         };
-      });
+      }, [isLoading, weeks.length]);
 
       useEffect(() => {
         const handleClickOutside = (event) => {
@@ -6319,7 +6429,7 @@
         />
       </header>
       <!-- Baris Kedua Mudah Alih (Sesi, Profil penuh & penapis tidak melekat) -->
-      <div className="sm:hidden bg-white border-b border-gray-200 px-3 py-2 space-y-2.5 flex-none">
+      <div className="sm:hidden relative z-[55] bg-white border-b border-gray-200 px-3 py-2 space-y-2.5 flex-none">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <${SessionSwitcher}
             activeSesi=${activeSesi}
@@ -6420,22 +6530,21 @@
               schoolLogoUrl=${schoolLogoUrl}
               waktuPdpSets=${waktuPdpSets}
               jadualWaktuMap=${jadualWaktuMap}
+              jadualSlotMap=${jadualSlotMap}
               scheduleLookupData=${scheduleLookupData}
               onSelectEntry=${setSelectedOrphanedEntry}
               onExecuteBatch=${handleExecuteBatchOrphaned}
               onDeleteSuccess=${(deletedRph) => {
-                const delId = deletedRph?.id || deletedRph?.entryId || '';
-                if (!delId) return;
-                setOrphanedEntries((prev) => {
-                  const updated = prev.filter((e) => e.entryId !== delId && e.id !== delId);
-                  setOrphanedCount(updated.length);
-                  setSelectedOrphanedEntry(updated.length > 0 ? updated[0] : null);
-                  return updated;
-                });
-                setProcessedCount((prev) => prev + 1);
-                syncOrphanedBadgeFromServer();
-                fetchRekodRPHData(true);
-              }}
+            const delId = deletedRph?.id || deletedRph?.entryId || '';
+            if (!delId) return;
+            const updatedOrphaned = (orphanedEntriesRef.current || []).filter((e) => e.entryId !== delId && e.id !== delId);
+            setOrphanedEntries(updatedOrphaned);
+            setOrphanedCount(updatedOrphaned.length);
+            setSelectedOrphanedEntry(updatedOrphaned.length > 0 ? updatedOrphaned[0] : null);
+            setProcessedCount((prev) => prev + 1);
+            syncOrphanedBadgeFromServer();
+            fetchRekodRPHData(true);
+          }}
               onClose=${() => {
             if (orphanedActionLoading) return;
             setIsOrphanedModalOpen(false);

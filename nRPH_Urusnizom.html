@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html>
 
@@ -260,10 +263,15 @@
   <!-- React Root -->
   <div id="root" class="nizom-theme-root" style="margin-top: 4rem;"></div>
 
-  <script>window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;</script>
+  <script>
+    window.__NRPH_LANG_PERKARA_CONFIG__ = <?!= typeof langPerkaraConfigJson !== 'undefined' ? langPerkaraConfigJson : 'null' ?>;
+    window.__NRPH_SETUP_BOOTSTRAP__ = <?!= typeof setupBootstrapJson !== 'undefined' ? setupBootstrapJson : 'null' ?>;
+    window.__NRPH_ROUTE_PARAMS__ = <?!= typeof routeParams !== 'undefined' ? routeParams : '{}' ?>;
+  </script>
   <?!= include('SharedLanguageRegistry'); ?>
   <?!= include('SharedModuleMenu'); ?>
   <?!= include('SharedSandaranSesi'); ?>
+  <?!= include('SharedBestariPemasangan'); ?>
   <?!= include('SharedWaktuPdp'); ?>
   <?!= include('SharedStudentSheetSetup'); ?>
 
@@ -298,6 +306,25 @@
         window.__nRphSandaranInitError = String(sandaranInitErr && sandaranInitErr.stack ? sandaranInitErr.stack : sandaranInitErr);
         console.error('initSharedSandaranSesi error:', sandaranInitErr);
       }
+
+      try {
+        if (typeof window.initSharedBestariPemasangan === 'function') {
+          window.initSharedBestariPemasangan(React, htm);
+        }
+      } catch (bestariInitErr) {
+        console.error('initSharedBestariPemasangan error:', bestariInitErr);
+      }
+
+      const BestariPemasanganWizardView =
+        (window.nRphBestariPemasangan && window.nRphBestariPemasangan.BestariPemasanganWizard) || null;
+      const SETUP_BOOTSTRAP =
+        window.__NRPH_SETUP_BOOTSTRAP__ && typeof window.__NRPH_SETUP_BOOTSTRAP__ === 'object'
+          ? window.__NRPH_SETUP_BOOTSTRAP__
+          : { mode: 'normal', perluKunciBestari: false, pascaPemasangan: { bilanganGuruAktif: 0, adaKunciApiAi: false } };
+      const ROUTE_PARAMS =
+        window.__NRPH_ROUTE_PARAMS__ && typeof window.__NRPH_ROUTE_PARAMS__ === 'object'
+          ? window.__NRPH_ROUTE_PARAMS__
+          : {};
 
       const SessionBackupPanelFallback = ({ selectedAdminSesi }) => html`
         <div className="urusnizom-sandaran-panel p-6 rounded-2xl border border-rose-300 bg-rose-50 text-rose-800 text-xs space-y-2">
@@ -1734,7 +1761,7 @@
           const reqId = ++loadReqIdRef.current;
           setLoading(true);
           if (isRefresh) {
-            showBusyLoading('Menyegar Takwim Cuti', `Mengambil senarai cuti sesi ${cleanSesi || '-'} daripada pelayan...`);
+            showBusyLoading('Menyegar Takwim Cuti', `Mengambil senarai cuti sesi ${cleanSesi || '-'} daripada pelayan...`, { delayMs: 400 });
           }
 
           google.script.run
@@ -2930,6 +2957,10 @@
         const [syncProgressMap, setSyncProgressMap] = useState({});
         const [syncRunStats, setSyncRunStats] = useState({ queued: 0, success: 0, error: 0, active: false });
         const isMountedRef = useRef(true);
+        const activePengurusCount = useMemo(
+          () => teachers.filter(t => Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif)).length,
+          [teachers]
+        );
 
         useEffect(() => {
           isMountedRef.current = true;
@@ -3323,17 +3354,20 @@
                                   <${Icons.Pencil} />
                                   <span>Sunting</span>
                                 </button>
-                                ${t.aktif ? html`
-                                  <button
-                                    type="button"
-                                    disabled=${isArchived}
-                                    onClick=${() => onOpenDeactivateTeacher && onOpenDeactivateTeacher(t)}
-                                    className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 disabled:opacity-40"
-                                    title="Nyahaktifkan guru & tetapkan tarikh akhir"
-                                  >
-                                    <${Icons.Ban} />
-                                  </button>
-                                ` : html`
+                                ${t.aktif ? (() => {
+                                  const isSoleActivePengurus = Boolean(t.ia_pengurus_nizom) && activePengurusCount <= 1;
+                                  return html`
+                                    <button
+                                      type="button"
+                                      disabled=${isArchived || isSoleActivePengurus}
+                                      onClick=${() => !isSoleActivePengurus && onOpenDeactivateTeacher && onOpenDeactivateTeacher(t)}
+                                      className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                                      title=${isSoleActivePengurus ? 'Tidak boleh dinyahaktifkan kerana beliau ialah satu-satunya Pengurus Aplikasi aktif' : 'Nyahaktifkan guru & tetapkan tarikh akhir'}
+                                    >
+                                      <${Icons.Ban} />
+                                    </button>
+                                  `;
+                                })() : html`
                                   <button
                                     type="button"
                                     disabled=${isArchived}
@@ -3410,7 +3444,7 @@
         const originalRolesRef = useRef({});
 
         const pengurusCount = useMemo(
-          () => teachers.filter(t => Boolean(t.ia_pengurus_nizom)).length,
+          () => teachers.filter(t => Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif)).length,
           [teachers]
         );
 
@@ -3444,8 +3478,8 @@
 
         const handleRoleChange = (email, field, newVal) => {
           const teacherObj = teachers.find(t => t.email === email);
-          if (field === 'ia_pengurus_nizom' && !newVal && teacherObj?.ia_pengurus_nizom && pengurusCount <= 1) {
-            Toast.fire({ icon: 'warning', title: 'Sekurang-kurangnya seorang Pengurus Aplikasi mesti kekal aktif.' });
+          if (field === 'ia_pengurus_nizom' && !newVal && teacherObj?.ia_pengurus_nizom && teacherObj?.aktif && pengurusCount <= 1) {
+            Toast.fire({ icon: 'warning', title: 'Sekurang-kurangnya seorang Pengurus Aplikasi aktif mesti kekal wujud.' });
             return;
           }
           if (teacherObj && !originalRolesRef.current[email]) {
@@ -3771,19 +3805,23 @@
           })()}
                           </td>
                           <td className="p-3.5">
-                            ${t.aktif ? html`
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
-                                <button
-                                  type="button"
-                                  onClick=${() => onOpenDeactivateTeacher && onOpenDeactivateTeacher(t)}
-                                  className="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold"
-                                  title="Nyahaktifkan guru dengan tarikh akhir"
-                                >
-                                  Nyahaktif
-                                </button>
-                              </div>
-                            ` : html`
+                            ${t.aktif ? (() => {
+                              const isSoleActivePengurus = Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
+                              return html`
+                                <div className="flex items-center gap-2">
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
+                                  <button
+                                    type="button"
+                                    disabled=${isSoleActivePengurus}
+                                    onClick=${() => !isSoleActivePengurus && onOpenDeactivateTeacher && onOpenDeactivateTeacher(t)}
+                                    className="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                                    title=${isSoleActivePengurus ? 'Tidak boleh dinyahaktifkan kerana beliau ialah satu-satunya Pengurus Aplikasi aktif' : 'Nyahaktifkan guru dengan tarikh akhir'}
+                                  >
+                                    Nyahaktif
+                                  </button>
+                                </div>
+                              `;
+                            })() : html`
                               <div className="space-y-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Tidak Aktif</span>
@@ -3804,7 +3842,7 @@
                           ${roleColumns.map(col => {
             const origObj = originalRolesRef.current[t.email];
             const isDirtyCell = Boolean(changes[t.email] && origObj && Boolean(t[col.key]) !== Boolean(origObj[col.key]));
-            const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
+            const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif) && pengurusCount <= 1;
             return html`
                               <td key=${col.key} className="p-3.5 text-center">
                                 <${StatusCheckbox}
@@ -3828,7 +3866,7 @@
                                 <span>Sunting</span>
                               </button>
                               ${(() => {
-            const isSolePengurus = Boolean(t.ia_pengurus_nizom) && pengurusCount <= 1;
+            const isSolePengurus = Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif) && pengurusCount <= 1;
             return html`
                                   <button
                                     type="button"
@@ -5779,7 +5817,7 @@
 
         const loadSettings = useCallback((isRefresh = false) => {
           setLoading(true);
-          if (isRefresh) showBusyLoading('Menyegar Tetapan Sistem', 'Mengambil maklumat asas sekolah & sistem terkini...');
+          if (isRefresh) showBusyLoading('Menyegar Tetapan Sistem', 'Mengambil maklumat asas sekolah & sistem terkini...', { delayMs: 400 });
 
           google.script.run
             .withSuccessHandler(response => {
@@ -6395,6 +6433,7 @@
         const [modelsCatalog, setModelsCatalog] = useState(null);
         const [gesaanItems, setGesaanItems] = useState([]);
         const [unlockedGesaan, setUnlockedGesaan] = useState({});
+        const [selectedGesaanLangByKod, setSelectedGesaanLangByKod] = useState({});
         const [showMethodsBreakdown, setShowMethodsBreakdown] = useState(false);
         const [copiedPlaceholderKey, setCopiedPlaceholderKey] = useState('');
 
@@ -6406,7 +6445,7 @@
 
         const loadAISettings = useCallback((isRefresh = false) => {
           setLoading(true);
-          if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API, senarai model & Gesaan AI terkini...');
+          if (isRefresh) showBusyLoading('Menyegar Tetapan AI', 'Mengambil konfigurasi Gemini API, senarai model & Gesaan AI terkini...', { delayMs: 400 });
           google.script.run
             .withSuccessHandler(response => {
               if (!isMountedRef.current) return;
@@ -6481,6 +6520,7 @@
               kod: item.kod,
               tajuk: item.tajuk,
               gesaanUtama: item.gesaanUtama,
+              ...(item.isMultilingualByLang && item.gesaanUtamaByLang ? { gesaanUtamaByLang: item.gesaanUtamaByLang } : {}),
               arahanTambahan: item.arahanTambahan,
             })),
           };
@@ -6515,13 +6555,52 @@
           );
         };
 
-        const handleResetGesaanToDefault = (kod) => {
+        const updateGesaanByLangField = (kod, langCode, value) => {
           setGesaanItems(prev =>
-            prev.map(item =>
-              item.kod === kod ? { ...item, gesaanUtama: item.gesaanUtamaLalai || item.gesaanUtama } : item
-            )
+            prev.map(item => {
+              if (item.kod !== kod) return item;
+              const nextByLang = { ...(item.gesaanUtamaByLang || {}), [langCode]: value };
+              return {
+                ...item,
+                gesaanUtamaByLang: nextByLang,
+                gesaanUtama: JSON.stringify(nextByLang, null, 2),
+              };
+            })
           );
-          Toast.fire({ icon: 'info', title: 'Gesaan utama dipulihkan ke templat lalai (klik Simpan untuk kekalkan).' });
+        };
+
+        const handleResetGesaanToDefault = (kod, targetLangCode = '') => {
+          setGesaanItems(prev =>
+            prev.map(item => {
+              if (item.kod !== kod) return item;
+              if (item.isMultilingualByLang && item.gesaanUtamaLalaiByLang) {
+                if (targetLangCode) {
+                  const nextByLang = {
+                    ...(item.gesaanUtamaByLang || item.gesaanUtamaLalaiByLang),
+                    [targetLangCode]: item.gesaanUtamaLalaiByLang[targetLangCode] || '',
+                  };
+                  return {
+                    ...item,
+                    gesaanUtamaByLang: nextByLang,
+                    gesaanUtama: JSON.stringify(nextByLang, null, 2),
+                  };
+                }
+                const resetAll = { ...item.gesaanUtamaLalaiByLang };
+                return {
+                  ...item,
+                  gesaanUtamaByLang: resetAll,
+                  gesaanUtama: item.gesaanUtamaLalai || JSON.stringify(resetAll, null, 2),
+                };
+              }
+              return { ...item, gesaanUtama: item.gesaanUtamaLalai || item.gesaanUtama };
+            })
+          );
+          Toast.fire({
+            icon: 'info',
+            title: targetLangCode
+              ? `Sapaan bahasa ${targetLangCode} dipulihkan ke templat lalai (klik Simpan untuk kekalkan).`
+              : 'Gesaan utama dipulihkan ke templat lalai (klik Simpan untuk kekalkan).',
+          });
         };
 
         const handleCopyPlaceholder = async (tokenStr) => {
@@ -6835,7 +6914,7 @@
             <!-- Bahagian 3: Pengurusan Gesaan AI Berpusat (AIPrompt) -->
             <div className="border-t border-slate-200 pt-6 space-y-4">
               <div>
-                <h4 className="text-sm font-extrabold text-slate-800">3. Pengurusan Gesaan AI Berpusat (Tabsheet <code>AIPrompt</code>)</h4>
+                <h4 className="text-sm font-extrabold text-slate-800">3. Pengurusan Gesaan AI Berpusat (Lembaran <code>AIPrompt</code>)</h4>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Semua Gesaan AI utama dipaparkan secara <strong>baca sahaja secara lalai</strong> supaya struktur asas terpelihara. Klik "Sunting Gesaan" jika perlu mengubah suai gesaan utama (kekalkan pemboleh ubah <code>{{...}}</code>) atau tambah arahan khusus sekolah di ruangan Arahan Tambahan.
                 </p>
@@ -6844,7 +6923,24 @@
               <div className="space-y-4">
                 ${gesaanItems.map((item, idx) => {
               const isUnlocked = Boolean(unlockedGesaan[item.kod]);
-              const isCustomized = String(item.gesaanUtama || '').trim() !== String(item.gesaanUtamaLalai || '').trim();
+              const isMultilingual = Boolean(item.isMultilingualByLang && item.gesaanUtamaByLang && item.gesaanUtamaLalaiByLang);
+              const langMetaList = Array.isArray(item.langMeta) && item.langMeta.length > 0
+                ? item.langMeta
+                : Object.keys(item.gesaanUtamaLalaiByLang || {}).map(code => ({ code, label: code, name: code, dir: code === 'BA' ? 'rtl' : 'ltr' }));
+              const activeLangCode = isMultilingual
+                ? (selectedGesaanLangByKod[item.kod] || (langMetaList[0] && langMetaList[0].code) || 'BM')
+                : '';
+              const activeLangMeta = isMultilingual
+                ? (langMetaList.find(l => l.code === activeLangCode) || langMetaList[0] || { code: 'BM', label: 'BM (+Jawi)', name: 'Bahasa Melayu', dir: 'ltr' })
+                : null;
+              const isLangCustomized = (code) =>
+                isMultilingual &&
+                String((item.gesaanUtamaByLang && item.gesaanUtamaByLang[code]) || '').trim() !==
+                String((item.gesaanUtamaLalaiByLang && item.gesaanUtamaLalaiByLang[code]) || '').trim();
+              const isCustomized = isMultilingual
+                ? langMetaList.some(l => isLangCustomized(l.code))
+                : String(item.gesaanUtama || '').trim() !== String(item.gesaanUtamaLalai || '').trim();
+              const isActiveLangCustomized = isMultilingual && isLangCustomized(activeLangCode);
               return html`
                     <div key=${item.kod} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200/80 pb-2.5">
@@ -6856,6 +6952,11 @@
                             <div className="text-xs sm:text-sm font-extrabold text-slate-800">${item.tajuk}</div>
                             <div className="text-[10px] font-mono text-slate-500">Kod fungsi: ${item.kod}</div>
                           </div>
+                          ${isMultilingual && html`
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+                              ${langMetaList.length} Bahasa Sasaran
+                            </span>
+                          `}
                           ${isCustomized && html`
                             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
                               Diubah suai
@@ -6864,13 +6965,22 @@
                         </div>
 
                         <div className="flex items-center gap-2 flex-wrap">
+                          ${isActiveLangCustomized && html`
+                            <button
+                              type="button"
+                              onClick=${() => handleResetGesaanToDefault(item.kod, activeLangCode)}
+                              className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors"
+                            >
+                              Pulih ${activeLangCode}
+                            </button>
+                          `}
                           ${isCustomized && html`
                             <button
                               type="button"
                               onClick=${() => handleResetGesaanToDefault(item.kod)}
                               className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold transition-colors"
                             >
-                              Pulih Lalai
+                              ${isMultilingual ? 'Pulih Semua Lalai' : 'Pulih Lalai'}
                             </button>
                           `}
                           <button
@@ -6907,20 +7017,63 @@
                         </div>
                       `}
 
+                      ${isMultilingual && html`
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase">
+                              Pilih Bahasa Sasaran (Jawi menggunakan templat BM):
+                            </span>
+                            <span className="text-[11px] font-semibold text-indigo-700">
+                              ${activeLangMeta?.name || activeLangCode}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            ${langMetaList.map(langInfo => {
+                              const isSelected = langInfo.code === activeLangCode;
+                              const langModified = isLangCustomized(langInfo.code);
+                              return html`
+                                <button
+                                  key=${langInfo.code}
+                                  type="button"
+                                  onClick=${() => setSelectedGesaanLangByKod(prev => ({ ...prev, [item.kod]: langInfo.code }))}
+                                  title=${langInfo.name}
+                                  className=${`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors flex items-center gap-1 ${isSelected
+                                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                                    : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60'
+                                  }`}
+                                >
+                                  <span>${langInfo.label}</span>
+                                  ${langModified && html`
+                                    <span className=${`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-amber-300' : 'bg-amber-500'}`} title="Diubah suai"></span>
+                                  `}
+                                </button>
+                              `;
+                            })}
+                          </div>
+                        </div>
+                      `}
+
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                         <div className="lg:col-span-2">
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-[11px] font-bold text-slate-600">Gesaan AI Utama</span>
+                            <span className="text-[11px] font-bold text-slate-600">
+                              ${isMultilingual ? `Gesaan AI Utama (${activeLangMeta?.label || activeLangCode})` : 'Gesaan AI Utama'}
+                            </span>
                             <span className=${`text-[10px] font-bold ${isUnlocked ? 'text-indigo-600' : 'text-slate-400'}`}>
                               ${isUnlocked ? 'Mod Suntingan Aktif' : 'Baca Sahaja'}
                             </span>
                           </div>
                           <textarea
-                            value=${item.gesaanUtama || ''}
+                            value=${isMultilingual ? ((item.gesaanUtamaByLang && item.gesaanUtamaByLang[activeLangCode]) || '') : (item.gesaanUtama || '')}
+                            dir=${isMultilingual ? (activeLangMeta?.dir || 'ltr') : 'ltr'}
                             readOnly=${!isUnlocked}
                             onChange=${e => {
                   if (!isUnlocked) return;
-                  updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
+                  if (isMultilingual) {
+                    updateGesaanByLangField(item.kod, activeLangCode, e.target.value);
+                  } else {
+                    updateGesaanField(item.kod, 'gesaanUtama', e.target.value);
+                  }
                 }}
                             rows="6"
                             className=${`urusnizom-readonly-input w-full px-3 py-2 rounded-xl border font-mono text-[11px] leading-relaxed resize-vertical ${isUnlocked
@@ -7196,17 +7349,29 @@
         handleOwnerRelayDebugToggle,
         handleOwnerRelayStatusCheck,
         handleRuntimeMaintenance,
+        onOpenSetupWizard,
       }) {
         return html`
           <div className="urusnizom-diagnostics-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in space-y-8">
-            <div className="border-b border-slate-200 pb-4">
-              <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-rose-50 text-rose-600"><${Icons.Cog} /></span>
-                <span>Diagnostik & Penyenggaraan Sistem Global</span>
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Kawalan semakan status Pelayan Pemilik (Owner Relay), pemulihan struktur folder utama sistem dan penyelarasan pasca-kemas kini aplikasi.
-              </p>
+            <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                  <span className="p-2 rounded-xl bg-rose-50 text-rose-600"><${Icons.Cog} /></span>
+                  <span>Diagnostik & Penyenggaraan Sistem Global</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Kawalan semakan status Pelayan Pemilik (Owner Relay), pemulihan struktur folder utama sistem dan penyelarasan pasca-kemas kini aplikasi.
+                </p>
+              </div>
+              ${typeof onOpenSetupWizard === 'function' && html`
+                <button
+                  type="button"
+                  onClick=${onOpenSetupWizard}
+                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 shadow-sm transition shrink-0"
+                >
+                  Buka Bestari Pemasangan (7/7)
+                </button>
+              `}
             </div>
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -7661,7 +7826,7 @@
           if (saving || resetting) return;
           try {
             setSaving(true);
-            showBusyLoading('Menyimpan Bahasa & Perkara RPH', 'Mengemaskini TetapanAsas & tabsheet BahasaPerkara dalam Sheet Sistem...');
+            showBusyLoading('Menyimpan Bahasa & Perkara RPH', 'Mengemaskini TetapanAsas & Lembaran BahasaPerkara dalam Sheet Sistem...');
             const res = await callOwnerRelay('SAVE_LANGUAGE_PERKARA_CONFIG', {
               activeLanguages,
               concepts,
@@ -7691,7 +7856,7 @@
           if (saving || resetting) return;
           await confirmAndExecute({
             title: 'Pulihkan Lalai Sistem (13 Bahasa × 29 Konsep)?',
-            html: '<div style="text-align:left;font-size:13px;line-height:1.55;">Tindakan ini akan menetapkan semula <strong>semua 13 bahasa sebagai aktif</strong> dan memulihkan jadual tabsheet <code>BahasaPerkara</code> kepada <strong>29 konsep rasmi sistem</strong>. Sebarang konsep tambahan atau suntingan tersuai akan diganti.</div>',
+            html: '<div style="text-align:left;font-size:13px;line-height:1.55;">Tindakan ini akan menetapkan semula <strong>semua 13 bahasa sebagai aktif</strong> dan memulihkan jadual Lembaran <code>BahasaPerkara</code> kepada <strong>29 konsep rasmi sistem</strong>. Sebarang konsep tambahan atau suntingan tersuai akan diganti.</div>',
             icon: 'warning',
             confirmButtonText: 'Ya, Pulihkan Lalai',
             confirmButtonColor: '#0891b2',
@@ -7726,7 +7891,7 @@
 
         return html`
           <div className="urusnizom-lang-panel space-y-6 animate-fade-in">
-            <!-- Header & Status Tabsheet -->
+            <!-- Header & Status Lembaran -->
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-4">
                 <div>
@@ -7735,7 +7900,7 @@
                     <span>Pengurusan Bahasa Penulisan & Perkara RPH</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    Aktifkan bahasa yang diajar di sekolah dan selaraskan matriks istilah Perkara RPH merentas kesemua ${allLangOptions.length} bahasa melalui tabsheet <code>BahasaPerkara</code>.
+                    Aktifkan bahasa yang diajar di sekolah dan selaraskan matriks istilah Perkara RPH merentas kesemua ${allLangOptions.length} bahasa melalui Lembaran <code>BahasaPerkara</code>.
                   </p>
                 </div>
 
@@ -7744,7 +7909,7 @@
             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
             : 'bg-amber-50 text-amber-800 border-amber-200'
           }`}>
-                    ${sheetExists ? 'Tabsheet BahasaPerkara Aktif' : 'Menggunakan Lalai Sistem (Belum Dijana di Sheet)'}
+                    ${sheetExists ? 'Lembaran BahasaPerkara Aktif' : 'Menggunakan Lalai Sistem (Belum Dijana di Sheet)'}
                   </span>
                   ${sheetExists && sheetSistemUrl && html`
                     <a
@@ -8051,7 +8216,7 @@
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
                 >
                   <${Icons.Save} />
-                  <span>${saving ? 'Menyimpan...' : (sheetExists ? 'Simpan ke BahasaPerkara' : 'Cipta & Simpan Tabsheet BahasaPerkara')}</span>
+                  <span>${saving ? 'Menyimpan...' : (sheetExists ? 'Simpan ke BahasaPerkara' : 'Cipta & Simpan Lembaran BahasaPerkara')}</span>
                 </button>
               </div>
             </div>
@@ -8225,11 +8390,39 @@
       }
 
       // --- STATE REDUCER UTAMA ---
+      const INITIAL_TAB_STATE = (() => {
+        const rawTab = String((ROUTE_PARAMS && ROUTE_PARAMS.tab) || '').trim();
+        const systemTabs = ['masterTeachers', 'school', 'langPerkara', 'ai', 'systemDiagnostics'];
+        const sessionTabs = ['holidays', 'sessionTeachers', 'classes', 'waktuPdp', 'sessionDiagnostics', 'sessionBackup'];
+        if (systemTabs.includes(rawTab)) {
+          return {
+            activeGroup: 'system',
+            sessionSubTab: 'holidays',
+            systemSubTab: rawTab,
+            mountedPanels: { [rawTab]: true },
+          };
+        }
+        if (sessionTabs.includes(rawTab)) {
+          return {
+            activeGroup: 'session',
+            sessionSubTab: rawTab,
+            systemSubTab: 'masterTeachers',
+            mountedPanels: { [rawTab]: true },
+          };
+        }
+        return {
+          activeGroup: 'session',
+          sessionSubTab: 'holidays',
+          systemSubTab: 'masterTeachers',
+          mountedPanels: { holidays: true },
+        };
+      })();
+
       const initialUrusnizomState = {
-        activeGroup: 'session', // 'session' | 'system'
-        sessionSubTab: 'holidays', // 'holidays' | 'sessionTeachers' | 'classes' | 'sessionDiagnostics'
-        systemSubTab: 'masterTeachers', // 'masterTeachers' | 'school' | 'ai' | 'systemDiagnostics'
-        mountedPanels: { holidays: true },
+        activeGroup: INITIAL_TAB_STATE.activeGroup, // 'session' | 'system'
+        sessionSubTab: INITIAL_TAB_STATE.sessionSubTab, // 'holidays' | 'sessionTeachers' | 'classes' | 'waktuPdp' | 'sessionDiagnostics' | 'sessionBackup'
+        systemSubTab: INITIAL_TAB_STATE.systemSubTab, // 'masterTeachers' | 'school' | 'langPerkara' | 'ai' | 'systemDiagnostics'
+        mountedPanels: INITIAL_TAB_STATE.mountedPanels,
         schoolName: NAMA_SEKOLAH,
         selectedAdminSesi: INITIAL_SESI_CFG.selectedAdminSesi || '',
         sesiSemasa: INITIAL_SESI_CFG.sesiSemasa || '',
@@ -8336,6 +8529,28 @@
           ownerRelayDebugEnabled, ownerRelayLoading, maintenanceLoadingKey, batchSyncLoadingKey,
         } = state;
 
+        // State Bestari Pemasangan Dalam Talian & Senarai Semak Pasca-Pemasangan
+        const [setupMode, setSetupMode] = useState(
+          SETUP_BOOTSTRAP && SETUP_BOOTSTRAP.mode ? SETUP_BOOTSTRAP.mode : 'normal'
+        );
+        const [pascaPemasangan, setPascaPemasangan] = useState(
+          (SETUP_BOOTSTRAP && SETUP_BOOTSTRAP.pascaPemasangan) || { bilanganGuruAktif: 0, adaKunciApiAi: false }
+        );
+        const [hidePostSetupBar, setHidePostSetupBar] = useState(() => {
+          try {
+            return localStorage.getItem('nRPH_hide_post_setup_bar') === '1';
+          } catch (e) {
+            return false;
+          }
+        });
+
+        useEffect(() => {
+          const rootEl = document.getElementById('root');
+          if (rootEl) {
+            rootEl.style.marginTop = setupMode !== 'normal' ? '0' : '4rem';
+          }
+        }, [setupMode]);
+
         // State modal kongsi sementara
         const [editingTeacher, setEditingTeacher] = useState(null);
         const [deactivatingTeacher, setDeactivatingTeacher] = useState(null);
@@ -8386,7 +8601,7 @@
           const reqId = ++teachersReqIdRef.current;
           dispatch({ type: 'SET_TEACHERS_LOADING', payload: true });
           if (isRefresh) {
-            showBusyLoading('Menyegar Senarai Guru', `Mengambil Direktori Induk Guru dan rekod sesi ${cleanSesi || '-'}...`);
+            showBusyLoading('Menyegar Senarai Guru', `Mengambil Direktori Induk Guru dan rekod sesi ${cleanSesi || '-'}...`, { delayMs: 400 });
           }
 
           google.script.run
@@ -8412,6 +8627,7 @@
         }, [selectedAdminSesi]);
 
         useEffect(() => {
+          if (setupMode !== 'normal') return;
           refreshSessions();
           let active = true;
           callGasFunction('apiGetOwnerRelayStatus')
@@ -8423,23 +8639,25 @@
             })
             .catch(() => { });
           return () => { active = false; };
-        }, [refreshSessions]);
+        }, [refreshSessions, setupMode]);
 
         // Muat data guru apabila sesi berubah atau apabila panel Guru Sesi / Guru Utama dibuka
         const needTeacherData = (activeGroup === 'session' && sessionSubTab === 'sessionTeachers') || (activeGroup === 'system' && systemSubTab === 'masterTeachers');
         useEffect(() => {
+          if (setupMode !== 'normal') return;
           if (!selectedAdminSesi) return;
           if (needTeacherData && teachersLoadedSesi !== selectedAdminSesi) {
             loadTeachersData(false, selectedAdminSesi);
           }
-        }, [selectedAdminSesi, needTeacherData, teachersLoadedSesi, loadTeachersData]);
+        }, [selectedAdminSesi, needTeacherData, teachersLoadedSesi, loadTeachersData, setupMode]);
 
         // Juga muatkan senarai guru sekali pada permulaan supaya kiraan lencana Guru Sesi sentiasa tepat
         useEffect(() => {
+          if (setupMode !== 'normal') return;
           if (selectedAdminSesi && !teachersLoadedSesi) {
             loadTeachersData(false, selectedAdminSesi);
           }
-        }, [selectedAdminSesi, teachersLoadedSesi, loadTeachersData]);
+        }, [selectedAdminSesi, teachersLoadedSesi, loadTeachersData, setupMode]);
 
         const handleReactivateTeacher = (teacher) => {
           if (!teacher) return;
@@ -8891,6 +9109,25 @@
           });
         };
 
+        const handleExitSetupToUrusnizom = useCallback((targetTab) => {
+          setSetupMode('normal');
+          const cleanTab = String(targetTab || '').trim();
+          const sysTabs = ['masterTeachers', 'school', 'langPerkara', 'ai', 'systemDiagnostics'];
+          const sesTabs = ['holidays', 'sessionTeachers', 'classes', 'waktuPdp', 'sessionDiagnostics', 'sessionBackup'];
+          if (sysTabs.includes(cleanTab)) {
+            dispatch({ type: 'SET_SYSTEM_SUBTAB', payload: cleanTab });
+          } else if (sesTabs.includes(cleanTab)) {
+            dispatch({ type: 'SET_SESSION_SUBTAB', payload: cleanTab });
+          }
+        }, []);
+
+        const handleDismissPostSetupBar = useCallback(() => {
+          setHidePostSetupBar(true);
+          try {
+            localStorage.setItem('nRPH_hide_post_setup_bar', '1');
+          } catch (e) {}
+        }, []);
+
         if (!USER_DATA || !USER_DATA.authorized) {
           return html`
             <div className="h-screen flex items-center justify-center p-4 bg-slate-50">
@@ -8913,10 +9150,97 @@
           `;
         }
 
+        if (setupMode !== 'normal' && BestariPemasanganWizardView) {
+          return html`
+            <${BestariPemasanganWizardView}
+              setupBootstrap=${{ ...SETUP_BOOTSTRAP, mode: setupMode }}
+              appUrl=${APP_URL}
+              onExitToUrusnizom=${handleExitSetupToUrusnizom}
+              onStatusUpdated=${(st) => {
+                if (st && st.pascaPemasangan) {
+                  setPascaPemasangan(st.pascaPemasangan);
+                }
+                if (st && st.tetapanAsas && st.tetapanAsas.nama_sekolah) {
+                  dispatch({ type: 'SET_SCHOOL_NAME', payload: st.tetapanAsas.nama_sekolah });
+                }
+              }}
+            />
+          `;
+        }
+
+        const guruAktifSemasa = teachers.length > 0
+          ? teachers.filter(t => t.aktif !== false).length
+          : Number((pascaPemasangan && pascaPemasangan.bilanganGuruAktif) || 0);
+        const perluSenaraiSemakPasca =
+          !hidePostSetupBar &&
+          !(SETUP_BOOTSTRAP && SETUP_BOOTSTRAP.perluKunciBestari) &&
+          (guruAktifSemasa <= 1 || !(pascaPemasangan && pascaPemasangan.adaKunciApiAi));
+
         return html`
           <${React.Fragment}>
             <${Header} schoolName=${schoolName} userData=${USER_DATA} selectedAdminSesi=${selectedAdminSesi} />
             <div className="pt-4 md:pt-6 pb-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              ${SETUP_BOOTSTRAP && SETUP_BOOTSTRAP.nonCriticalWarning && html`
+                <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs text-amber-950 shadow-sm">
+                  <div>
+                    <span className="font-extrabold">Perhatian Kesediaan Sistem:</span>{' '}
+                    Sebahagian pautan atau aset asas Google Drive belum lengkap. Anda masih boleh menggunakan Urusnizom seperti biasa atau semak melalui Bestari Pemasangan.
+                  </div>
+                  <button
+                    type="button"
+                    onClick=${() => setSetupMode('manual')}
+                    className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition"
+                  >
+                    Buka Bestari Pemasangan
+                  </button>
+                </div>
+              `}
+
+              ${perluSenaraiSemakPasca && html`
+                <div className="mb-4 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-white to-teal-50/90 px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs shadow-sm">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold uppercase shrink-0">
+                      Pasca-Pemasangan
+                    </span>
+                    <span className="font-semibold text-slate-700">
+                      Sempurnakan 2 langkah berikut untuk memulakan operasi penuh sekolah:
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick=${() => dispatch({ type: 'SET_SYSTEM_SUBTAB', payload: 'masterTeachers' })}
+                      className=${`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                        guruAktifSemasa > 1
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-50'
+                      }`}
+                    >
+                      ${guruAktifSemasa > 1 ? `✓ Guru (${guruAktifSemasa})` : '1. Tambah Direktori Induk Guru →'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${() => dispatch({ type: 'SET_SYSTEM_SUBTAB', payload: 'ai' })}
+                      className=${`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                        pascaPemasangan && pascaPemasangan.adaKunciApiAi
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-white border-teal-300 text-teal-800 hover:bg-teal-50'
+                      }`}
+                    >
+                      ${pascaPemasangan && pascaPemasangan.adaKunciApiAi ? '✓ Kunci API AI Aktif' : '2. Tetapkan Kunci API AI →'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleDismissPostSetupBar}
+                      title="Tutup peringatan ini"
+                      className="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              `}
+
               <${GroupSwitcherBar}
                 activeGroup=${activeGroup}
                 onSelectGroup=${grp => dispatch({ type: 'SET_GROUP', payload: grp })}
@@ -9064,6 +9388,7 @@
                       handleOwnerRelayDebugToggle=${handleOwnerRelayDebugToggle}
                       handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
                       handleRuntimeMaintenance=${handleRuntimeMaintenance}
+                      onOpenSetupWizard=${() => setSetupMode('manual')}
                     />
                   `}
                 </div>

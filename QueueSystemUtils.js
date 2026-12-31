@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * QUEUE SYSTEM - ADMIN UTILITIES
  *
@@ -23,11 +26,11 @@ function setupQueueSystemComplete() {
   const result2 = setupDailyCleanupTrigger();
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Setting up Queue System (Jadual + RPH) ===');
-    Logger.log(`Combined Processor Trigger: ${result1.message}`);
-    Logger.log(`Cleanup Trigger: ${result2.message}`);
-    Logger.log('=== Setup Complete ===');
-    Logger.log('Check Triggers page to verify.');
+    Logger.log('=== Menyediakan Sistem Giliran (Jadual + RPH) ===');
+    Logger.log(`Pencetus Pemproses Gabungan: ${result1.message}`);
+    Logger.log(`Pencetus Pembersihan: ${result2.message}`);
+    Logger.log('=== Penyediaan Selesai ===');
+    Logger.log('Semak halaman Pencetus untuk pengesahan.');
   }
 
   return {
@@ -59,13 +62,13 @@ function removeAllQueueTriggers() {
       ScriptApp.deleteTrigger(trigger);
       count++;
       if (DEBUG_LOGS_ENABLED) {
-        Logger.log(`Deleted trigger: ${func}`);
+        Logger.log(`Pencetus dipadam: ${func}`);
       }
     }
   });
 
   if (DEBUG_LOGS_ENABLED && count > 0) {
-    Logger.log(`Total triggers removed: ${count}`);
+    Logger.log(`Jumlah pencetus dipadam: ${count}`);
   }
   return { removed: count };
 }
@@ -106,7 +109,7 @@ function getDetailedQueueStatus() {
       if (data.status === 'processing') stats.processing++;
 
       // Count by email
-      const emailKey = data.email || 'unknown';
+      const       emailKey = data.email || 'tidak diketahui';
       stats.byEmail[emailKey] = (stats.byEmail[emailKey] || 0) + 1;
 
       // Track oldest/newest
@@ -125,11 +128,11 @@ function getDetailedQueueStatus() {
         scheduleName: data.scheduleName,
         status: data.status,
         timestamp: ts,
-        age: `${Math.round((now - (ts || now)) / 60000)} mins`,
+        age: `${Math.round((now - (ts || now)) / 60000)} minit`,
         createdAt: data.createdAt,
       });
     } catch (e) {
-      Logger.log(`Error parsing ${key}: ${e.message}`);
+      Logger.log(`Ralat menghurai ${key}: ${e.message}`);
     }
   });
 
@@ -137,15 +140,15 @@ function getDetailedQueueStatus() {
   stats.entries.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Queue Status ===');
-    Logger.log(`Total Entries: ${stats.totalEntries}`);
-    Logger.log(`Pending: ${stats.pending}`);
-    Logger.log(`Processing: ${stats.processing}`);
-    Logger.log(`By Email: ${JSON.stringify(stats.byEmail, null, 2)}`);
+    Logger.log('=== Status Giliran ===');
+    Logger.log(`Jumlah Entri: ${stats.totalEntries}`);
+    Logger.log(`Menunggu: ${stats.pending}`);
+    Logger.log(`Sedang Diproses: ${stats.processing}`);
+    Logger.log(`Mengikut Emel: ${JSON.stringify(stats.byEmail, null, 2)}`);
     if (stats.oldestEntry) {
       const oldestTs = Number(stats.oldestEntry.timestamp) || now;
       Logger.log(
-        `Oldest Entry: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} mins ago)`,
+        `Entri Tertua: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} minit lalu)`,
       );
     }
   }
@@ -166,16 +169,16 @@ function checkProcessorHealth() {
 
   if (!processorTrigger) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ Processor trigger NOT FOUND!');
+      Logger.log('❌ Pencetus pemproses TIDAK DITEMUI!');
     }
-    return { healthy: false, error: 'Trigger not found' };
+    return { healthy: false, error: 'Pencetus tidak ditemui' };
   }
 
   // Check recent executions (need to use Apps Script dashboard)
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ Processor trigger exists');
-    Logger.log(`Trigger ID: ${processorTrigger.getUniqueId()}`);
-    Logger.log(`Handler: ${processorTrigger.getHandlerFunction()}`);
+    Logger.log('✅ Pencetus pemproses wujud');
+    Logger.log(`ID Pencetus: ${processorTrigger.getUniqueId()}`);
+    Logger.log(`Pengendali: ${processorTrigger.getHandlerFunction()}`);
   }
 
   // Check queue backlog
@@ -189,7 +192,7 @@ function checkProcessorHealth() {
   };
 
   if (queueStatus.totalPending > 10) {
-    health.warning = `Queue backlog is high (${queueStatus.totalPending})`;
+    health.warning = `Tunggakan giliran tinggi (${queueStatus.totalPending})`;
     if (DEBUG_LOGS_ENABLED) {
       Logger.log(`⚠️  ${health.warning}`);
     }
@@ -208,15 +211,15 @@ function checkProcessorHealth() {
  */
 function manualProcessQueue() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Manual Queue Processing ===');
+    Logger.log('=== Pemprosesan Giliran Manual ===');
   }
   processJadualQueue();
 
   // Show results
   const status = apiGetQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Processing Complete ===');
-    Logger.log(`Remaining in queue: ${status.totalPending}`);
+    Logger.log('=== Pemprosesan Selesai ===');
+    Logger.log(`Baki dalam giliran: ${status.totalPending}`);
   }
 
   return status;
@@ -239,7 +242,7 @@ function clearAllQueueEntries() {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`⚠️  CLEARED ${count} queue entries`);
+    Logger.log(`⚠️  ${count} entri giliran telah DIKOSONGKAN`);
   }
   return { cleared: count };
 }
@@ -278,9 +281,9 @@ function forceCleanupOlderThan(hours) {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Force cleanup complete. Removed ${cleaned} entries older than ${numericHours} hours.`);
+    Logger.log(`Pembersihan paksa selesai. ${cleaned} entri yang lebih lama daripada ${numericHours} jam telah dipadam.`);
     cleanedKeys.forEach((item) => {
-      Logger.log(`  Cleaned: ${item.key} (age: ${item.age} hours)`);
+      Logger.log(`  Dibersihkan: ${item.key} (usia: ${item.age} jam)`);
     });
   }
   return { cleaned };
@@ -296,7 +299,7 @@ function forceCleanupOlderThan(hours) {
  */
 function testQueueSystemComplete() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Testing Queue System ===');
+    Logger.log('=== Menguji Sistem Giliran ===');
   }
 
   const testEmail = Session.getActiveUser().getEmail();
@@ -310,8 +313,8 @@ function testQueueSystemComplete() {
       entries: [
         {
           jadualId: Utilities.getUuid(),
-          subject: 'Test Subject',
-          class: 'Test Class',
+          subject: 'Subjek Ujian',
+          class: 'Kelas Ujian',
           timeSlot: '08:00-09:00',
         },
       ],
@@ -320,61 +323,61 @@ function testQueueSystemComplete() {
 
   // Step 1: Add to queue
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 1: Adding test entry to queue...');
+    Logger.log('Langkah 1: Menambah entri ujian ke giliran...');
   }
   const queueResult = queueJadualSync(testEmail, testScheduleName, testStartDate, testEndDate, testDayGroups);
 
   if (!queueResult.success) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`❌ Failed to add to queue: ${queueResult.message}`);
+      Logger.log(`❌ Gagal menambah ke giliran: ${queueResult.message}`);
     }
     return { success: false, step: 1, error: queueResult.message };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`✅ Queue entry created: ${queueResult.queueKey}`);
+    Logger.log(`✅ Entri giliran diwujudkan: ${queueResult.queueKey}`);
   }
 
   // Step 2: Verify queue entry exists
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 2: Verifying queue entry...');
+    Logger.log('Langkah 2: Mengesahkan entri giliran...');
   }
   const status1 = apiGetQueueStatus();
 
   if (status1.totalPending === 0) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ Queue entry not found!');
+      Logger.log('❌ Entri giliran tidak ditemui!');
     }
-    return { success: false, step: 2, error: 'Entry not in queue' };
+    return { success: false, step: 2, error: 'Entri tiada dalam giliran' };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`✅ Queue entry found (${status1.totalPending} pending)`);
+    Logger.log(`✅ Entri giliran ditemui (${status1.totalPending} menunggu)`);
   }
 
   // Step 3: Process queue
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 3: Processing queue...');
+    Logger.log('Langkah 3: Memproses giliran...');
   }
   processJadualQueue();
 
   // Step 4: Verify queue empty
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 4: Verifying queue processed...');
+    Logger.log('Langkah 4: Mengesahkan giliran telah diproses...');
   }
   const status2 = apiGetQueueStatus();
 
   if (status2.totalPending > 0) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`⚠️  Queue still has entries (${status2.totalPending})`);
+      Logger.log(`⚠️  Giliran masih mempunyai entri (${status2.totalPending})`);
     }
   } else if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ Queue processed successfully');
+    Logger.log('✅ Giliran berjaya diproses');
   }
 
   // Step 5: Verify data in Container Sheet
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 5: Verifying Container Sheet...');
+    Logger.log('Langkah 5: Mengesahkan Sheet Sesi...');
   }
   const containerSheet = getContainerSheetJadual();
   const data = containerSheet.getDataRange().getValues();
@@ -389,21 +392,21 @@ function testQueueSystemComplete() {
 
   if (!found) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ Data not found in Container Sheet');
+      Logger.log('❌ Data tidak ditemui dalam Sheet Sesi');
     }
-    return { success: false, step: 5, error: 'Data not in Container' };
+    return { success: false, step: 5, error: 'Data tiada dalam Sheet Sesi' };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('✅ Data found in Container Sheet');
-    Logger.log('Cleanup: Removing test entry...');
-    Logger.log('=== Test Complete ===');
-    Logger.log('✅ ALL TESTS PASSED');
+    Logger.log('✅ Data ditemui dalam Sheet Sesi');
+    Logger.log('Pembersihan: Membuang entri ujian...');
+    Logger.log('=== Ujian Selesai ===');
+    Logger.log('✅ SEMUA UJIAN LULUS');
   }
 
   return {
     success: true,
-    message: 'Queue system working correctly',
+    message: 'Sistem giliran berfungsi dengan betul',
     queueKey: queueResult.queueKey,
     testScheduleName,
   };
@@ -416,7 +419,7 @@ function testQueueSystemComplete() {
 function validateContainerSync(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`=== Validating Sheet Sesi Jadual Sync (${targetSesi}) ===`);
+    Logger.log(`=== Mengesahkan Penyegerakan Jadual Sheet Sesi (${targetSesi}) ===`);
   }
 
   const containerSheet = getContainerSheetJadual(targetSesi);
@@ -433,7 +436,7 @@ function validateContainerSync(sesi) {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Sheet Sesi ${targetSesi} has Jadual data for ${Object.keys(containerByEmail).length} teachers`);
+    Logger.log(`Sheet Sesi ${targetSesi} mempunyai data Jadual bagi ${Object.keys(containerByEmail).length} guru`);
   }
 
   // Compare with private sheets listed in SenaraiGSGuru / SenaraiGuru
@@ -480,20 +483,20 @@ function validateContainerSync(sesi) {
         });
       }
     } catch (e) {
-      Logger.log(`Error checking ${email}: ${e.message}`);
+      Logger.log(`Ralat menyemak ${email}: ${e.message}`);
     }
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Sync Validation Results ===');
-    Logger.log(`Total Teachers: ${report.totalTeachers}`);
-    Logger.log(`Synced: ${report.synced}`);
-    Logger.log(`Mismatched: ${report.mismatched}`);
+    Logger.log('=== Keputusan Pengesahan Penyegerakan ===');
+    Logger.log(`Jumlah Guru: ${report.totalTeachers}`);
+    Logger.log(`Disegerakkan: ${report.synced}`);
+    Logger.log(`Tidak Sepadan: ${report.mismatched}`);
 
     if (report.mismatched > 0) {
-      Logger.log('Mismatched Details:');
+      Logger.log('Butiran Tidak Sepadan:');
       report.details.forEach((d) => {
-        Logger.log(`  ${d.email}: Private=${d.privateCount}, Container=${d.containerCount}, Diff=${d.diff}`);
+        Logger.log(`  ${d.email}: Peribadi=${d.privateCount}, SheetSesi=${d.containerCount}, Beza=${d.diff}`);
       });
     }
   }
@@ -535,11 +538,11 @@ function getDetailedRphQueueStatus() {
       if (data.status === 'pending') stats.pending++;
 
       // Count by email
-      const emailKey = data.email || 'unknown';
+      const emailKey = data.email || 'tidak diketahui';
       stats.byEmail[emailKey] = (stats.byEmail[emailKey] || 0) + 1;
 
       // Count by week
-      const weekKey = data.weekValue || 'unknown';
+      const weekKey = data.weekValue || 'tidak diketahui';
       stats.byWeek[weekKey] = (stats.byWeek[weekKey] || 0) + 1;
 
       // Track oldest/newest
@@ -557,26 +560,26 @@ function getDetailedRphQueueStatus() {
         weekValue: data.weekValue,
         status: data.status,
         timestamp: ts,
-        age: `${Math.round((now - (ts || now)) / 60000)} mins`,
+        age: `${Math.round((now - (ts || now)) / 60000)} minit`,
         createdAt: data.createdAt,
       });
     } catch (e) {
-      Logger.log(`Error parsing RPH queue ${key}: ${e.message}`);
+      Logger.log(`Ralat menghurai giliran RPH ${key}: ${e.message}`);
     }
   });
 
   stats.entries.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== RPH Queue Status ===');
-    Logger.log(`Total Entries: ${stats.totalEntries}`);
-    Logger.log(`Pending: ${stats.pending}`);
-    Logger.log(`By Email: ${JSON.stringify(stats.byEmail, null, 2)}`);
-    Logger.log(`By Week: ${JSON.stringify(stats.byWeek, null, 2)}`);
+    Logger.log('=== Status Giliran RPH ===');
+    Logger.log(`Jumlah Entri: ${stats.totalEntries}`);
+    Logger.log(`Menunggu: ${stats.pending}`);
+    Logger.log(`Mengikut Emel: ${JSON.stringify(stats.byEmail, null, 2)}`);
+    Logger.log(`Mengikut Minggu: ${JSON.stringify(stats.byWeek, null, 2)}`);
     if (stats.oldestEntry) {
       const oldestTs = Number(stats.oldestEntry.timestamp) || now;
       Logger.log(
-        `Oldest Entry: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} mins ago)`,
+        `Entri Tertua: ${stats.oldestEntry.email} (${Math.round((now - oldestTs) / 60000)} minit lalu)`,
       );
     }
   }
@@ -591,33 +594,33 @@ function getAllQueuesStatus() {
   const result = apiGetAllQueueStatus();
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== ALL QUEUES STATUS ===');
-    Logger.log('\n--- JADUAL QUEUE ---');
-    Logger.log(`Total Pending: ${result.jadual.totalPending}`);
+    Logger.log('=== STATUS SEMUA GILIRAN ===');
+    Logger.log('\n--- GILIRAN JADUAL ---');
+    Logger.log(`Jumlah Menunggu: ${result.jadual.totalPending}`);
     result.jadual.entries.forEach((e) => {
       Logger.log(`  ${e.email} -> ${e.scheduleName} (${e.timestamp})`);
     });
-    Logger.log('\n--- RPH QUEUE ---');
-    Logger.log(`Total Pending: ${result.rph.totalPending}`);
+    Logger.log('\n--- GILIRAN RPH ---');
+    Logger.log(`Jumlah Menunggu: ${result.rph.totalPending}`);
     result.rph.entries.forEach((e) => {
       Logger.log(`  ${e.email} -> ${e.weekValue} (${e.timestamp})`);
     });
     if (result.pbd) {
-      Logger.log('\n--- PBD QUEUE ---');
-      Logger.log(`Total Pending: ${result.pbd.totalPending}`);
+      Logger.log('\n--- GILIRAN PBD ---');
+      Logger.log(`Jumlah Menunggu: ${result.pbd.totalPending}`);
       result.pbd.entries.forEach((e) => {
         Logger.log(`  ${e.email} -> ${e.action} (${e.count}) (${e.timestamp})`);
       });
     }
     if (result.kehadiran) {
-      Logger.log('\n--- KEHADIRAN QUEUE ---');
-      Logger.log(`Total Pending: ${result.kehadiran.totalPending}`);
+      Logger.log('\n--- GILIRAN KEHADIRAN ---');
+      Logger.log(`Jumlah Menunggu: ${result.kehadiran.totalPending}`);
       result.kehadiran.entries.forEach((e) => {
         Logger.log(`  ${e.email} -> ${e.action} (${e.count}) (${e.timestamp})`);
       });
     }
-    Logger.log('\n--- SUMMARY ---');
-    Logger.log(`Total All Queues: ${result.totalPending}`);
+    Logger.log('\n--- RINGKASAN ---');
+    Logger.log(`Jumlah Semua Giliran: ${result.totalPending}`);
   }
 
   return result;
@@ -628,14 +631,14 @@ function getAllQueuesStatus() {
  */
 function manualProcessRphQueue() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Manual RPH Queue Processing ===');
+    Logger.log('=== Pemprosesan Giliran RPH Manual ===');
   }
   processRphQueue();
 
   const status = apiGetRphQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== RPH Processing Complete ===');
-    Logger.log(`Remaining in RPH queue: ${status.totalPending}`);
+    Logger.log('=== Pemprosesan RPH Selesai ===');
+    Logger.log(`Baki dalam giliran RPH: ${status.totalPending}`);
   }
 
   return status;
@@ -646,7 +649,7 @@ function manualProcessRphQueue() {
  */
 function manualProcessPbdQueue() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Manual PBD Queue Processing ===');
+    Logger.log('=== Pemprosesan Giliran PBD Manual ===');
   }
   if (typeof processPbdQueue === 'function') {
     processPbdQueue();
@@ -677,7 +680,7 @@ function clearAllPbdQueueEntries() {
  */
 function manualProcessKehadiranQueue() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Manual Kehadiran Queue Processing ===');
+    Logger.log('=== Pemprosesan Giliran Kehadiran Manual ===');
   }
   if (typeof processKehadiranQueue === 'function') {
     processKehadiranQueue();
@@ -708,16 +711,16 @@ function clearAllKehadiranQueueEntries() {
  */
 function manualProcessAllQueues() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Manual Processing ALL Queues ===');
+    Logger.log('=== Memproses SEMUA Giliran Secara Manual ===');
   }
   processAllQueues();
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== All Processing Complete ===');
+    Logger.log('=== Semua Pemprosesan Selesai ===');
   }
 
   const status = apiGetAllQueueStatus();
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Total remaining: ${status.totalPending}`);
+    Logger.log(`Jumlah baki: ${status.totalPending}`);
   }
 
   return status;
@@ -739,7 +742,7 @@ function clearAllRphQueueEntries() {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`⚠️  CLEARED ${count} RPH queue entries`);
+    Logger.log(`⚠️  ${count} entri giliran RPH telah DIKOSONGKAN`);
   }
   return { cleared: count };
 }
@@ -750,7 +753,7 @@ function clearAllRphQueueEntries() {
  */
 function testRphQueueSystemComplete() {
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== Testing RPH Queue System ===');
+    Logger.log('=== Menguji Sistem Giliran RPH ===');
   }
 
   const testEmail = Session.getActiveUser().getEmail();
@@ -761,54 +764,54 @@ function testRphQueueSystemComplete() {
 
   // Step 1: Queue RPH sync
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 1: Adding RPH test entry to queue...');
+    Logger.log('Langkah 1: Menambah entri ujian RPH ke giliran...');
   }
   const queueResult = queueRphSync(testEmail, testWeekValue, testStartDate, testEndDate);
 
   if (!queueResult.success) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log(`❌ Failed to add RPH to queue: ${queueResult.message}`);
+      Logger.log(`❌ Gagal menambah RPH ke giliran: ${queueResult.message}`);
     }
     return { success: false, step: 1, error: queueResult.message };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`✅ RPH Queue entry created: ${queueResult.queueKey}`);
-    Logger.log('Step 2: Verifying RPH queue entry...');
+    Logger.log(`✅ Entri giliran RPH diwujudkan: ${queueResult.queueKey}`);
+    Logger.log('Langkah 2: Mengesahkan entri giliran RPH...');
   }
   const status1 = apiGetRphQueueStatus();
 
   if (status1.totalPending === 0) {
     if (DEBUG_LOGS_ENABLED) {
-      Logger.log('❌ RPH Queue entry not found!');
+      Logger.log('❌ Entri giliran RPH tidak ditemui!');
     }
-    return { success: false, step: 2, error: 'Entry not in queue' };
+    return { success: false, step: 2, error: 'Entri tiada dalam giliran' };
   }
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`✅ RPH Queue entry found (${status1.totalPending} pending)`);
-    Logger.log('Step 3: Processing RPH queue...');
+    Logger.log(`✅ Entri giliran RPH ditemui (${status1.totalPending} menunggu)`);
+    Logger.log('Langkah 3: Memproses giliran RPH...');
   }
   processRphQueue();
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('Step 4: Verifying RPH queue processed...');
+    Logger.log('Langkah 4: Mengesahkan giliran RPH telah diproses...');
   }
   const status2 = apiGetRphQueueStatus();
 
   if (DEBUG_LOGS_ENABLED) {
     if (status2.totalPending > 0) {
-      Logger.log(`⚠️  RPH Queue still has entries (${status2.totalPending})`);
+      Logger.log(`⚠️  Giliran RPH masih mempunyai entri (${status2.totalPending})`);
     } else {
-      Logger.log('✅ RPH Queue processed successfully');
+      Logger.log('✅ Giliran RPH berjaya diproses');
     }
-    Logger.log('=== RPH Test Complete ===');
-    Logger.log('✅ RPH QUEUE SYSTEM WORKING');
+    Logger.log('=== Ujian RPH Selesai ===');
+    Logger.log('✅ SISTEM GILIRAN RPH BERFUNGSI');
   }
 
   return {
     success: true,
-    message: 'RPH queue system working correctly',
+    message: 'Sistem giliran RPH berfungsi dengan betul',
     queueKey: queueResult.queueKey,
     testWeekValue,
   };
@@ -820,7 +823,7 @@ function testRphQueueSystemComplete() {
 function validateRphContainerSync(sesi) {
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`=== Validating RPH Sheet Sesi Sync (${targetSesi}) ===`);
+    Logger.log(`=== Mengesahkan Penyegerakan RPH Sheet Sesi (${targetSesi}) ===`);
   }
 
   const containerSheet = getContainerSheetRPH(targetSesi);
@@ -837,7 +840,7 @@ function validateRphContainerSync(sesi) {
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log(`Sheet Sesi ${targetSesi} has RPH data for ${Object.keys(containerByEmail).length} teachers`);
+    Logger.log(`Sheet Sesi ${targetSesi} mempunyai data RPH bagi ${Object.keys(containerByEmail).length} guru`);
   }
 
   const gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi) || {}) : {};
@@ -883,20 +886,20 @@ function validateRphContainerSync(sesi) {
         });
       }
     } catch (e) {
-      Logger.log(`Error checking RPH for ${email}: ${e.message}`);
+      Logger.log(`Ralat menyemak RPH untuk ${email}: ${e.message}`);
     }
   });
 
   if (DEBUG_LOGS_ENABLED) {
-    Logger.log('=== RPH Sync Validation Results ===');
-    Logger.log(`Total Teachers: ${report.totalTeachers}`);
-    Logger.log(`Synced: ${report.synced}`);
-    Logger.log(`Mismatched: ${report.mismatched}`);
+    Logger.log('=== Keputusan Pengesahan Penyegerakan RPH ===');
+    Logger.log(`Jumlah Guru: ${report.totalTeachers}`);
+    Logger.log(`Disegerakkan: ${report.synced}`);
+    Logger.log(`Tidak Sepadan: ${report.mismatched}`);
 
     if (report.mismatched > 0) {
-      Logger.log('Mismatched Details:');
+      Logger.log('Butiran Tidak Sepadan:');
       report.details.forEach((d) => {
-        Logger.log(`  ${d.email}: Private=${d.privateCount}, Container=${d.containerCount}, Diff=${d.diff}`);
+        Logger.log(`  ${d.email}: Peribadi=${d.privateCount}, SheetSesi=${d.containerCount}, Beza=${d.diff}`);
       });
     }
   }

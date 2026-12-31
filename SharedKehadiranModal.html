@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <style>
   @keyframes kehadModalIn {
     from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -248,7 +251,9 @@
   ((global) => {
     const CACHE_PREFIX = 'nRPH_kehadiran_students_v1_';
     const TT_PREF_CACHE_PREFIX = 'nRPH_tt_pref_v1_';
+    const TT_PREF_KT_CACHE_PREFIX = 'nRPH_tt_pref_kt_v1_';
     const SEBAB_TH_CACHE_KEY = 'nRPH_sebab_th_list_v1';
+    const TAJUK_KT_CACHE_KEY = 'nRPH_tajuk_kt_list_v1';
     const DEFAULT_SEBAB_TH_PRESETS = [
       'Demam / Cuti Sakit',
       'Urusan Keluarga',
@@ -264,6 +269,54 @@
     const normalizeSpaceTrim = (val) => String(val || '').replace(/\s+/g, ' ').trim();
     const isJadualGantiSubjectClient = (mp) =>
       normalizeSpaceTrim(mp).toLowerCase() === 'jadual ganti';
+
+    const parseKelasTambahanMetaClient = (recOrJson) => {
+      const empty = { isKelasTambahan: false, jenis: '', tajuk: '' };
+      if (!recOrJson) return empty;
+      if (typeof recOrJson === 'object' && !Array.isArray(recOrJson)) {
+        if (recOrJson.is_kelas_tambahan === true || recOrJson.isKelasTambahan === true) {
+          const tajukDirect = normalizeSpaceTrim(
+            recOrJson.tajuk_sesi !== undefined
+              ? recOrJson.tajuk_sesi
+              : recOrJson.tajukSesi !== undefined
+                ? recOrJson.tajukSesi
+                : recOrJson.kelas_tambahan_json && recOrJson.kelas_tambahan_json.tajuk,
+          ).slice(0, 120);
+          return { isKelasTambahan: true, jenis: 'KELAS_TAMBAHAN', tajuk: tajukDirect };
+        }
+        if (recOrJson.kelas_tambahan_json) {
+          return parseKelasTambahanMetaClient(recOrJson.kelas_tambahan_json);
+        }
+        const jenisRaw = String(recOrJson.jenis || '').trim().toUpperCase();
+        if (jenisRaw === 'KELAS_TAMBAHAN') {
+          return {
+            isKelasTambahan: true,
+            jenis: 'KELAS_TAMBAHAN',
+            tajuk: normalizeSpaceTrim(recOrJson.tajuk || recOrJson.tajuk_sesi || '').slice(0, 120),
+          };
+        }
+        return empty;
+      }
+      const raw = String(recOrJson || '').trim();
+      if (!raw) return empty;
+      if (raw.toUpperCase() === 'KELAS_TAMBAHAN' || raw.toLowerCase() === 'kelas tambahan') {
+        return { isKelasTambahan: true, jenis: 'KELAS_TAMBAHAN', tajuk: '' };
+      }
+      if (raw.charAt(0) === '{') {
+        try {
+          return parseKelasTambahanMetaClient(JSON.parse(raw));
+        } catch (e) {
+          return empty;
+        }
+      }
+      return empty;
+    };
+
+    const isKelasTambahanRecordClient = (recOrJson) =>
+      parseKelasTambahanMetaClient(recOrJson).isKelasTambahan;
+
+    const getKelasTambahanTajukClient = (recOrJson) =>
+      parseKelasTambahanMetaClient(recOrJson).tajuk;
 
     const isLikelyMykadToken = (token) => {
       const clean = String(token || '').replace(/\s+/g, '').trim().toUpperCase();
@@ -379,6 +432,258 @@
       }
     };
 
+    const dedupeTajukKtListClient = (list) => {
+      const seen = {};
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((item) => {
+        const clean = normalizeSpaceTrim(item).slice(0, 120);
+        if (!clean) return;
+        const k = clean.toLowerCase();
+        if (!seen[k]) {
+          seen[k] = true;
+          out.push(clean);
+        }
+      });
+      return out.slice(0, 60);
+    };
+
+    const mergeTajukKtTextsClient = (newTexts, existingList) =>
+      dedupeTajukKtListClient([...(Array.isArray(newTexts) ? newTexts : []), ...(Array.isArray(existingList) ? existingList : [])]);
+
+    const getCachedTajukKtList = () => {
+      try {
+        const raw = localStorage.getItem(TAJUK_KT_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return null;
+        return dedupeTajukKtListClient(parsed);
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const setCachedTajukKtList = (list) => {
+      try {
+        const clean = dedupeTajukKtListClient(list);
+        localStorage.setItem(TAJUK_KT_CACHE_KEY, JSON.stringify(clean));
+        return clean;
+      } catch (e) {
+        return dedupeTajukKtListClient(list);
+      }
+    };
+
+    // Komponen kongsi input Tajuk / Catatan Sesi Kelas Tambahan berserta menu teks tersimpan (tiada cadangan lalai)
+    const TajukKtSavedInput = ({
+      value,
+      onChange,
+      savedList = [],
+      onListChange = null,
+      disabled = false,
+      placeholder = 'cth: Kem Pecutan SPM, Bengkel Kertas 2, Pemulihan...',
+      ariaLabel = 'Tajuk atau catatan sesi Kelas Tambahan',
+      maxLength = 120,
+      compact = false,
+    }) => {
+      const { useState, useEffect, useRef, useCallback } = global.React;
+      const html = global.html || global.htm.bind(global.React.createElement);
+      const [menuInfo, setMenuInfo] = useState(null);
+      const [deletingText, setDeletingText] = useState('');
+      const wrapRef = useRef(null);
+      const portalRef = useRef(null);
+
+      const safeList = dedupeTajukKtListClient(savedList);
+
+      useEffect(() => {
+        if (!menuInfo) return undefined;
+        const handleOutside = (ev) => {
+          if (portalRef.current && portalRef.current.contains(ev.target)) return;
+          if (wrapRef.current && wrapRef.current.contains(ev.target)) return;
+          setMenuInfo(null);
+        };
+        const handleKey = (ev) => {
+          if (ev.key === 'Escape') setMenuInfo(null);
+        };
+        const handleResizeOrScroll = () => setMenuInfo(null);
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('keydown', handleKey);
+        window.addEventListener('resize', handleResizeOrScroll);
+        return () => {
+          document.removeEventListener('mousedown', handleOutside);
+          document.removeEventListener('keydown', handleKey);
+          window.removeEventListener('resize', handleResizeOrScroll);
+        };
+      }, [menuInfo]);
+
+      useEffect(() => {
+        if (disabled) setMenuInfo(null);
+      }, [disabled]);
+
+      const handleToggleMenu = useCallback((ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (menuInfo) {
+          setMenuInfo(null);
+          return;
+        }
+        const wrapEl = wrapRef.current || ev.currentTarget;
+        const rect = wrapEl.getBoundingClientRect();
+        const viewportH = window.innerHeight || 720;
+        const viewportW = window.innerWidth || 1024;
+        const spaceBelow = viewportH - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const desiredH = 220;
+        const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
+        const maxHeight = Math.max(100, Math.min(desiredH, openUp ? spaceAbove : spaceBelow));
+        const width = Math.max(200, Math.min(rect.width, viewportW - 24));
+        const left = Math.max(12, Math.min(rect.left, viewportW - width - 12));
+        const top = openUp ? Math.max(12, rect.top - maxHeight - 4) : rect.bottom + 4;
+        setMenuInfo({ top, left, width, maxHeight });
+      }, [menuInfo]);
+
+      const handleDeleteItem = useCallback((ev, text) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const targetLower = normalizeSpaceTrim(text).toLowerCase();
+        if (!targetLower) return;
+        const optimistic = safeList.filter((item) => item.toLowerCase() !== targetLower);
+        setCachedTajukKtList(optimistic);
+        if (typeof onListChange === 'function') onListChange(optimistic);
+        setDeletingText(text);
+        callGasKehadiranModal('apiDeleteTeacherTajukKtItem', text)
+          .then((res) => {
+            setDeletingText('');
+            if (res?.success && Array.isArray(res.list)) {
+              const clean = setCachedTajukKtList(res.list);
+              if (typeof onListChange === 'function') onListChange(clean);
+            }
+          })
+          .catch(() => {
+            setDeletingText('');
+          });
+      }, [safeList, onListChange]);
+
+      return html`
+        <div
+          ref=${wrapRef}
+          className=${`kehad-sebab-input-wrap kehad-tajuk-kt-wrap w-full ${compact ? 'is-compact' : ''}`}
+        >
+          <input
+            type="text"
+            value=${value || ''}
+            disabled=${disabled}
+            maxLength=${maxLength}
+            placeholder=${placeholder}
+            aria-label=${ariaLabel}
+            onChange=${(e) => {
+              if (typeof onChange === 'function') onChange(e.target.value);
+            }}
+            className=${`kehad-sebab-input ${compact ? 'py-1 text-xs' : 'py-2 text-xs'}`}
+          />
+          ${!disabled && value &&
+          html`
+            <button
+              type="button"
+              title="Kosongkan tajuk sesi"
+              aria-label="Kosongkan tajuk sesi"
+              onClick=${() => {
+                if (typeof onChange === 'function') onChange('');
+              }}
+              className="kehad-sebab-clear-btn inline-flex items-center justify-center px-1.5 text-slate-400 hover:text-amber-700 transition-colors cursor-pointer shrink-0"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          `}
+          ${!disabled &&
+          html`
+            <button
+              type="button"
+              aria-expanded=${Boolean(menuInfo)}
+              aria-haspopup="listbox"
+              title="Pilih daripada tajuk sesi tersimpan"
+              aria-label="Pilih daripada tajuk sesi tersimpan"
+              onClick=${handleToggleMenu}
+              className=${`kehad-sebab-chevron-btn kehad-tajuk-kt-chevron ${menuInfo ? 'is-open' : ''}`}
+            >
+              <svg
+                className=${`w-4 h-4 transition-transform duration-150 ${menuInfo ? 'rotate-180' : ''}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          `}
+          ${menuInfo &&
+          global.ReactDOM &&
+          global.ReactDOM.createPortal(
+            html`
+              <div
+                ref=${portalRef}
+                role="listbox"
+                aria-label="Senarai tajuk sesi Kelas Tambahan tersimpan"
+                className="kehad-sebab-menu kehad-tajuk-kt-menu custom-scrollbar"
+                style=${{
+                  position: 'fixed',
+                  top: `${menuInfo.top}px`,
+                  left: `${menuInfo.left}px`,
+                  width: `${menuInfo.width}px`,
+                  maxHeight: `${menuInfo.maxHeight}px`,
+                  overflowY: 'auto',
+                  zIndex: 10095,
+                }}
+              >
+                <div className="kehad-sebab-menu-heading px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-50/90 border-b border-amber-200 flex items-center justify-between">
+                  <span>Tersimpan Saya</span>
+                  <span className="tabular-nums opacity-75">${safeList.length}</span>
+                </div>
+                ${safeList.length === 0
+                  ? html`<div className="px-3 py-3 text-[11px] font-medium text-slate-500 text-center">Belum ada tajuk tersimpan. Teks yang anda simpan akan muncul di sini.</div>`
+                  : html`
+                      <div className="divide-y divide-slate-100">
+                        ${safeList.map((txt) => html`
+                          <div key=${`tajuk-${txt}`} className="kehad-sebab-menu-item">
+                            <button
+                              type="button"
+                              onClick=${() => {
+                                if (typeof onChange === 'function') onChange(txt);
+                                setMenuInfo(null);
+                              }}
+                              className="flex-1 text-left truncate cursor-pointer py-0.5"
+                              title=${txt}
+                            >
+                              ${txt}
+                            </button>
+                            <button
+                              type="button"
+                              disabled=${deletingText === txt}
+                              onClick=${(ev) => handleDeleteItem(ev, txt)}
+                              title="Padam tajuk ini daripada senarai tersimpan saya"
+                              aria-label=${`Padam ${txt}`}
+                              className="kehad-sebab-del-btn w-5 h-5 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer shrink-0 disabled:opacity-40"
+                            >
+                              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                        `)}
+                      </div>
+                    `}
+              </div>
+            `,
+            document.body,
+          )}
+        </div>
+      `;
+    };
+
     const getTtPrefMapKey = (mp, kelas) => {
       const m = normalizeSpaceUpper(mp);
       const c = normalizeSpaceUpper(kelas);
@@ -386,16 +691,17 @@
       return `${m}||${c}`;
     };
 
-    const getTtPrefCacheKey = (sesi, mp, kelas) => {
+    const getTtPrefCacheKey = (sesi, mp, kelas, isKelasTambahan = false) => {
       const mapKey = getTtPrefMapKey(mp, kelas);
       if (!mapKey) return '';
       const s = String(sesi || 'default').trim();
-      return `${TT_PREF_CACHE_PREFIX}${s}_${mapKey}`;
+      const prefix = isKelasTambahan ? TT_PREF_KT_CACHE_PREFIX : TT_PREF_CACHE_PREFIX;
+      return `${prefix}${s}_${mapKey}`;
     };
 
-    const getCachedTtPref = (sesi, mp, kelas) => {
+    const getCachedTtPref = (sesi, mp, kelas, isKelasTambahan = false) => {
       try {
-        const key = getTtPrefCacheKey(sesi, mp, kelas);
+        const key = getTtPrefCacheKey(sesi, mp, kelas, isKelasTambahan);
         if (!key) return null;
         const raw = localStorage.getItem(key);
         if (!raw) return null;
@@ -407,9 +713,9 @@
       }
     };
 
-    const setCachedTtPref = (sesi, mp, kelas, list) => {
+    const setCachedTtPref = (sesi, mp, kelas, list, isKelasTambahan = false) => {
       try {
-        const key = getTtPrefCacheKey(sesi, mp, kelas);
+        const key = getTtPrefCacheKey(sesi, mp, kelas, isKelasTambahan);
         if (!key) return;
         const clean = Array.isArray(list) ? list.map(normalizeSpaceTrim).filter(Boolean) : [];
         if (clean.length === 0) {
@@ -603,17 +909,44 @@
       return ordered.map((item) => mapByValueUpper[item.value.toUpperCase()] || item);
     };
 
+    const extractTtMykadKeyClient = (entry) => {
+      const parsed = parseNameAndMykadClient(entry);
+      if (parsed && parsed.mykad) {
+        const digits = parsed.mykad.replace(/[^0-9]/g, '');
+        if (digits.length === 12) return digits;
+        return parsed.mykad.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+      }
+      const s = normalizeSpaceTrim(entry);
+      const digitsOnly = s.replace(/[^0-9]/g, '');
+      if (digitsOnly.length === 12 && s.length <= 16) return digitsOnly;
+      return '';
+    };
+
     const buildTtMapFromListForStudents = (prefList, students) => {
-      const validSet = new Set(
-        (Array.isArray(students) ? students : [])
-          .map((stu) => normalizeSpaceUpper(stu?.value))
-          .filter(Boolean),
-      );
+      const byMykad = new Map();
+      const byValueUpper = new Map();
+      const byNameUpper = new Map();
+      (Array.isArray(students) ? students : []).forEach((stu) => {
+        const valKey = normalizeSpaceUpper(stu?.value);
+        if (!valKey) return;
+        byValueUpper.set(valKey, valKey);
+        const mk = extractTtMykadKeyClient(stu?.mykad || stu?.value);
+        if (mk && !byMykad.has(mk)) byMykad.set(mk, valKey);
+        const nm = normalizeSpaceUpper(stu?.nama || parseNameAndMykadClient(stu?.value).nama);
+        if (nm && !byNameUpper.has(nm)) byNameUpper.set(nm, valKey);
+      });
       const nextMap = {};
       (Array.isArray(prefList) ? prefList : []).forEach((entry) => {
-        const k = normalizeSpaceUpper(entry);
-        if (k && validSet.has(k)) {
-          nextMap[k] = true;
+        const mk = extractTtMykadKeyClient(entry);
+        const valKey = normalizeSpaceUpper(entry);
+        const nm = normalizeSpaceUpper(parseNameAndMykadClient(entry).nama);
+        const targetKey =
+          (mk && byMykad.get(mk)) ||
+          (valKey && byValueUpper.get(valKey)) ||
+          (nm && byNameUpper.get(nm)) ||
+          '';
+        if (targetKey) {
+          nextMap[targetKey] = true;
         }
       });
       return nextMap;
@@ -627,7 +960,10 @@
       students: [],
       absentMap: {}, // key: value.toUpperCase() => true jika Tidak Hadir
       ttMap: {}, // key: value.toUpperCase() => true jika Tidak Terlibat
+      savedTtRefList: [], // senarai rujukan TT daripada UserProperties (TT_PREF_ untuk PdP / TT_PREF_KT_ untuk Kelas Tambahan)
+      pdpTtRefList: [], // senarai rujukan TT PdP Rasmi (untuk butang salin pantas semasa mod Kelas Tambahan)
       reasonsMap: {}, // key: reasonKey (MyKad / fallback nama) => teks sebab
+      tajukSesi: '', // Tajuk / Catatan Sesi pilihan bagi Kelas Tambahan
       autoPrefilledTtCount: 0,
       recordId: '',
       idRph: '',
@@ -639,6 +975,9 @@
           return {
             ...getInitialModalState(),
             loading: !!action.loading,
+            savedTtRefList: Array.isArray(action.savedTtRefList) ? action.savedTtRefList : [],
+            pdpTtRefList: Array.isArray(action.pdpTtRefList) ? action.pdpTtRefList : [],
+            tajukSesi: String(action.tajukSesi || '').slice(0, 120),
             recordId: action.recordId || '',
             idRph: action.idRph || '',
           };
@@ -673,10 +1012,41 @@
             absentMap,
             ttMap,
             reasonsMap,
+            tajukSesi: action.tajukSesi !== undefined ? String(action.tajukSesi || '').slice(0, 120) : state.tajukSesi,
             showSebabMode: absentCount > 0 ? state.showSebabMode : false,
             autoPrefilledTtCount: Number(action.autoPrefilledTtCount) || 0,
             recordId: action.recordId !== undefined ? action.recordId : state.recordId,
             idRph: action.idRph !== undefined ? action.idRph : state.idRph,
+          };
+        }
+        case 'SET_TAJUK_SESI':
+          return {
+            ...state,
+            tajukSesi: String(action.value || '').slice(0, 120),
+          };
+        case 'SET_SAVED_TT_REF':
+          return {
+            ...state,
+            savedTtRefList: Array.isArray(action.list) ? action.list.map(normalizeSpaceTrim).filter(Boolean) : [],
+          };
+        case 'SET_PDP_TT_REF':
+          return {
+            ...state,
+            pdpTtRefList: Array.isArray(action.list) ? action.list.map(normalizeSpaceTrim).filter(Boolean) : [],
+          };
+        case 'APPLY_SAVED_TT_REF': {
+          const nextTtMap = buildTtMapFromListForStudents(action.list, state.students);
+          const nextAbsentMap = { ...state.absentMap };
+          Object.keys(nextTtMap).forEach((k) => {
+            delete nextAbsentMap[k];
+          });
+          const absentCount = Object.keys(nextAbsentMap).length;
+          return {
+            ...state,
+            ttMap: nextTtMap,
+            absentMap: nextAbsentMap,
+            showSebabMode: absentCount > 0 ? state.showSebabMode : false,
+            autoPrefilledTtCount: 0,
           };
         }
         case 'APPLY_AUTO_TT': {
@@ -797,8 +1167,11 @@
       initialRecord = null,
       initialStudents = null,
       tidakTerlibatPrefsMap = null,
+      tidakTerlibatKtPrefsMap = null,
       sebabThList = null,
       onSebabThListChange = null,
+      tajukKtList = null,
+      onTajukKtListChange = null,
       managementUrl = '',
     }) => {
       const { useReducer, useState, useEffect, useMemo, useCallback, useRef } = global.React;
@@ -807,6 +1180,10 @@
       const [savedSebabList, setSavedSebabList] = useState(() => {
         if (Array.isArray(sebabThList)) return dedupeSebabThListClient(sebabThList);
         return getCachedSebabThList() || [];
+      });
+      const [savedTajukKtList, setSavedTajukKtList] = useState(() => {
+        if (Array.isArray(tajukKtList)) return dedupeTajukKtListClient(tajukKtList);
+        return getCachedTajukKtList() || [];
       });
       const [openMenuInfo, setOpenMenuInfo] = useState(null); // { reasonKey, top, left, width, maxHeight }
       const [deletingReasonText, setDeletingReasonText] = useState('');
@@ -819,6 +1196,13 @@
           setSavedSebabList(clean);
         }
       }, [sebabThList]);
+
+      useEffect(() => {
+        if (Array.isArray(tajukKtList)) {
+          const clean = setCachedTajukKtList(tajukKtList);
+          setSavedTajukKtList(clean);
+        }
+      }, [tajukKtList]);
 
       // Tutup menu chevron apabila modal ditutup, keluar mod Sebab, klik luar, atau tatal/ubah saiz
       useEffect(() => {
@@ -852,10 +1236,14 @@
       const className = normalizeSpaceTrim(safeContext.kelas || (initialRecord && initialRecord.kelas) || '');
       const subjectName = normalizeSpaceTrim(safeContext.mata_pelajaran || (initialRecord && initialRecord.mata_pelajaran) || '');
       const isJadualGanti = isJadualGantiSubjectClient(subjectName);
+      const ktContextMeta = parseKelasTambahanMetaClient(safeContext);
+      const ktRecordMeta = parseKelasTambahanMetaClient(initialRecord);
+      const isKelasTambahan = !isJadualGanti && Boolean(ktContextMeta.isKelasTambahan || ktRecordMeta.isKelasTambahan);
+      const initialTajukSesi = isKelasTambahan ? (ktContextMeta.tajuk || ktRecordMeta.tajuk || '') : '';
       const tarikhPdp = String(safeContext.tarikh_pdp || safeContext.tarikh || (initialRecord && initialRecord.tarikh_pdp) || '').trim();
       const masaSlot = String(safeContext.masa || (initialRecord && initialRecord.masa) || '').trim();
       const targetKehadiranId = String(safeContext.kehadiranId || (initialRecord && initialRecord.id) || '').trim();
-      const targetRphId = String(safeContext.id_rph || safeContext.rphId || (initialRecord && initialRecord.id_rph) || '').trim();
+      const targetRphId = isKelasTambahan ? '' : String(safeContext.id_rph || safeContext.rphId || (initialRecord && initialRecord.id_rph) || '').trim();
       const targetSesi = String(sesi || safeContext.sesi || '').trim();
 
       useEffect(() => {
@@ -878,15 +1266,42 @@
           })
           .catch(() => { });
 
+        if (isKelasTambahan) {
+          const cachedTajuk = Array.isArray(tajukKtList) ? dedupeTajukKtListClient(tajukKtList) : getCachedTajukKtList();
+          if (Array.isArray(cachedTajuk)) {
+            setSavedTajukKtList(cachedTajuk);
+          }
+          callGasKehadiranModal('apiGetTeacherTajukKtList')
+            .then((res) => {
+              if (!cancelled && res?.success && Array.isArray(res.list)) {
+                const clean = setCachedTajukKtList(res.list);
+                setSavedTajukKtList(clean);
+                if (typeof onTajukKtListChange === 'function') onTajukKtListChange(clean);
+              }
+            })
+            .catch(() => { });
+        }
+
         const isNewEntry = !targetKehadiranId && !initialRecord;
         const ttMapKey = getTtPrefMapKey(subjectName, className);
         const canAutoPrefillTt = isNewEntry && Boolean(ttMapKey);
+        const activePrefMap = isKelasTambahan ? tidakTerlibatKtPrefsMap : tidakTerlibatPrefsMap;
         const prefFromProp =
-          canAutoPrefillTt && tidakTerlibatPrefsMap && Array.isArray(tidakTerlibatPrefsMap[ttMapKey])
+          Boolean(ttMapKey) && activePrefMap && Array.isArray(activePrefMap[ttMapKey])
+            ? activePrefMap[ttMapKey]
+            : null;
+        const prefFromCache = Boolean(ttMapKey) && !prefFromProp ? getCachedTtPref(targetSesi, subjectName, className, isKelasTambahan) : null;
+        const immediatePrefList = prefFromProp || prefFromCache || [];
+
+        const pdpPrefFromProp =
+          isKelasTambahan && Boolean(ttMapKey) && tidakTerlibatPrefsMap && Array.isArray(tidakTerlibatPrefsMap[ttMapKey])
             ? tidakTerlibatPrefsMap[ttMapKey]
             : null;
-        const prefFromCache = canAutoPrefillTt && !prefFromProp ? getCachedTtPref(targetSesi, subjectName, className) : null;
-        const immediatePrefList = prefFromProp || prefFromCache || [];
+        const pdpPrefFromCache =
+          isKelasTambahan && Boolean(ttMapKey) && !pdpPrefFromProp
+            ? getCachedTtPref(targetSesi, subjectName, className, false)
+            : null;
+        const immediatePdpPrefList = isKelasTambahan ? (pdpPrefFromProp || pdpPrefFromCache || []) : [];
 
         const cachedList =
           Array.isArray(initialStudents) && initialStudents.length > 0
@@ -898,8 +1313,11 @@
           dispatch({
             type: 'RESET_OPEN',
             loading: false,
+            savedTtRefList: immediatePrefList,
+            pdpTtRefList: immediatePdpPrefList,
+            tajukSesi: initialTajukSesi,
             recordId: initialRecord.id || targetKehadiranId,
-            idRph: initialRecord.id_rph || targetRphId,
+            idRph: isKelasTambahan ? '' : (initialRecord.id_rph || targetRphId),
           });
           dispatch({
             type: 'HYDRATE_DATA',
@@ -907,16 +1325,23 @@
             tidakHadirList: initialRecord.tidak_hadir || [],
             tidakTerlibatList: isJadualGanti ? [] : (initialRecord.tidak_terlibat || []),
             bersebabJson: initialRecord.bersebab_json || {},
+            tajukSesi: initialTajukSesi,
             autoPrefilledTtCount: 0,
             recordId: initialRecord.id || targetKehadiranId,
-            idRph: initialRecord.id_rph || targetRphId,
+            idRph: isKelasTambahan ? '' : (initialRecord.id_rph || targetRphId),
           });
         } else if (cachedList && !targetKehadiranId) {
           const mergedImmediate = mergeRosterWithSavedRecord(cachedList, null);
-          const autoMatched = canAutoPrefillTt ? Object.keys(buildTtMapFromListForStudents(immediatePrefList, mergedImmediate)) : [];
+          const autoTtMap = canAutoPrefillTt ? buildTtMapFromListForStudents(immediatePrefList, mergedImmediate) : {};
+          const autoMatchedList = mergedImmediate
+            .filter((stu) => autoTtMap[normalizeSpaceUpper(stu.value)])
+            .map((stu) => stu.value);
           dispatch({
             type: 'RESET_OPEN',
             loading: false,
+            savedTtRefList: immediatePrefList,
+            pdpTtRefList: immediatePdpPrefList,
+            tajukSesi: initialTajukSesi,
             recordId: '',
             idRph: targetRphId,
           });
@@ -924,9 +1349,10 @@
             type: 'HYDRATE_DATA',
             students: mergedImmediate,
             tidakHadirList: [],
-            tidakTerlibatList: canAutoPrefillTt ? immediatePrefList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+            tidakTerlibatList: autoMatchedList,
             bersebabJson: {},
-            autoPrefilledTtCount: autoMatched.length,
+            tajukSesi: initialTajukSesi,
+            autoPrefilledTtCount: autoMatchedList.length,
             recordId: '',
             idRph: targetRphId,
           });
@@ -934,6 +1360,9 @@
           dispatch({
             type: 'RESET_OPEN',
             loading: true,
+            savedTtRefList: immediatePrefList,
+            pdpTtRefList: immediatePdpPrefList,
+            tajukSesi: initialTajukSesi,
             recordId: targetKehadiranId,
             idRph: targetRphId,
           });
@@ -974,48 +1403,75 @@
             if (!cancelled) {
               const finalStudents = mergeRosterWithSavedRecord(fetchedStudents, fetchedRecord);
               if (fetchedRecord) {
+                const fetchedTajuk = isKelasTambahan
+                  ? (getKelasTambahanTajukClient(fetchedRecord) || initialTajukSesi)
+                  : '';
                 dispatch({
                   type: 'HYDRATE_DATA',
                   students: finalStudents,
                   tidakHadirList: fetchedRecord.tidak_hadir || [],
                   tidakTerlibatList: isJadualGanti ? [] : (fetchedRecord.tidak_terlibat || []),
                   bersebabJson: fetchedRecord.bersebab_json || {},
+                  tajukSesi: fetchedTajuk,
                   autoPrefilledTtCount: 0,
                   recordId: fetchedRecord.id || targetKehadiranId,
-                  idRph: fetchedRecord.id_rph || targetRphId,
+                  idRph: isKelasTambahan ? '' : (fetchedRecord.id_rph || targetRphId),
                 });
               } else {
                 const autoList = canAutoPrefillTt ? immediatePrefList : [];
-                const autoMatched = canAutoPrefillTt ? Object.keys(buildTtMapFromListForStudents(autoList, finalStudents)) : [];
+                const autoTtMap = canAutoPrefillTt ? buildTtMapFromListForStudents(autoList, finalStudents) : {};
+                const autoMatchedList = finalStudents
+                  .filter((stu) => autoTtMap[normalizeSpaceUpper(stu.value)])
+                  .map((stu) => stu.value);
                 if (!userTouchedTtRef.current) {
                   dispatch({
                     type: 'HYDRATE_DATA',
                     students: finalStudents,
                     tidakHadirList: [],
-                    tidakTerlibatList: canAutoPrefillTt ? autoList.filter((e) => autoMatched.includes(normalizeSpaceUpper(e))) : [],
+                    tidakTerlibatList: autoMatchedList,
                     bersebabJson: {},
-                    autoPrefilledTtCount: autoMatched.length,
+                    tajukSesi: initialTajukSesi,
+                    autoPrefilledTtCount: autoMatchedList.length,
                     recordId: '',
                     idRph: targetRphId,
                   });
                 }
+              }
 
-                // Segerak memori rasmi daripada UserProperties pelayan (untuk merentas peranti)
-                if (canAutoPrefillTt) {
+              // Segerak memori rasmi daripada UserProperties pelayan (diasingkan antara PdP Rasmi & Kelas Tambahan)
+              if (Boolean(ttMapKey)) {
+                try {
+                  const prefRes = await callGasKehadiranModal(
+                    'apiGetTeacherTidakTerlibatPref',
+                    subjectName,
+                    className,
+                    targetSesi,
+                    isKelasTambahan,
+                  );
+                  if (!cancelled && prefRes?.success && Array.isArray(prefRes.students)) {
+                    setCachedTtPref(targetSesi, subjectName, className, prefRes.students, isKelasTambahan);
+                    dispatch({ type: 'SET_SAVED_TT_REF', list: prefRes.students });
+                    if (canAutoPrefillTt && !fetchedRecord && !userTouchedTtRef.current) {
+                      dispatch({ type: 'APPLY_AUTO_TT', list: prefRes.students });
+                    }
+                  }
+                } catch (prefErr) { }
+
+                // Untuk Kelas Tambahan, muatkan juga rujukan TT PdP Rasmi bagi butang salin pantas 1-klik
+                if (isKelasTambahan) {
                   try {
-                    const prefRes = await callGasKehadiranModal(
+                    const pdpPrefRes = await callGasKehadiranModal(
                       'apiGetTeacherTidakTerlibatPref',
                       subjectName,
                       className,
                       targetSesi,
+                      false,
                     );
-                    if (!cancelled && prefRes?.success && Array.isArray(prefRes.students)) {
-                      setCachedTtPref(targetSesi, subjectName, className, prefRes.students);
-                      if (!userTouchedTtRef.current) {
-                        dispatch({ type: 'APPLY_AUTO_TT', list: prefRes.students });
-                      }
+                    if (!cancelled && pdpPrefRes?.success && Array.isArray(pdpPrefRes.students)) {
+                      setCachedTtPref(targetSesi, subjectName, className, pdpPrefRes.students, false);
+                      dispatch({ type: 'SET_PDP_TT_REF', list: pdpPrefRes.students });
                     }
-                  } catch (prefErr) { }
+                  } catch (pdpPrefErr) { }
                 }
               }
             }
@@ -1038,7 +1494,7 @@
         return () => {
           cancelled = true;
         };
-      }, [isOpen, className, subjectName, targetKehadiranId, targetRphId, targetSesi]);
+      }, [isOpen, className, subjectName, isKelasTambahan, initialTajukSesi, targetKehadiranId, targetRphId, targetSesi]);
 
       const genderGroups = useMemo(() => {
         const isTtTab = state.activeTab === 'tidak_terlibat';
@@ -1183,6 +1639,42 @@
         [isArchived, state.activeTab],
       );
 
+      const matchedSavedTtRefMap = useMemo(() => {
+        if (isJadualGanti) return {};
+        return buildTtMapFromListForStudents(state.savedTtRefList || [], state.students);
+      }, [isJadualGanti, state.savedTtRefList, state.students]);
+
+      const matchedSavedTtRefCount = useMemo(
+        () => Object.keys(matchedSavedTtRefMap).length,
+        [matchedSavedTtRefMap],
+      );
+
+      const ttRefDiffers = useMemo(() => {
+        if (isJadualGanti || matchedSavedTtRefCount === 0) return false;
+        const curKeys = Object.keys(state.ttMap || {}).filter((k) => state.ttMap[k]);
+        const refKeys = Object.keys(matchedSavedTtRefMap);
+        if (curKeys.length !== refKeys.length) return true;
+        return refKeys.some((k) => !state.ttMap[k]);
+      }, [isJadualGanti, matchedSavedTtRefCount, matchedSavedTtRefMap, state.ttMap]);
+
+      const matchedPdpTtRefMap = useMemo(() => {
+        if (!isKelasTambahan || isJadualGanti) return {};
+        return buildTtMapFromListForStudents(state.pdpTtRefList || [], state.students);
+      }, [isKelasTambahan, isJadualGanti, state.pdpTtRefList, state.students]);
+
+      const matchedPdpTtRefCount = useMemo(
+        () => Object.keys(matchedPdpTtRefMap).length,
+        [matchedPdpTtRefMap],
+      );
+
+      const pdpTtRefDiffers = useMemo(() => {
+        if (!isKelasTambahan || isJadualGanti || matchedPdpTtRefCount === 0) return false;
+        const curKeys = Object.keys(state.ttMap || {}).filter((k) => state.ttMap[k]);
+        const refKeys = Object.keys(matchedPdpTtRefMap);
+        if (curKeys.length !== refKeys.length) return true;
+        return refKeys.some((k) => !state.ttMap[k]);
+      }, [isKelasTambahan, isJadualGanti, matchedPdpTtRefCount, matchedPdpTtRefMap, state.ttMap]);
+
       const handleSaveClick = useCallback(() => {
         if (isArchived || state.loading) return;
         const hadirArr = [];
@@ -1209,9 +1701,12 @@
           return;
         }
 
-        // Kemas kini cache tempatan kongsi (kecuali Jadual Ganti) supaya pembukaan modal seterusnya pantas
-        if (!isJadualGanti) {
-          setCachedTtPref(targetSesi, subjectName, className, tidakTerlibatArr);
+        const isExistingRec = Boolean(state.recordId || targetKehadiranId);
+        const shouldUpdateTtPref = !isJadualGanti && (!isExistingRec || userTouchedTtRef.current);
+
+        // Kemas kini cache tempatan secara berasingan bagi PdP Rasmi vs Kelas Tambahan
+        if (shouldUpdateTtPref) {
+          setCachedTtPref(targetSesi, subjectName, className, tidakTerlibatArr, isKelasTambahan);
         }
 
         // Kemas kini cache tempatan teks sebab tidak hadir guru
@@ -1222,9 +1717,19 @@
           if (typeof onSebabThListChange === 'function') onSebabThListChange(mergedList);
         }
 
+        const cleanTajukSesi = isKelasTambahan ? normalizeSpaceTrim(state.tajukSesi).slice(0, 120) : '';
+        if (isKelasTambahan && cleanTajukSesi) {
+          const mergedTajuk = setCachedTajukKtList(mergeTajukKtTextsClient([cleanTajukSesi], savedTajukKtList));
+          setSavedTajukKtList(mergedTajuk);
+          if (typeof onTajukKtListChange === 'function') onTajukKtListChange(mergedTajuk);
+        }
+        const ktJsonObj = isKelasTambahan
+          ? (cleanTajukSesi ? { jenis: 'KELAS_TAMBAHAN', tajuk: cleanTajukSesi } : { jenis: 'KELAS_TAMBAHAN' })
+          : null;
+
         const payload = {
           id: state.recordId || targetKehadiranId || '',
-          id_rph: state.idRph || targetRphId || '',
+          id_rph: isKelasTambahan ? '' : (state.idRph || targetRphId || ''),
           tarikh_pdp: tarikhPdp,
           masa: masaSlot,
           mata_pelajaran: subjectName,
@@ -1232,7 +1737,11 @@
           hadir: hadirArr,
           tidak_hadir: tidakHadirArr,
           tidak_terlibat: tidakTerlibatArr,
+          updateTtPref: shouldUpdateTtPref,
           bersebab_json: bersebabObj,
+          is_kelas_tambahan: isKelasTambahan,
+          tajuk_sesi: cleanTajukSesi,
+          kelas_tambahan_json: ktJsonObj,
           jumlah_hadir: hadirArr.length,
           jumlah_tidak_hadir: tidakHadirArr.length,
           sesi: targetSesi,
@@ -1251,16 +1760,20 @@
         state.absentMap,
         state.ttMap,
         state.reasonsMap,
+        state.tajukSesi,
         state.recordId,
         state.idRph,
         savedSebabList,
         onSebabThListChange,
+        savedTajukKtList,
+        onTajukKtListChange,
         targetKehadiranId,
         targetRphId,
         tarikhPdp,
         masaSlot,
         subjectName,
         isJadualGanti,
+        isKelasTambahan,
         className,
         targetSesi,
         onSaved,
@@ -1273,7 +1786,11 @@
       const formattedTarikhHeader = (() => {
         const raw = String(tarikhPdp || '').trim();
         const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        return m ? `${m[3]}/${m[2]}/${m[1]}` : raw;
+        if (!m) return raw;
+        const bulanPendek = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+        const blnIdx = parseInt(m[2], 10) - 1;
+        const hariNum = parseInt(m[3], 10);
+        return bulanPendek[blnIdx] ? `${hariNum} ${bulanPendek[blnIdx]}` : `${m[3]}/${m[2]}`;
       })();
       const resolvedManageHref =
         managementUrl ||
@@ -1303,18 +1820,25 @@
                 <h2 id="kehad-modal-title" className="text-sm sm:text-base font-extrabold text-slate-800 truncate tracking-tight">
                   ${`Rekod Kehadiran ${className || 'Kelas'}`}
                 </h2>
+                ${isKelasTambahan &&
+                html`
+                  <span className="kehad-kt-badge px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-400 shrink-0 whitespace-nowrap" title="Kelas Tambahan">
+                    <span className="sm:hidden">KT</span>
+                    <span className="hidden sm:inline">Kelas Tambahan</span>
+                  </span>
+                `}
                 ${isArchived &&
                 html`<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border-2 border-amber-400 shrink-0">Arkib</span>`}
               </div>
 
-              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end shrink-0">
+              <div className="flex items-center flex-nowrap gap-1 sm:gap-2 w-full sm:w-auto justify-start sm:justify-end shrink-0 overflow-x-auto">
                 ${formattedTarikhHeader &&
                 html`
                   <span
-                    className="badge-tarikh font-black text-white bg-pink-500 px-2 py-0.5 rounded shadow-sm inline-flex items-center gap-1 text-xs shrink-0"
+                    className="badge-tarikh font-black text-white bg-pink-500 px-1.5 sm:px-2 py-0.5 rounded shadow-sm inline-flex items-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0"
                     title="Tarikh PdP"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="11" height="11" className="sm:w-3 sm:h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                       <line x1="16" y1="2" x2="16" y2="6"></line>
                       <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -1323,19 +1847,19 @@
                     <span>${formattedTarikhHeader}</span>
                   </span>
                 `}
-                <span className="kehad-stat-pill kehad-stat-hadir inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border-2 border-emerald-400 shadow-xs">
+                <span className="kehad-stat-pill kehad-stat-hadir inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-xs font-extrabold bg-emerald-50 text-emerald-700 border sm:border-2 border-emerald-400 shadow-xs whitespace-nowrap shrink-0">
                   H: <span className="tabular-nums">${counts.hadir}</span>
                 </span>
-                <span className="kehad-stat-pill kehad-stat-th inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border-2 border-rose-400 shadow-xs">
+                <span className="kehad-stat-pill kehad-stat-th inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-xs font-extrabold bg-rose-50 text-rose-700 border sm:border-2 border-rose-400 shadow-xs whitespace-nowrap shrink-0">
                   TH: <span className="tabular-nums">${counts.tidakHadir}</span>
                 </span>
-                <span className="kehad-stat-pill kehad-stat-j inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 border-2 border-slate-400 shadow-xs" title="Jumlah murid terlibat (H + TH)">
+                <span className="kehad-stat-pill kehad-stat-j inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-xs font-extrabold bg-slate-100 text-slate-700 border sm:border-2 border-slate-400 shadow-xs whitespace-nowrap shrink-0" title="Jumlah murid terlibat (H + TH)">
                   J: <span className="tabular-nums">${counts.jumlah}</span>
                 </span>
                 ${!isJadualGanti && counts.tidakTerlibat > 0 &&
                 html`
                   <span
-                    className="kehad-stat-pill kehad-stat-tt inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-50 text-blue-700 border-2 border-blue-400 shadow-xs"
+                    className="kehad-stat-pill kehad-stat-tt inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10.5px] sm:text-xs font-extrabold bg-blue-50 text-blue-700 border sm:border-2 border-blue-400 shadow-xs whitespace-nowrap shrink-0"
                     title="Bilangan murid Tidak Terlibat (dikecualikan daripada mata pelajaran ini)"
                   >
                     TT: <span className="tabular-nums">${counts.tidakTerlibat}</span>
@@ -1344,30 +1868,62 @@
               </div>
             </div>
 
+            <!-- Bar Tajuk / Catatan Sesi Khusus Kelas Tambahan (Boleh Disunting) -->
+            ${isKelasTambahan && (!isArchived || state.tajukSesi) &&
+            html`
+              <div className="kehad-kt-tajuk-bar px-3 sm:px-5 py-2 border-b border-amber-200/90 bg-amber-50/75 flex flex-wrap items-center gap-2 shrink-0">
+                <span className="text-[11px] font-extrabold text-amber-900 whitespace-nowrap shrink-0">
+                  ${`${subjectName || 'Kelas Tambahan'}${masaSlot ? ` • ${masaSlot}` : ''}`}
+                </span>
+                <div className="flex-1 min-w-[200px]">
+                  ${isArchived
+                    ? html`<span className="text-xs font-bold text-amber-950">${`Tajuk Sesi: ${state.tajukSesi}`}</span>`
+                    : html`
+                        <${TajukKtSavedInput}
+                          value=${state.tajukSesi}
+                          onChange=${(val) => dispatch({ type: 'SET_TAJUK_SESI', value: val })}
+                          savedList=${savedTajukKtList}
+                          onListChange=${(nextList) => {
+                            const clean = setCachedTajukKtList(nextList);
+                            setSavedTajukKtList(clean);
+                            if (typeof onTajukKtListChange === 'function') onTajukKtListChange(clean);
+                          }}
+                          placeholder="Tajuk / Catatan Sesi (pilihan), cth: Kem Pecutan SPM, Bengkel Kertas 2..."
+                          ariaLabel="Tajuk atau catatan sesi Kelas Tambahan"
+                          maxLength="120"
+                          compact=${true}
+                        />
+                      `}
+                </div>
+              </div>
+            `}
+
             <!-- 2. Tab Modal (2 Tab untuk Jadual Ganti, 3 Tab termasuk Tidak Terlibat untuk subjek biasa) -->
             <div className=${`kehad-tabs-bar px-3 sm:px-5 pt-2.5 pb-2 border-b border-slate-200 bg-slate-50/80 grid gap-1.5 sm:gap-2 shrink-0 ${isJadualGanti ? 'grid-cols-2' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick=${() => dispatch({ type: 'SET_TAB', tab: 'tidak_hadir' })}
-                className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
+                className=${`kehad-tab-btn px-1 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
                   state.activeTab === 'tidak_hadir'
                     ? 'kehad-tab-absent-active bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white border-rose-600 hover:border-rose-700 shadow-sm'
                     : 'kehad-tab-inactive kehad-tab-absent-inactive bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border-slate-200 hover:border-rose-300'
                 }`}
               >
-                <span className="truncate">${`Tanda Tidak Hadir (${counts.tidakHadir})`}</span>
+                <span className="sm:hidden truncate">${`Tidak Hadir (${counts.tidakHadir})`}</span>
+                <span className="hidden sm:inline truncate">${`Tanda Tidak Hadir (${counts.tidakHadir})`}</span>
               </button>
 
               <button
                 type="button"
                 onClick=${() => dispatch({ type: 'SET_TAB', tab: 'hadir' })}
-                className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
+                className=${`kehad-tab-btn px-1 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
                   state.activeTab === 'hadir'
                     ? 'kehad-tab-present-active bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white border-emerald-600 hover:border-emerald-700 shadow-sm'
                     : 'kehad-tab-inactive kehad-tab-present-inactive bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200 hover:border-emerald-300'
                 }`}
               >
-                <span className="truncate">${`Tanda Hadir (${counts.hadir})`}</span>
+                <span className="sm:hidden truncate">${`Hadir (${counts.hadir})`}</span>
+                <span className="hidden sm:inline truncate">${`Tanda Hadir (${counts.hadir})`}</span>
               </button>
 
               ${!isJadualGanti &&
@@ -1376,16 +1932,59 @@
                   type="button"
                   onClick=${() => dispatch({ type: 'SET_TAB', tab: 'tidak_terlibat' })}
                   title="Murid yang tidak mengambil mata pelajaran ini (elektif / pilihan)"
-                  className=${`kehad-tab-btn px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
+                  className=${`kehad-tab-btn px-1 sm:px-3 py-2 rounded-xl text-[10px] sm:text-sm font-bold border transition-all duration-150 cursor-pointer flex items-center justify-center gap-1 ${
                     state.activeTab === 'tidak_terlibat'
                       ? 'kehad-tab-tt-active bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 text-white border-blue-600 hover:border-blue-700 shadow-sm'
                       : 'kehad-tab-inactive kehad-tab-tt-inactive bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-700 border-slate-200 hover:border-blue-300'
                   }`}
                 >
                   <span className="truncate">${`Tidak Terlibat (${counts.tidakTerlibat})`}</span>
+                  ${!isArchived && ttRefDiffers &&
+                  html`<span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title=${`Rujukan TT tersimpan (${matchedSavedTtRefCount} murid) berbeza daripada rekod ini`}></span>`}
                 </button>
               `}
             </div>
+
+            ${!isJadualGanti && !isArchived && state.activeTab === 'tidak_terlibat' && (isKelasTambahan || ttRefDiffers) &&
+            html`
+              <div className="kehad-tt-ref-banner px-3 sm:px-5 py-1.5 border-b border-blue-200 bg-blue-50/90 text-blue-900 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span>
+                  ${isKelasTambahan
+                    ? 'Memori Tidak Terlibat Kelas Tambahan diasingkan secara automatik dan tidak menimpa PdP Rasmi atau PBD.'
+                    : html`Rujukan TT tersimpan bagi subjek & kelas ini mempunyai <strong>${matchedSavedTtRefCount} murid</strong> (dikongsi bersama PBD).`}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  ${isKelasTambahan && pdpTtRefDiffers &&
+                  html`
+                    <button
+                      type="button"
+                      onClick=${() => {
+                        userTouchedTtRef.current = true;
+                        dispatch({ type: 'APPLY_SAVED_TT_REF', list: state.pdpTtRefList });
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer shrink-0"
+                    >
+                      ${`Guna Senarai TT PdP Rasmi (${matchedPdpTtRefCount} murid)`}
+                    </button>
+                  `}
+                  ${ttRefDiffers &&
+                  html`
+                    <button
+                      type="button"
+                      onClick=${() => {
+                        userTouchedTtRef.current = true;
+                        dispatch({ type: 'APPLY_SAVED_TT_REF', list: state.savedTtRefList });
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer shrink-0"
+                    >
+                      ${isKelasTambahan
+                        ? `Guna Rujukan TT KT (${matchedSavedTtRefCount} murid)`
+                        : `Guna Rujukan TT (${matchedSavedTtRefCount} murid)`}
+                    </button>
+                  `}
+                </div>
+              </div>
+            `}
 
             <!-- 3. Satu Panel Utama dengan Satu Scrollbar Menegak Bersaiz Standard Sahaja -->
             <div
@@ -1448,7 +2047,7 @@
                             </svg>
                           </span>
                           <span className="text-xs font-extrabold text-amber-900">
-                            ${`Sebab Ketidakhadiran (${absentStudentsList.length} Murid)`}
+                            ${`Sebab TH (${absentStudentsList.length} Murid)`}
                           </span>
                           <span className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-white/90 text-amber-800 border border-amber-300 tabular-nums">
                             ${`${filledReasonCount}/${absentStudentsList.length} diisi`}
@@ -1457,12 +2056,14 @@
                         <button
                           type="button"
                           onClick=${() => dispatch({ type: 'TOGGLE_SEBAB_MODE', value: false })}
-                          className="kehad-sebab-back-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 transition-colors cursor-pointer"
+                          title="Kembali ke Senarai Murid"
+                          aria-label="Kembali ke Senarai Murid"
+                          className="kehad-sebab-back-btn inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 transition-colors cursor-pointer"
                         >
                           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M15 18l-6-6 6-6" />
                           </svg>
-                          <span>Senarai Murid</span>
+                          <span className="hidden sm:inline">Senarai Murid</span>
                         </button>
                       </div>
 
@@ -1653,7 +2254,7 @@
                                     className=${`kehad-student-pill ${pillThemeClass}`}
                                   >
                                     <span
-                                      className=${`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                                      className=${`hidden sm:flex w-5 h-5 rounded-md items-center justify-center shrink-0 border transition-colors ${
                                         isTtTab
                                           ? isSelectedInTab
                                             ? 'bg-blue-600 border-blue-600 text-white'
@@ -1908,6 +2509,9 @@
       normalizeSpaceUpper,
       normalizeSpaceTrim,
       isJadualGantiSubjectClient,
+      parseKelasTambahanMetaClient,
+      isKelasTambahanRecordClient,
+      getKelasTambahanTajukClient,
       isLikelyMykadToken,
       normalizeReasonKeyClient,
       extractStudentReasonKey,
@@ -1918,6 +2522,11 @@
       mergeSebabThTextsClient,
       getCachedSebabThList,
       setCachedSebabThList,
+      dedupeTajukKtListClient,
+      mergeTajukKtTextsClient,
+      getCachedTajukKtList,
+      setCachedTajukKtList,
+      TajukKtSavedInput,
       getTtPrefMapKey,
       getCachedTtPref,
       setCachedTtPref,

@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html lang="ms">
 
@@ -1937,6 +1940,7 @@
             showImmediateLoading({
               title: '<span style="font-size: 0.78em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">Profil Guru...</span>',
               html: 'Menyemak maklumat akaun anda...',
+              delayMs: 400,
               timeoutMs: 30000,
               onTimeout: () => {
                 if (isMountedRef.current) {
@@ -2085,11 +2089,13 @@
           }, [formData.id_foto]);
 
           const handleFieldChange = (field, value) => {
+            if (userData?.aktif === false) return;
             dirtyFieldsRef.current.add(field);
             dispatch({ type: 'UPDATE_FORM_FIELD', field, value });
           };
 
           const handleSelectTheme = (nextKey) => {
+            if (userData?.aktif === false) return;
             const normalized = normalizeThemeUI(nextKey);
             const prevTheme = normalizeThemeUI(formData.tema_ui);
             if (normalized === prevTheme && themeSaveStatus !== 'error') {
@@ -2147,7 +2153,7 @@
           };
 
           const handleSaveIdentity = () => {
-            if (isSaving || isLoading || !userData?.authorized || !hasUnsavedChanges) return;
+            if (userData?.aktif === false || isSaving || isLoading || !userData?.authorized || !hasUnsavedChanges) return;
             const payloadToSave = {
               panggilan: String(formData.panggilan ?? '').trim(),
               jawatan: String(formData.jawatan ?? '').trim(),
@@ -2872,6 +2878,17 @@
                   </p>
                 </div>
 
+                <!-- Notis Mod Baca Sahaja bagi Akaun Tidak Aktif -->
+                ${!isActiveAccount && html`
+                  <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3.5 text-amber-900 flex items-start gap-3 shadow-sm" role="status">
+                    <span className="mt-0.5 flex-shrink-0 text-amber-600"><${IconLock} size=${18} /></span>
+                    <div className="text-xs sm:text-[13px] leading-relaxed">
+                      <p className="font-extrabold">Akaun Tidak Aktif — Mod Baca Sahaja</p>
+                      <p className="mt-0.5 opacity-90">Akaun anda sedang berstatus tidak aktif. Suntingan profil, pertukaran foto, dan tetapan tema dikunci. Sila hubungi pentadbir sekolah jika akaun perlu diaktifkan semula.</p>
+                    </div>
+                  </div>
+                `}
+
                 <!-- 2-Column Executive Layout -->
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   <!-- LAJUR KIRI: Kad Identiti Digital Guru -->
@@ -2911,15 +2928,17 @@
                               <span className="profil-avatar-monogram" aria-label=${`Monogram ${teacherInitials}`}>${teacherInitials}</span>
                             `}
                           </div>
-                          <button
-                            type="button"
-                            onClick=${handleOpenPhotoModal}
-                            className="profil-avatar-edit-btn"
-                            title="Tukar Foto Profil"
-                            aria-label="Tukar Foto Profil"
-                          >
-                            <${IconCamera} size=${15} />
-                          </button>
+                          ${isActiveAccount && html`
+                            <button
+                              type="button"
+                              onClick=${handleOpenPhotoModal}
+                              className="profil-avatar-edit-btn"
+                              title="Tukar Foto Profil"
+                              aria-label="Tukar Foto Profil"
+                            >
+                              <${IconCamera} size=${15} />
+                            </button>
+                          `}
                         </div>
 
                         <!-- Nama, Jawatan & Emel (Tiada Ulangan di Borang Kanan) -->
@@ -3024,9 +3043,10 @@
                             name="panggilan"
                             value=${formData.panggilan}
                             onChange=${(e) => handleFieldChange('panggilan', e.target.value)}
+                            disabled=${!isActiveAccount}
                             placeholder="Taip panggilan pilihan anda, cth. Ustaz atau Cikgu"
                             maxLength="60"
-                            className="profil-input"
+                            className="profil-input disabled:opacity-60 disabled:cursor-not-allowed"
                           />
                           <div className="flex flex-wrap gap-2 mt-2.5" role="group" aria-label="Cadangan panggilan pantas">
                             ${PANGGILAN_PRESETS.map((preset) => {
@@ -3035,9 +3055,10 @@
                                 <button
                                   key=${preset}
                                   type="button"
+                                  disabled=${!isActiveAccount}
                                   aria-pressed=${isSelected}
                                   onClick=${() => handleFieldChange('panggilan', preset)}
-                                  className=${`profil-chip ${isSelected ? 'is-selected' : ''}`}
+                                  className=${`profil-chip disabled:opacity-50 disabled:cursor-not-allowed ${isSelected ? 'is-selected' : ''}`}
                                 >
                                   ${isSelected && html`<${IconCheck} size=${11} />`}
                                   <span>${preset}</span>
@@ -3056,9 +3077,10 @@
                             name="jawatan"
                             value=${formData.jawatan}
                             onChange=${(e) => handleFieldChange('jawatan', e.target.value)}
+                            disabled=${!isActiveAccount}
                             placeholder="Taip jawatan rasmi anda di sekolah"
                             maxLength="100"
-                            className="profil-input"
+                            className="profil-input disabled:opacity-60 disabled:cursor-not-allowed"
                           />
                           <div className="flex flex-wrap gap-2 mt-2.5" role="group" aria-label="Cadangan jawatan pantas">
                             ${JAWATAN_PRESETS.map((preset) => {
@@ -3067,9 +3089,10 @@
                                 <button
                                   key=${preset}
                                   type="button"
+                                  disabled=${!isActiveAccount}
                                   aria-pressed=${isSelected}
                                   onClick=${() => handleFieldChange('jawatan', preset)}
-                                  className=${`profil-chip ${isSelected ? 'is-selected' : ''}`}
+                                  className=${`profil-chip disabled:opacity-50 disabled:cursor-not-allowed ${isSelected ? 'is-selected' : ''}`}
                                 >
                                   ${isSelected && html`<${IconCheck} size=${11} />`}
                                   <span>${preset}</span>
@@ -3088,9 +3111,10 @@
                             name="sapaan"
                             value=${formData.sapaan}
                             onChange=${(e) => handleFieldChange('sapaan', e.target.value)}
+                            disabled=${!isActiveAccount}
                             placeholder="Taip ucapan sapaan pilihan anda"
                             maxLength="80"
-                            className="profil-input"
+                            className="profil-input disabled:opacity-60 disabled:cursor-not-allowed"
                           />
                           <div className="flex flex-wrap gap-2 mt-2.5" role="group" aria-label="Cadangan sapaan pantas">
                             ${SAPAAN_PRESETS.map((preset) => {
@@ -3099,9 +3123,10 @@
                                 <button
                                   key=${preset}
                                   type="button"
+                                  disabled=${!isActiveAccount}
                                   aria-pressed=${isSelected}
                                   onClick=${() => handleFieldChange('sapaan', preset)}
-                                  className=${`profil-chip ${isSelected ? 'is-selected' : ''}`}
+                                  className=${`profil-chip disabled:opacity-50 disabled:cursor-not-allowed ${isSelected ? 'is-selected' : ''}`}
                                 >
                                   ${isSelected && html`<${IconCheck} size=${11} />`}
                                   <span>${preset}</span>
@@ -3150,12 +3175,13 @@
                 const isSelected = formData.tema_ui === mode.key;
                 const isLight = mode.key === 'cerah';
                 return html`
-                              <label key=${mode.key} className=${`profil-theme-card ${isSelected ? 'is-selected' : ''}`}>
+                              <label key=${mode.key} className=${`profil-theme-card ${!isActiveAccount ? 'opacity-60 pointer-events-none' : ''} ${isSelected ? 'is-selected' : ''}`}>
                                 <input
                                   type="radio"
                                   name="tema_ui"
                                   value=${mode.key}
                                   checked=${isSelected}
+                                  disabled=${!isActiveAccount}
                                   onChange=${() => handleSelectTheme(mode.key)}
                                   className="sr-only"
                                 />
@@ -3355,8 +3381,8 @@
                 </div>
               </footer>
 
-              <!-- Bar Simpanan Terapung (muncul hanya jika Panggilan/Jawatan/Sapaan berubah) -->
-              ${hasUnsavedChanges && html`
+              <!-- Bar Simpanan Terapung (muncul hanya jika Panggilan/Jawatan/Sapaan berubah & akaun aktif) -->
+              ${isActiveAccount && hasUnsavedChanges && html`
                 <div className="profil-save-bar" role="region" aria-label="Tindakan simpan perubahan profil">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0" aria-hidden="true"></span>

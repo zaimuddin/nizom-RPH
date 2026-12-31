@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk Modul nizom Rekod Murid (nRPH_RekodMurid.html)
  * Sumber utama data ialah Sheet Sesi (KehadiranMurid, PBD, QueueEmelLaporan)
@@ -41,11 +44,16 @@ function requireRekodMuridUser_(actorOverride) {
 }
 
 function rmNormalizeSpaces_(val) {
-  return String(val ?? '').replace(/\s+/g, ' ').trim();
+  return String(val ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function rmNormalizeMykad_(val) {
-  return String(val ?? '').replace(/[\s-]+/g, '').trim().toUpperCase();
+  return String(val ?? '')
+    .replace(/[\s-]+/g, '')
+    .trim()
+    .toUpperCase();
 }
 
 function rmHashMykad_(mykad) {
@@ -53,7 +61,7 @@ function rmHashMykad_(mykad) {
   if (!clean) return '';
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, `nRPH_MK_${clean}`, Utilities.Charset.UTF_8);
   return bytes
-    .map((b) => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
+    .map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
     .join('')
     .slice(0, 16);
 }
@@ -148,20 +156,22 @@ function rmBuildTeacherNameMap_() {
     if (shGuru && shGuru.getLastRow() > 1) {
       const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
       for (let i = 0; i < rows.length; i++) {
-        const em = String(rows[i][0] || '').trim().toLowerCase();
+        const em = String(rows[i][0] || '')
+          .trim()
+          .toLowerCase();
         const nm = rmNormalizeSpaces_(rows[i][1]);
         if (em) map[em] = nm || em;
       }
     }
   } catch (err) {
-    Logger.log(`rmBuildTeacherNameMap_ warning: ${err}`);
+    Logger.log(`rmBuildTeacherNameMap_ amaran: ${err}`);
   }
   return map;
 }
 
 function rmBuildSessionMonths_(startYmd, endYmd, targetSesi) {
   const months = [];
-  const parseYm = (ymd) => {
+  const parseYm = ymd => {
     const m = String(ymd || '').match(/^(\d{4})-(\d{2})/);
     if (!m) return null;
     return { y: parseInt(m[1], 10), m: parseInt(m[2], 10) };
@@ -234,7 +244,7 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
           return parsed;
         }
       }
-    } catch (cErr) { }
+    } catch (cErr) {}
   }
 
   const sesiInfo = getSessionInfo(targetSesi, false) || {};
@@ -244,17 +254,17 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
   let senaraiMinggu = [];
   try {
     const rawWeeks =
-      typeof getCalendarWeeksForSession_ === 'function'
-        ? getCalendarWeeksForSession_(targetSesi)
-        : sessionCacheGet_(
-            CACHE_KEY_CALENDAR_WEEKS,
-            targetSesi,
-            true,
-            () => generateCalendarWeeks(true, targetSesi),
-            CACHE_TTL_SECONDS,
-          );
+      typeof getCalendarWeeksForSession_ === 'function' ?
+        getCalendarWeeksForSession_(targetSesi)
+      : sessionCacheGet_(
+          CACHE_KEY_CALENDAR_WEEKS,
+          targetSesi,
+          true,
+          () => generateCalendarWeeks(true, targetSesi),
+          CACHE_TTL_SECONDS,
+        );
     if (Array.isArray(rawWeeks)) {
-      senaraiMinggu = rawWeeks.map((w) => ({
+      senaraiMinggu = rawWeeks.map(w => ({
         value: String(w.value || w.weekValue || ''),
         label: String(w.label || w.text || w.value || ''),
         weekNum: w.weekNum || null,
@@ -263,7 +273,7 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
       }));
     }
   } catch (wErr) {
-    Logger.log(`getRekodMuridBootstrapAsOwner_ weeks warning: ${wErr}`);
+    Logger.log(`getRekodMuridBootstrapAsOwner_ amaran minggu: ${wErr}`);
   }
 
   const senaraiBulan = rmBuildSessionMonths_(
@@ -299,7 +309,7 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
   };
 
   if (ssMurid) {
-    // 2a. Baca tabsheet Murid (aktif & tidak aktif)
+    // 2a. Baca Lembaran Murid (aktif & tidak aktif)
     try {
       const shMurid = ssMurid.getSheetByName('Murid');
       if (shMurid && shMurid.getLastRow() > 1) {
@@ -313,11 +323,13 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
           const mkHash = rmHashMykad_(mykadRaw);
           const kelas = rmNormalizeSpaces_(st.kelas);
           const aktif = Number(st.aktif) === 1;
-          const emel = String(st.emel_murid || '').trim().toLowerCase();
+          const emel = String(st.emel_murid || '')
+            .trim()
+            .toLowerCase();
           const jantina =
-            typeof normalizeGenderLabel_ === 'function'
-              ? normalizeGenderLabel_(st.jantina, mykadRaw)
-              : rmNormalizeSpaces_(st.jantina);
+            typeof normalizeGenderLabel_ === 'function' ?
+              normalizeGenderLabel_(st.jantina, mykadRaw)
+            : rmNormalizeSpaces_(st.jantina);
           const studentKey = mkHash ? `mk:${mkHash}` : `nm:${nama.toUpperCase()}`;
 
           const rec = {
@@ -354,10 +366,10 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
         }
       }
     } catch (mErr) {
-      Logger.log(`getRekodMuridBootstrapAsOwner_ Murid warning: ${mErr}`);
+      Logger.log(`getRekodMuridBootstrapAsOwner_ amaran Murid: ${mErr}`);
     }
 
-    // 2b. Baca tabsheet KelasMurid (sumber utama senarai kelas & murid aktif semasa)
+    // 2b. Baca Lembaran KelasMurid (sumber utama senarai kelas & murid aktif semasa)
     try {
       const shKM = ssMurid.getSheetByName('KelasMurid');
       if (shKM && shKM.getLastRow() > 1) {
@@ -396,23 +408,20 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
         }
       }
     } catch (kmErr) {
-      Logger.log(`getRekodMuridBootstrapAsOwner_ KelasMurid warning: ${kmErr}`);
+      Logger.log(`getRekodMuridBootstrapAsOwner_ amaran KelasMurid: ${kmErr}`);
     }
   }
 
   // Susun murid aktif & tidak aktif mengikut abjad nama
-  const sortByNama = (a, b) =>
-    String(a.nama || '').localeCompare(String(b.nama || ''), 'ms', { sensitivity: 'base' });
+  const sortByNama = (a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'ms', { sensitivity: 'base' });
 
   const senaraiKelas = Object.keys(kelasMap)
-    .map((k) => {
+    .map(k => {
       const b = kelasMap[k];
       b.aktifList.sort(sortByNama);
       // Tapis murid tidak aktif supaya tidak bertindih dengan murid aktif dalam kelas sama
-      const activeKeySet = new Set(b.aktifList.map((x) => x.kunci));
-      const cleanInactive = b.tidakAktifList
-        .filter((x) => !activeKeySet.has(x.kunci))
-        .sort(sortByNama);
+      const activeKeySet = new Set(b.aktifList.map(x => x.kunci));
+      const cleanInactive = b.tidakAktifList.filter(x => !activeKeySet.has(x.kunci)).sort(sortByNama);
       return {
         nama_kelas: b.nama_kelas,
         nama_guru_kelas: b.nama_guru_kelas,
@@ -431,7 +440,7 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
 
   // Deduplikasi senarai global murid tidak aktif (kecualikan yang kini aktif di mana-mana kelas)
   const globalActiveKeys = new Set();
-  senaraiKelas.forEach((k) => k.murid_aktif.forEach((m) => globalActiveKeys.add(m.kunci)));
+  senaraiKelas.forEach(k => k.murid_aktif.forEach(m => globalActiveKeys.add(m.kunci)));
   const seenInactiveGlobal = new Set();
   const muridTidakAktifGlobal = [];
   for (let i = 0; i < semuaTidakAktif.length; i++) {
@@ -461,7 +470,7 @@ function getRekodMuridBootstrapAsOwner_(payload, actorUser) {
     if (serialized.length < 90000) {
       scriptCache.put(cacheKey, serialized, REKOD_MURID_BOOTSTRAP_CACHE_TTL);
     }
-  } catch (putErr) { }
+  } catch (putErr) {}
 
   return result;
 }
@@ -496,7 +505,9 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
   requireRekodMuridUser_(actorUser);
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  const targetMykadHash = String(p.mykad_hash || '').trim().toLowerCase();
+  const targetMykadHash = String(p.mykad_hash || '')
+    .trim()
+    .toLowerCase();
   const targetNamaUpper = rmNormalizeSpaces_(p.nama_murid).toUpperCase();
   if (!targetMykadHash && !targetNamaUpper) {
     return { sesi: targetSesi, kehadiranSekolah: [], kehadiranPdp: [] };
@@ -510,7 +521,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
 
   const teacherNameMap = rmBuildTeacherNameMap_();
   const lastRow = shKehad.getLastRow();
-  const numCols = Math.min(Math.max(shKehad.getLastColumn(), 13), 15);
+  const numCols = Math.min(Math.max(shKehad.getLastColumn(), 13), 16);
   const values = shKehad.getRange(2, 1, lastRow - 1, numCols).getValues();
 
   // Langkah 1: Imbas semua baris untuk dapatkan slot PdP murid + kumpul calon muktamad bagi tarikh-kelas terlibat
@@ -544,20 +555,27 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     }
     if (!status) continue;
 
-    const emelGuru = String(row[2] || '').trim().toLowerCase();
+    const emelGuru = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     const masa = rmNormalizeSpaces_(row[4]);
     const tarikhLaporan = rmFormatTimestampMY_(row[5]);
     const mp = rmNormalizeSpaces_(row[6]);
     const hasTidakTerlibat = numCols >= 13 && String(row[12] || '').trim() !== '';
+    const ktObj =
+      numCols >= 16 && typeof parseKehadiranKelasTambahanJson_ === 'function' ?
+        parseKehadiranKelasTambahanJson_(row[15])
+      : { isKelasTambahan: false, jenis: '', tajuk: '' };
+    const isKelasTambahan = ktObj.isKelasTambahan;
     const muktamadObj =
-      numCols >= 15 && typeof parseKehadiranMuktamadJson_ === 'function'
-        ? parseKehadiranMuktamadJson_(row[14])
-        : { emel: '', tarikh: '' };
+      numCols >= 15 && !isKelasTambahan && typeof parseKehadiranMuktamadJson_ === 'function' ?
+        parseKehadiranMuktamadJson_(row[14])
+      : { emel: '', tarikh: '' };
     const muktamadEmail = muktamadObj.emel;
     const tarikhMuktamad = muktamadObj.tarikh ? rmFormatTimestampMY_(muktamadObj.tarikh) : '';
 
     const dcKey = `${tarikhPdp}|${kelas.toUpperCase()}`;
-    if (!hasTidakTerlibat) {
+    if (!hasTidakTerlibat && !isKelasTambahan) {
       relevantDateClassKeys.add(dcKey);
     }
 
@@ -574,6 +592,8 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
       kelas,
       status,
       has_tidak_terlibat: hasTidakTerlibat,
+      is_kelas_tambahan: isKelasTambahan,
+      tajuk_sesi: ktObj.tajuk || '',
       muktamad: muktamadEmail,
       muktamad_nama: muktamadEmail ? teacherNameMap[muktamadEmail] || muktamadEmail : '',
       tarikh_muktamad: tarikhMuktamad,
@@ -581,7 +601,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     });
   }
 
-  // Langkah 2: Kumpul SEMUA rekod kelas yang LAYAK (tiada tidak_terlibat) bagi setiap (tarikh_pdp, kelas) terlibat
+  // Langkah 2: Kumpul SEMUA rekod kelas yang LAYAK (tiada tidak_terlibat & bukan Kelas Tambahan) bagi setiap (tarikh_pdp, kelas) terlibat
   // supaya penentuan muktamad 100% selaras dengan pickSchoolDayWinnerFromList_ (Code_Kehadiran.js)
   const candidatesByDateClass = {};
   for (let i = 0; i < values.length; i++) {
@@ -592,15 +612,18 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     if (!tarikhPdp) continue;
     const hasTidakTerlibat = numCols >= 13 && String(row[12] || '').trim() !== '';
     if (hasTidakTerlibat) continue;
+    const isKtRow =
+      numCols >= 16 && typeof isKehadiranKelasTambahan_ === 'function' ? isKehadiranKelasTambahan_(row[15]) : false;
+    if (isKtRow) continue;
     const kelas = rmNormalizeSpaces_(row[7]);
     const dcKey = `${tarikhPdp}|${kelas.toUpperCase()}`;
     if (!relevantDateClassKeys.has(dcKey)) continue;
 
     if (!candidatesByDateClass[dcKey]) candidatesByDateClass[dcKey] = [];
     const candMuktamadObj =
-      numCols >= 15 && typeof parseKehadiranMuktamadJson_ === 'function'
-        ? parseKehadiranMuktamadJson_(row[14])
-        : { emel: '', tarikh: '' };
+      numCols >= 15 && typeof parseKehadiranMuktamadJson_ === 'function' ?
+        parseKehadiranMuktamadJson_(row[14])
+      : { emel: '', tarikh: '' };
     candidatesByDateClass[dcKey].push({
       rowIdx: i + 2,
       id,
@@ -624,11 +647,9 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
   // pada hari sama, utamakan yang dipilih muktamad atau laporan terkini)
   const schoolDayByDate = {};
   const pickWinner =
-    typeof pickSchoolDayWinnerFromList_ === 'function'
-      ? pickSchoolDayWinnerFromList_
-      : (list) => list[list.length - 1];
+    typeof pickSchoolDayWinnerFromList_ === 'function' ? pickSchoolDayWinnerFromList_ : list => list[list.length - 1];
 
-  Object.keys(candidatesByDateClass).forEach((dcKey) => {
+  Object.keys(candidatesByDateClass).forEach(dcKey => {
     const candList = candidatesByDateClass[dcKey];
     const winner = pickWinner(candList);
     if (!winner) return;
@@ -636,7 +657,9 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
     let matchedRec = studentRowById[winner.id] || null;
     let isWinnerRecord = Boolean(matchedRec);
     if (!matchedRec) {
-      const studentCands = studentMatchedRows.filter((r) => r.dcKey === dcKey && !r.has_tidak_terlibat);
+      const studentCands = studentMatchedRows.filter(
+        r => r.dcKey === dcKey && !r.has_tidak_terlibat && !r.is_kelas_tambahan,
+      );
       if (studentCands.length > 0) {
         matchedRec = pickWinner(studentCands);
       }
@@ -667,7 +690,7 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
   });
 
   const kehadiranSekolah = Object.keys(schoolDayByDate)
-    .map((d) => {
+    .map(d => {
       const { rowIdx, ...clean } = schoolDayByDate[d];
       return clean;
     })
@@ -680,9 +703,9 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
   }
 
   const kehadiranPdp = studentMatchedRows
-    .map((r) => {
+    .map(r => {
       const statusSekolahHari = schoolStatusByDate[r.tarikh_pdp] || '';
-      const isAnomali = r.status === 'TH' && statusSekolahHari === 'H';
+      const isAnomali = !r.is_kelas_tambahan && r.status === 'TH' && statusSekolahHari === 'H';
       return {
         id: r.id,
         tarikh_pdp: r.tarikh_pdp,
@@ -695,6 +718,8 @@ function getRekodMuridKehadiranAsOwner_(payload, actorUser) {
         status: r.status,
         status_sekolah: statusSekolahHari,
         is_anomali: isAnomali,
+        is_kelas_tambahan: Boolean(r.is_kelas_tambahan),
+        tajuk_sesi: r.tajuk_sesi || '',
         tarikh_laporan: r.tarikh_laporan,
       };
     })
@@ -747,7 +772,9 @@ function getRekodMuridPbdAsOwner_(payload, actorUser) {
   requireRekodMuridUser_(actorUser);
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  const targetMykadHash = String(p.mykad_hash || '').trim().toLowerCase();
+  const targetMykadHash = String(p.mykad_hash || '')
+    .trim()
+    .toLowerCase();
   const targetNamaUpper = rmNormalizeSpaces_(p.nama_murid).toUpperCase();
   if (!targetMykadHash && !targetNamaUpper) {
     return { sesi: targetSesi, rekodPbd: [] };
@@ -799,17 +826,21 @@ function getRekodMuridPbdAsOwner_(payload, actorUser) {
     if (!matchedTp) continue;
 
     const tarikh = normalizeRphDateToYMD_(row[2]);
-    const emelGuru = String(row[1] || '').trim().toLowerCase();
+    const emelGuru = String(row[1] || '')
+      .trim()
+      .toLowerCase();
     const mp = rmNormalizeSpaces_(row[3]);
     const kelas = rmNormalizeSpaces_(row[4]);
 
     let sprText = 'Tidak Ditaksir';
     if (matchedTp !== 'TD') {
-      const sprItems =
-        typeof parseStandardPrestasiField_ === 'function' ? parseStandardPrestasiField_(row[5]) : [];
-      const matchingItems = sprItems.filter((it) => Number(it.tp) === matchedTpNum);
+      const sprItems = typeof parseStandardPrestasiField_ === 'function' ? parseStandardPrestasiField_(row[5]) : [];
+      const matchingItems = sprItems.filter(it => Number(it.tp) === matchedTpNum);
       if (matchingItems.length > 0) {
-        sprText = matchingItems.map((it) => String(it.text || '').trim()).filter(Boolean).join(' • ');
+        sprText = matchingItems
+          .map(it => String(it.text || '').trim())
+          .filter(Boolean)
+          .join(' • ');
       } else {
         const rawSpr = rmNormalizeSpaces_(row[5]);
         sprText = rawSpr && !rawSpr.startsWith('[') ? rawSpr : '-';
@@ -879,7 +910,9 @@ function getRekodMuridPelaporanAsOwner_(payload, actorUser) {
   requireRekodMuridUser_(actorUser);
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  const targetMykadHash = String(p.mykad_hash || '').trim().toLowerCase();
+  const targetMykadHash = String(p.mykad_hash || '')
+    .trim()
+    .toLowerCase();
   const targetNamaUpper = rmNormalizeSpaces_(p.nama_murid).toUpperCase();
   if (!targetMykadHash && !targetNamaUpper) {
     return { sesi: targetSesi, rekodPelaporan: [] };
@@ -910,14 +943,23 @@ function getRekodMuridPelaporanAsOwner_(payload, actorUser) {
 
     rekodPelaporan.push({
       id_queue: idQueue,
-      jenis_laporan: String(row[1] || '').trim().toUpperCase(),
-      emel_pengirim_guru: String(row[2] || '').trim().toLowerCase(),
+      jenis_laporan: String(row[1] || '')
+        .trim()
+        .toUpperCase(),
+      emel_pengirim_guru: String(row[2] || '')
+        .trim()
+        .toLowerCase(),
       nama_guru: rmNormalizeSpaces_(row[3]) || String(row[2] || '').trim() || '-',
-      emel_penerima: String(row[4] || '').trim().toLowerCase(),
+      emel_penerima: String(row[4] || '')
+        .trim()
+        .toLowerCase(),
       kelas: rmNormalizeSpaces_(row[6]),
       mata_pelajaran: rmNormalizeSpaces_(row[7]) || '-',
       subjek_emel: rmNormalizeSpaces_(row[8]),
-      status: String(row[9] || '').trim().toUpperCase() || 'MENUNGGU',
+      status:
+        String(row[9] || '')
+          .trim()
+          .toUpperCase() || 'MENUNGGU',
       tarikh_cipta: tarikhCipta,
       tarikh_hantar: tarikhHantar,
       tarikh_rujukan: tarikhRujukan,
@@ -927,9 +969,7 @@ function getRekodMuridPelaporanAsOwner_(payload, actorUser) {
     });
   }
 
-  rekodPelaporan.sort((a, b) =>
-    String(b.tarikh_rujukan || '').localeCompare(String(a.tarikh_rujukan || '')),
-  );
+  rekodPelaporan.sort((a, b) => String(b.tarikh_rujukan || '').localeCompare(String(a.tarikh_rujukan || '')));
 
   return {
     sesi: targetSesi,
@@ -996,14 +1036,22 @@ function getRekodMuridEmelPreviewAsOwner_(payload, actorUser) {
   const row = shQueue.getRange(matchedRowNum, 1, 1, 15).getValues()[0];
   return {
     id_queue: String(row[0] || '').trim(),
-    jenis_laporan: String(row[1] || '').trim().toUpperCase(),
-    emel_pengirim_guru: String(row[2] || '').trim().toLowerCase(),
+    jenis_laporan: String(row[1] || '')
+      .trim()
+      .toUpperCase(),
+    emel_pengirim_guru: String(row[2] || '')
+      .trim()
+      .toLowerCase(),
     nama_guru: rmNormalizeSpaces_(row[3]) || String(row[2] || '').trim(),
-    emel_penerima: String(row[4] || '').trim().toLowerCase(),
+    emel_penerima: String(row[4] || '')
+      .trim()
+      .toLowerCase(),
     kelas: rmNormalizeSpaces_(row[6]),
     mata_pelajaran: rmNormalizeSpaces_(row[7]),
     subjek_emel: rmNormalizeSpaces_(row[8]),
-    status: String(row[9] || '').trim().toUpperCase(),
+    status: String(row[9] || '')
+      .trim()
+      .toUpperCase(),
     tarikh_cipta: rmFormatTimestampMY_(row[10]),
     tarikh_hantar: rmFormatTimestampMY_(row[11]),
     bil_cuba: parseInt(row[12], 10) || 0,

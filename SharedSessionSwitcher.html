@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <style id="nizom-session-switcher-style">
   .user-profile-pill {
     height: 46px;
@@ -23,7 +26,11 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    z-index: 20;
+    z-index: 45;
+  }
+
+  .nizom-session-switcher.is-open {
+    z-index: 70;
   }
 
   .nizom-session-switcher-btn {
@@ -99,7 +106,7 @@
     border-radius: 0.9rem;
     box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.2), 0 6px 12px -4px rgba(15, 23, 42, 0.08);
     padding: 0.35rem;
-    z-index: 40;
+    z-index: 70;
   }
 
   @media (max-width: 639px) {
@@ -446,7 +453,7 @@
           : `Sesi persekolahan: ${displaySesi}`);
 
       return html`
-        <div ref=${rootRef} className="nizom-session-switcher font-inter-header">
+        <div ref=${rootRef} className=${`nizom-session-switcher font-inter-header${isOpen ? ' is-open' : ''}`}>
           <button
             type="button"
             className=${btnClass}

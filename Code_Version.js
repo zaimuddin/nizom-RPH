@@ -1,11 +1,14 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Konfigurasi versi rasmi aplikasi nizom RPH.
  * Fail ini menjadi sumber tunggal versi untuk pelayan GAS, skrip deployment,
  * aplikasi pemasangan bestari_nizom_rph.exe, dan paparan antaramuka Web App.
  */
 
-const NIZOM_APP_VERSION = '2.3.1';
-const NIZOM_BUILD_DATE = '2026-12-28';
+const NIZOM_APP_VERSION = '2.6.1';
+const NIZOM_BUILD_DATE = '2026-12-31';
 const NIZOM_SCHEMA_VERSION = 3;
 const NIZOM_GITHUB_REPO_DEFAULT = 'zaimuddin/nizom-RPH';
 

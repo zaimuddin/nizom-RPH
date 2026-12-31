@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk nRPH_Urusnizom.html
  * Menguruskan tetapan sekolah, pengurusan guru, infrastruktur,
@@ -234,7 +237,7 @@ function saveSchoolInfoAsOwner_(p) {
   }
 
   const freshSys = loadSystemInfoFromSheet_();
-  robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+  robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
 
   return {
     message: 'Maklumat asas sistem berjaya disimpan.',
@@ -302,7 +305,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
       if (sheet) {
         writeKeyValueSheet_(sheet, { id_gdoc_templat_rph: templateId });
       }
-      robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
+      robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
     } catch (e) {
       /* noop */
     }
@@ -372,7 +375,7 @@ function wujudkanDocTemplatRPH(logoIdParam) {
       logoParagraph.setSpacingAfter(6);
       doc.saveAndClose();
     } catch (err) {
-      Logger.log(`ensureLogoInDoc error: ${err.toString()}`);
+      Logger.log(`ensureLogoInDoc ralat: ${err.toString()}`);
     }
   };
 
@@ -752,7 +755,7 @@ function buildSessionBackupSummary_(sInfo, liveTriggerCount) {
 }
 
 function getSesiListAsOwner_() {
-  const sysInfo = getSystemInfo(true);
+  const sysInfo = getSystemInfo_(true);
   const reg = sysInfo.peta_sesi || {};
   const sesiList = sysInfo.senarai_sesi || [];
   const items = [];
@@ -1045,10 +1048,10 @@ function createSessionAsOwner_(payload) {
     // 5. Segarkan cache sistem, sesi & KalendarCuti
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     saveSesiRegistryMap_(reg);
     const sesiInfo = loadSessionInfoFromSheet_(sesi);
-    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, sesiInfo, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SESI_INFO_PREFIX + sesi, sesiInfo, CACHE_TTL_SECONDS);
     saveSessionGsGuruMap_(sesi, {});
 
     ensureKalendarDates(sesi);
@@ -1203,7 +1206,7 @@ function updateSessionAsOwner_(payload) {
 
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSesiInfo = loadSessionInfoFromSheet_(sesi);
-    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + sesi, freshSesiInfo, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SESI_INFO_PREFIX + sesi, freshSesiInfo, CACHE_TTL_SECONDS);
 
     // Jika hari cuti minggu berubah pada sesi aktif yang trigger kalendarnya aktif, selaraskan semula hari trigger mingguan
     if (
@@ -1285,7 +1288,7 @@ function setSesiSemasaAsOwner_(payload) {
 
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     refreshAllCaches(targetSesi);
 
     return {
@@ -1303,7 +1306,7 @@ function purgeSessionCachesAndProps_(sesi) {
   sessionCacheInvalidate_(CACHE_KEY_REPLACEMENT_DAYS, sesi);
   sessionCacheInvalidate_(CACHE_KEY_CLASS_LIST, sesi);
   sessionCacheInvalidate_(CACHE_KEY_CUTI_LIST, sesi);
-  robustCacheInvalidate(CACHE_KEY_SESI_INFO_PREFIX + sesi);
+  robustCacheInvalidate_(CACHE_KEY_SESI_INFO_PREFIX + sesi);
   clearSessionGsGuruMap_(sesi);
   try {
     CacheService.getScriptCache().remove(getSessionCacheKey_('jadual_dropdown_options', sesi));
@@ -1366,7 +1369,7 @@ function renameSessionAsOwner_(payload) {
     }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     saveSesiRegistryMap_(reg);
     refreshAllCaches(newSesi);
 
@@ -1434,12 +1437,12 @@ function deleteSessionAsOwner_(payload) {
     }
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     saveSesiRegistryMap_(reg);
     refreshAllCaches(updatedDefault);
 
     return {
-      message: `Sesi "${sesi}" dipadam (dipindahkan ke Trash).`,
+      message: `Sesi "${sesi}" dipadam (dipindahkan ke Tong Sampah).`,
       sesiListData: getSesiListAsOwner_(),
     };
   } finally {
@@ -1449,7 +1452,7 @@ function deleteSessionAsOwner_(payload) {
 
 /**
  * Imbas folder sesi (id_gdrive_folder_sesi_rph) untuk mengesan folder & Sheet Persendirian guru,
- * kemas kini Tabsheet 'SenaraiGSGuru', dan simpan peta ke Properties/Cache.
+ * kemas kini Lembaran 'SenaraiGSGuru', dan simpan peta ke Properties/Cache.
  */
 function scanAndSyncSenaraiGSGuruAsOwner_(sesi) {
   const lock = LockService.getScriptLock();
@@ -1647,7 +1650,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     const ssSys = getSystemSpreadsheet_();
     const sheetTetapan = ssSys.getSheetByName('TetapanAsas');
     if (!sheetTetapan) {
-      throw new Error('Tabsheet TetapanAsas tidak dijumpai dalam Sheet Sistem.');
+      throw new Error('Lembaran TetapanAsas tidak dijumpai dalam Sheet Sistem.');
     }
 
     const parents = DriveApp.getFileById(ssSys.getId()).getParents();
@@ -1918,7 +1921,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
             writeKeyValueSheet_(shTetapanSesi, sUpdates);
           }
         } catch (syncSesiErr) {
-          Logger.log(`WARNING: Gagal selaras TetapanSesi RPH-${sKey}: ${syncSesiErr.toString()}`);
+          Logger.log(`AMARAN: Gagal menyelaras TetapanSesi RPH-${sKey}: ${syncSesiErr.toString()}`);
         }
       });
     }
@@ -1927,7 +1930,7 @@ function scanAndRepairPetaSesiAsOwner_(options) {
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     saveSesiRegistryMap_(repairedReg);
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
 
     return {
       parentFolderName: parentFolder.getName(),
@@ -1988,7 +1991,8 @@ function updateTeacherStatusBatchAsOwner_(payload) {
     const data = sheet.getDataRange().getValues();
     const emailRowMap = {};
     const finalPengurusByEmail = {};
-    let hadPengurusBefore = false;
+    const finalAktifByEmail = {};
+    let hadActivePengurusBefore = false;
 
     for (let i = 1; i < data.length; i++) {
       const rowEmail = String(data[i][0] || '')
@@ -2000,11 +2004,16 @@ function updateTeacherStatusBatchAsOwner_(payload) {
         String(data[i][8] || '')
           .trim()
           .toLowerCase() === 'ya';
+      const isAktif =
+        String(data[i][11] || '')
+          .trim()
+          .toLowerCase() === 'ya';
       finalPengurusByEmail[rowEmail] = isPeng;
-      if (isPeng) hadPengurusBefore = true;
+      finalAktifByEmail[rowEmail] = isAktif;
+      if (isPeng && isAktif) hadActivePengurusBefore = true;
     }
 
-    // Normalisasi mutual exclusivity ia_pelawat dan sahkan sekurang-kurangnya seorang Pengurus kekal wujud
+    // Normalisasi mutual exclusivity ia_pelawat dan sahkan sekurang-kurangnya seorang Pengurus aktif kekal wujud
     const normalizedUpdates = [];
     for (const u of updates) {
       if (!u?.email || !u.changes || typeof u.changes !== 'object') continue;
@@ -2027,13 +2036,18 @@ function updateTeacherStatusBatchAsOwner_(payload) {
       if (Object.prototype.hasOwnProperty.call(nextChanges, 'ia_pengurus_nizom')) {
         finalPengurusByEmail[cleanEmail] = Boolean(nextChanges.ia_pengurus_nizom);
       }
+      if (Object.prototype.hasOwnProperty.call(nextChanges, 'aktif')) {
+        finalAktifByEmail[cleanEmail] = Boolean(nextChanges.aktif);
+      }
       normalizedUpdates.push({ email: cleanEmail, rowIndex: emailRowMap[cleanEmail], changes: nextChanges });
     }
 
-    if (hadPengurusBefore) {
-      const remainingPengurus = Object.values(finalPengurusByEmail).filter(Boolean).length;
-      if (remainingPengurus === 0) {
-        throw new Error('Sekurang-kurangnya seorang Pengurus Aplikasi (ia_pengurus_nizom) mesti kekal aktif.');
+    if (hadActivePengurusBefore) {
+      const remainingActivePengurus = Object.keys(finalPengurusByEmail).filter(
+        em => finalPengurusByEmail[em] && finalAktifByEmail[em],
+      ).length;
+      if (remainingActivePengurus === 0) {
+        throw new Error('Sekurang-kurangnya seorang Pengurus Aplikasi (ia_pengurus_nizom) aktif mesti kekal wujud.');
       }
     }
 
@@ -2071,6 +2085,7 @@ function apiUpdateTeacherStatusBatch(payloadJson) {
 function generateInfrastructureBatchAsOwner_(payload) {
   const emails = payload?.emails;
   const targetSesi = resolveValidSesi_(payload?.sesi || getDefaultSesi_());
+  assertSessionWritable_(targetSesi);
 
   if (!Array.isArray(emails) || emails.length === 0) {
     throw new Error('Tiada senarai emel diberikan.');
@@ -2122,59 +2137,71 @@ function apiGenerateInfrastructureBatch(payloadJson) {
 }
 
 function registerTeacherAsOwner_(payload) {
-  const newEmail = String(payload?.email || '')
-    .trim()
-    .toLowerCase();
-  const newName = String(payload?.name || '').trim();
-
-  if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
-
-  const sheet = getSheetByNameSafe_('SenaraiGuru');
-  ensureSenaraiGuruHeader_(sheet);
-  const data = sheet.getDataRange().getValues();
-
-  for (let i = 1; i < data.length; i++) {
-    if (
-      String(data[i][0] || '')
-        .trim()
-        .toLowerCase() === newEmail
-    ) {
-      throw new Error('Emel guru sudah wujud dalam sistem.');
-    }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    throw new Error('Sistem sibuk mendaftarkan guru. Sila cuba sebentar lagi.');
   }
-
-  // 13 lajur rasmi (A-M: termasuk tarikh_akhir_aktif kosong)
-  const newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'cerah', 'ya', ''];
-  appendRowExplicitSafe_(sheet, newRow);
   try {
-    refreshUserInfoCache(newEmail);
-  } catch (cErr) {
-    /* noop */
-  }
+    const newEmail = String(payload?.email || '')
+      .trim()
+      .toLowerCase();
+    const newName = String(payload?.name || '').trim();
 
-  let infraResult = null;
-  const shouldIncludeInSession = payload?.includeInCurrentSession !== false;
-  let targetSesi = String(payload?.sesi || '').trim();
-  const reg = getSesiRegistryMap_(false);
-  if (shouldIncludeInSession) {
-    if (!targetSesi) {
-      targetSesi = getDefaultSesi_();
+    if (!newEmail || !newName) throw new Error('Emel dan Nama wajib diisi.');
+
+    const shouldIncludeInSession = payload?.includeInCurrentSession !== false;
+    let targetSesi = String(payload?.sesi || '').trim();
+    const reg = getSesiRegistryMap_(false);
+    if (shouldIncludeInSession) {
+      if (!targetSesi) {
+        targetSesi = getDefaultSesi_();
+      }
+      if (targetSesi && reg[targetSesi]) {
+        assertSessionWritable_(targetSesi);
+      }
     }
-    if (targetSesi && reg[targetSesi]) {
+
+    const sheet = getSheetByNameSafe_('SenaraiGuru');
+    ensureSenaraiGuruHeader_(sheet);
+    const data = sheet.getDataRange().getValues();
+
+    for (let i = 1; i < data.length; i++) {
+      if (
+        String(data[i][0] || '')
+          .trim()
+          .toLowerCase() === newEmail
+      ) {
+        throw new Error('Emel guru sudah wujud dalam sistem.');
+      }
+    }
+
+    // 13 lajur rasmi (A-M: termasuk tarikh_akhir_aktif kosong)
+    const newRow = [newEmail, newName, 'Cikgu', 'Guru', 'Hai', '', '', '', '', '', 'cerah', 'ya', ''];
+    appendRowExplicitSafe_(sheet, newRow);
+    try {
+      refreshUserInfoCache(newEmail);
+    } catch (cErr) {
+      /* noop */
+    }
+
+    let infraResult = null;
+    if (shouldIncludeInSession && targetSesi && reg[targetSesi]) {
       infraResult = ensureTeacherInfrastructure(newEmail, newName, targetSesi);
     }
-  }
 
-  const included = Boolean(shouldIncludeInSession && infraResult?.sheetId);
-  return {
-    message:
-      included ?
-        `Guru berjaya didaftarkan dan dimasukkan ke sesi ${targetSesi}.`
-      : 'Guru berjaya didaftarkan ke direktori induk guru.',
-    sesi: shouldIncludeInSession ? targetSesi : '',
-    includedInSession: included,
-    infra: infraResult,
-  };
+    const included = Boolean(shouldIncludeInSession && infraResult?.sheetId);
+    return {
+      message:
+        included ?
+          `Guru berjaya didaftarkan dan dimasukkan ke sesi ${targetSesi}.`
+        : 'Guru berjaya didaftarkan ke direktori induk guru.',
+      sesi: shouldIncludeInSession ? targetSesi : '',
+      includedInSession: included,
+      infra: infraResult,
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiRegisterTeacher(payloadJson) {
@@ -2186,70 +2213,85 @@ function apiUpdateTeacher(payloadJson) {
 }
 
 function deleteTeacherAsOwner_(payload) {
-  const targetEmail = String(payload?.email || '')
-    .trim()
-    .toLowerCase();
-  const force = Boolean(payload?.force);
-  if (!targetEmail) throw new Error('Emel guru diperlukan.');
-
-  const reg = getSesiRegistryMap_(false);
-  const sessionsWithInfra = [];
-  Object.keys(reg).forEach(sKey => {
-    const gsMap = getSessionGsGuruMap_(sKey, true) || {};
-    if (gsMap[targetEmail] && (gsMap[targetEmail].s || gsMap[targetEmail].f)) {
-      sessionsWithInfra.push(sKey);
-    }
-  });
-
-  if (sessionsWithInfra.length > 0 && !force) {
-    throw new Error(
-      `Guru ini mempunyai rekod infrastruktur dalam sesi (${sessionsWithInfra.join(', ')}). Disyorkan nyahaktifkan medan "aktif" sahaja bagi mengekalkan rekod sejarah. Sahkan pemadaman paksa jika masih mahu membuang dari SenaraiGuru.`,
-    );
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    throw new Error('Sistem sibuk memadamkan rekod guru. Sila cuba sebentar lagi.');
   }
-
-  const sheet = getSheetByNameSafe_('SenaraiGuru');
-  const data = sheet.getDataRange().getValues();
-  let pengurusCount = 0;
-  let targetRowIndex = -1;
-
-  for (let i = 1; i < data.length; i++) {
-    if (
-      String(data[i][8] || '')
-        .trim()
-        .toLowerCase() === 'ya'
-    ) {
-      pengurusCount++;
-    }
-    if (
-      String(data[i][0] || '')
-        .trim()
-        .toLowerCase() === targetEmail
-    ) {
-      targetRowIndex = i;
-    }
-  }
-
-  if (targetRowIndex === -1) {
-    throw new Error('Guru tidak dijumpai.');
-  }
-
-  const isTargetPengurus =
-    String(data[targetRowIndex][8] || '')
-      .trim()
-      .toLowerCase() === 'ya';
-  if (isTargetPengurus && pengurusCount <= 1) {
-    throw new Error('Guru ini ialah satu-satunya Pengurus Aplikasi dan tidak boleh dipadamkan.');
-  }
-
-  sheet.deleteRow(targetRowIndex + 1);
   try {
-    if (typeof robustCacheInvalidate === 'function' && typeof getUserInfoCacheKey === 'function') {
-      robustCacheInvalidate(getUserInfoCacheKey(targetEmail));
+    const targetEmail = String(payload?.email || '')
+      .trim()
+      .toLowerCase();
+    const force = Boolean(payload?.force);
+    if (!targetEmail) throw new Error('Emel guru diperlukan.');
+
+    const reg = getSesiRegistryMap_(false);
+    const sessionsWithInfra = [];
+    Object.keys(reg).forEach(sKey => {
+      const gsMap = getSessionGsGuruMap_(sKey, true) || {};
+      if (gsMap[targetEmail] && (gsMap[targetEmail].s || gsMap[targetEmail].f)) {
+        sessionsWithInfra.push(sKey);
+      }
+    });
+
+    if (sessionsWithInfra.length > 0 && !force) {
+      throw new Error(
+        `Guru ini mempunyai rekod infrastruktur dalam sesi (${sessionsWithInfra.join(', ')}). Disyorkan nyahaktifkan medan "aktif" sahaja bagi mengekalkan rekod sejarah. Sahkan pemadaman paksa jika masih mahu membuang dari SenaraiGuru.`,
+      );
     }
-  } catch (e) {
-    /* noop */
+
+    const sheet = getSheetByNameSafe_('SenaraiGuru');
+    const data = sheet.getDataRange().getValues();
+    let activePengurusCount = 0;
+    let targetRowIndex = -1;
+
+    for (let i = 1; i < data.length; i++) {
+      const rowIsPengurus =
+        String(data[i][8] || '')
+          .trim()
+          .toLowerCase() === 'ya';
+      const rowIsAktif =
+        String(data[i][11] || '')
+          .trim()
+          .toLowerCase() === 'ya';
+      if (rowIsPengurus && rowIsAktif) {
+        activePengurusCount++;
+      }
+      if (
+        String(data[i][0] || '')
+          .trim()
+          .toLowerCase() === targetEmail
+      ) {
+        targetRowIndex = i;
+      }
+    }
+
+    if (targetRowIndex === -1) {
+      throw new Error('Guru tidak dijumpai.');
+    }
+
+    const isTargetActivePengurus =
+      String(data[targetRowIndex][8] || '')
+        .trim()
+        .toLowerCase() === 'ya' &&
+      String(data[targetRowIndex][11] || '')
+        .trim()
+        .toLowerCase() === 'ya';
+    if (isTargetActivePengurus && activePengurusCount <= 1) {
+      throw new Error('Guru ini ialah satu-satunya Pengurus Aplikasi aktif dan tidak boleh dipadamkan.');
+    }
+
+    sheet.deleteRow(targetRowIndex + 1);
+    try {
+      if (typeof robustCacheInvalidate_ === 'function' && typeof getUserInfoCacheKey === 'function') {
+        robustCacheInvalidate_(getUserInfoCacheKey(targetEmail));
+      }
+    } catch (e) {
+      /* noop */
+    }
+    return { message: 'Guru dipadam dari senarai sistem.' };
+  } finally {
+    lock.releaseLock();
   }
-  return { message: 'Guru dipadam dari senarai sistem.' };
 }
 
 function apiDeleteTeacher(payloadJson) {
@@ -2418,7 +2460,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     }
     teacherSheetId = teacherSheetFile.getId();
 
-    // C. Upsert ke Tabsheet SenaraiGSGuru & Cache (5 lajur A-E)
+    // C. Upsert ke Lembaran SenaraiGSGuru & Cache (5 lajur A-E)
     const gsValues = shGsGuru.getDataRange().getValues();
     let targetRow = -1;
     for (let i = 1; i < gsValues.length; i++) {
@@ -2459,7 +2501,7 @@ function ensureTeacherInfrastructure(email, name, sesi) {
       sesi: targetSesi,
     };
   } catch (e) {
-    console.error(`Error in ensureTeacherInfrastructure: ${e.message}`);
+    console.error(`Ralat dalam ensureTeacherInfrastructure: ${e.message}`);
     return { folderId: '', sheetId: '', error: e?.message || String(e) };
   }
 }
@@ -2803,7 +2845,7 @@ function saveCutiAsOwner_(payload, sesiParam) {
         ScriptApp.newTrigger('dailyCacheRefresh').timeBased().everyDays(1).atHour(6).create();
       }
     } catch (trigErr) {
-      Logger.log(`WARNING: Gagal memasang trigger dailyCacheRefresh selepas simpan cuti: ${trigErr.message}`);
+      Logger.log(`AMARAN: Gagal memasang pencetus dailyCacheRefresh selepas menyimpan cuti: ${trigErr.message}`);
     }
 
     return {
@@ -2900,10 +2942,10 @@ function saveAISettingsAsOwner_(payload) {
     });
     if (typeof loadSystemInfoFromSheet_ === 'function') {
       const freshSys = loadSystemInfoFromSheet_();
-      robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+      robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     }
   } catch (sysSaveErr) {
-    Logger.log(`saveAISettingsAsOwner_ TetapanAsas warning: ${sysSaveErr.toString()}`);
+    Logger.log(`saveAISettingsAsOwner_ amaran TetapanAsas: ${sysSaveErr.toString()}`);
   }
 
   if (p.modelsCatalog && typeof p.modelsCatalog === 'object' && typeof saveGeminiModelsCatalog_ === 'function') {
@@ -2919,13 +2961,30 @@ function saveAISettingsAsOwner_(payload) {
       const kod = String(gItem.kod).trim();
       const defInfo = defMap[kod];
       let mainTxt = String(gItem.gesaanUtama !== undefined ? gItem.gesaanUtama : '');
-      if (!mainTxt.trim() && defInfo) {
+      let byLangObj = null;
+      if (defInfo?.isMultilingualByLang && defInfo.gesaanUtamaLalaiByLang) {
+        if (gItem.gesaanUtamaByLang && typeof gItem.gesaanUtamaByLang === 'object') {
+          const parsedObj =
+            typeof normalizeMultilingualGesaanValue_ === 'function' ?
+              normalizeMultilingualGesaanValue_(gItem.gesaanUtamaByLang, defInfo.gesaanUtamaLalaiByLang)
+            : { byLang: { ...defInfo.gesaanUtamaLalaiByLang }, rawSerialized: defInfo.gesaanUtamaLalai };
+          byLangObj = parsedObj.byLang;
+          mainTxt = parsedObj.rawSerialized;
+        } else if (typeof normalizeMultilingualGesaanValue_ === 'function') {
+          const parsedTxt = normalizeMultilingualGesaanValue_(mainTxt, defInfo.gesaanUtamaLalaiByLang);
+          byLangObj = parsedTxt.byLang;
+          mainTxt = parsedTxt.isSingleCustomText ? parsedTxt.singleCustomText : parsedTxt.rawSerialized;
+        } else if (!mainTxt.trim()) {
+          mainTxt = defInfo.gesaanUtamaLalai;
+        }
+      } else if (!mainTxt.trim() && defInfo) {
         mainTxt = defInfo.gesaanUtamaLalai;
       }
       mergedMap[kod] = {
         kod,
         tajuk: defInfo?.tajuk || String(gItem.tajuk || kod),
         gesaanUtama: mainTxt,
+        ...(byLangObj ? { gesaanUtamaByLang: byLangObj } : {}),
         arahanTambahan: String(gItem.arahanTambahan !== undefined ? gItem.arahanTambahan : ''),
       };
     }
@@ -2935,7 +2994,7 @@ function saveAISettingsAsOwner_(payload) {
     if (p.promptTranslate !== undefined) mergedMap.handleTranslateDay.arahanTambahan = String(p.promptTranslate || '');
     if (p.promptMerge !== undefined) mergedMap.handleMergeProcess.arahanTambahan = String(p.promptMerge || '');
     if (p.promptPanitia !== undefined) {
-      mergedMap.PANITIA_PROCESS_PERKARA_JSON.arahanTambahan = String(p.promptPanitia || '');
+      mergedMap.panitiaProsesPerkaraJson.arahanTambahan = String(p.promptPanitia || '');
     }
   }
 
@@ -2986,7 +3045,7 @@ function saveAISettingsAsOwner_(payload) {
     sheet.getRange(1, 1, rowsToWrite.length, 4).setValues(rowsToWrite);
     styleAIPromptSheet_(sheet, rowsToWrite.length);
   } catch (sheetWriteErr) {
-    Logger.log(`saveAISettingsAsOwner_ AIPrompt write warning: ${sheetWriteErr.toString()}`);
+    Logger.log(`saveAISettingsAsOwner_ amaran menulis AIPrompt: ${sheetWriteErr.toString()}`);
   }
 
   return {
@@ -3236,7 +3295,7 @@ function auditTeacherPrivateSheetSharingAsOwner_(sesi, options) {
   }
 
   return {
-    message: `Audit share Sheet peribadi (${targetSesi}) ${
+    message: `Audit perkongsian Sheet peribadi (${targetSesi}) ${
       report.partial ? `berhenti awal mengikut had masa (${report.remainingCount} guru berbaki). ` : 'selesai. '
     }${report.processedSheets} sheet diproses, ${report.addedTeacherEditor} editor guru ditambah, ${report.removedOtherEditors} editor lain dibuang.`,
     report,
@@ -3355,7 +3414,7 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
           targetObj.addViewer(teacherEmailLower);
           applied.push(`${label}: Viewer`);
         } catch (eView) {
-          warnings.push(`${label} addViewer: ${eView.message}`);
+          warnings.push(`${label} tambah pembaca: ${eView.message}`);
         }
       } else if (policy === 'remove') {
         try {
@@ -3374,7 +3433,7 @@ function setTeacherDriveAccessPolicy_(gsEntry, teacherEmailLower, policy) {
           targetObj.addEditor(teacherEmailLower);
           applied.push(`${label}: Editor`);
         } catch (eAddEd) {
-          warnings.push(`${label} addEditor: ${eAddEd.message}`);
+          warnings.push(`${label} tambah editor: ${eAddEd.message}`);
         }
       }
     } catch (err) {
@@ -3465,7 +3524,32 @@ function deactivateTeacherAsOwner_(payload) {
     }
     if (teacherRowIdx === -1) throw new Error(`Guru "${cleanEmail}" tidak ditemui dalam SenaraiGuru.`);
 
-    const sysInfo = getSystemInfo(true);
+    // Halang menyahaktifkan satu-satunya Pengurus Aplikasi aktif
+    const targetRow = guruRows[teacherRowIdx - 1];
+    const isTargetPengurus =
+      String(targetRow[8] || '')
+        .trim()
+        .toLowerCase() === 'ya';
+    if (isTargetPengurus) {
+      let otherActivePengurus = 0;
+      for (let i = 1; i < guruRows.length; i++) {
+        if (i === teacherRowIdx - 1) continue;
+        const pFlag =
+          String(guruRows[i][8] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        const aFlag =
+          String(guruRows[i][11] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        if (pFlag && aFlag) otherActivePengurus++;
+      }
+      if (otherActivePengurus === 0) {
+        throw new Error('Guru ini ialah satu-satunya Pengurus Aplikasi aktif dan tidak boleh dinyahaktifkan.');
+      }
+    }
+
+    const sysInfo = getSystemInfo_(true);
     const allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
     const requestedSessions = Array.isArray(p.sessions) && p.sessions.length > 0 ? p.sessions : null;
 
@@ -3525,26 +3609,26 @@ function deactivateTeacherAsOwner_(payload) {
       // 2. Segerak Penuh (Jadual + RPH + PBD + Kehadiran) dari Sheet Peribadi ke Sheet Sesi
       try {
         if (typeof syncTeacherJadualAsOwner_ === 'function') {
-          const jRes = syncTeacherJadualAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
+          const jRes = syncTeacherJadualAsOwner_({ teacherEmail: cleanEmail, sesi: sKey, skipLock: true });
           sRep.jadualSyncOk = Boolean(jRes?.success);
           if (!sRep.jadualSyncOk && jRes) {
-            sRep.warnings.push(`Sync Jadual: ${jRes.error || jRes.message || 'Gagal'}`);
+            sRep.warnings.push(`Segerak Jadual: ${jRes.error || jRes.message || 'Gagal'}`);
           }
         }
       } catch (jErr) {
-        sRep.warnings.push(`Sync Jadual: ${jErr.message}`);
+        sRep.warnings.push(`Segerak Jadual: ${jErr.message}`);
       }
 
       try {
         if (typeof syncTeacherRphAsOwner_ === 'function') {
-          const rRes = syncTeacherRphAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
+          const rRes = syncTeacherRphAsOwner_({ teacherEmail: cleanEmail, sesi: sKey, skipLock: true });
           sRep.rphSyncOk = Boolean(rRes?.success);
           if (!sRep.rphSyncOk && rRes) {
-            sRep.warnings.push(`Sync RPH: ${rRes.error || rRes.message || 'Gagal'}`);
+            sRep.warnings.push(`Segerak RPH: ${rRes.error || rRes.message || 'Gagal'}`);
           }
         }
       } catch (rErr) {
-        sRep.warnings.push(`Sync RPH: ${rErr.message}`);
+        sRep.warnings.push(`Segerak RPH: ${rErr.message}`);
       }
 
       try {
@@ -3552,11 +3636,11 @@ function deactivateTeacherAsOwner_(payload) {
           const pRes = syncTeacherPbdAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
           sRep.pbdSyncOk = Boolean(pRes?.success);
           if (!sRep.pbdSyncOk && pRes) {
-            sRep.warnings.push(`Sync PBD: ${pRes.error || pRes.message || 'Gagal'}`);
+            sRep.warnings.push(`Segerak PBD: ${pRes.error || pRes.message || 'Gagal'}`);
           }
         }
       } catch (pErr) {
-        sRep.warnings.push(`Sync PBD: ${pErr.message}`);
+        sRep.warnings.push(`Segerak PBD: ${pErr.message}`);
       }
 
       try {
@@ -3564,11 +3648,11 @@ function deactivateTeacherAsOwner_(payload) {
           const kRes = syncTeacherKehadiranAsOwner_({ teacherEmail: cleanEmail, sesi: sKey });
           sRep.kehadiranSyncOk = Boolean(kRes?.success);
           if (!sRep.kehadiranSyncOk && kRes) {
-            sRep.warnings.push(`Sync Kehadiran: ${kRes.error || kRes.message || 'Gagal'}`);
+            sRep.warnings.push(`Segerak Kehadiran: ${kRes.error || kRes.message || 'Gagal'}`);
           }
         }
       } catch (kErr) {
-        sRep.warnings.push(`Sync Kehadiran: ${kErr.message}`);
+        sRep.warnings.push(`Segerak Kehadiran: ${kErr.message}`);
       }
 
       // 3. Rekodkan tarikh_tamat_sesi dalam SenaraiGSGuru sesi tersebut
@@ -3649,10 +3733,35 @@ function reactivateTeacherAsOwner_(payload) {
     }
     if (teacherRowIdx === -1) throw new Error(`Guru "${cleanEmail}" tidak ditemui dalam SenaraiGuru.`);
 
+    // Halang menyahaktifkan satu-satunya Pengurus Aplikasi aktif
+    const targetRow = guruRows[teacherRowIdx - 1];
+    const isTargetPengurus =
+      String(targetRow[8] || '')
+        .trim()
+        .toLowerCase() === 'ya';
+    if (isTargetPengurus) {
+      let otherActivePengurus = 0;
+      for (let i = 1; i < guruRows.length; i++) {
+        if (i === teacherRowIdx - 1) continue;
+        const pFlag =
+          String(guruRows[i][8] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        const aFlag =
+          String(guruRows[i][11] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        if (pFlag && aFlag) otherActivePengurus++;
+      }
+      if (otherActivePengurus === 0) {
+        throw new Error('Guru ini ialah satu-satunya Pengurus Aplikasi aktif dan tidak boleh dinyahaktifkan.');
+      }
+    }
+
     // Aktifkan semula & padam tarikh_akhir_aktif dalam SenaraiGuru
     shGuru.getRange(teacherRowIdx, 12, 1, 2).setValues([['ya', '']]);
 
-    const sysInfo = getSystemInfo(true);
+    const sysInfo = getSystemInfo_(true);
     const allSessions = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
     const currentSesi = String(sysInfo.sesi_semasa || '').trim();
     const restoredSessions = [];
@@ -3931,7 +4040,7 @@ function saveWaktuPdpSesiAsOwner_(payload) {
 
     if (typeof invalidateSesiMetaMapClientCache_ === 'function') invalidateSesiMetaMapClientCache_();
     const freshSesiInfo = loadSessionInfoFromSheet_(targetSesi);
-    robustCacheSet(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshSesiInfo, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SESI_INFO_PREFIX + targetSesi, freshSesiInfo, CACHE_TTL_SECONDS);
     if (typeof invalidatePantauSessionCaches_ === 'function') {
       try {
         invalidatePantauSessionCaches_(targetSesi);
@@ -4945,10 +5054,10 @@ function saveLanguagePerkaraConfigAsOwner_(payload) {
         .clearContent();
     }
 
-    robustCacheInvalidate(CACHE_KEY_LANG_PERKARA);
-    robustCacheInvalidate(CACHE_KEY_SYSTEM_INFO);
+    robustCacheInvalidate_(CACHE_KEY_LANG_PERKARA);
+    robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
     const freshSys = loadSystemInfoFromSheet_();
-    robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     const freshCfg = getLanguagePerkaraConfig_(true);
     const masterId = sysSs.getId();
     const sheetGid = bpSheet.getSheetId();

@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!-- ============================================================
      nizom RPH: SharedPantauAnalisis.html
      Modul Papan Pemuka Analisis Pemantauan RPH (Chart.js 4.4.7):
@@ -3604,73 +3607,82 @@
           <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5 animate-fadeIn pb-16">
 
             <!-- 1. BAR KAWALAN SKOP & CETAKAN PDF -->
-            <div className="pantau-anl-scope-bar flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 p-4 rounded-2xl shadow-sm">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="p-1.5 bg-purple-600 text-white rounded-lg shadow-sm">
-                    <${IconAnalytics} size=${18} />
+            <div className="pantau-anl-scope-bar flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-sm">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="p-1 sm:p-1.5 bg-purple-600 text-white rounded-lg shadow-sm shrink-0">
+                    <${IconAnalytics} size=${16} />
                   </span>
-                  <h2 className="pantau-anl-text-heading text-base sm:text-lg font-black tracking-tight">
-                    Papan Pemuka Analisis Pemantauan RPH
+                  <h2 className="pantau-anl-text-heading text-sm sm:text-lg font-black tracking-tight leading-tight">
+                    <span className="sm:hidden">Analisis Pemantauan RPH</span>
+                    <span className="hidden sm:inline">Papan Pemuka Analisis Pemantauan RPH</span>
                   </h2>
                   ${isUpdating || isLoading ? html`
-                    <span className="pantau-anl-badge-warn inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold animate-pulse">
+                    <span className="pantau-anl-badge-warn inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold animate-pulse shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                      Mengemaskini Data...
+                      <span className="sm:hidden">Kemas Kini...</span>
+                      <span className="hidden sm:inline">Mengemaskini Data...</span>
                     </span>
                   ` : html`
-                    <span className="pantau-anl-badge-ok inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                    <span className="pantau-anl-badge-ok inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                      Data Sedia (Sesi ${activeSesi || '-'})
+                      <span className="sm:hidden">Sedia (${activeSesi || '-'})</span>
+                      <span className="hidden sm:inline">Data Sedia (Sesi ${activeSesi || '-'})</span>
                     </span>
                   `}
                 </div>
-                <p className="pantau-anl-text-muted text-xs font-medium">
-                  Menganalisis <strong className="pantau-anl-text-purple font-bold">${activeWeekMetaList.length} minggu</strong> (${weekRangeSummary}) bagi <strong className="pantau-anl-text-heading font-bold">${teacherStatsList.length} guru</strong>
+                <p className="pantau-anl-text-muted text-[11px] sm:text-xs font-medium leading-snug">
+                  <span className="hidden sm:inline">Menganalisis </span><strong className="pantau-anl-text-purple font-bold">${activeWeekMetaList.length} minggu</strong> (${weekRangeSummary}) • <strong className="pantau-anl-text-heading font-bold">${teacherStatsList.length} guru</strong>
                   ${activeFilterCount > 0 ? html` • <span className="pantau-anl-text-amber font-bold">${activeFilterCount} tapisan aktif</span>` : ''}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-                <div className="pantau-anl-pill-group inline-flex p-1 rounded-xl">
+              <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto shrink-0">
+                <div className="pantau-anl-pill-group flex-1 sm:flex-initial grid grid-cols-3 sm:inline-flex p-0.5 sm:p-1 rounded-xl gap-0.5">
                   <button
                     type="button"
                     onClick=${() => { handlePresetClick('current'); }}
-                    className=${`pantau-anl-pill-btn px-3 py-1 text-xs font-bold rounded-lg transition-all ${activePreset === 'current' ? 'is-active' : ''}`}
+                    className=${`pantau-anl-pill-btn px-1.5 sm:px-3 py-1.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center whitespace-nowrap ${activePreset === 'current' ? 'is-active' : ''}`}
                   >
-                    Minggu Semasa
+                    <span className="sm:hidden">Semasa</span>
+                    <span className="hidden sm:inline">Minggu Semasa</span>
                   </button>
                   <button
                     type="button"
                     onClick=${() => { handlePresetClick('recent4'); }}
-                    className=${`pantau-anl-pill-btn px-3 py-1 text-xs font-bold rounded-lg transition-all ${activePreset === 'recent4' ? 'is-active' : ''}`}
+                    className=${`pantau-anl-pill-btn px-1.5 sm:px-3 py-1.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center whitespace-nowrap ${activePreset === 'recent4' ? 'is-active' : ''}`}
                   >
-                    4 Minggu Terkini
+                    <span className="sm:hidden">4 Minggu</span>
+                    <span className="hidden sm:inline">4 Minggu Terkini</span>
                   </button>
                   <button
                     type="button"
                     onClick=${() => { handlePresetClick('all'); }}
-                    className=${`pantau-anl-pill-btn px-3 py-1 text-xs font-bold rounded-lg transition-all ${activePreset === 'all' ? 'is-active' : ''}`}
+                    className=${`pantau-anl-pill-btn px-1.5 sm:px-3 py-1.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-center whitespace-nowrap ${activePreset === 'all' ? 'is-active' : ''}`}
                   >
-                    Semua Minggu
+                    <span className="sm:hidden">Semua</span>
+                    <span className="hidden sm:inline">Semua Minggu</span>
                   </button>
                 </div>
 
                 <!-- Dropdown Cetak / Simpan PDF (4 Format Rasmi) -->
-                <div ref=${printDropdownRef} className="relative">
+                <div ref=${printDropdownRef} className="relative shrink-0">
                   <button
                     type="button"
                     disabled=${isPrinting}
+                    title="Cetak / Simpan PDF"
+                    aria-label="Cetak / Simpan PDF"
                     onClick=${() => { setPrintMenuOpen((p) => !p); }}
-                    className="pantau-anl-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl shadow-xs transition-all"
+                    className="pantau-anl-btn-primary inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold rounded-xl shadow-xs transition-all whitespace-nowrap"
                   >
                     <${IconPrinter} size=${14} />
-                    <span>${isPrinting ? 'Menjana PDF...' : 'Cetak / Simpan PDF'}</span>
+                    <span className="sm:hidden">${isPrinting ? '...' : 'PDF'}</span>
+                    <span className="hidden sm:inline">${isPrinting ? 'Menjana PDF...' : 'Cetak / Simpan PDF'}</span>
                     <${IconChevronDown} size=${12} />
                   </button>
 
                   ${printMenuOpen && html`
-                    <div className="pantau-anl-ms-menu absolute right-0 top-full mt-1.5 w-80 max-w-[92vw] rounded-xl p-2 z-50 animate-fadeIn">
+                    <div className="pantau-anl-ms-menu absolute right-0 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-xl p-2 z-50 animate-fadeIn">
                       <div className="px-2 py-1 text-[10px] font-black uppercase tracking-wider pantau-anl-text-muted border-b pantau-anl-divider mb-1">
                         Pilih Format Laporan PDF (A4)
                       </div>
@@ -3873,7 +3885,7 @@
                   <div className="pantau-anl-kpi accent-teal rounded-2xl p-4 shadow-xs">
                     <div className="flex justify-between items-start gap-2">
                       <span className="pantau-anl-text-muted text-[11px] font-extrabold uppercase tracking-wider">Penulisan Refleksi</span>
-                      <span className="pantau-anl-badge-teal px-2 py-0.5 rounded-full text-[10px] font-black">PdP Tanpa Catatan</span>
+                      <span className="pantau-anl-badge-teal px-2 py-0.5 rounded-full text-[10px] font-black text-center">PdP Tanpa Catatan</span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
                       <span className="pantau-anl-text-teal text-3xl font-black tabular-nums">${schoolSummary.reflectionRate.toFixed(1)}%</span>

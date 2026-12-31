@@ -1,6 +1,9 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk Modul Rekod & Analisis Kehadiran Murid (nRPH_Kehadiran.html & SharedKehadiranModal.html)
- * Menguruskan rekod KehadiranMurid peribadi guru, pautan kolum P pada tabsheet RPH,
+ * Menguruskan rekod KehadiranMurid peribadi guru, pautan kolum P pada Lembaran RPH,
  * bacaan senarai murid berserta jantina (Murid + KelasMurid), penyegerakan segera ke Sheet Sesi
  * melalui Owner Relay (dengan sandaran QUEUE_KEHADIRAN_), serta papan pemuka statistik Sheet Sesi.
  */
@@ -10,11 +13,16 @@ const KEHADIRAN_PENDING_CACHE_PREFIX = 'KEHADIRAN_PENDING_SYNC_';
 const KEHADIRAN_KELAS_GENDER_CACHE_PREFIX = 'KELAS_MURID_GENDER_MAP_';
 const KEHADIRAN_SEBAB_TH_PROP_KEY = 'KEHADIRAN_SEBAB_TH_LIST_V1';
 const KEHADIRAN_SEBAB_TH_MAX_ITEMS = 60;
+const KEHADIRAN_TAJUK_KT_PROP_KEY = 'KEHADIRAN_TAJUK_KT_LIST_V1';
+const KEHADIRAN_TAJUK_KT_MAX_ITEMS = 60;
 const KEHADIRAN_CACHE_TTL_SECONDS = 21600; // 6 jam
 const KEHADIRAN_KELAS_CACHE_TTL_SECONDS = 900; // 15 minit
 
 function normalizeSebabThText_(val) {
-  return String(val || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  return String(val || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
 }
 
 function getTeacherSebabThList_() {
@@ -37,7 +45,7 @@ function getTeacherSebabThList_() {
     }
     return out;
   } catch (e) {
-    Logger.log(`getTeacherSebabThList_ warning: ${e.toString()}`);
+    Logger.log(`getTeacherSebabThList_ amaran: ${e.toString()}`);
     return [];
   }
 }
@@ -49,7 +57,7 @@ function saveTeacherSebabThTexts_(textsArr) {
 
   const seen = {};
   const merged = [];
-  const pushUnique = (raw) => {
+  const pushUnique = raw => {
     const clean = normalizeSebabThText_(raw);
     if (!clean) return;
     const k = clean.toLowerCase();
@@ -82,7 +90,7 @@ function saveTeacherSebabThTexts_(textsArr) {
       props.setProperty(KEHADIRAN_SEBAB_TH_PROP_KEY, json);
     }
   } catch (e) {
-    Logger.log(`saveTeacherSebabThTexts_ warning: ${e.toString()}`);
+    Logger.log(`saveTeacherSebabThTexts_ amaran: ${e.toString()}`);
   }
   return trimmed;
 }
@@ -91,7 +99,7 @@ function deleteTeacherSebabThItem_(textToRemove) {
   const target = normalizeSebabThText_(textToRemove).toLowerCase();
   const existing = getTeacherSebabThList_();
   if (!target) return existing;
-  const next = existing.filter((item) => item.toLowerCase() !== target);
+  const next = existing.filter(item => item.toLowerCase() !== target);
   try {
     const props = PropertiesService.getUserProperties();
     if (next.length === 0) {
@@ -100,7 +108,7 @@ function deleteTeacherSebabThItem_(textToRemove) {
       props.setProperty(KEHADIRAN_SEBAB_TH_PROP_KEY, JSON.stringify(next));
     }
   } catch (e) {
-    Logger.log(`deleteTeacherSebabThItem_ warning: ${e.toString()}`);
+    Logger.log(`deleteTeacherSebabThItem_ amaran: ${e.toString()}`);
   }
   return next;
 }
@@ -138,6 +146,133 @@ function apiDeleteTeacherSebabThItem(textToRemove) {
   }
 }
 
+function normalizeTajukKtText_(val) {
+  return String(val || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+}
+
+function getTeacherTajukKtList_() {
+  try {
+    const raw = PropertiesService.getUserProperties().getProperty(KEHADIRAN_TAJUK_KT_PROP_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = {};
+    const out = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const item = normalizeTajukKtText_(parsed[i]);
+      if (!item) continue;
+      const k = item.toLowerCase();
+      if (!seen[k]) {
+        seen[k] = true;
+        out.push(item);
+      }
+      if (out.length >= KEHADIRAN_TAJUK_KT_MAX_ITEMS) break;
+    }
+    return out;
+  } catch (e) {
+    Logger.log(`getTeacherTajukKtList_ amaran: ${e.toString()}`);
+    return [];
+  }
+}
+
+function saveTeacherTajukKtTexts_(textsArr) {
+  const existing = getTeacherTajukKtList_();
+  const incoming = Array.isArray(textsArr) ? textsArr : [];
+  if (incoming.length === 0) return existing;
+
+  const seen = {};
+  const merged = [];
+  const pushUnique = raw => {
+    const clean = normalizeTajukKtText_(raw);
+    if (!clean) return;
+    const k = clean.toLowerCase();
+    if (!seen[k]) {
+      seen[k] = true;
+      merged.push(clean);
+    }
+  };
+
+  for (let i = 0; i < incoming.length; i++) {
+    pushUnique(incoming[i]);
+  }
+  for (let j = 0; j < existing.length; j++) {
+    pushUnique(existing[j]);
+  }
+
+  let trimmed = merged.slice(0, KEHADIRAN_TAJUK_KT_MAX_ITEMS);
+  let json = JSON.stringify(trimmed);
+  while (json.length > 8200 && trimmed.length > 1) {
+    trimmed = trimmed.slice(0, trimmed.length - 1);
+    json = JSON.stringify(trimmed);
+  }
+
+  try {
+    const props = PropertiesService.getUserProperties();
+    if (trimmed.length === 0) {
+      props.deleteProperty(KEHADIRAN_TAJUK_KT_PROP_KEY);
+    } else {
+      props.setProperty(KEHADIRAN_TAJUK_KT_PROP_KEY, json);
+    }
+  } catch (e) {
+    Logger.log(`saveTeacherTajukKtTexts_ amaran: ${e.toString()}`);
+  }
+  return trimmed;
+}
+
+function deleteTeacherTajukKtItem_(textToRemove) {
+  const target = normalizeTajukKtText_(textToRemove).toLowerCase();
+  const existing = getTeacherTajukKtList_();
+  if (!target) return existing;
+  const next = existing.filter(item => item.toLowerCase() !== target);
+  try {
+    const props = PropertiesService.getUserProperties();
+    if (next.length === 0) {
+      props.deleteProperty(KEHADIRAN_TAJUK_KT_PROP_KEY);
+    } else {
+      props.setProperty(KEHADIRAN_TAJUK_KT_PROP_KEY, JSON.stringify(next));
+    }
+  } catch (e) {
+    Logger.log(`deleteTeacherTajukKtItem_ amaran: ${e.toString()}`);
+  }
+  return next;
+}
+
+function apiGetTeacherTajukKtList() {
+  try {
+    requireActiveKehadiranUser_();
+    return {
+      success: true,
+      list: getTeacherTajukKtList_(),
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      list: [],
+    };
+  }
+}
+
+function apiDeleteTeacherTajukKtItem(textToRemove) {
+  try {
+    requireActiveKehadiranUser_();
+    const list = deleteTeacherTajukKtItem_(textToRemove);
+    return {
+      success: true,
+      list,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: e.message || e.toString(),
+      list: getTeacherTajukKtList_(),
+    };
+  }
+}
+
 function getKehadiranListCacheKey_(sesi) {
   return `${KEHADIRAN_CACHE_PREFIX}${getActiveSesiForUser_(sesi)}`;
 }
@@ -152,8 +287,8 @@ function getKehadiranKelasGenderCacheKey_(sesi) {
 
 function requireActiveKehadiranUser_() {
   const userInfo = getUserInfoLightweight();
-  if (!userInfo || !userInfo.authorized || !userInfo.aktif) {
-    throw new Error('Akses ditolak. Hanya pengguna aktif dibenarkan mengakses modul Kehadiran Murid.');
+  if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+    throw new Error('Akses ditolak. Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul Kehadiran Murid.');
   }
   const email = String(userInfo.emel_guru || Session.getActiveUser().getEmail() || '')
     .trim()
@@ -200,7 +335,10 @@ function parseKehadiranPipeList_(val) {
     const seenArr = {};
     const outArr = [];
     for (let i = 0; i < val.length; i++) {
-      const item = String(val[i] || '').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+      const item = String(val[i] || '')
+        .replace(/\|/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (!item) continue;
       const k = item.toLowerCase();
       if (!seenArr[k]) {
@@ -220,7 +358,9 @@ function joinKehadiranPipeList_(arr) {
 }
 
 function splitStudentEntryNameAndMykad_(rawEntry) {
-  const clean = String(rawEntry || '').replace(/\s+/g, ' ').trim();
+  const clean = String(rawEntry || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!clean) {
     return { value: '', nama: '', mykad: '' };
   }
@@ -230,6 +370,10 @@ function splitStudentEntryNameAndMykad_(rawEntry) {
   }
   const maybeId = clean.substring(idx + 1).trim();
   const maybeName = clean.substring(0, idx).trim();
+  const idClean = maybeId.replace(/\s+/g, '');
+  if (!(/\d/.test(idClean) && /^[0-9A-Za-z-]{5,24}$/.test(idClean))) {
+    return { value: clean, nama: clean, mykad: '' };
+  }
   return {
     value: clean,
     nama: maybeName || clean,
@@ -238,7 +382,9 @@ function splitStudentEntryNameAndMykad_(rawEntry) {
 }
 
 function normalizeGenderLabel_(rawGender, mykad) {
-  const g = String(rawGender || '').trim().toLowerCase();
+  const g = String(rawGender || '')
+    .trim()
+    .toLowerCase();
   if (['lelaki', 'l', 'male', 'm'].includes(g)) return 'Lelaki';
   if (['perempuan', 'p', 'female', 'f'].includes(g)) return 'Perempuan';
   if (mykad && typeof inferJantinaFromMyKadServer_ === 'function') {
@@ -251,12 +397,16 @@ function normalizeGenderLabel_(rawGender, mykad) {
 function mapKehadiranRowToObject_(row, rowNumber) {
   const id = String(row[0] || '').trim();
   const idRph = String(row[1] || '').trim();
-  const email = String(row[2] || '').trim().toLowerCase();
+  const email = String(row[2] || '')
+    .trim()
+    .toLowerCase();
   const tarikhPdp = normalizeRphDateToYMD_(row[3]);
   const masa = String(row[4] || '').trim();
   const tarikhLaporan = formatKehadiranTimestamp_(row[5]);
   const mp = String(row[6] || '').trim();
-  const kelas = String(row[7] || '').replace(/\s+/g, ' ').trim();
+  const kelas = String(row[7] || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const hadir = parseKehadiranPipeList_(row[8]);
   const tidakHadir = parseKehadiranPipeList_(row[9]);
   const jmlHadirRaw = parseInt(row[10], 10);
@@ -266,6 +416,10 @@ function mapKehadiranRowToObject_(row, rowNumber) {
   const tidakTerlibat = parseKehadiranPipeList_(row[12]);
   const bersebabJson = parseKehadiranBersebabJson_(row[13]);
   const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
+  const ktObj =
+    typeof parseKehadiranKelasTambahanJson_ === 'function' ?
+      parseKehadiranKelasTambahanJson_(row[15])
+    : { isKelasTambahan: false, jenis: '', tajuk: '' };
 
   return {
     id,
@@ -283,9 +437,12 @@ function mapKehadiranRowToObject_(row, rowNumber) {
     jumlah_tidak_hadir: jumlahTidakHadir,
     tidak_terlibat: tidakTerlibat,
     bersebab_json: bersebabJson,
-    muktamad_json: muktamadObj.emel ? muktamadObj : null,
-    muktamad: muktamadObj.emel,
-    tarikh_muktamad: muktamadObj.tarikh,
+    muktamad_json: !ktObj.isKelasTambahan && muktamadObj.emel ? muktamadObj : null,
+    muktamad: ktObj.isKelasTambahan ? '' : muktamadObj.emel,
+    tarikh_muktamad: ktObj.isKelasTambahan ? '' : muktamadObj.tarikh,
+    kelas_tambahan_json: ktObj.isKelasTambahan ? { jenis: ktObj.jenis, tajuk: ktObj.tajuk } : null,
+    is_kelas_tambahan: ktObj.isKelasTambahan,
+    tajuk_sesi: ktObj.tajuk,
   };
 }
 
@@ -309,9 +466,17 @@ function buildKelasMuridWithGenderMapFromSheet_(sesi) {
       for (let m = 0; m < muridData.length; m++) {
         const st = muridData[m];
         if (!st || Number(st.aktif) !== 1) continue;
-        const mk = String(st.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
-        const nm = String(st.nama_murid || '').replace(/\s+/g, ' ').trim().toUpperCase();
-        const em = String(st.emel_murid || '').trim().toLowerCase();
+        const mk = String(st.mykad || '')
+          .replace(/\s+/g, '')
+          .trim()
+          .toUpperCase();
+        const nm = String(st.nama_murid || '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toUpperCase();
+        const em = String(st.emel_murid || '')
+          .trim()
+          .toLowerCase();
         const jnt = normalizeGenderLabel_(st.jantina, mk);
         if (mk && jnt) {
           genderByMykad[mk] = jnt;
@@ -328,7 +493,7 @@ function buildKelasMuridWithGenderMapFromSheet_(sesi) {
       }
     }
   } catch (mErr) {
-    Logger.log(`buildKelasMuridWithGenderMapFromSheet_ Murid read warning: ${mErr.toString()}`);
+    Logger.log(`buildKelasMuridWithGenderMapFromSheet_ amaran bacaan Murid: ${mErr.toString()}`);
   }
 
   const map = {};
@@ -337,15 +502,20 @@ function buildKelasMuridWithGenderMapFromSheet_(sesi) {
 
   const values = shKM.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
-    const namaKelas = String(values[i][1] || '').replace(/\s+/g, ' ').trim();
+    const namaKelas = String(values[i][1] || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const guruKelas = String(values[i][2] || '').trim();
     const muridStr = String(values[i][3] || '').trim();
     if (!namaKelas) continue;
 
     const rawList = parseKehadiranPipeList_(muridStr);
-    const enrichedStudents = rawList.map((entryStr) => {
+    const enrichedStudents = rawList.map(entryStr => {
       const parts = splitStudentEntryNameAndMykad_(entryStr);
-      const mkKey = String(parts.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
+      const mkKey = String(parts.mykad || '')
+        .replace(/\s+/g, '')
+        .trim()
+        .toUpperCase();
       const compKey = String(parts.value || '').toUpperCase();
       const gender = genderByComposite[compKey] || genderByMykad[mkKey] || normalizeGenderLabel_('', mkKey);
       const emelMurid = emailByComposite[compKey] || emailByMykad[mkKey] || '';
@@ -381,7 +551,7 @@ function getKelasMuridWithGenderMapAsOwner_(payload) {
     } else {
       cache.remove(cacheKey);
     }
-  } catch (e) { }
+  } catch (e) {}
   return { sesi: targetSesi, classStudentsGenderMap: map };
 }
 
@@ -399,7 +569,7 @@ function getKelasMuridWithGenderMap_(sesi, forceRefresh) {
           return parsed;
         }
       }
-    } catch (e) { }
+    } catch (e) {}
   }
 
   try {
@@ -412,11 +582,11 @@ function getKelasMuridWithGenderMap_(sesi, forceRefresh) {
         } else {
           cache.remove(cacheKey);
         }
-      } catch (cErr) { }
+      } catch (cErr) {}
       return directMap;
     }
   } catch (directErr) {
-    Logger.log(`getKelasMuridWithGenderMap_ direct fallback to Owner Relay: ${directErr.toString()}`);
+    Logger.log(`getKelasMuridWithGenderMap_ laluan alternatif terus ke Owner Relay: ${directErr.toString()}`);
   }
 
   if (typeof apiRelayOwnerOperation === 'function') {
@@ -431,7 +601,7 @@ function getKelasMuridWithGenderMap_(sesi, forceRefresh) {
         return relayRes.data.classStudentsGenderMap;
       }
     } catch (relayErr) {
-      Logger.log(`getKelasMuridWithGenderMap_ relay warning: ${relayErr.toString()}`);
+      Logger.log(`getKelasMuridWithGenderMap_ amaran relay: ${relayErr.toString()}`);
     }
   }
 
@@ -449,20 +619,20 @@ function getKehadiranPendingSyncSet_(sesi) {
       const arr = JSON.parse(json);
       if (Array.isArray(arr)) {
         const map = {};
-        arr.forEach((id) => {
+        arr.forEach(id => {
           const c = String(id || '').trim();
           if (c) map[c] = true;
         });
         return map;
       }
     }
-  } catch (e) { }
+  } catch (e) {}
   return {};
 }
 
 function saveKehadiranPendingSyncSet_(sesi, idMap) {
   try {
-    const ids = Object.keys(idMap || {}).filter((k) => Boolean(idMap[k]));
+    const ids = Object.keys(idMap || {}).filter(k => Boolean(idMap[k]));
     CacheService.getUserCache().put(
       getKehadiranPendingSyncCacheKey_(sesi),
       JSON.stringify(ids),
@@ -476,7 +646,9 @@ function saveKehadiranPendingSyncSet_(sesi, idMap) {
 
 function readAllTeacherKehadiranRecordsFromSheet_(email, sesi) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const sheet = getTeacherSheetKehadiran(cleanEmail, targetSesi);
   if (!sheet) return [];
 
@@ -487,7 +659,9 @@ function readAllTeacherKehadiranRecordsFromSheet_(email, sesi) {
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
     const id = String(row[0] || '').trim();
-    const rowEmail = String(row[2] || '').trim().toLowerCase();
+    const rowEmail = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     if (!id) continue;
     if (rowEmail && rowEmail !== cleanEmail) continue;
     list.push(mapKehadiranRowToObject_(row, i + 1));
@@ -498,7 +672,10 @@ function readAllTeacherKehadiranRecordsFromSheet_(email, sesi) {
     if (dCmp !== 0) return dCmp;
     const tCmp = String(b.tarikh_laporan || '').localeCompare(String(a.tarikh_laporan || ''));
     if (tCmp !== 0) return tCmp;
-    return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+    return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
   });
 
   return list;
@@ -513,17 +690,25 @@ function userKehadiranCacheWarmFromSheet_(email, sesi) {
     if (!cleanEmail) return [];
 
     const records = readAllTeacherKehadiranRecordsFromSheet_(cleanEmail, targetSesi);
-    const cache = CacheService.getUserCache();
-    const cacheKey = getKehadiranListCacheKey_(targetSesi);
-    const json = JSON.stringify(records);
-    if (json.length < 95000) {
-      cache.put(cacheKey, json, KEHADIRAN_CACHE_TTL_SECONDS);
-    } else {
-      cache.remove(cacheKey);
+    try {
+      const cache = CacheService.getUserCache();
+      const cacheKey = getKehadiranListCacheKey_(targetSesi);
+      const json = JSON.stringify(records);
+      const byteLen = Utilities.newBlob(json).getBytes().length;
+      if (byteLen < 95000) {
+        cache.put(cacheKey, json, KEHADIRAN_CACHE_TTL_SECONDS);
+      } else {
+        cache.remove(cacheKey);
+      }
+    } catch (cacheErr) {
+      Logger.log(`AMARAN penulisan cache userKehadiranCacheWarmFromSheet_: ${cacheErr.toString()}`);
+      try {
+        CacheService.getUserCache().remove(getKehadiranListCacheKey_(targetSesi));
+      } catch (rmErr) {}
     }
     return records;
   } catch (e) {
-    Logger.log(`WARNING userKehadiranCacheWarmFromSheet_: ${e.toString()}`);
+    Logger.log(`AMARAN userKehadiranCacheWarmFromSheet_: ${e.toString()}`);
     return [];
   }
 }
@@ -532,7 +717,7 @@ function invalidateUserKehadiranCache_(email, sesi) {
   try {
     const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
     CacheService.getUserCache().remove(getKehadiranListCacheKey_(targetSesi));
-  } catch (e) { }
+  } catch (e) {}
 }
 
 function getTeacherKehadiranRecordsCached_(email, sesi) {
@@ -543,7 +728,7 @@ function getTeacherKehadiranRecordsCached_(email, sesi) {
       const parsed = JSON.parse(cached);
       if (Array.isArray(parsed)) return parsed;
     }
-  } catch (e) { }
+  } catch (e) {}
   return userKehadiranCacheWarmFromSheet_(email, targetSesi);
 }
 
@@ -553,7 +738,9 @@ function getTeacherKehadiranRecordsCached_(email, sesi) {
 
 function syncKehadiranLinkToTeacherRphSheet_(email, sesi, opts) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const sheetRph = getTeacherSheetRPH(cleanEmail, targetSesi);
   if (!sheetRph || sheetRph.getLastRow() <= 1) return { linkedRphId: '', linkedMasa: '' };
 
@@ -577,7 +764,9 @@ function syncKehadiranLinkToTeacherRphSheet_(email, sesi, opts) {
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const rowId = String(row[0] || '').trim();
-    const rowEmail = String(row[2] || '').trim().toLowerCase();
+    const rowEmail = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     if (rowEmail && rowEmail !== cleanEmail) continue;
 
     if (clearMode && kehadiranId) {
@@ -598,7 +787,9 @@ function syncKehadiranLinkToTeacherRphSheet_(email, sesi, opts) {
     let fallbackRow = -1;
     for (let j = 1; j < data.length; j++) {
       const r = data[j];
-      const rEmail = String(r[2] || '').trim().toLowerCase();
+      const rEmail = String(r[2] || '')
+        .trim()
+        .toLowerCase();
       if (rEmail && rEmail !== cleanEmail) continue;
       const rDate = normalizeRphDateToYMD_(r[3]);
       const rMp = normalizeRphString_(r[4]);
@@ -625,7 +816,7 @@ function syncKehadiranLinkToTeacherRphSheet_(email, sesi, opts) {
   let linkedId = '';
   let linkedMasa = '';
 
-  matchedRows.forEach((rowNum) => {
+  matchedRows.forEach(rowNum => {
     const rowArr = data[rowNum - 1].slice();
     if (!linkedId) linkedId = String(rowArr[0] || '').trim();
     if (!linkedMasa) linkedMasa = String(rowArr[6] || '').trim();
@@ -651,7 +842,9 @@ function syncKehadiranLinkToTeacherRphSheet_(email, sesi, opts) {
 
 function findAndLinkKehadiranForRph_(email, sesi, opts) {
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const rphId = String(opts?.rphId || '').trim();
   const targetDate = normalizeRphDateToYMD_(opts?.tarikh);
   const targetMp = normalizeRphString_(opts?.mata_pelajaran);
@@ -669,8 +862,11 @@ function findAndLinkKehadiranForRph_(email, sesi, opts) {
     const r = data[i];
     const kId = String(r[0] || '').trim();
     if (!kId) continue;
-    const kEmail = String(r[2] || '').trim().toLowerCase();
+    const kEmail = String(r[2] || '')
+      .trim()
+      .toLowerCase();
     if (kEmail && kEmail !== cleanEmail) continue;
+    if (typeof isKehadiranKelasTambahan_ === 'function' && isKehadiranKelasTambahan_(r[15])) continue;
     const kIdRph = String(r[1] || '').trim();
     if (rphId && kIdRph === rphId) {
       matchedRowNum = i + 1;
@@ -704,7 +900,9 @@ function linkKehadiranRecordToRphId_(email, sesi, kehadiranId, rphId) {
   const cleanRphId = String(rphId || '').trim();
   if (!cleanKid || !cleanRphId) return false;
   const targetSesi = resolveValidSesi_(sesi || getActiveSesiForUser_());
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const sheetKehad = getTeacherSheetKehadiran(cleanEmail, targetSesi);
   if (!sheetKehad || sheetKehad.getLastRow() <= 1) return false;
 
@@ -740,7 +938,8 @@ function getTeacherJadualSlotsMeta_(email, sesi) {
         const hari = String(r[5] || '').trim();
         const tarikhMula = normalizeRphDateToYMD_(r[3]);
         const tarikhAkhir = normalizeRphDateToYMD_(r[4]);
-        const idSetWaktu = typeof normalizeIdSetWaktu_ === 'function' ? normalizeIdSetWaktu_(r[10]) : String(r[10] || '').trim();
+        const idSetWaktu =
+          typeof normalizeIdSetWaktu_ === 'function' ? normalizeIdSetWaktu_(r[10]) : String(r[10] || '').trim();
         if (subj && cls) {
           slots.push({
             hari,
@@ -754,7 +953,7 @@ function getTeacherJadualSlotsMeta_(email, sesi) {
         }
       }
     }
-  } catch (e) { }
+  } catch (e) {}
   return slots;
 }
 
@@ -766,26 +965,27 @@ function apiGetKehadiranBootstrap(sesi) {
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
     const classStudentsGenderMap = getKelasMuridWithGenderMap_(targetSesi, false);
     const jadualMeta =
-      typeof getTeacherJadualSubjectsAndClasses_ === 'function'
-        ? getTeacherJadualSubjectsAndClasses_(auth.email, targetSesi)
-        : { subjects: [], classes: [] };
+      typeof getTeacherJadualSubjectsAndClasses_ === 'function' ?
+        getTeacherJadualSubjectsAndClasses_(auth.email, targetSesi)
+      : { subjects: [], classes: [] };
     const teacherScheduleSlots = getTeacherJadualSlotsMeta_(auth.email, targetSesi);
     const weeks = processCalendarWeeks(false, true, targetSesi) || [];
     const subjectConfig = typeof getCachedMataPelajaranMap === 'function' ? getCachedMataPelajaranMap(true) : {};
-    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
     const arasKelas = String(sysInfo?.aras_kelas || 'Tingkatan').trim() || 'Tingkatan';
     let waktuSets = [];
     try {
       const sInfo = typeof getSessionInfo === 'function' ? getSessionInfo(targetSesi, false) : null;
-      const sExtra = sInfo?.tetapan_tambahan && typeof sInfo.tetapan_tambahan === 'object' ? sInfo.tetapan_tambahan : {};
+      const sExtra =
+        sInfo?.tetapan_tambahan && typeof sInfo.tetapan_tambahan === 'object' ? sInfo.tetapan_tambahan : {};
       if (Array.isArray(sExtra.waktu_pdp)) waktuSets = sExtra.waktu_pdp;
-    } catch (wErr) { }
+    } catch (wErr) {}
 
     const classSet = {};
-    (jadualMeta.classes || []).forEach((c) => {
+    (jadualMeta.classes || []).forEach(c => {
       if (c) classSet[c] = true;
     });
-    Object.keys(classStudentsGenderMap).forEach((k) => {
+    Object.keys(classStudentsGenderMap).forEach(k => {
       const name = classStudentsGenderMap[k]?.nama_kelas;
       if (name) classSet[name] = true;
     });
@@ -793,21 +993,24 @@ function apiGetKehadiranBootstrap(sesi) {
       a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
     );
     const tidakTerlibatPrefsMap =
-      typeof getAllTeacherTidakTerlibatPrefsForSesi_ === 'function'
-        ? getAllTeacherTidakTerlibatPrefsForSesi_(targetSesi)
-        : {};
+      typeof getAllTeacherTidakTerlibatPrefsForSesi_ === 'function' ?
+        getAllTeacherTidakTerlibatPrefsForSesi_(targetSesi, false)
+      : {};
+    const tidakTerlibatKtPrefsMap =
+      typeof getAllTeacherTidakTerlibatPrefsForSesi_ === 'function' ?
+        getAllTeacherTidakTerlibatPrefsForSesi_(targetSesi, true)
+      : {};
     const sebabThList = getTeacherSebabThList_();
+    const tajukKtList = getTeacherTajukKtList_();
 
     return {
       success: true,
       sesi: targetSesi,
       sesiSemasa: sysInfo?.sesi_semasa || (typeof getDefaultSesi_ === 'function' ? getDefaultSesi_() : ''),
       senaraiSesi:
-        sysInfo && Array.isArray(sysInfo.senarai_sesi) && sysInfo.senarai_sesi.length > 0
-          ? sysInfo.senarai_sesi
-          : typeof getAvailableSesiList_ === 'function'
-            ? getAvailableSesiList_()
-            : [],
+        sysInfo && Array.isArray(sysInfo.senarai_sesi) && sysInfo.senarai_sesi.length > 0 ? sysInfo.senarai_sesi
+        : typeof getAvailableSesiList_ === 'function' ? getAvailableSesiList_()
+        : [],
       sesiMetaMap: typeof buildSesiMetaMapForClient_ === 'function' ? buildSesiMetaMapForClient_() : {},
       isArchived: isSessionArchived_(targetSesi),
       arasKelas,
@@ -822,7 +1025,9 @@ function apiGetKehadiranBootstrap(sesi) {
       weeks,
       subjectConfig: subjectConfig || {},
       tidakTerlibatPrefsMap,
+      tidakTerlibatKtPrefsMap,
       sebabThList,
+      tajukKtList,
     };
   } catch (e) {
     return {
@@ -842,11 +1047,11 @@ function apiGetKehadiranById(kehadiranId, sesi) {
     }
 
     const records = getTeacherKehadiranRecordsCached_(auth.email, targetSesi);
-    let found = records.find((r) => r.id === cleanId) || null;
+    let found = records.find(r => r.id === cleanId) || null;
 
     if (!found) {
       const fresh = userKehadiranCacheWarmFromSheet_(auth.email, targetSesi);
-      found = fresh.find((r) => r.id === cleanId) || null;
+      found = fresh.find(r => r.id === cleanId) || null;
     }
 
     if (!found) {
@@ -854,7 +1059,10 @@ function apiGetKehadiranById(kehadiranId, sesi) {
     }
 
     const classMap = getKelasMuridWithGenderMap_(targetSesi, false);
-    const clsKey = String(found.kelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const clsKey = String(found.kelas || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
     const students = classMap[clsKey] ? classMap[clsKey].students : [];
 
     return {
@@ -873,7 +1081,9 @@ function apiGetClassStudentsForKehadiran(className, sesi) {
   try {
     requireActiveKehadiranUser_();
     const targetSesi = getActiveSesiForUser_(sesi);
-    const cleanClass = String(className || '').replace(/\s+/g, ' ').trim();
+    const cleanClass = String(className || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!cleanClass) {
       return { success: true, sesi: targetSesi, className: '', students: [] };
     }
@@ -908,10 +1118,38 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
     const tarikhPdp = normalizeRphDateToYMD_(payload.tarikh_pdp || payload.tarikh);
     let masa = String(payload.masa || '').trim();
     const mp = String(payload.mata_pelajaran || '').trim();
-    const kelas = String(payload.kelas || '').replace(/\s+/g, ' ').trim();
+    const kelas = String(payload.kelas || '')
+      .replace(/\s+/g, ' ')
+      .trim();
 
     if (!tarikhPdp || !mp || !kelas) {
       return { success: false, message: 'Tarikh PdP, Mata Pelajaran, dan Kelas wajib diisi.' };
+    }
+
+    const isGantiSubject =
+      typeof isJadualGantiSubjectServer_ === 'function' ?
+        isJadualGantiSubjectServer_(mp)
+      : String(mp || '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase() === 'jadual ganti';
+
+    const ktInputObj =
+      payload.is_kelas_tambahan === true || payload.isKelasTambahan === true ?
+        { jenis: 'KELAS_TAMBAHAN', tajuk: payload.tajuk_sesi !== undefined ? payload.tajuk_sesi : payload.kelas_tambahan_json?.tajuk }
+      : payload.kelas_tambahan_json;
+    const ktParsed =
+      !isGantiSubject && typeof parseKehadiranKelasTambahanJson_ === 'function' ?
+        parseKehadiranKelasTambahanJson_(ktInputObj)
+      : { isKelasTambahan: false, jenis: '', tajuk: '' };
+    const isKelasTambahan = ktParsed.isKelasTambahan;
+    const ktJsonStr =
+      isKelasTambahan && typeof serializeKehadiranKelasTambahanJson_ === 'function' ?
+        serializeKehadiranKelasTambahanJson_(true, ktParsed.tajuk)
+      : '';
+
+    if (isKelasTambahan && !masa) {
+      return { success: false, message: 'Julat waktu (masa mula & tamat) wajib diisi bagi Kelas Tambahan.' };
     }
 
     const sheet = getTeacherSheetKehadiran(auth.email, targetSesi);
@@ -928,14 +1166,16 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
 
     const data = sheet.getDataRange().getValues();
     let reqId = String(payload.id || '').trim();
-    const reqRphId = String(payload.id_rph || payload.rphId || '').trim();
+    const reqRphId = isKelasTambahan ? '' : String(payload.id_rph || payload.rphId || '').trim();
     let matchedRowNum = -1;
     let existingRphId = '';
 
     if (reqId) {
       for (let i = 1; i < data.length; i++) {
         const rId = String(data[i][0] || '').trim();
-        const rEmail = String(data[i][2] || '').trim().toLowerCase();
+        const rEmail = String(data[i][2] || '')
+          .trim()
+          .toLowerCase();
         if (rId === reqId) {
           if (rEmail && rEmail !== auth.email) {
             return { success: false, message: 'Akses ditolak. Rekod kehadiran ini milik pengguna lain.' };
@@ -947,7 +1187,7 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       }
     }
 
-    // Elak pendua apabila tiada reqId tetapi slot (tarikh_pdp, mata_pelajaran, kelas, masa) atau id_rph sudah wujud
+    // Elak pendua apabila tiada reqId tetapi slot (tarikh_pdp, mata_pelajaran, kelas, masa, jenis KT) atau id_rph sudah wujud
     if (matchedRowNum === -1) {
       const targetMpNorm = normalizeRphString_(mp);
       const targetKelasNorm = normalizeRphString_(kelas);
@@ -956,8 +1196,12 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
         const dr = data[d];
         const drId = String(dr[0] || '').trim();
         if (!drId) continue;
-        const drEmail = String(dr[2] || '').trim().toLowerCase();
+        const drEmail = String(dr[2] || '')
+          .trim()
+          .toLowerCase();
         if (drEmail && drEmail !== auth.email) continue;
+        const drIsKt = typeof isKehadiranKelasTambahan_ === 'function' ? isKehadiranKelasTambahan_(dr[15]) : false;
+        if (drIsKt !== isKelasTambahan) continue;
         const drRphId = String(dr[1] || '').trim();
         if (reqRphId && drRphId === reqRphId) {
           matchedRowNum = d + 1;
@@ -970,7 +1214,14 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
         const drMp = normalizeRphString_(dr[6]);
         const drKelas = normalizeRphString_(dr[7]);
         if (drDate === tarikhPdp && drMp === targetMpNorm && drKelas === targetKelasNorm) {
-          if (!targetMasaNorm || !drMasa || drMasa === targetMasaNorm) {
+          if (isKelasTambahan) {
+            if (drMasa && targetMasaNorm && drMasa === targetMasaNorm) {
+              matchedRowNum = d + 1;
+              reqId = drId;
+              existingRphId = '';
+              break;
+            }
+          } else if (!targetMasaNorm || !drMasa || drMasa === targetMasaNorm) {
             matchedRowNum = d + 1;
             reqId = drId;
             existingRphId = drRphId;
@@ -981,20 +1232,14 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
     }
 
     const finalId = reqId || Utilities.getUuid();
-    let finalRphId = reqRphId || existingRphId || '';
+    let finalRphId = isKelasTambahan ? '' : reqRphId || existingRphId || '';
 
-    const isGantiSubject =
-      typeof isJadualGantiSubjectServer_ === 'function'
-        ? isJadualGantiSubjectServer_(mp)
-        : String(mp || '').replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
     const tidakTerlibatArr = isGantiSubject ? [] : parseKehadiranPipeList_(payload.tidak_terlibat);
-    const tidakTerlibatLower = new Set(tidakTerlibatArr.map((stu) => stu.toLowerCase()));
-    const hadirArr = parseKehadiranPipeList_(payload.hadir).filter(
-      (stu) => !tidakTerlibatLower.has(stu.toLowerCase()),
-    );
-    const hadirLower = new Set(hadirArr.map((stu) => stu.toLowerCase()));
+    const tidakTerlibatLower = new Set(tidakTerlibatArr.map(stu => stu.toLowerCase()));
+    const hadirArr = parseKehadiranPipeList_(payload.hadir).filter(stu => !tidakTerlibatLower.has(stu.toLowerCase()));
+    const hadirLower = new Set(hadirArr.map(stu => stu.toLowerCase()));
     const tidakHadirArr = parseKehadiranPipeList_(payload.tidak_hadir).filter(
-      (stu) => !tidakTerlibatLower.has(stu.toLowerCase()) && !hadirLower.has(stu.toLowerCase()),
+      stu => !tidakTerlibatLower.has(stu.toLowerCase()) && !hadirLower.has(stu.toLowerCase()),
     );
 
     if (hadirArr.length + tidakHadirArr.length === 0) {
@@ -1006,34 +1251,36 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
 
     const tarikhLaporan = getNowDateTimeMY_();
 
-    // Pautkan kolum P pada RPH jika RPH wujud dalam Sheet Peribadi
+    // Pautkan kolum P pada RPH jika bukan Kelas Tambahan dan RPH wujud dalam Sheet Peribadi
     let linkRes = { linkedRphId: '', linkedMasa: '' };
-    try {
-      linkRes = syncKehadiranLinkToTeacherRphSheet_(auth.email, targetSesi, {
-        rphId: finalRphId,
-        tarikh_pdp: tarikhPdp,
-        mata_pelajaran: mp,
-        kelas,
-        masa,
-        kehadiranId: finalId,
-        clear: false,
-      });
-      if (linkRes?.linkedRphId && !finalRphId) {
-        finalRphId = linkRes.linkedRphId;
+    if (!isKelasTambahan) {
+      try {
+        linkRes = syncKehadiranLinkToTeacherRphSheet_(auth.email, targetSesi, {
+          rphId: finalRphId,
+          tarikh_pdp: tarikhPdp,
+          mata_pelajaran: mp,
+          kelas,
+          masa,
+          kehadiranId: finalId,
+          clear: false,
+        });
+        if (linkRes?.linkedRphId && !finalRphId) {
+          finalRphId = linkRes.linkedRphId;
+        }
+        if (linkRes?.linkedMasa && !masa) {
+          masa = linkRes.linkedMasa;
+        }
+      } catch (linkErr) {
+        Logger.log(`AMARAN syncKehadiranLinkToTeacherRphSheet_: ${linkErr.toString()}`);
       }
-      if (linkRes?.linkedMasa && !masa) {
-        masa = linkRes.linkedMasa;
-      }
-    } catch (linkErr) {
-      Logger.log(`WARNING syncKehadiranLinkToTeacherRphSheet_: ${linkErr.toString()}`);
     }
 
     const bersebabJsonStr = serializeKehadiranBersebabJson_(payload.bersebab_json, tidakHadirArr);
     const bersebabObjClean = parseKehadiranBersebabJson_(bersebabJsonStr);
     const existingMuktamadJsonStr =
-      matchedRowNum > 0 && tidakTerlibatArr.length === 0
-        ? String((data[matchedRowNum - 1] && data[matchedRowNum - 1][14]) || '').trim()
-        : '';
+      matchedRowNum > 0 && tidakTerlibatArr.length === 0 && !isKelasTambahan ?
+        String((data[matchedRowNum - 1] && data[matchedRowNum - 1][14]) || '').trim()
+      : '';
 
     const rowData = [
       finalId,
@@ -1051,13 +1298,15 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       escapeSheetValue(joinKehadiranPipeList_(tidakTerlibatArr)),
       bersebabJsonStr,
       existingMuktamadJsonStr,
+      ktJsonStr,
     ];
 
     if (rowData.length > sheet.getMaxColumns()) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), rowData.length - sheet.getMaxColumns());
     }
 
-    if (matchedRowNum > 0) {
+    const isExistingRecord = matchedRowNum > 0;
+    if (isExistingRecord) {
       sheet.getRange(matchedRowNum, 4, 1, 2).setNumberFormat('@');
       sheet.getRange(matchedRowNum, 1, 1, rowData.length).setValues([rowData]);
     } else {
@@ -1074,15 +1323,23 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
 
     const savedRecord = mapKehadiranRowToObject_(rowData, matchedRowNum);
 
-    // Simpan memori kongsi tidak_terlibat mengikut (sesi + mata_pelajaran + kelas); abaikan Jadual Ganti
-    if (typeof saveTeacherTidakTerlibatPref_ === 'function') {
-      saveTeacherTidakTerlibatPref_(targetSesi, mp, kelas, tidakTerlibatArr);
+    // Simpan memori tidak_terlibat mengikut (sesi + mata_pelajaran + kelas); diasingkan antara PdP Rasmi (TT_PREF_) dan Kelas Tambahan (TT_PREF_KT_)
+    // Elak memadam memori TT sedia ada jika guru menyunting rekod lama tanpa menyentuh senarai TT
+    const shouldUpdateTtPref =
+      payload.updateTtPref === true ||
+      (payload.updateTtPref !== false && (!isExistingRecord || tidakTerlibatArr.length > 0));
+    if (shouldUpdateTtPref && typeof saveTeacherTidakTerlibatPref_ === 'function') {
+      saveTeacherTidakTerlibatPref_(targetSesi, mp, kelas, tidakTerlibatArr, isKelasTambahan);
     }
 
     // Simpan teks sebab tidak hadir unik yang ditulis guru dalam UserProperties
     const newReasonTexts = Object.values(bersebabObjClean);
     const updatedSebabThList =
       newReasonTexts.length > 0 ? saveTeacherSebabThTexts_(newReasonTexts) : getTeacherSebabThList_();
+
+    // Simpan teks tajuk/catatan Kelas Tambahan unik yang ditulis guru dalam UserProperties
+    const updatedTajukKtList =
+      isKelasTambahan && ktParsed.tajuk ? saveTeacherTajukKtTexts_([ktParsed.tajuk]) : getTeacherTajukKtList_();
 
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
     pendingMap[finalId] = true;
@@ -1097,6 +1354,7 @@ function apiSaveKehadiranRecord(payloadJson, sesi) {
       linkedRphId: finalRphId || '',
       pendingSyncIds,
       sebabThList: updatedSebabThList,
+      tajukKtList: updatedTajukKtList,
       message: 'Rekod kehadiran murid berjaya disimpan.',
     };
   } catch (e) {
@@ -1114,7 +1372,7 @@ function executeImmediateKehadiranSync_(email, targetSesi, recordsToSync) {
     return { synced: false, queued: false, count: 0, mode: 'none' };
   }
 
-  const ids = recordsToSync.map((r) => r.id);
+  const ids = recordsToSync.map(r => r.id);
 
   if (typeof apiRelayOwnerOperation === 'function') {
     try {
@@ -1137,17 +1395,33 @@ function executeImmediateKehadiranSync_(email, targetSesi, recordsToSync) {
         };
       }
     } catch (relayErr) {
-      Logger.log(`executeImmediateKehadiranSync_ relay fallback to queue: ${relayErr.toString()}`);
+      Logger.log(`executeImmediateKehadiranSync_ relay beralih ke giliran: ${relayErr.toString()}`);
     }
   }
 
-  const qRes = queueKehadiranSync(email, { scope: 'ids', ids }, targetSesi);
+  let allQueued = true;
+  let lastQueueKey = '';
+  const CHUNK_SIZE = 150;
+  if (ids.length > CHUNK_SIZE) {
+    for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+      const chunkRes = queueKehadiranSync(email, { scope: 'ids', ids: ids.slice(i, i + CHUNK_SIZE) }, targetSesi);
+      if (!chunkRes?.success) {
+        allQueued = false;
+      } else if (chunkRes.queueKey) {
+        lastQueueKey = chunkRes.queueKey;
+      }
+    }
+  } else {
+    const qRes = queueKehadiranSync(email, { scope: 'ids', ids }, targetSesi);
+    allQueued = Boolean(qRes?.success);
+    lastQueueKey = qRes?.queueKey || '';
+  }
   return {
     synced: false,
-    queued: Boolean(qRes?.success),
-    mode: qRes?.success ? 'queued' : 'failed',
+    queued: allQueued,
+    mode: allQueued ? 'queued' : 'failed',
     count: ids.length,
-    queueKey: qRes?.queueKey || '',
+    queueKey: lastQueueKey,
     ids,
   };
 }
@@ -1161,16 +1435,14 @@ function apiSyncKehadiranImmediate(payloadJson, sesi) {
     const reqIds = [];
     if (payload.id) reqIds.push(String(payload.id).trim());
     if (Array.isArray(payload.ids)) {
-      payload.ids.forEach((x) => {
+      payload.ids.forEach(x => {
         const c = String(x || '').trim();
         if (c && !reqIds.includes(c)) reqIds.push(c);
       });
     }
 
     const allRecords = readAllTeacherKehadiranRecordsFromSheet_(auth.email, targetSesi);
-    const targetRecords = reqIds.length > 0
-      ? allRecords.filter((rec) => reqIds.includes(rec.id))
-      : allRecords;
+    const targetRecords = reqIds.length > 0 ? allRecords.filter(rec => reqIds.includes(rec.id)) : allRecords;
 
     if (targetRecords.length === 0) {
       return {
@@ -1187,7 +1459,7 @@ function apiSyncKehadiranImmediate(payloadJson, sesi) {
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
     const ok = Boolean(syncOutcome.synced || syncOutcome.queued);
     if (syncOutcome.synced) {
-      targetRecords.forEach((rec) => {
+      targetRecords.forEach(rec => {
         delete pendingMap[rec.id];
       });
     }
@@ -1199,11 +1471,11 @@ function apiSyncKehadiranImmediate(payloadJson, sesi) {
       mode: syncOutcome.mode,
       count: syncOutcome.count,
       pendingSyncIds: remainingPending,
-      message: syncOutcome.synced
-        ? `${syncOutcome.count} rekod kehadiran berjaya disegerakkan ke Sheet Sesi ${targetSesi}.`
-        : syncOutcome.queued
-          ? `${syncOutcome.count} rekod kehadiran dijadualkan untuk penyegerakan automatik ke Sheet Sesi ${targetSesi}.`
-          : `Gagal menyegerakkan atau menjadualkan ${syncOutcome.count} rekod kehadiran ke Sheet Sesi ${targetSesi}. Sila cuba semula.`,
+      message:
+        syncOutcome.synced ? `${syncOutcome.count} rekod kehadiran berjaya disegerakkan ke Sheet Sesi ${targetSesi}.`
+        : syncOutcome.queued ?
+          `${syncOutcome.count} rekod kehadiran dijadualkan untuk penyegerakan automatik ke Sheet Sesi ${targetSesi}.`
+        : `Gagal menyegerakkan atau menjadualkan ${syncOutcome.count} rekod kehadiran ke Sheet Sesi ${targetSesi}. Sila cuba semula.`,
     };
   } catch (e) {
     return {
@@ -1219,7 +1491,9 @@ function apiSyncKehadiranBulk(payloadJson, sesi) {
     const targetSesi = assertSessionWritable_(getActiveSesiForUser_(sesi));
     const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
 
-    const scope = String(payload.scope || 'pending').trim().toLowerCase();
+    const scope = String(payload.scope || 'pending')
+      .trim()
+      .toLowerCase();
     const records = readAllTeacherKehadiranRecordsFromSheet_(auth.email, targetSesi);
     if (records.length === 0) {
       return {
@@ -1235,25 +1509,23 @@ function apiSyncKehadiranBulk(payloadJson, sesi) {
     let matchedRecords = [];
 
     if (scope === 'ids' && Array.isArray(payload.ids)) {
-      const reqSet = new Set(payload.ids.map((id) => String(id || '').trim()).filter(Boolean));
-      matchedRecords = records.filter((rec) => reqSet.has(rec.id));
+      const reqSet = new Set(payload.ids.map(id => String(id || '').trim()).filter(Boolean));
+      matchedRecords = records.filter(rec => reqSet.has(rec.id));
     } else if (scope === 'pending') {
-      const pendingKeys = Object.keys(pendingMap).filter((k) => Boolean(pendingMap[k]));
-      matchedRecords = pendingKeys.length > 0
-        ? records.filter((rec) => Boolean(pendingMap[rec.id]))
-        : records.slice();
+      const pendingKeys = Object.keys(pendingMap).filter(k => Boolean(pendingMap[k]));
+      matchedRecords = pendingKeys.length > 0 ? records.filter(rec => Boolean(pendingMap[rec.id])) : records.slice();
     } else if (scope === 'week') {
       const startDate = normalizeRphDateToYMD_(payload.startDate);
       const endDate = normalizeRphDateToYMD_(payload.endDate);
       matchedRecords = records.filter(
-        (rec) => rec.tarikh_pdp && (!startDate || rec.tarikh_pdp >= startDate) && (!endDate || rec.tarikh_pdp <= endDate),
+        rec => rec.tarikh_pdp && (!startDate || rec.tarikh_pdp >= startDate) && (!endDate || rec.tarikh_pdp <= endDate),
       );
     } else if (scope === 'subject') {
       const targetMp = normalizeRphString_(payload.mata_pelajaran);
-      matchedRecords = records.filter((rec) => normalizeRphString_(rec.mata_pelajaran) === targetMp);
+      matchedRecords = records.filter(rec => normalizeRphString_(rec.mata_pelajaran) === targetMp);
     } else if (scope === 'class') {
       const targetKelas = normalizeRphString_(payload.kelas);
-      matchedRecords = records.filter((rec) => normalizeRphString_(rec.kelas) === targetKelas);
+      matchedRecords = records.filter(rec => normalizeRphString_(rec.kelas) === targetKelas);
     } else {
       matchedRecords = records.slice();
     }
@@ -1271,7 +1543,7 @@ function apiSyncKehadiranBulk(payloadJson, sesi) {
     const syncOutcome = executeImmediateKehadiranSync_(auth.email, targetSesi, matchedRecords);
     const ok = Boolean(syncOutcome.synced || syncOutcome.queued);
     if (syncOutcome.synced) {
-      matchedRecords.forEach((rec) => {
+      matchedRecords.forEach(rec => {
         delete pendingMap[rec.id];
       });
     }
@@ -1283,11 +1555,12 @@ function apiSyncKehadiranBulk(payloadJson, sesi) {
       mode: syncOutcome.mode,
       count: matchedRecords.length,
       pendingSyncIds: remainingPending,
-      message: syncOutcome.synced
-        ? `${matchedRecords.length} rekod kehadiran berjaya dihantar dan disegerakkan ke Sheet Sesi ${targetSesi}.`
-        : syncOutcome.queued
-          ? `${matchedRecords.length} rekod kehadiran dijadualkan untuk penghantaran ke Sheet Sesi ${targetSesi} (diproses oleh trigger sistem).`
-          : `Gagal menghantar atau menjadualkan ${matchedRecords.length} rekod kehadiran ke Sheet Sesi ${targetSesi}. Rekod dikekalkan sebagai menunggu segerak.`,
+      message:
+        syncOutcome.synced ?
+          `${matchedRecords.length} rekod kehadiran berjaya dihantar dan disegerakkan ke Sheet Sesi ${targetSesi}.`
+        : syncOutcome.queued ?
+          `${matchedRecords.length} rekod kehadiran dijadualkan untuk penghantaran ke Sheet Sesi ${targetSesi} (diproses oleh trigger sistem).`
+        : `Gagal menghantar atau menjadualkan ${matchedRecords.length} rekod kehadiran ke Sheet Sesi ${targetSesi}. Rekod dikekalkan sebagai menunggu segerak.`,
     };
   } catch (e) {
     return {
@@ -1322,7 +1595,9 @@ function apiDeleteKehadiranRecord(kehadiranId, sesi) {
     let deletedRow = false;
     for (let i = data.length - 1; i >= 1; i--) {
       const rId = String(data[i][0] || '').trim();
-      const rEmail = String(data[i][2] || '').trim().toLowerCase();
+      const rEmail = String(data[i][2] || '')
+        .trim()
+        .toLowerCase();
       if (rId === cleanId) {
         if (rEmail && rEmail !== auth.email) {
           return { success: false, message: 'Akses ditolak. Rekod kehadiran ini milik pengguna lain.' };
@@ -1340,7 +1615,7 @@ function apiDeleteKehadiranRecord(kehadiranId, sesi) {
         clear: true,
       });
     } catch (linkErr) {
-      Logger.log(`WARNING apiDeleteKehadiranRecord RPH clear: ${linkErr.toString()}`);
+      Logger.log(`AMARAN pengosongan RPH apiDeleteKehadiranRecord: ${linkErr.toString()}`);
     }
 
     const pendingMap = getKehadiranPendingSyncSet_(targetSesi);
@@ -1378,11 +1653,10 @@ function apiDeleteKehadiranRecord(kehadiranId, sesi) {
       syncedDelete,
       queuedDelete,
       pendingSyncIds,
-      message: syncedDelete
-        ? 'Rekod kehadiran berjaya dipadam daripada Sheet Peribadi & Sheet Sesi.'
-        : queuedDelete
-          ? 'Rekod kehadiran berjaya dipadam dan dijadualkan untuk pemadaman di Sheet Sesi.'
-          : 'Rekod kehadiran berjaya dipadam di Sheet Peribadi, namun gagal dijadualkan untuk pemadaman di Sheet Sesi.',
+      message:
+        syncedDelete ? 'Rekod kehadiran berjaya dipadam daripada Sheet Peribadi & Sheet Sesi.'
+        : queuedDelete ? 'Rekod kehadiran berjaya dipadam dan dijadualkan untuk pemadaman di Sheet Sesi.'
+        : 'Rekod kehadiran berjaya dipadam di Sheet Peribadi, namun gagal dijadualkan untuk pemadaman di Sheet Sesi.',
     };
   } catch (e) {
     return {
@@ -1413,7 +1687,7 @@ function apiGetKehadiranDashboardData(payloadJson, sesi) {
           return { success: true, data: relayRes.data };
         }
       } catch (relayErr) {
-        Logger.log(`apiGetKehadiranDashboardData relay warning: ${relayErr.toString()}`);
+        Logger.log(`apiGetKehadiranDashboardData amaran relay: ${relayErr.toString()}`);
       }
     }
 
@@ -1437,7 +1711,9 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = assertSessionWritable_(p.sesi || getDefaultSesi_());
-  const actorEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
+  const actorEmail = String(actorUser.emel_guru || actorUser.email || '')
+    .trim()
+    .toLowerCase();
   if (!actorEmail) {
     throw new Error('Emel pelapor tidak sah.');
   }
@@ -1449,7 +1725,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
 
   // Nyahtindih rekod dalam batch mengikut ID (baris terakhir menang) untuk mengelakkan baris pendua
   const dedupedById = new Map();
-  incomingRaw.forEach((rec) => {
+  incomingRaw.forEach(rec => {
     const recId = String(rec?.id || '').trim();
     if (!recId) return;
     if (dedupedById.has(recId)) dedupedById.delete(recId);
@@ -1469,7 +1745,10 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
     }
     const sessionColCount = KEHADIRAN_SESSION_SHEET_HEADERS.length;
     if (sessionColCount > sheetContainer.getMaxColumns()) {
-      sheetContainer.insertColumnsAfter(sheetContainer.getMaxColumns(), sessionColCount - sheetContainer.getMaxColumns());
+      sheetContainer.insertColumnsAfter(
+        sheetContainer.getMaxColumns(),
+        sessionColCount - sheetContainer.getMaxColumns(),
+      );
     }
     const dataContainer = sheetContainer.getDataRange().getValues();
     const syncColCount = KEHADIRAN_TEACHER_SYNC_COL_COUNT;
@@ -1481,6 +1760,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
 
     const toUpdate = [];
     const toClearMuktamad = [];
+    const toUpdateKt = [];
     const toInsert = [];
     const rphLinkPairs = [];
 
@@ -1489,30 +1769,41 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
       const recId = String(rec.id || '').trim();
       if (!recId) continue;
 
-      const recEmail = String(rec.emel_guru || actorEmail).trim().toLowerCase();
+      const recEmail = String(rec.emel_guru || actorEmail)
+        .trim()
+        .toLowerCase();
       if (recEmail !== actorEmail) {
         throw new Error('Akses ditolak. Tidak dibenarkan menulis rekod milik guru lain.');
       }
 
       const mp = String(rec.mata_pelajaran || '').trim();
       const isGantiSubject =
-        typeof isJadualGantiSubjectServer_ === 'function'
-          ? isJadualGantiSubjectServer_(mp)
-          : mp.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+        typeof isJadualGantiSubjectServer_ === 'function' ?
+          isJadualGantiSubjectServer_(mp)
+        : mp.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+      const ktInput =
+        rec.is_kelas_tambahan === true || rec.isKelasTambahan === true ?
+          { jenis: 'KELAS_TAMBAHAN', tajuk: rec.tajuk_sesi !== undefined ? rec.tajuk_sesi : rec.kelas_tambahan_json?.tajuk }
+        : rec.kelas_tambahan_json;
+      const ktJsonStr =
+        !isGantiSubject && typeof serializeKehadiranKelasTambahanJson_ === 'function' ?
+          serializeKehadiranKelasTambahanJson_(ktInput)
+        : '';
+      const isKt = Boolean(ktJsonStr);
       const tidakTerlibatArr = isGantiSubject ? [] : parseKehadiranPipeList_(rec.tidak_terlibat);
-      const tidakTerlibatLower = new Set(tidakTerlibatArr.map((stu) => stu.toLowerCase()));
-      const hadirArr = parseKehadiranPipeList_(rec.hadir).filter(
-        (stu) => !tidakTerlibatLower.has(stu.toLowerCase()),
-      );
-      const hadirLower = new Set(hadirArr.map((stu) => stu.toLowerCase()));
+      const tidakTerlibatLower = new Set(tidakTerlibatArr.map(stu => stu.toLowerCase()));
+      const hadirArr = parseKehadiranPipeList_(rec.hadir).filter(stu => !tidakTerlibatLower.has(stu.toLowerCase()));
+      const hadirLower = new Set(hadirArr.map(stu => stu.toLowerCase()));
       const tidakHadirArr = parseKehadiranPipeList_(rec.tidak_hadir).filter(
-        (stu) => !tidakTerlibatLower.has(stu.toLowerCase()) && !hadirLower.has(stu.toLowerCase()),
+        stu => !tidakTerlibatLower.has(stu.toLowerCase()) && !hadirLower.has(stu.toLowerCase()),
       );
       const tarikhPdp = normalizeRphDateToYMD_(rec.tarikh_pdp);
       const masa = String(rec.masa || '').trim();
       const tarikhLaporan = formatKehadiranTimestamp_(rec.tarikh_laporan) || getNowDateTimeMY_();
-      const kelas = String(rec.kelas || '').replace(/\s+/g, ' ').trim();
-      const idRph = String(rec.id_rph || '').trim();
+      const kelas = String(rec.kelas || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const idRph = isKt ? '' : String(rec.id_rph || '').trim();
       const bersebabJsonStr = serializeKehadiranBersebabJson_(rec.bersebab_json, tidakHadirArr);
 
       const rowArr = [
@@ -1544,30 +1835,33 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         toUpdate.push({ rowIndex: existingRowIdx, data: rowArr });
         const hasTidakTerlibat = tidakTerlibatArr.length > 0;
         const hasExistingMuktamad = String(existingRow[14] || '').trim() !== '';
-        if (hasTidakTerlibat && hasExistingMuktamad) {
+        if ((hasTidakTerlibat || isKt) && hasExistingMuktamad) {
           toClearMuktamad.push({ rowIndex: existingRowIdx, data: [''] });
         }
-        dataContainer[existingRowIdx - 1] = hasTidakTerlibat
-          ? [...rowArr, '']
-          : existingRow.length > syncColCount
-            ? [...rowArr, ...existingRow.slice(syncColCount)]
-            : [...rowArr, ''];
+        const existingKtStr = String(existingRow[15] || '').trim();
+        if (existingKtStr !== ktJsonStr) {
+          toUpdateKt.push({ rowIndex: existingRowIdx, data: [ktJsonStr] });
+        }
+        const preservedMuktamad = hasTidakTerlibat || isKt ? '' : (existingRow[14] ?? '');
+        dataContainer[existingRowIdx - 1] = [...rowArr, preservedMuktamad, ktJsonStr];
       } else {
-        toInsert.push([...rowArr, '']);
+        toInsert.push([...rowArr, '', ktJsonStr]);
       }
 
-      rphLinkPairs.push({
-        kehadiranId: recId,
-        id_rph: idRph,
-        tarikh_pdp: tarikhPdp,
-        mata_pelajaran: mp,
-        kelas,
-        masa,
-      });
+      if (!isKt) {
+        rphLinkPairs.push({
+          kehadiranId: recId,
+          id_rph: idRph,
+          tarikh_pdp: tarikhPdp,
+          mata_pelajaran: mp,
+          kelas,
+          masa,
+        });
+      }
     }
 
     if (toUpdate.length > 0) {
-      toUpdate.forEach((u) => {
+      toUpdate.forEach(u => {
         sheetContainer.getRange(u.rowIndex, 4, 1, 2).setNumberFormat('@');
       });
       writeContiguousSheetRows_(sheetContainer, toUpdate, syncColCount, 1);
@@ -1575,6 +1869,10 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
 
     if (toClearMuktamad.length > 0) {
       writeContiguousSheetRows_(sheetContainer, toClearMuktamad, 1, 15);
+    }
+
+    if (toUpdateKt.length > 0) {
+      writeContiguousSheetRows_(sheetContainer, toUpdateKt, 1, 16);
     }
 
     if (toInsert.length > 0) {
@@ -1600,13 +1898,18 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         const rphSlotRowMap = {};
         for (let r = 1; r < rphData.length; r++) {
           const rr = rphData[r];
-          if (String(rr[2] || '').trim().toLowerCase() !== actorEmail) continue;
+          if (
+            String(rr[2] || '')
+              .trim()
+              .toLowerCase() !== actorEmail
+          )
+            continue;
           const rId = String(rr[0] || '').trim();
           if (rId) rphIdRowMap[rId] = r + 1;
           const slotKey = `${normalizeRphDateToYMD_(rr[3])}::${normalizeRphString_(rr[4])}::${normalizeRphString_(rr[5])}::${normalizeRphMasa_(rr[6])}`;
           rphSlotRowMap[slotKey] = r + 1;
         }
-        rphLinkPairs.forEach((pair) => {
+        rphLinkPairs.forEach(pair => {
           let targetRow = pair.id_rph ? rphIdRowMap[pair.id_rph] : 0;
           if (!targetRow) {
             const sk = `${pair.tarikh_pdp}::${normalizeRphString_(pair.mata_pelajaran)}::${normalizeRphString_(pair.kelas)}::${normalizeRphMasa_(pair.masa)}`;
@@ -1621,7 +1924,7 @@ function syncKehadiranRecordsToSessionAsOwner_(payload, actorUser) {
         });
       }
     } catch (rphLinkErr) {
-      Logger.log(`syncKehadiranRecordsToSessionAsOwner_ RPH link warning: ${rphLinkErr.toString()}`);
+      Logger.log(`syncKehadiranRecordsToSessionAsOwner_ amaran pautan RPH: ${rphLinkErr.toString()}`);
     }
 
     SpreadsheetApp.flush();
@@ -1642,7 +1945,9 @@ function deleteKehadiranRecordInSessionAsOwner_(payload, actorUser) {
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = assertSessionWritable_(p.sesi || getDefaultSesi_());
-  const actorEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
+  const actorEmail = String(actorUser.emel_guru || actorUser.email || '')
+    .trim()
+    .toLowerCase();
   const cleanId = String(p.kehadiranId || p.id || '').trim();
   if (!cleanId) {
     throw new Error('ID rekod kehadiran diperlukan.');
@@ -1658,14 +1963,16 @@ function deleteKehadiranRecordInSessionAsOwner_(payload, actorUser) {
         const rphData = sheetRphSesi.getDataRange().getValues();
         for (let r = 1; r < rphData.length; r++) {
           if (
-            String(rphData[r][2] || '').trim().toLowerCase() === actorEmail &&
+            String(rphData[r][2] || '')
+              .trim()
+              .toLowerCase() === actorEmail &&
             String(rphData[r][15] || '').trim() === cleanId
           ) {
             sheetRphSesi.getRange(r + 1, 16).setValue('');
           }
         }
       }
-    } catch (rErr) { }
+    } catch (rErr) {}
     SpreadsheetApp.flush();
     invalidateKehadiranCardSummaryCache_(targetSesi);
     invalidateJadualKehadiranCache_(targetSesi);
@@ -1754,7 +2061,9 @@ function evaluateKehadiranPresence_(tarikhPdp, masa, tarikhLaporan) {
 }
 
 function extractArasLabelFromClass_(className, arasKelas) {
-  const cls = String(className || '').replace(/\s+/g, ' ').trim();
+  const cls = String(className || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!cls) return 'Lain-lain';
   const prefix = String(arasKelas || 'Tingkatan').trim() === 'Tahun' ? 'Tahun' : 'Tingkatan';
   const mNum = cls.match(/^(?:TINGKATAN\s+|TAHUN\s+|T|Y)?([1-6])\b/i);
@@ -1778,6 +2087,9 @@ function canUserEditKehadiranMuktamad_(userInfo, targetSesi) {
 function isEligibleForSchoolAttendance_(recOrTidakTerlibat) {
   if (recOrTidakTerlibat === null || recOrTidakTerlibat === undefined) return true;
   if (typeof recOrTidakTerlibat === 'object' && !Array.isArray(recOrTidakTerlibat)) {
+    if (typeof isKehadiranKelasTambahan_ === 'function' && isKehadiranKelasTambahan_(recOrTidakTerlibat)) {
+      return false;
+    }
     if (recOrTidakTerlibat.hasTidakTerlibat === true || recOrTidakTerlibat.has_tidak_terlibat === true) {
       return false;
     }
@@ -1814,7 +2126,7 @@ function isBetterSchoolDayCandidate_(cand, prev) {
 
 function pickSchoolDayWinnerFromList_(list) {
   if (!Array.isArray(list) || list.length === 0) return null;
-  const eligible = list.filter((item) => isEligibleForSchoolAttendance_(item));
+  const eligible = list.filter(item => isEligibleForSchoolAttendance_(item));
   if (eligible.length === 0) return null;
   let winner = eligible[0];
   for (let i = 1; i < eligible.length; i++) {
@@ -1826,12 +2138,14 @@ function pickSchoolDayWinnerFromList_(list) {
 }
 
 function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
+  if (!actorUser || !actorUser.authorized || !actorUser.aktif || actorUser.ia_pelawat) {
     throw new Error('Akses ditolak.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  const actorEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
+  const actorEmail = String(actorUser.emel_guru || actorUser.email || '')
+    .trim()
+    .toLowerCase();
   const canViewPresence = typeof canUserViewPantau_ === 'function' ? canUserViewPantau_(actorUser) : false;
 
   const sysInfo = typeof loadSystemInfoFromSheet_ === 'function' ? loadSystemInfoFromSheet_() : {};
@@ -1845,12 +2159,14 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
     if (shGuru && shGuru.getLastRow() > 1) {
       const gRows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
       for (let g = 0; g < gRows.length; g++) {
-        const em = String(gRows[g][0] || '').trim().toLowerCase();
+        const em = String(gRows[g][0] || '')
+          .trim()
+          .toLowerCase();
         const nm = String(gRows[g][1] || '').trim();
         if (em) teacherNameByEmail[em] = nm || em;
       }
     }
-  } catch (gErr) { }
+  } catch (gErr) {}
 
   const sheetContainer = getContainerSheetKehadiran(targetSesi);
   const rawRows = sheetContainer && sheetContainer.getLastRow() > 1 ? sheetContainer.getDataRange().getValues() : [];
@@ -1863,26 +2179,29 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
     const row = rawRows[i];
     const id = String(row[0] || '').trim();
     if (!id) continue;
-    const rowEmail = String(row[2] || '').trim().toLowerCase();
+    const rowEmail = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     const tarikhPdp = normalizeRphDateToYMD_(row[3]);
     const masa = String(row[4] || '').trim();
     const tarikhLaporan = formatKehadiranTimestamp_(row[5]);
     const mp = String(row[6] || '').trim();
-    const kelas = String(row[7] || '').replace(/\s+/g, ' ').trim();
+    const kelas = String(row[7] || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const tidakTerlibatList = parseKehadiranPipeList_(row[12]);
     const hasTidakTerlibat = tidakTerlibatList.length > 0;
-    const tidakTerlibatLower = hasTidakTerlibat
-      ? new Set(tidakTerlibatList.map((stu) => stu.toLowerCase()))
-      : null;
+    const tidakTerlibatLower = hasTidakTerlibat ? new Set(tidakTerlibatList.map(stu => stu.toLowerCase())) : null;
     const rawTidakHadirList = parseKehadiranPipeList_(row[9]);
-    const tidakHadirList = tidakTerlibatLower
-      ? rawTidakHadirList.filter((stu) => !tidakTerlibatLower.has(stu.toLowerCase()))
+    const tidakHadirList =
+      tidakTerlibatLower ?
+        rawTidakHadirList.filter(stu => !tidakTerlibatLower.has(stu.toLowerCase()))
       : rawTidakHadirList;
     let hadirCount = parseInt(row[10], 10);
     let thCount = parseInt(row[11], 10);
     if (hasTidakTerlibat) {
       const rawHadirList = parseKehadiranPipeList_(row[8]);
-      const filteredHadirList = rawHadirList.filter((stu) => !tidakTerlibatLower.has(stu.toLowerCase()));
+      const filteredHadirList = rawHadirList.filter(stu => !tidakTerlibatLower.has(stu.toLowerCase()));
       hadirCount = filteredHadirList.length;
       thCount = tidakHadirList.length;
     } else {
@@ -1891,8 +2210,13 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
     }
     const bersebabJson = parseKehadiranBersebabJson_(row[13]);
     const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
-    const muktamadEmail = muktamadObj.emel;
-    const tarikhMuktamad = muktamadObj.tarikh;
+    const ktObj =
+      typeof parseKehadiranKelasTambahanJson_ === 'function' ?
+        parseKehadiranKelasTambahanJson_(row[15])
+      : { isKelasTambahan: false, jenis: '', tajuk: '' };
+    const isKelasTambahan = ktObj.isKelasTambahan;
+    const muktamadEmail = isKelasTambahan ? '' : muktamadObj.emel;
+    const tarikhMuktamad = isKelasTambahan ? '' : muktamadObj.tarikh;
 
     const aras = extractArasLabelFromClass_(kelas, arasKelas);
     if (kelas) classSet[kelas] = true;
@@ -1901,12 +2225,15 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
 
     const presence = evaluateKehadiranPresence_(tarikhPdp, masa, tarikhLaporan);
     const exposeTeacher = canViewPresence || rowEmail === actorEmail;
+    const ktWindow = isKelasTambahan ? parseClockMinutesFromMasa_(masa) : null;
+    const durationMinutes =
+      ktWindow && ktWindow.endMin > ktWindow.startMin ? Math.max(0, ktWindow.endMin - ktWindow.startMin) : 0;
 
     records.push({
       id,
-      id_rph: String(row[1] || '').trim(),
+      id_rph: isKelasTambahan ? '' : String(row[1] || '').trim(),
       emel_guru: exposeTeacher ? rowEmail : '',
-      nama_guru: exposeTeacher ? (teacherNameByEmail[rowEmail] || rowEmail) : '',
+      nama_guru: exposeTeacher ? teacherNameByEmail[rowEmail] || rowEmail : '',
       nama_guru_laporan: teacherNameByEmail[rowEmail] || rowEmail || '',
       tarikh_pdp: tarikhPdp,
       masa,
@@ -1921,10 +2248,15 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
       tidak_terlibat: tidakTerlibatList,
       bersebab_json: bersebabJson,
       has_tidak_terlibat: hasTidakTerlibat,
-      muktamad_json: !hasTidakTerlibat && muktamadEmail ? muktamadObj : null,
-      muktamad: hasTidakTerlibat ? '' : muktamadEmail,
-      muktamad_nama: !hasTidakTerlibat && muktamadEmail ? (teacherNameByEmail[muktamadEmail] || muktamadEmail) : '',
-      tarikh_muktamad: hasTidakTerlibat ? '' : tarikhMuktamad,
+      muktamad_json: !hasTidakTerlibat && !isKelasTambahan && muktamadEmail ? muktamadObj : null,
+      muktamad: hasTidakTerlibat || isKelasTambahan ? '' : muktamadEmail,
+      muktamad_nama:
+        !hasTidakTerlibat && !isKelasTambahan && muktamadEmail ? teacherNameByEmail[muktamadEmail] || muktamadEmail : '',
+      tarikh_muktamad: hasTidakTerlibat || isKelasTambahan ? '' : tarikhMuktamad,
+      is_kelas_tambahan: isKelasTambahan,
+      tajuk_sesi: ktObj.tajuk,
+      kelas_tambahan_json: isKelasTambahan ? { jenis: ktObj.jenis, tajuk: ktObj.tajuk } : null,
+      duration_minutes: durationMinutes,
       presenceStatus: exposeTeacher ? presence.status : '',
       presenceLabel: exposeTeacher ? presence.label : '',
       presenceDayDiff: exposeTeacher ? presence.dayDiff : 0,
@@ -1939,7 +2271,9 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
     if (shKM && shKM.getLastRow() > 1) {
       const kmRows = shKM.getRange(2, 1, shKM.getLastRow() - 1, 3).getValues();
       for (let k = 0; k < kmRows.length; k++) {
-        const namaKelas = String(kmRows[k][1] || '').replace(/\s+/g, ' ').trim();
+        const namaKelas = String(kmRows[k][1] || '')
+          .replace(/\s+/g, ' ')
+          .trim();
         if (!namaKelas) continue;
         const cKey = namaKelas.toUpperCase();
         if (seenOfficialKeys[cKey]) continue;
@@ -1958,13 +2292,16 @@ function getKehadiranDashboardDataAsOwner_(payload, actorUser) {
       );
     }
   } catch (kmErr) {
-    Logger.log(`getKehadiranDashboardDataAsOwner_ KelasMurid warning: ${kmErr.toString()}`);
+    Logger.log(`getKehadiranDashboardDataAsOwner_ amaran KelasMurid: ${kmErr.toString()}`);
   }
 
   records.sort((a, b) => {
     const dCmp = String(b.tarikh_pdp || '').localeCompare(String(a.tarikh_pdp || ''));
     if (dCmp !== 0) return dCmp;
-    return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, { numeric: true, sensitivity: 'base' });
+    return String(a.kelas || '').localeCompare(String(b.kelas || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
   });
 
   let weeks = [];
@@ -2015,7 +2352,7 @@ function invalidateKehadiranCardSummaryCache_(sesi) {
     const targetSesi = String(sesi || '').trim();
     if (!targetSesi) return;
     CacheService.getScriptCache().remove(getKehadiranCardSummaryCacheKey_(targetSesi, getTodayYmdMY_()));
-  } catch (e) { }
+  } catch (e) {}
 }
 
 function apiGetKehadiranCardSummary(sesi) {
@@ -2034,7 +2371,7 @@ function apiGetKehadiranCardSummary(sesi) {
           return { success: true, data: cachedObj, fromCache: true };
         }
       }
-    } catch (cErr) { }
+    } catch (cErr) {}
 
     const relayRes = apiRelayOwnerOperation(
       JSON.stringify({
@@ -2051,7 +2388,7 @@ function apiGetKehadiranCardSummary(sesi) {
         } else {
           cache.remove(cacheKey);
         }
-      } catch (putErr) { }
+      } catch (putErr) {}
       return { success: true, data: relayRes.data, fromCache: false };
     }
 
@@ -2068,16 +2405,15 @@ function apiGetKehadiranCardSummary(sesi) {
 }
 
 function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
+  if (!actorUser || !actorUser.authorized || !actorUser.aktif || actorUser.ia_pelawat) {
     throw new Error('Akses ditolak.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  const todayYmd = /^\d{4}-\d{2}-\d{2}$/.test(String(p.todayYmd || '').trim())
-    ? String(p.todayYmd).trim()
-    : getTodayYmdMY_();
+  const todayYmd =
+    /^\d{4}-\d{2}-\d{2}$/.test(String(p.todayYmd || '').trim()) ? String(p.todayYmd).trim() : getTodayYmdMY_();
 
-  const toDayMonth = (ymd) => {
+  const toDayMonth = ymd => {
     const parts = String(ymd || '').split('-');
     return parts.length === 3 ? `${parts[2]}/${parts[1]}` : String(ymd || '');
   };
@@ -2092,12 +2428,14 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     if (shKM && shKM.getLastRow() > 1) {
       const kmRows = shKM.getRange(2, 2, shKM.getLastRow() - 1, 1).getValues();
       for (let k = 0; k < kmRows.length; k++) {
-        const cName = String(kmRows[k][0] || '').replace(/\s+/g, ' ').trim();
+        const cName = String(kmRows[k][0] || '')
+          .replace(/\s+/g, ' ')
+          .trim();
         if (cName) classSet[cName.toUpperCase()] = cName;
       }
     }
   } catch (kmErr) {
-    Logger.log(`getKehadiranCardSummaryAsOwner_ KelasMurid warning: ${kmErr.toString()}`);
+    Logger.log(`getKehadiranCardSummaryAsOwner_ amaran KelasMurid: ${kmErr.toString()}`);
   }
 
   // 2. Baca KehadiranMurid dan pilih laporan terkini setiap (tarikh_pdp, kelas)
@@ -2113,7 +2451,9 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     const id = String(row[0] || '').trim();
     if (!id) continue;
     const tarikhPdp = normalizeRphDateToYMD_(row[3]);
-    const kelas = String(row[7] || '').replace(/\s+/g, ' ').trim();
+    const kelas = String(row[7] || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!tarikhPdp || !kelas) continue;
 
     const kelasKey = kelas.toUpperCase();
@@ -2125,8 +2465,9 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     let thCount = parseInt(row[11], 10);
     if (Number.isNaN(thCount)) thCount = parseKehadiranPipeList_(row[9]).length;
     const tidakTerlibatList = parseKehadiranPipeList_(row[12]);
-    // Rekod separa (ada murid tidak_terlibat) tidak layak dijadikan Kehadiran Sekolah
+    // Rekod separa (ada murid tidak_terlibat) atau Kelas Tambahan tidak layak dijadikan Kehadiran Sekolah
     if (tidakTerlibatList.length > 0) continue;
+    if (typeof isKehadiranKelasTambahan_ === 'function' && isKehadiranKelasTambahan_(row[15])) continue;
     const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
     const muktamadEmail = muktamadObj.emel;
     const tarikhMuktamad = muktamadObj.tarikh;
@@ -2161,7 +2502,7 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     classSet = classesInRecords;
     classKeys = Object.keys(classSet);
   }
-  const sortedClasses = classKeys.map((ck) => classSet[ck]).sort(naturalSort);
+  const sortedClasses = classKeys.map(ck => classSet[ck]).sort(naturalSort);
 
   // 3. Tentukan sama ada hari ini ialah hari persekolahan berdasarkan KalendarCuti sesi
   let weeks = [];
@@ -2192,7 +2533,7 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     let totTH = 0;
     let recordedClasses = 0;
 
-    const rowsToday = sortedClasses.map((kelasName) => {
+    const rowsToday = sortedClasses.map(kelasName => {
       const rec = todayMap[kelasName.toUpperCase()];
       if (rec) {
         const total = rec.hadir + rec.th;
@@ -2242,7 +2583,7 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
   }
 
   // 4B. Mod BUKAN HARI PERSEKOLAHAN: minggu kalendar terkini yang telah berlangsung (fallback minggu terakhir berekod)
-  const weekHasData = (wObj) => {
+  const weekHasData = wObj => {
     const days = wObj?.days || wObj?.daysInWeek || [];
     for (let j = 0; j < days.length; j++) {
       const dy = String(days[j].date || '').trim();
@@ -2296,11 +2637,11 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     const rawNum = weekValue.replace(/^week-/i, '');
     weekLabel = rawNum ? `M${rawNum}` : String(cw.label || '').split(':')[0] || 'Minggu';
     weekRange =
-      cw.startDate && cw.endDate
-        ? cw.startDate === cw.endDate
-          ? toDayMonth(cw.startDate)
-          : `${toDayMonth(cw.startDate)}–${toDayMonth(cw.endDate)}`
-        : '';
+      cw.startDate && cw.endDate ?
+        cw.startDate === cw.endDate ?
+          toDayMonth(cw.startDate)
+        : `${toDayMonth(cw.startDate)}–${toDayMonth(cw.endDate)}`
+      : '';
     const cwDays = cw.days || cw.daysInWeek || [];
     for (let dIdx = 0; dIdx < cwDays.length; dIdx++) {
       const dStr = String(cwDays[dIdx].date || '').trim();
@@ -2311,9 +2652,9 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
     targetDates = Object.keys(datesWithData).sort().slice(-5);
     weekLabel = 'Terkini';
     weekRange =
-      targetDates.length > 1
-        ? `${toDayMonth(targetDates[0])}–${toDayMonth(targetDates[targetDates.length - 1])}`
-        : toDayMonth(maxRecordedDateYmd);
+      targetDates.length > 1 ?
+        `${toDayMonth(targetDates[0])}–${toDayMonth(targetDates[targetDates.length - 1])}`
+      : toDayMonth(maxRecordedDateYmd);
     isFallbackWeek = true;
   }
 
@@ -2321,7 +2662,7 @@ function getKehadiranCardSummaryAsOwner_(payload, actorUser) {
   let wTotTH = 0;
   let wRecordedClasses = 0;
 
-  const rowsWeekly = sortedClasses.map((kelasName) => {
+  const rowsWeekly = sortedClasses.map(kelasName => {
     const ck = kelasName.toUpperCase();
     let cH = 0;
     let cTH = 0;
@@ -2398,16 +2739,18 @@ function invalidateJadualKehadiranCache_(sesi) {
     const targetSesi = String(sesi || '').trim();
     if (!targetSesi) return;
     CacheService.getScriptCache().put(`JAD_KEHAD_VER_${targetSesi}`, String(Date.now()), 21600);
-  } catch (e) { }
+  } catch (e) {}
 }
 
 function getJadualKehadiranCacheKey_(sesi, kelas, viewMode, targetKey) {
   const safeSesi = String(sesi || '').trim() || 'DEFAULT';
   const ver = getJadualKehadiranCacheVer_(safeSesi);
-  const rawSig = `${String(kelas || '').trim().toUpperCase()}|${String(viewMode || 'MINGGU').toUpperCase()}|${String(targetKey || '')}`;
+  const rawSig = `${String(kelas || '')
+    .trim()
+    .toUpperCase()}|${String(viewMode || 'MINGGU').toUpperCase()}|${String(targetKey || '')}`;
   const digestBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, rawSig, Utilities.Charset.UTF_8);
   const hex = digestBytes
-    .map((b) => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
+    .map(b => (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'))
     .join('')
     .slice(0, 16);
   return `JAD_KEHAD_V1_${safeSesi}_${ver}_${hex}`;
@@ -2418,8 +2761,17 @@ function apiGetJadualKehadiranKelas(payloadJson, sesi) {
     requireActiveKehadiranUser_();
     const p = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : payloadJson || {};
     const targetSesi = getActiveSesiForUser_(sesi || p.sesi);
-    const kelas = String(p.kelas || '').replace(/\s+/g, ' ').trim();
-    const viewMode = String(p.viewMode || 'MINGGU').trim().toUpperCase() === 'HARIAN' ? 'HARIAN' : 'MINGGU';
+    const kelas = String(p.kelas || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const viewMode =
+      (
+        String(p.viewMode || 'MINGGU')
+          .trim()
+          .toUpperCase() === 'HARIAN'
+      ) ?
+        'HARIAN'
+      : 'MINGGU';
     const weekValue = String(p.weekValue || '').trim();
     const dateYmd = String(p.dateYmd || '').trim();
     if (!kelas) {
@@ -2438,7 +2790,7 @@ function apiGetJadualKehadiranKelas(payloadJson, sesi) {
           return { success: true, data: cachedObj, fromCache: true };
         }
       }
-    } catch (cErr) { }
+    } catch (cErr) {}
 
     const relayRes = apiRelayOwnerOperation(
       JSON.stringify({
@@ -2461,7 +2813,7 @@ function apiGetJadualKehadiranKelas(payloadJson, sesi) {
         } else {
           cache.remove(cacheKey);
         }
-      } catch (putErr) { }
+      } catch (putErr) {}
       return { success: true, data: relayRes.data, fromCache: false };
     }
 
@@ -2478,41 +2830,56 @@ function apiGetJadualKehadiranKelas(payloadJson, sesi) {
 }
 
 function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
-  if (!actorUser || !actorUser.authorized || !actorUser.aktif) {
+  if (!actorUser || !actorUser.authorized || !actorUser.aktif || actorUser.ia_pelawat) {
     throw new Error('Akses ditolak.');
   }
   const p = payload && typeof payload === 'object' ? payload : {};
   const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
-  let kelasReq = String(p.kelas || '').replace(/\s+/g, ' ').trim();
+  let kelasReq = String(p.kelas || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!kelasReq) {
     throw new Error('Nama kelas diperlukan.');
   }
   const kelasUpper = kelasReq.toUpperCase();
-  const viewMode = String(p.viewMode || 'MINGGU').trim().toUpperCase() === 'HARIAN' ? 'HARIAN' : 'MINGGU';
+  const viewMode =
+    (
+      String(p.viewMode || 'MINGGU')
+        .trim()
+        .toUpperCase() === 'HARIAN'
+    ) ?
+      'HARIAN'
+    : 'MINGGU';
   const weekValueReq = String(p.weekValue || '').trim();
   const dateYmdReq = String(p.dateYmd || '').trim();
 
-  const normEntry = (raw) => String(raw || '').replace(/\s+/g, ' ').trim();
-  const normCompKey = (raw) => normEntry(raw).toUpperCase();
-  const extractMykadKey = (rawVal) => {
+  const normEntry = raw =>
+    String(raw || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const normCompKey = raw => normEntry(raw).toUpperCase();
+  const extractMykadKey = rawVal => {
     const parts = splitStudentEntryNameAndMykad_(normEntry(rawVal));
-    return String(parts.mykad || '').replace(/\s+/g, '').trim().toUpperCase();
+    return String(parts.mykad || '')
+      .replace(/\s+/g, '')
+      .trim()
+      .toUpperCase();
   };
-  const toDayMonth = (ymd) => {
+  const toDayMonth = ymd => {
     const pts = String(ymd || '').split('-');
     return pts.length === 3 ? `${pts[2]}/${pts[1]}` : String(ymd || '');
   };
-  const toFullDisplayDate = (ymd) => {
+  const toFullDisplayDate = ymd => {
     const pts = String(ymd || '').split('-');
     return pts.length === 3 ? `${pts[2]}/${pts[1]}/${pts[0]}` : String(ymd || '');
   };
   const roundPct = (h, tot) => (tot > 0 ? Math.round((h / tot) * 1000) / 10 : null);
   const dayNamesMY = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
-  const getDayNameFromYmd = (ymd) => {
+  const getDayNameFromYmd = ymd => {
     const pts = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (!pts) return '';
     const dt = new Date(Date.UTC(parseInt(pts[1], 10), parseInt(pts[2], 10) - 1, parseInt(pts[3], 10), 12, 0, 0));
-    return Number.isNaN(dt.getTime()) ? '' : (dayNamesMY[dt.getUTCDay()] || '');
+    return Number.isNaN(dt.getTime()) ? '' : dayNamesMY[dt.getUTCDay()] || '';
   };
 
   // 1. Peta nama guru daripada SenaraiGuru
@@ -2522,12 +2889,14 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     if (shGuru && shGuru.getLastRow() > 1) {
       const gRows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
       for (let g = 0; g < gRows.length; g++) {
-        const em = String(gRows[g][0] || '').trim().toLowerCase();
+        const em = String(gRows[g][0] || '')
+          .trim()
+          .toLowerCase();
         const nm = String(gRows[g][1] || '').trim();
         if (em) teacherNameByEmail[em] = nm || em;
       }
     }
-  } catch (gErr) { }
+  } catch (gErr) {}
 
   // 2. Ambil senarai murid aktif semasa daripada KelasMurid untuk kelas ini
   const activeEntries = [];
@@ -2539,7 +2908,9 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     if (shKM && shKM.getLastRow() > 1) {
       const kmRows = shKM.getDataRange().getValues();
       for (let k = 1; k < kmRows.length; k++) {
-        const kName = String(kmRows[k][1] || '').replace(/\s+/g, ' ').trim();
+        const kName = String(kmRows[k][1] || '')
+          .replace(/\s+/g, ' ')
+          .trim();
         if (kName.toUpperCase() === kelasUpper) {
           kelasReq = kName;
           guruKelas = String(kmRows[k][2] || '').trim();
@@ -2560,7 +2931,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
       }
     }
   } catch (kmErr) {
-    Logger.log(`getJadualKehadiranKelasAsOwner_ KelasMurid warning: ${kmErr.toString()}`);
+    Logger.log(`getJadualKehadiranKelasAsOwner_ amaran KelasMurid: ${kmErr.toString()}`);
   }
 
   // 3. Baca semua rekod KehadiranMurid bagi kelas ini sahaja
@@ -2573,7 +2944,9 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     const row = rawRows[i];
     const id = String(row[0] || '').trim();
     if (!id) continue;
-    const rowKelas = String(row[7] || '').replace(/\s+/g, ' ').trim();
+    const rowKelas = String(row[7] || '')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (rowKelas.toUpperCase() !== kelasUpper) continue;
 
     const tarikhPdp = normalizeRphDateToYMD_(row[3]);
@@ -2581,15 +2954,22 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     const masa = String(row[4] || '').trim();
     const tarikhLaporan = formatKehadiranTimestamp_(row[5]);
     const mp = String(row[6] || '').trim();
-    const rowEmail = String(row[2] || '').trim().toLowerCase();
+    const rowEmail = String(row[2] || '')
+      .trim()
+      .toLowerCase();
     const hadirArr = parseKehadiranPipeList_(row[8]).map(normEntry).filter(Boolean);
     const thArr = parseKehadiranPipeList_(row[9]).map(normEntry).filter(Boolean);
     const tidakTerlibatArr = parseKehadiranPipeList_(row[12]).map(normEntry).filter(Boolean);
     const hasTidakTerlibat = tidakTerlibatArr.length > 0;
-    const isGanti = mp.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
+    const ktObj =
+      typeof parseKehadiranKelasTambahanJson_ === 'function' ?
+        parseKehadiranKelasTambahanJson_(row[15])
+      : { isKelasTambahan: false, jenis: '', tajuk: '' };
+    const isKelasTambahan = ktObj.isKelasTambahan;
+    const isGanti = !isKelasTambahan && mp.replace(/\s+/g, ' ').trim().toLowerCase() === 'jadual ganti';
     const muktamadObj = parseKehadiranMuktamadJson_(row[14]);
-    const muktamadEmail = muktamadObj.emel;
-    const tarikhMuktamad = muktamadObj.tarikh;
+    const muktamadEmail = isKelasTambahan ? '' : muktamadObj.emel;
+    const tarikhMuktamad = isKelasTambahan ? '' : muktamadObj.tarikh;
 
     dateCountMap[tarikhPdp] = (dateCountMap[tarikhPdp] || 0) + 1;
     classRecords.push({
@@ -2600,14 +2980,18 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
       tarikh_laporan: tarikhLaporan,
       mata_pelajaran: mp || '-',
       isGanti,
+      isKelasTambahan,
+      is_kelas_tambahan: isKelasTambahan,
+      tajukSesi: ktObj.tajuk,
       nama_guru: teacherNameByEmail[rowEmail] || rowEmail || '-',
       hadirList: hadirArr,
       thList: thArr,
       tidakTerlibatList: tidakTerlibatArr,
       hasTidakTerlibat,
-      muktamad: hasTidakTerlibat ? '' : muktamadEmail,
-      muktamad_nama: !hasTidakTerlibat && muktamadEmail ? (teacherNameByEmail[muktamadEmail] || muktamadEmail) : '',
-      tarikh_muktamad: hasTidakTerlibat ? '' : tarikhMuktamad,
+      muktamad: hasTidakTerlibat || isKelasTambahan ? '' : muktamadEmail,
+      muktamad_nama:
+        !hasTidakTerlibat && !isKelasTambahan && muktamadEmail ? teacherNameByEmail[muktamadEmail] || muktamadEmail : '',
+      tarikh_muktamad: hasTidakTerlibat || isKelasTambahan ? '' : tarikhMuktamad,
     });
   }
 
@@ -2630,7 +3014,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     if (aMk) unionMykadSet[aMk] = true;
   }
 
-  const registerRecordStudents = (rec) => {
+  const registerRecordStudents = rec => {
     const combined = [...(rec.hadirList || []), ...(rec.thList || []), ...(rec.tidakTerlibatList || [])];
     for (let sIdx = 0; sIdx < combined.length; sIdx++) {
       const val = combined[sIdx];
@@ -2643,24 +3027,24 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
     }
   };
 
-  const buildLookupFromRec = (rec) => {
+  const buildLookupFromRec = rec => {
     const hadirComp = {};
     const hadirMk = {};
     const thComp = {};
     const thMk = {};
     const ttComp = {};
     const ttMk = {};
-    (rec.hadirList || []).forEach((v) => {
+    (rec.hadirList || []).forEach(v => {
       hadirComp[normCompKey(v)] = true;
       const mk = extractMykadKey(v);
       if (mk) hadirMk[mk] = true;
     });
-    (rec.thList || []).forEach((v) => {
+    (rec.thList || []).forEach(v => {
       thComp[normCompKey(v)] = true;
       const mk = extractMykadKey(v);
       if (mk) thMk[mk] = true;
     });
-    (rec.tidakTerlibatList || []).forEach((v) => {
+    (rec.tidakTerlibatList || []).forEach(v => {
       ttComp[normCompKey(v)] = true;
       const mk = extractMykadKey(v);
       if (mk) ttMk[mk] = true;
@@ -2684,7 +3068,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
   if (viewMode === 'MINGGU') {
     let targetWeek = null;
     if (resolvedWeekValue) {
-      targetWeek = weeks.find((w) => String(w.value || '') === resolvedWeekValue) || null;
+      targetWeek = weeks.find(w => String(w.value || '') === resolvedWeekValue) || null;
     }
     if (!targetWeek && weeks.length > 0) {
       // Pilih minggu terakhir yang mempunyai rekod bagi kelas ini; jika tiada, minggu terakhir yang telah bermula
@@ -2692,7 +3076,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
       if (latestRecDate) {
         for (let wf = weeks.length - 1; wf >= 0; wf--) {
           const wd = weeks[wf].days || weeks[wf].daysInWeek || [];
-          const found = wd.some((d) => String(d.date || '') === latestRecDate);
+          const found = wd.some(d => String(d.date || '') === latestRecDate);
           if (found) {
             targetWeek = weeks[wf];
             break;
@@ -2709,17 +3093,17 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
       const rawNum = resolvedWeekValue.replace(/^week-/i, '');
       weekLabel = rawNum ? `M${rawNum}` : String(targetWeek.label || '').split(':')[0] || 'Minggu';
       weekRange =
-        targetWeek.startDate && targetWeek.endDate
-          ? (targetWeek.startDate === targetWeek.endDate
-            ? toFullDisplayDate(targetWeek.startDate)
-            : `${toDayMonth(targetWeek.startDate)}–${toFullDisplayDate(targetWeek.endDate)}`)
-          : '';
+        targetWeek.startDate && targetWeek.endDate ?
+          targetWeek.startDate === targetWeek.endDate ?
+            toFullDisplayDate(targetWeek.startDate)
+          : `${toDayMonth(targetWeek.startDate)}–${toFullDisplayDate(targetWeek.endDate)}`
+        : '';
 
-      // Pilih 1 rekod Kehadiran Sekolah bagi setiap tarikh: hanya rekod TANPA tidak_terlibat layak
+      // Pilih 1 rekod Kehadiran Sekolah bagi setiap tarikh: hanya rekod TANPA tidak_terlibat & BUKAN Kelas Tambahan layak
       const selectedByDate = {};
       for (let cr = 0; cr < classRecords.length; cr++) {
         const rItem = classRecords[cr];
-        if (rItem.hasTidakTerlibat) continue;
+        if (rItem.hasTidakTerlibat || rItem.isKelasTambahan) continue;
         const prev = selectedByDate[rItem.tarikh_pdp];
         if (isBetterSchoolDayCandidate_(rItem, prev)) {
           selectedByDate[rItem.tarikh_pdp] = rItem;
@@ -2792,7 +3176,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
       resolvedDateYmd = sortedDates.length > 0 ? sortedDates[sortedDates.length - 1] : getTodayYmdMY_();
     }
     const dayRecords = classRecords
-      .filter((r) => r.tarikh_pdp === resolvedDateYmd)
+      .filter(r => r.tarikh_pdp === resolvedDateYmd)
       .sort((a, b) => {
         const cmp = String(a.tarikh_laporan || '').localeCompare(String(b.tarikh_laporan || ''));
         if (cmp !== 0) return cmp;
@@ -2814,16 +3198,18 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
         hasRecord: true,
         mataPelajaran: dRec.mata_pelajaran,
         isGanti: dRec.isGanti,
+        isKelasTambahan: Boolean(dRec.isKelasTambahan),
+        tajukSesi: dRec.tajukSesi || '',
         masa: dRec.masa,
         tarikhLaporan: dRec.tarikh_laporan,
         namaGuru: dRec.nama_guru,
         isSelectedForSchool: dRec.id === winnerId,
         hasTidakTerlibat: Boolean(dRec.hasTidakTerlibat),
         ttCount: Array.isArray(dRec.tidakTerlibatList) ? dRec.tidakTerlibatList.length : 0,
-        isMuktamadCustom: !dRec.hasTidakTerlibat && Boolean(dRec.muktamad),
-        muktamadEmail: dRec.hasTidakTerlibat ? '' : (dRec.muktamad || ''),
-        muktamadNama: dRec.hasTidakTerlibat ? '' : (dRec.muktamad_nama || ''),
-        tarikhMuktamad: dRec.hasTidakTerlibat ? '' : (dRec.tarikh_muktamad || ''),
+        isMuktamadCustom: !dRec.hasTidakTerlibat && !dRec.isKelasTambahan && Boolean(dRec.muktamad),
+        muktamadEmail: dRec.hasTidakTerlibat || dRec.isKelasTambahan ? '' : dRec.muktamad || '',
+        muktamadNama: dRec.hasTidakTerlibat || dRec.isKelasTambahan ? '' : dRec.muktamad_nama || '',
+        tarikhMuktamad: dRec.hasTidakTerlibat || dRec.isKelasTambahan ? '' : dRec.tarikh_muktamad || '',
         reportCount: dayRecords.length,
         totH: 0,
         totTH: 0,
@@ -2839,7 +3225,7 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
   let historicalStudentsCount = 0;
 
   const rows = studentUnionOrder
-    .map((entryStr) => {
+    .map(entryStr => {
       const ck = normCompKey(entryStr);
       const mk = extractMykadKey(entryStr);
       const parts = splitStudentEntryNameAndMykad_(entryStr);
@@ -2903,9 +3289,9 @@ function getJadualKehadiranKelasAsOwner_(payload, actorUser) {
   const availableDates = Object.keys(dateCountMap)
     .sort()
     .reverse()
-    .map((d) => ({ date: d, count: dateCountMap[d], display: toFullDisplayDate(d), dayName: getDayNameFromYmd(d) }));
+    .map(d => ({ date: d, count: dateCountMap[d], display: toFullDisplayDate(d), dayName: getDayNameFromYmd(d) }));
 
-  const hasCustomMuktamad = columns.some((c) => Boolean(c.isMuktamadCustom));
+  const hasCustomMuktamad = columns.some(c => Boolean(c.isMuktamadCustom));
   return {
     sesi: targetSesi,
     isArchived: isSessionArchived_(targetSesi),
@@ -2956,7 +3342,9 @@ function apiSetKehadiranMuktamad(payloadJson, sesi) {
         operation: 'KEHADIRAN_SET_MUKTAMAD',
         payload: {
           sesi: targetSesi,
-          kelas: String(p.kelas || '').replace(/\s+/g, ' ').trim(),
+          kelas: String(p.kelas || '')
+            .replace(/\s+/g, ' ')
+            .trim(),
           tarikh_pdp: normalizeRphDateToYMD_(p.tarikh_pdp),
           recordId: String(p.recordId || '').trim(),
           clear: Boolean(p.clear),
@@ -2989,12 +3377,16 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
     throw new Error('Akses ditolak. Akaun pelawat atau sesi arkib tidak dibenarkan mengubah rekod muktamad.');
   }
 
-  const actorEmail = String(actorUser.emel_guru || actorUser.email || '').trim().toLowerCase();
+  const actorEmail = String(actorUser.emel_guru || actorUser.email || '')
+    .trim()
+    .toLowerCase();
   if (!actorEmail) {
     throw new Error('Emel pengguna tidak sah.');
   }
 
-  const kelasReq = String(p.kelas || '').replace(/\s+/g, ' ').trim();
+  const kelasReq = String(p.kelas || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const tarikhPdpReq = normalizeRphDateToYMD_(p.tarikh_pdp);
   const targetRecordId = String(p.recordId || '').trim();
   const isClear = Boolean(p.clear) || !targetRecordId;
@@ -3017,12 +3409,12 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
         typeof KEHADIRAN_SESSION_SHEET_HEADERS !== 'undefined' ? KEHADIRAN_SESSION_SHEET_HEADERS : undefined,
       );
     }
-    if (sheetContainer.getMaxColumns() < 15) {
-      sheetContainer.insertColumnsAfter(sheetContainer.getMaxColumns(), 15 - sheetContainer.getMaxColumns());
+    if (sheetContainer.getMaxColumns() < 16) {
+      sheetContainer.insertColumnsAfter(sheetContainer.getMaxColumns(), 16 - sheetContainer.getMaxColumns());
     }
 
     const lastRow = sheetContainer.getLastRow();
-    const allRows = sheetContainer.getRange(2, 1, lastRow - 1, 15).getValues();
+    const allRows = sheetContainer.getRange(2, 1, lastRow - 1, 16).getValues();
     const kelasUpper = kelasReq.toUpperCase();
     const matchingEntries = [];
     let targetFound = null;
@@ -3032,19 +3424,26 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
       const rId = String(r[0] || '').trim();
       if (!rId) continue;
       const rDate = normalizeRphDateToYMD_(r[3]);
-      const rKelas = String(r[7] || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      const rKelas = String(r[7] || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
       if (rDate !== tarikhPdpReq || rKelas !== kelasUpper) continue;
 
       const hasTidakTerlibat = parseKehadiranPipeList_(r[12]).length > 0;
+      const isKelasTambahan = typeof isKehadiranKelasTambahan_ === 'function' ? isKehadiranKelasTambahan_(r[15]) : false;
       const curMuktamadRaw = String(r[14] || '').trim();
       const curMuktamadObj = parseKehadiranMuktamadJson_(curMuktamadRaw);
       const entry = {
         rowIdx: i + 2,
         id: rId,
-        emel_guru: String(r[2] || '').trim().toLowerCase(),
+        emel_guru: String(r[2] || '')
+          .trim()
+          .toLowerCase(),
         tarikh_laporan: formatKehadiranTimestamp_(r[5]),
         mata_pelajaran: String(r[6] || '').trim(),
         hasTidakTerlibat,
+        isKelasTambahan,
         curMuktamadJsonStr: curMuktamadRaw,
         curMuktamad: curMuktamadObj.emel,
         curTarikhMuktamad: curMuktamadObj.tarikh,
@@ -3062,7 +3461,14 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
       throw new Error('Rekod kehadiran yang dipilih tidak ditemui pada tarikh berkenaan.');
     }
     if (!isClear && targetFound && targetFound.hasTidakTerlibat) {
-      throw new Error('Rekod kehadiran yang mempunyai murid Tidak Terlibat tidak boleh ditetapkan sebagai rekod muktamad Kehadiran Sekolah.');
+      throw new Error(
+        'Rekod kehadiran yang mempunyai murid Tidak Terlibat tidak boleh ditetapkan sebagai rekod muktamad Kehadiran Sekolah.',
+      );
+    }
+    if (!isClear && targetFound && targetFound.isKelasTambahan) {
+      throw new Error(
+        'Rekod kehadiran Kelas Tambahan tidak boleh ditetapkan sebagai rekod muktamad Kehadiran Sekolah.',
+      );
     }
 
     const nowTs = getNowDateTimeMY_();
@@ -3117,7 +3523,7 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
           personalSyncedCount += privUpdates.length;
         }
       } catch (privErr) {
-        Logger.log(`setKehadiranMuktamadAsOwner_ personal sync warning (${ownerEmail}): ${privErr.toString()}`);
+        Logger.log(`setKehadiranMuktamadAsOwner_ amaran penyegerakan peribadi (${ownerEmail}): ${privErr.toString()}`);
       }
     }
 
@@ -3128,25 +3534,30 @@ function setKehadiranMuktamadAsOwner_(payload, actorUser) {
       if (shGuru && shGuru.getLastRow() > 1) {
         const gRows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, 2).getValues();
         for (let g = 0; g < gRows.length; g++) {
-          if (String(gRows[g][0] || '').trim().toLowerCase() === actorEmail) {
+          if (
+            String(gRows[g][0] || '')
+              .trim()
+              .toLowerCase() === actorEmail
+          ) {
             actorName = String(gRows[g][1] || '').trim() || actorEmail;
             break;
           }
         }
       }
-    } catch (gErr) { }
+    } catch (gErr) {}
 
     // Kira pemenang akhir selepas perubahan (hanya calon tanpa tidak_terlibat)
     let winnerAfter = null;
     if (!isClear && targetFound) {
       winnerAfter = targetFound;
     } else {
-      const defaultCandidates = matchingEntries.map((it) => ({
+      const defaultCandidates = matchingEntries.map(it => ({
         id: it.id,
         rowIdx: it.rowIdx,
         tarikh_laporan: it.tarikh_laporan,
         mata_pelajaran: it.mata_pelajaran,
         hasTidakTerlibat: it.hasTidakTerlibat,
+        is_kelas_tambahan: it.isKelasTambahan,
         muktamad: '',
         tarikh_muktamad: '',
       }));

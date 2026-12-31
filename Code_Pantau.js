@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk nRPH_Pantau.html
  * Menguruskan pemantauan dan pengesahan RPH.
@@ -38,7 +41,7 @@ function apiGetPemantauanCards(weekValue, clientVersion, needWeeksData, clientWe
 }
 
 /**
- * API: Dapatkan kandungan teks penuh PdPc secara berkelompok (Tier 2 Background Prefetch)
+ * API: Dapatkan kandungan teks penuh PdP secara berkelompok (Tier 2 Background Prefetch)
  */
 function apiGetPemantauanFullContent(weekValue, batchIdx, userInfoJson, sesi) {
   return apiRelayOwnerOperation(
@@ -109,7 +112,7 @@ function normalizePantauStringArray_(value) {
   const seen = new Set();
   const result = [];
 
-  value.forEach((item) => {
+  value.forEach(item => {
     const str = String(item ?? '').trim();
     if (!str || seen.has(str)) {
       return;
@@ -167,8 +170,13 @@ function apiGetPantauFilterPreferences(sesi) {
 
     const parsed = JSON.parse(raw);
     const safeData = sanitizePantauFilterPreferences_(parsed);
-    const bySesi = (parsed?.selectedStatisticWeeksBySesi && typeof parsed.selectedStatisticWeeksBySesi === 'object' && !Array.isArray(parsed.selectedStatisticWeeksBySesi))
-      ? parsed.selectedStatisticWeeksBySesi
+    const bySesi =
+      (
+        parsed?.selectedStatisticWeeksBySesi &&
+        typeof parsed.selectedStatisticWeeksBySesi === 'object' &&
+        !Array.isArray(parsed.selectedStatisticWeeksBySesi)
+      ) ?
+        parsed.selectedStatisticWeeksBySesi
       : {};
     safeData.selectedStatisticWeeksBySesi = bySesi;
     if (safeData.rememberStatisticsWeeks && Array.isArray(bySesi[targetSesi])) {
@@ -217,11 +225,16 @@ function apiSavePantauFilterPreferences(payloadJson, sesi) {
       try {
         prevParsed = JSON.parse(prevRaw) || {};
       } catch (pe) {
-        logPantauDebug_(`apiSavePantauFilterPreferences prevRaw parse warning: ${pe.message}`);
+        logPantauDebug_(`apiSavePantauFilterPreferences amaran hurai prevRaw: ${pe.message}`);
       }
     }
-    const bySesi = (prevParsed.selectedStatisticWeeksBySesi && typeof prevParsed.selectedStatisticWeeksBySesi === 'object' && !Array.isArray(prevParsed.selectedStatisticWeeksBySesi))
-      ? { ...prevParsed.selectedStatisticWeeksBySesi }
+    const bySesi =
+      (
+        prevParsed.selectedStatisticWeeksBySesi &&
+        typeof prevParsed.selectedStatisticWeeksBySesi === 'object' &&
+        !Array.isArray(prevParsed.selectedStatisticWeeksBySesi)
+      ) ?
+        { ...prevParsed.selectedStatisticWeeksBySesi }
       : {};
 
     const safeData = sanitizePantauFilterPreferences_(payload);
@@ -233,13 +246,10 @@ function apiSavePantauFilterPreferences(payloadJson, sesi) {
     safeData.selectedStatisticWeeksBySesi = bySesi;
 
     const hasAnyRememberEnabled = Boolean(
-      safeData.rememberSubject ||
-      safeData.rememberForm ||
-      safeData.rememberTeacher ||
-      safeData.rememberStatisticsWeeks
+      safeData.rememberSubject || safeData.rememberForm || safeData.rememberTeacher || safeData.rememberStatisticsWeeks,
     );
 
-    if (!hasAnyRememberEnabled) {
+    if (!hasAnyRememberEnabled && Object.keys(bySesi).length === 0) {
       props.deleteProperty(PANTAU_FILTER_PREFS_KEY);
       return {
         success: true,
@@ -316,19 +326,22 @@ function getPantauTeachers_(sesi) {
       return JSON.parse(cached);
     }
   } catch (e) {
-    logPantauDebug_(`getPantauTeachers_ cache read warning (${targetSesi}): ${e.message}`);
+    logPantauDebug_(`getPantauTeachers_ amaran bacaan cache (${targetSesi}): ${e.message}`);
   }
 
   const sheetGuru = getSystemSpreadsheet_().getSheetByName('SenaraiGuru');
-  const rawGuru = (sheetGuru && sheetGuru.getLastRow() > 1)
-    ? sheetGuru.getDataRange().getValues().slice(1)
-    : [];
+  const rawGuru = sheetGuru && sheetGuru.getLastRow() > 1 ? sheetGuru.getDataRange().getValues().slice(1) : [];
 
   const guruByEmail = {};
-  rawGuru.forEach((r) => {
-    const email = String(r[0] ?? '').trim().toLowerCase();
+  rawGuru.forEach(r => {
+    const email = String(r[0] ?? '')
+      .trim()
+      .toLowerCase();
     if (!email) return;
-    const isAktif = String(r[11] ?? '').trim().toLowerCase() === 'ya';
+    const isAktif =
+      String(r[11] ?? '')
+        .trim()
+        .toLowerCase() === 'ya';
     const tarikhAkhir = typeof normalizeYmdValue_ === 'function' ? normalizeYmdValue_(r[12]) : '';
     guruByEmail[email] = {
       id: email,
@@ -343,15 +356,17 @@ function getPantauTeachers_(sesi) {
   let gsMap = {};
   const sessionEmails = new Set();
   try {
-    gsMap = typeof getSessionGsGuruMap_ === 'function' ? (getSessionGsGuruMap_(targetSesi, true) || {}) : {};
-    Object.keys(gsMap).forEach((em) => {
-      const clean = String(em ?? '').trim().toLowerCase();
+    gsMap = typeof getSessionGsGuruMap_ === 'function' ? getSessionGsGuruMap_(targetSesi, true) || {} : {};
+    Object.keys(gsMap).forEach(em => {
+      const clean = String(em ?? '')
+        .trim()
+        .toLowerCase();
       if (clean && (gsMap[em]?.s || gsMap[em]?.f)) {
         sessionEmails.add(clean);
       }
     });
   } catch (gsErr) {
-    Logger.log(`WARNING: getPantauTeachers_ gsMap error (${targetSesi}): ${gsErr.message}`);
+    Logger.log(`AMARAN: ralat gsMap getPantauTeachers_ (${targetSesi}): ${gsErr.message}`);
   }
 
   try {
@@ -359,27 +374,31 @@ function getPantauTeachers_(sesi) {
     const rphS = sSs?.getSheetByName('RPH');
     if (rphS && rphS.getLastRow() > 1) {
       const rphCol = rphS.getRange(2, 3, rphS.getLastRow() - 1, 1).getValues();
-      rphCol.forEach((row) => {
-        const clean = String(row[0] ?? '').trim().toLowerCase();
+      rphCol.forEach(row => {
+        const clean = String(row[0] ?? '')
+          .trim()
+          .toLowerCase();
         if (clean) sessionEmails.add(clean);
       });
     }
     const jadS = sSs?.getSheetByName('JadualGuru');
     if (jadS && jadS.getLastRow() > 1) {
       const jadCol = jadS.getRange(2, 2, jadS.getLastRow() - 1, 1).getValues();
-      jadCol.forEach((row) => {
-        const clean = String(row[0] ?? '').trim().toLowerCase();
+      jadCol.forEach(row => {
+        const clean = String(row[0] ?? '')
+          .trim()
+          .toLowerCase();
         if (clean) sessionEmails.add(clean);
       });
     }
   } catch (scanErr) {
-    Logger.log(`WARNING: getPantauTeachers_ session scan error (${targetSesi}): ${scanErr.message}`);
+    Logger.log(`AMARAN: ralat imbasan sesi getPantauTeachers_ (${targetSesi}): ${scanErr.message}`);
   }
 
   let teachers = [];
   const rosterEmails = Array.from(sessionEmails);
   if (rosterEmails.length > 0) {
-    teachers = rosterEmails.map((em) => {
+    teachers = rosterEmails.map(em => {
       const g = guruByEmail[em];
       const gsEntry = gsMap[em] || {};
       const tarikhTamat = String(gsEntry.t || (!g || !g.aktif ? (g?.tarikh_akhir_aktif ?? '') : '')).trim();
@@ -394,8 +413,8 @@ function getPantauTeachers_(sesi) {
     });
   } else {
     teachers = Object.values(guruByEmail)
-      .filter((g) => g.aktif)
-      .map((g) => ({
+      .filter(g => g.aktif)
+      .map(g => ({
         id: g.id,
         name: g.name,
         role: g.role,
@@ -414,7 +433,7 @@ function getPantauTeachers_(sesi) {
         CacheService.getScriptCache().put(cacheKey, teachersJson, 21600);
       }
     } catch (cErr) {
-      logPantauDebug_(`getPantauTeachers_ cache write warning (${targetSesi}): ${cErr.message}`);
+      logPantauDebug_(`getPantauTeachers_ amaran penulisan cache (${targetSesi}): ${cErr.message}`);
     }
   }
 
@@ -428,15 +447,19 @@ function filterPantauTeachersForWeek_(teachers, weekObj, entriesList, scheduleBy
   if (!weekStartYmd) return teachers;
 
   const rphEmailSet = new Set();
-  (entriesList || []).forEach((e) => {
-    const em = String(e?.teacherEmail || e?.email || '').trim().toLowerCase();
+  (entriesList || []).forEach(e => {
+    const em = String(e?.teacherEmail || e?.email || '')
+      .trim()
+      .toLowerCase();
     if (em) rphEmailSet.add(em);
   });
   const schedMap = scheduleByTeacherMap || {};
 
-  return teachers.filter((t) => {
+  return teachers.filter(t => {
     if (!t) return false;
-    const em = String(t.email || t.id || '').trim().toLowerCase();
+    const em = String(t.email || t.id || '')
+      .trim()
+      .toLowerCase();
     const tarikhTamat = String(t.tarikhTamat ?? '').trim();
     if (!tarikhTamat) return true;
     if (tarikhTamat >= weekStartYmd) return true;
@@ -460,7 +483,7 @@ function invalidatePantauSessionCaches_(sesi) {
       delete GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi];
       delete GLOBAL_PANTAU_RAW_SCHEDULES_TIMESTAMP_[targetSesi];
     } catch (memErr) {
-      logPantauDebug_(`invalidatePantauSessionCaches_ mem cleanup warning: ${memErr.message}`);
+      logPantauDebug_(`invalidatePantauSessionCaches_ amaran pembersihan memori: ${memErr.message}`);
     }
 
     const manifest = pantauCacheGetManifest_(targetSesi);
@@ -469,7 +492,7 @@ function invalidatePantauSessionCaches_(sesi) {
     const schedPrefix = getPantauSchedPrefix_(targetSesi);
     const fullPrefix = getPantauFullPrefix_(targetSesi);
 
-    weekKeys.forEach((wVal) => {
+    weekKeys.forEach(wVal => {
       keysToRemove.push(`${cardsPrefix}${wVal}`);
       keysToRemove.push(`${cardsPrefix}${wVal}_META`);
       try {
@@ -479,7 +502,7 @@ function invalidatePantauSessionCaches_(sesi) {
           keysToRemove.push(`${cardsPrefix}${wVal}_C${chunkIndex}`);
         }
       } catch (cardsMetaErr) {
-        logPantauDebug_(`invalidatePantauSessionCaches_ cards meta warning: ${cardsMetaErr.message}`);
+        logPantauDebug_(`invalidatePantauSessionCaches_ amaran metadata kad: ${cardsMetaErr.message}`);
       }
       keysToRemove.push(`${schedPrefix}${wVal}`);
       keysToRemove.push(`${schedPrefix}${wVal}_META`);
@@ -490,7 +513,7 @@ function invalidatePantauSessionCaches_(sesi) {
           keysToRemove.push(`${schedPrefix}${wVal}_C${chunkIndex}`);
         }
       } catch (schedMetaErr) {
-        logPantauDebug_(`invalidatePantauSessionCaches_ schedule meta warning: ${schedMetaErr.message}`);
+        logPantauDebug_(`invalidatePantauSessionCaches_ amaran metadata jadual: ${schedMetaErr.message}`);
       }
       keysToRemove.push(`${fullPrefix}${wVal}`);
       keysToRemove.push(`${fullPrefix}${wVal}_META`);
@@ -501,7 +524,7 @@ function invalidatePantauSessionCaches_(sesi) {
           totalBatches = Number(fullMeta.totalBatches);
         }
       } catch (fullMetaErr) {
-        logPantauDebug_(`invalidatePantauSessionCaches_ full meta warning: ${fullMetaErr.message}`);
+        logPantauDebug_(`invalidatePantauSessionCaches_ amaran metadata penuh: ${fullMetaErr.message}`);
       }
       for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
         const batchBaseKey = `${fullPrefix}${wVal}_B${batchIndex}`;
@@ -514,7 +537,7 @@ function invalidatePantauSessionCaches_(sesi) {
             keysToRemove.push(`${batchBaseKey}_C${chunkIndex}`);
           }
         } catch (batchMetaErr) {
-          logPantauDebug_(`invalidatePantauSessionCaches_ full batch meta warning: ${batchMetaErr.message}`);
+          logPantauDebug_(`invalidatePantauSessionCaches_ amaran metadata kelompok penuh: ${batchMetaErr.message}`);
         }
       }
       pantauCacheRemoveStats_(wVal, targetSesi);
@@ -524,17 +547,17 @@ function invalidatePantauSessionCaches_(sesi) {
       try {
         cache.removeAll(keysToRemove.slice(i, i + 40));
       } catch (rmErr) {
-        logPantauDebug_(`invalidatePantauSessionCaches_ removeAll warning: ${rmErr.message}`);
+        logPantauDebug_(`invalidatePantauSessionCaches_ amaran removeAll: ${rmErr.message}`);
       }
     }
 
     try {
       PropertiesService.getScriptProperties().deleteProperty(getPantauManifestKey_(targetSesi));
     } catch (propErr) {
-      logPantauDebug_(`invalidatePantauSessionCaches_ prop delete warning: ${propErr.message}`);
+      logPantauDebug_(`invalidatePantauSessionCaches_ amaran pemadaman properti: ${propErr.message}`);
     }
   } catch (e) {
-    Logger.log(`WARNING: invalidatePantauSessionCaches_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat invalidatePantauSessionCaches_: ${e.toString()}`);
   }
 }
 
@@ -554,14 +577,21 @@ function getTeachersProfilePhotosAsOwner_(sesi) {
   const driveItems = [];
   const uniqueDriveKeys = {};
 
-  rawGuru.forEach((r) => {
+  const allowedPhotoMimeTypes = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']);
+  let fotoGuruFolderId = '';
+  try {
+    const sysInfoFoto = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : null;
+    fotoGuruFolderId = String(sysInfoFoto?.id_folder_foto_guru || '').trim();
+  } catch (_) {}
+
+  rawGuru.forEach(r => {
     const teacherId = String(r[0] ?? '').trim();
     const photoRef = String(r[5] ?? '').trim();
 
     if (!teacherId || !photoRef) return;
 
-    // 1. Direct URL (https?:// atau data:image/)
-    if (/^(https?:\/\/|data:image\/)/i.test(photoRef)) {
+    // 1. Direct URL (https:// atau data:image/(png|jpeg|jpg|webp|gif);base64,)
+    if (/^https:\/\//i.test(photoRef) || /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(photoRef)) {
       photos[teacherId] = photoRef;
       photos[teacherId.toLowerCase()] = photoRef;
     } else if (/^[a-zA-Z0-9_-]{20,}$/.test(photoRef)) {
@@ -585,7 +615,7 @@ function getTeachersProfilePhotosAsOwner_(sesi) {
           if (val) cachedPhotos[bk] = val;
         }
       } catch (cacheGetErr) {
-        logPantauDebug_(`getTeachersProfilePhotosAsOwner_ cache getAll warning: ${cacheGetErr.message}`);
+        logPantauDebug_(`getTeachersProfilePhotosAsOwner_ amaran cache getAll: ${cacheGetErr.message}`);
       }
     }
 
@@ -602,8 +632,28 @@ function getTeachersProfilePhotosAsOwner_(sesi) {
           uncachedRefs.add(item.photoRef);
           try {
             const file = DriveApp.getFileById(item.photoRef);
+            if (fotoGuruFolderId) {
+              let inFotoFolder = false;
+              const parents = file.getParents();
+              while (parents.hasNext()) {
+                if (parents.next().getId() === fotoGuruFolderId) {
+                  inFotoFolder = true;
+                  break;
+                }
+              }
+              if (!inFotoFolder) {
+                continue;
+              }
+            }
+            const fileMime = String(file.getMimeType() || '').trim().toLowerCase();
+            if (fileMime && !allowedPhotoMimeTypes.has(fileMime)) {
+              continue;
+            }
             const blob = file.getBlob();
-            const mimeType = blob.getContentType() || 'image/webp';
+            const mimeType = String(blob.getContentType() || fileMime || 'image/webp').trim().toLowerCase();
+            if (!allowedPhotoMimeTypes.has(mimeType)) {
+              continue;
+            }
             const b64 = Utilities.base64Encode(blob.getBytes());
             dataUrl = `data:${mimeType};base64,${b64}`;
             cachedPhotos[item.cacheKey] = dataUrl;
@@ -611,7 +661,9 @@ function getTeachersProfilePhotosAsOwner_(sesi) {
               toCache[item.cacheKey] = dataUrl;
             }
           } catch (driveErr) {
-            Logger.log(`getTeachersProfilePhotosAsOwner_: Gagal memuat foto bagi ${item.teacherId} (ID: ${item.photoRef}): ${driveErr}`);
+            Logger.log(
+              `getTeachersProfilePhotosAsOwner_: Gagal memuat foto bagi ${item.teacherId} (ID: ${item.photoRef}): ${driveErr}`,
+            );
           }
         }
       }
@@ -633,7 +685,7 @@ function getTeachersProfilePhotosAsOwner_(sesi) {
       try {
         scriptCache.putAll(putChunk, 21600);
       } catch (putErr) {
-        logPantauDebug_(`getTeachersProfilePhotosAsOwner_ cache putAll warning: ${putErr.message}`);
+        logPantauDebug_(`getTeachersProfilePhotosAsOwner_ amaran cache putAll: ${putErr.message}`);
       }
     }
   }
@@ -655,7 +707,7 @@ function getPantauCalendarWeeks_(sesi) {
       }
     }
   } catch (e) {
-    Logger.log(`getPantauCalendarWeeks_ error: ${e.toString()}`);
+    Logger.log(`getPantauCalendarWeeks_ ralat: ${e.toString()}`);
   }
   return [];
 }
@@ -666,12 +718,13 @@ function getWeekDatesByDayIdx_(weekObj) {
     return result;
   }
 
-  const schoolDays = Array.isArray(weekObj.daysInWeek)
-    ? weekObj.daysInWeek
-    : (Array.isArray(weekObj.days) ? weekObj.days : []);
+  const schoolDays =
+    Array.isArray(weekObj.daysInWeek) ? weekObj.daysInWeek
+    : Array.isArray(weekObj.days) ? weekObj.days
+    : [];
 
   if (schoolDays.length > 0) {
-    schoolDays.forEach((day) => {
+    schoolDays.forEach(day => {
       const idx = Number(day?.dayIdx);
       const parsed = parsePantauDateToLocalNoon_(day?.date, false);
       if (idx >= 0 && idx <= 6 && parsed) {
@@ -749,12 +802,14 @@ function buildEffectiveScheduleLookup_(rawSchedules, targetWeek) {
 
   const groups = {};
 
-  rawSchedules.forEach((row) => {
+  rawSchedules.forEach(row => {
     if (!Array.isArray(row) || row.length < 9) {
       return;
     }
 
-    const email = String(row[1] ?? '').trim().toLowerCase();
+    const email = String(row[1] ?? '')
+      .trim()
+      .toLowerCase();
     const startRaw = row[3];
     const endRaw = row[4];
 
@@ -788,7 +843,9 @@ function buildEffectiveScheduleLookup_(rawSchedules, targetWeek) {
       };
     }
 
-    const dayKey = String(row[5] ?? '').trim().toUpperCase();
+    const dayKey = String(row[5] ?? '')
+      .trim()
+      .toUpperCase();
     const dayIdx = dayMap[dayKey];
 
     if (dayIdx !== undefined && dayIdx >= 0 && dayIdx <= 6) {
@@ -802,7 +859,7 @@ function buildEffectiveScheduleLookup_(rawSchedules, targetWeek) {
     }
   });
 
-  Object.values(groups).forEach((sched) => {
+  Object.values(groups).forEach(sched => {
     if (!result.byTeacher[sched.email]) {
       result.byTeacher[sched.email] = [];
     }
@@ -820,9 +877,9 @@ function buildEffectiveScheduleLookup_(rawSchedules, targetWeek) {
 function apiGetPemantauanStatistics(payloadJson, userInfoJson, sesi) {
   let p = {};
   try {
-    p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+    p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : payloadJson || {};
   } catch (e) {
-    logPantauDebug_(`apiGetPemantauanStatistics payload parse warning: ${e.message}`);
+    logPantauDebug_(`apiGetPemantauanStatistics amaran hurai muatan: ${e.message}`);
     p = {};
   }
   if (sesi && !p.sesi) p.sesi = sesi;
@@ -838,9 +895,9 @@ function apiGetPemantauanStatistics(payloadJson, userInfoJson, sesi) {
 function apiSavePantauOnTimeSettings(payloadJson, userInfoJson, sesi) {
   let p = {};
   try {
-    p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : (payloadJson || {});
+    p = typeof payloadJson === 'string' && payloadJson.trim() ? JSON.parse(payloadJson) : payloadJson || {};
   } catch (e) {
-    logPantauDebug_(`apiSavePantauOnTimeSettings payload parse warning: ${e.message}`);
+    logPantauDebug_(`apiSavePantauOnTimeSettings amaran hurai muatan: ${e.message}`);
     p = {};
   }
   if (sesi && !p.sesi) p.sesi = sesi;
@@ -854,14 +911,21 @@ function apiSavePantauOnTimeSettings(payloadJson, userInfoJson, sesi) {
 }
 
 function canViewPantauUser_(userInfo) {
-  return Boolean(userInfo && (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat));
+  return Boolean(
+    userInfo &&
+    userInfo.authorized &&
+    userInfo.aktif &&
+    (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom || userInfo.ia_pelawat),
+  );
 }
 
 function canVerifyPantauUser_(userInfo) {
   return Boolean(
     userInfo &&
+    userInfo.authorized &&
+    userInfo.aktif &&
     !userInfo.ia_pelawat &&
-    (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)
+    (userInfo.ia_pengesah_rph || userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom),
   );
 }
 
@@ -873,8 +937,8 @@ const PANTAU_CARDS_KEY_PREFIX = 'PANTAU_CRD_V4_';
 const PANTAU_STATS_KEY_PREFIX = 'PANTAU_STS_V6_';
 const PANTAU_FULL_KEY_PREFIX = 'PANTAU_FUL_V4_';
 const PANTAU_CACHE_TTL_SECONDS = 21600; // 6 jam (maksimum GAS)
-const PANTAU_CARDS_CHUNK_SIZE = 750;     // Bilangan kad per chunk (selamat bawah had 100KB)
-const PANTAU_FULL_BATCH_SIZE = 500;      // Bilangan teks RPH penuh per batch
+const PANTAU_CARDS_CHUNK_SIZE = 750; // Bilangan kad per chunk (selamat bawah had 100KB)
+const PANTAU_FULL_BATCH_SIZE = 500; // Bilangan teks RPH penuh per batch
 const PANTAU_CACHE_SAFE_CHUNK_BYTES = 75000;
 const PANTAU_PROPS_SAFE_BYTES = 8500;
 
@@ -989,12 +1053,12 @@ function pantauCacheGetManifest_(sesi) {
       try {
         cache.put(mKey, raw, PANTAU_CACHE_TTL_SECONDS);
       } catch (cErr) {
-        logPantauDebug_(`pantauCacheGetManifest_ cache warm warning: ${cErr.message}`);
+        logPantauDebug_(`pantauCacheGetManifest_ amaran pemanasan cache: ${cErr.message}`);
       }
       return parsed;
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheGetManifest_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheGetManifest_: ${e.toString()}`);
   }
   return {
     sesi: getPantauSesiCode_(sesi),
@@ -1018,19 +1082,24 @@ function pantauCacheSetManifest_(manifest, sesi) {
       try {
         PropertiesService.getScriptProperties().setProperty(mKey, json);
       } catch (pErr) {
-        Logger.log(`WARNING: Failed to save PANTAU_MANIFEST to ScriptProperties: ${pErr.toString()}`);
+        Logger.log(`AMARAN: Gagal menyimpan PANTAU_MANIFEST ke ScriptProperties: ${pErr.toString()}`);
       }
+    } else {
+      try {
+        PropertiesService.getScriptProperties().deleteProperty(mKey);
+        Logger.log(`AMARAN: PANTAU_MANIFEST (${byteLen} bait) melebihi had ScriptProperties; salinan lama dipadam.`);
+      } catch (pDelErr) {}
     }
 
     if (byteLen < 95000) {
       try {
         CacheService.getScriptCache().put(mKey, json, PANTAU_CACHE_TTL_SECONDS);
       } catch (cErr) {
-        Logger.log(`WARNING: Failed to save PANTAU_MANIFEST to ScriptCache: ${cErr.toString()}`);
+        Logger.log(`AMARAN: Gagal menyimpan PANTAU_MANIFEST ke ScriptCache: ${cErr.toString()}`);
       }
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheSetManifest_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheSetManifest_: ${e.toString()}`);
   }
 }
 
@@ -1039,7 +1108,7 @@ function pantauCacheIsWeekExpired_(weekValue, manifest, sesi) {
   const resolvedManifest = manifest || pantauCacheGetManifest_(sesi);
   const weekMeta = resolvedManifest?.weeks?.[weekValue];
   if (!weekMeta?.updatedAt) return true;
-  return (Date.now() - weekMeta.updatedAt) > (PANTAU_CACHE_TTL_SECONDS * 1000);
+  return Date.now() - weekMeta.updatedAt > PANTAU_CACHE_TTL_SECONDS * 1000;
 }
 
 function pantauCacheTouchWeekVersion_(weekValue, cardCount, sesi) {
@@ -1052,13 +1121,13 @@ function pantauCacheTouchWeekVersion_(weekValue, cardCount, sesi) {
     manifest.weeks[weekValue] = {
       ...prevMeta,
       version: newVer,
-      cardCount: typeof cardCount === 'number' ? cardCount : (prevMeta.cardCount || 0),
+      cardCount: typeof cardCount === 'number' ? cardCount : prevMeta.cardCount || 0,
       updatedAt: Date.now(),
     };
     pantauCacheSetManifest_(manifest, targetSesi);
     return newVer;
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheTouchWeekVersion_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheTouchWeekVersion_: ${e.toString()}`);
     return String(Date.now());
   }
 }
@@ -1076,7 +1145,7 @@ function pantauCacheGetCards_(weekValue, clientVersion, needWeeksData, clientWee
     if (!weekMeta?.updatedAt) {
       return { found: false };
     }
-    if (Date.now() - weekMeta.updatedAt > (PANTAU_CACHE_TTL_SECONDS * 1000)) {
+    if (Date.now() - weekMeta.updatedAt > PANTAU_CACHE_TTL_SECONDS * 1000) {
       return { found: false, expired: true };
     }
 
@@ -1119,7 +1188,7 @@ function pantauCacheGetCards_(weekValue, clientVersion, needWeeksData, clientWee
       try {
         schedLookup = JSON.parse(chunksMap[schedKey]);
       } catch (e) {
-        logPantauDebug_(`pantauCacheGetCards_ schedKey parse warning: ${e.message}`);
+        logPantauDebug_(`pantauCacheGetCards_ amaran hurai schedKey: ${e.message}`);
       }
     } else if (chunksMap[schedMetaKey]) {
       try {
@@ -1146,22 +1215,22 @@ function pantauCacheGetCards_(weekValue, clientVersion, needWeeksData, clientWee
           }
         }
       } catch (sErr) {
-        Logger.log(`WARNING: pantauCacheGetCards_ sChunks error: ${sErr.toString()}`);
+        Logger.log(`AMARAN: ralat sChunks pantauCacheGetCards_: ${sErr.toString()}`);
       }
     }
 
     if (!schedLookup?.byTeacher || Object.keys(schedLookup.byTeacher).length === 0) {
-      Logger.log(`[PANTAU_CACHE] scheduleLookupData tiada dalam cache untuk ${targetSesi}/${weekValue}, treat as cache miss.`);
+      Logger.log(
+        `[PANTAU_CACHE] scheduleLookupData tiada dalam cache untuk ${targetSesi}/${weekValue}, dianggap cache tidak ditemui.`,
+      );
       return { found: false };
     }
 
     const clientHasWeeks = typeof clientWeeksCount === 'number' ? clientWeeksCount > 0 : false;
-    const shouldReturnWeeks = (needWeeksData === true || (needWeeksData !== false && !clientHasWeeks));
+    const shouldReturnWeeks = needWeeksData === true || (needWeeksData !== false && !clientHasWeeks);
     let weeksToReturn = [];
     if (shouldReturnWeeks) {
-      weeksToReturn = (meta.weeks?.length > 0)
-        ? meta.weeks
-        : getPantauCalendarWeeks_(targetSesi);
+      weeksToReturn = meta.weeks?.length > 0 ? meta.weeks : getPantauCalendarWeeks_(targetSesi);
     }
 
     return {
@@ -1189,7 +1258,7 @@ function pantauCacheGetCards_(weekValue, clientVersion, needWeeksData, clientWee
       },
     };
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheGetCards_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheGetCards_: ${e.toString()}`);
     return { found: false };
   }
 }
@@ -1212,7 +1281,7 @@ function pantauCacheSetCards_(weekValue, version, cardPayload, sesi) {
     for (const entry of rphEntries) {
       const itemStr = JSON.stringify(entry);
       const itemBytes = getPantauUtf8ByteLength_(itemStr) + 1;
-      if (currentChunk.length > 0 && (currentChunkBytes + itemBytes) > PANTAU_CACHE_SAFE_CHUNK_BYTES) {
+      if (currentChunk.length > 0 && currentChunkBytes + itemBytes > PANTAU_CACHE_SAFE_CHUNK_BYTES) {
         chunks.push(currentChunk);
         currentChunk = [entry];
         currentChunkBytes = 2 + itemBytes;
@@ -1236,16 +1305,21 @@ function pantauCacheSetCards_(weekValue, version, cardPayload, sesi) {
         const schedStr = JSON.stringify(cardPayload.scheduleLookupData);
         const schedBytes = getPantauUtf8ByteLength_(schedStr);
         if (schedBytes < 85000) {
+          try { cache.remove(`${schedPrefix}${weekValue}_META`); } catch (_) {}
           batchMap[`${schedPrefix}${weekValue}`] = schedStr;
         } else {
+          try { cache.remove(`${schedPrefix}${weekValue}`); } catch (_) {}
           const sChunks = chunkPantauStringByUtf8Bytes_(schedStr, PANTAU_CACHE_SAFE_CHUNK_BYTES);
-          batchMap[`${schedPrefix}${weekValue}_META`] = JSON.stringify({ count: sChunks.length, totalBytes: schedBytes });
+          batchMap[`${schedPrefix}${weekValue}_META`] = JSON.stringify({
+            count: sChunks.length,
+            totalBytes: schedBytes,
+          });
           sChunks.forEach((chunkStr, sc) => {
             batchMap[`${schedPrefix}${weekValue}_C${sc}`] = chunkStr;
           });
         }
       } catch (scErr) {
-        Logger.log(`WARNING: pantauCacheSetCards_ error saving scheduleLookupData: ${scErr.toString()}`);
+        Logger.log(`AMARAN: ralat menyimpan scheduleLookupData pantauCacheSetCards_: ${scErr.toString()}`);
       }
     }
 
@@ -1256,7 +1330,7 @@ function pantauCacheSetCards_(weekValue, version, cardPayload, sesi) {
       chunkCount,
       sessionMeta: cardPayload.sessionMeta || null,
       currentWeek: cardPayload.currentWeek,
-      weeks: (cardPayload.weeks?.length > 0) ? cardPayload.weeks : getPantauCalendarWeeks_(targetSesi),
+      weeks: cardPayload.weeks?.length > 0 ? cardPayload.weeks : getPantauCalendarWeeks_(targetSesi),
       teachers: cardPayload.teachers || [],
       replacementDays: Array.isArray(cardPayload.replacementDays) ? cardPayload.replacementDays : [],
       subjects: cardPayload.subjects || [],
@@ -1283,7 +1357,7 @@ function pantauCacheSetCards_(weekValue, version, cardPayload, sesi) {
     };
     pantauCacheSetManifest_(manifest, targetSesi);
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheSetCards_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheSetCards_: ${e.toString()}`);
   }
 }
 
@@ -1315,7 +1389,7 @@ function pantauCacheGetStats_(weekValue, sesi) {
     }
     return combined ? JSON.parse(combined) : null;
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheGetStats_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheGetStats_: ${e.toString()}`);
     return null;
   }
 }
@@ -1357,7 +1431,7 @@ function pantauCacheGetStatsBatch_(weekValues, sesi) {
           resultMap[wVal] = JSON.parse(rawSingle);
           return;
         } catch (pErr) {
-          logPantauDebug_(`pantauCacheGetStatsBatch_ single parse warning (${wVal}): ${pErr.message}`);
+          logPantauDebug_(`pantauCacheGetStatsBatch_ amaran hurai tunggal (${wVal}): ${pErr.message}`);
         }
       }
       const metaRaw = firstPassValues[`${bKey}_META`];
@@ -1372,7 +1446,7 @@ function pantauCacheGetStatsBatch_(weekValues, sesi) {
             }
           }
         } catch (mErr) {
-          logPantauDebug_(`pantauCacheGetStatsBatch_ meta parse warning (${wVal}): ${mErr.message}`);
+          logPantauDebug_(`pantauCacheGetStatsBatch_ amaran hurai metadata (${wVal}): ${mErr.message}`);
         }
       }
     });
@@ -1385,7 +1459,7 @@ function pantauCacheGetStatsBatch_(weekValues, sesi) {
         Object.assign(chunkValues, cFetched);
       }
 
-      chunkedSpecs.forEach((spec) => {
+      chunkedSpecs.forEach(spec => {
         let combined = '';
         let ok = true;
         for (let j = 0; j < spec.count; j++) {
@@ -1400,13 +1474,13 @@ function pantauCacheGetStatsBatch_(weekValues, sesi) {
           try {
             resultMap[spec.wVal] = JSON.parse(combined);
           } catch (cjErr) {
-            logPantauDebug_(`pantauCacheGetStatsBatch_ chunk parse warning (${spec.wVal}): ${cjErr.message}`);
+            logPantauDebug_(`pantauCacheGetStatsBatch_ amaran hurai cebisan (${spec.wVal}): ${cjErr.message}`);
           }
         }
       });
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheGetStatsBatch_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheGetStatsBatch_: ${e.toString()}`);
   }
   return resultMap;
 }
@@ -1419,8 +1493,10 @@ function pantauCacheSetStats_(weekValue, statsPayload, sesi) {
     const jsonStr = JSON.stringify(statsPayload);
     const totalBytes = getPantauUtf8ByteLength_(jsonStr);
     if (totalBytes < 85000) {
-      try { cache.remove(`${baseKey}_META`); } catch (rErr) {
-        logPantauDebug_(`pantauCacheSetStats_ meta cleanup warning: ${rErr.message}`);
+      try {
+        cache.remove(`${baseKey}_META`);
+      } catch (rErr) {
+        logPantauDebug_(`pantauCacheSetStats_ amaran pembersihan metadata: ${rErr.message}`);
       }
       cache.put(baseKey, jsonStr, PANTAU_CACHE_TTL_SECONDS);
     } else {
@@ -1431,13 +1507,15 @@ function pantauCacheSetStats_(weekValue, statsPayload, sesi) {
       chunks.forEach((chunkStr, i) => {
         batchMap[`${baseKey}_C${i}`] = chunkStr;
       });
-      try { cache.remove(baseKey); } catch (rErr2) {
-        logPantauDebug_(`pantauCacheSetStats_ base cleanup warning: ${rErr2.message}`);
+      try {
+        cache.remove(baseKey);
+      } catch (rErr2) {
+        logPantauDebug_(`pantauCacheSetStats_ amaran pembersihan asas: ${rErr2.message}`);
       }
       cache.putAll(batchMap, PANTAU_CACHE_TTL_SECONDS);
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheSetStats_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheSetStats_: ${e.toString()}`);
   }
 }
 
@@ -1457,7 +1535,7 @@ function pantauCacheRemoveStats_(weekValue, sesi) {
         }
       }
     } catch (metaErr) {
-      logPantauDebug_(`pantauCacheRemoveStats_ meta read warning: ${metaErr.message}`);
+      logPantauDebug_(`pantauCacheRemoveStats_ amaran bacaan metadata: ${metaErr.message}`);
     }
     const keys = [
       baseKey,
@@ -1479,7 +1557,7 @@ function pantauCacheRemoveStats_(weekValue, sesi) {
       cache.removeAll(keys.slice(start, start + 40));
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheRemoveStats_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheRemoveStats_: ${e.toString()}`);
   }
 }
 
@@ -1509,7 +1587,7 @@ function pantauCacheGetFullContentBatch_(weekValue, batchIdx, sesi) {
     }
     return combined ? JSON.parse(combined) : null;
   } catch (e) {
-    logPantauDebug_(`pantauCacheGetFullContentBatch_ warning (${weekValue}): ${e.message}`);
+    logPantauDebug_(`pantauCacheGetFullContentBatch_ amaran (${weekValue}): ${e.message}`);
     return null;
   }
 }
@@ -1524,8 +1602,10 @@ function pantauCacheSetFullContentBatch_(weekValue, batchIdx, data, sesi) {
     const totalBytes = getPantauUtf8ByteLength_(jsonStr);
 
     if (totalBytes < 85000) {
+      try { cache.remove(`${baseKey}_META`); } catch (_) {}
       cache.put(baseKey, jsonStr, PANTAU_CACHE_TTL_SECONDS);
     } else {
+      try { cache.remove(baseKey); } catch (_) {}
       const chunks = chunkPantauStringByUtf8Bytes_(jsonStr, PANTAU_CACHE_SAFE_CHUNK_BYTES);
       const batchMap = {
         [`${baseKey}_META`]: JSON.stringify({ chunked: true, count: chunks.length, totalBytes }),
@@ -1541,14 +1621,14 @@ function pantauCacheSetFullContentBatch_(weekValue, batchIdx, data, sesi) {
         cache.put(
           `${getPantauFullPrefix_(targetSesi)}${weekValue}_META`,
           JSON.stringify({ totalBatches: data.totalBatches, updatedAt: Date.now() }),
-          PANTAU_CACHE_TTL_SECONDS
+          PANTAU_CACHE_TTL_SECONDS,
         );
       } catch (metaErr) {
-        logPantauDebug_(`pantauCacheSetFullContentBatch_ meta warning: ${metaErr.message}`);
+        logPantauDebug_(`pantauCacheSetFullContentBatch_ amaran metadata: ${metaErr.message}`);
       }
     }
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheSetFullContentBatch_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheSetFullContentBatch_: ${e.toString()}`);
   }
 }
 
@@ -1569,7 +1649,7 @@ function pantauLoadCustomReflectionHeadings_() {
     const cached = CacheService.getScriptCache().get(cacheKey);
     if (cached) return JSON.parse(cached);
   } catch (cErr) {
-    logPantauDebug_(`pantauLoadCustomReflectionHeadings_ cache read warning: ${cErr.message}`);
+    logPantauDebug_(`pantauLoadCustomReflectionHeadings_ amaran bacaan cache: ${cErr.message}`);
   }
 
   const cfg = { knownForms: [], bySubjectForm: {} };
@@ -1578,9 +1658,13 @@ function pantauLoadCustomReflectionHeadings_() {
     if (sheetMP && sheetMP.getLastRow() > 1) {
       const rows = sheetMP.getDataRange().getValues().slice(1);
       const formsSeen = new Set();
-      rows.forEach((row) => {
-        const subj = String(row[1] ?? '').replace(/\s+/g, ' ').trim();
-        const form = String(row[2] ?? '').replace(/\s+/g, ' ').trim();
+      rows.forEach(row => {
+        const subj = String(row[1] ?? '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const form = String(row[2] ?? '')
+          .replace(/\s+/g, ' ')
+          .trim();
         if (form && !formsSeen.has(form)) {
           formsSeen.add(form);
           cfg.knownForms.push(form);
@@ -1590,7 +1674,8 @@ function pantauLoadCustomReflectionHeadings_() {
           try {
             const parsed = JSON.parse(rawJson);
             const refAdd = Array.isArray(parsed?.perkaraMap?.refleksi) ? parsed.perkaraMap.refleksi : [];
-            const refEx = Array.isArray(parsed?.excludedFromDefault?.refleksi) ? parsed.excludedFromDefault.refleksi : [];
+            const refEx =
+              Array.isArray(parsed?.excludedFromDefault?.refleksi) ? parsed.excludedFromDefault.refleksi : [];
             if (refAdd.length > 0 || refEx.length > 0) {
               const key = `${subj.toLowerCase()}||${form.toLowerCase()}`;
               cfg.bySubjectForm[key] = {
@@ -1599,7 +1684,7 @@ function pantauLoadCustomReflectionHeadings_() {
               };
             }
           } catch (jErr) {
-            logPantauDebug_(`pantauLoadCustomReflectionHeadings_ JSON warning (${subj}): ${jErr.message}`);
+            logPantauDebug_(`pantauLoadCustomReflectionHeadings_ amaran JSON (${subj}): ${jErr.message}`);
           }
         }
       });
@@ -1607,7 +1692,7 @@ function pantauLoadCustomReflectionHeadings_() {
     }
     CacheService.getScriptCache().put(cacheKey, JSON.stringify(cfg), 3600);
   } catch (e) {
-    Logger.log(`WARNING: pantauLoadCustomReflectionHeadings_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauLoadCustomReflectionHeadings_: ${e.toString()}`);
   }
   return cfg;
 }
@@ -1617,8 +1702,14 @@ function pantauIsReflectionHeading_(rawHeading, subject, form, customCfg) {
   if (!norm) return false;
 
   if (customCfg?.bySubjectForm) {
-    const sKey = String(subject ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const fKey = String(form ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const sKey = String(subject ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    const fKey = String(form ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
     const entry = customCfg.bySubjectForm[`${sKey}||${fKey}`] || customCfg.bySubjectForm[`${sKey}||`];
     if (entry) {
       if (entry.add?.includes(norm)) return true;
@@ -1655,10 +1746,25 @@ function pantauHasMeaningfulReflection_(mdText, subject, form, customCfg) {
   if (!Array.isArray(sections) || sections.length === 0) return false;
 
   const placeholders = new Set([
-    '-', '--', '---', '—', '–', '.', '..', '...',
-    'n/a', 'na', 'nil', 'none', 'null',
-    'tiada', 'kosong', 'tiada refleksi', 'tiada catatan',
-    '\u0644\u0627 \u064A\u0648\u062C\u062F', '\u0644\u0627 \u0634\u064A\u0621',
+    '-',
+    '--',
+    '---',
+    '—',
+    '–',
+    '.',
+    '..',
+    '...',
+    'n/a',
+    'na',
+    'nil',
+    'none',
+    'null',
+    'tiada',
+    'kosong',
+    'tiada refleksi',
+    'tiada catatan',
+    '\u0644\u0627 \u064A\u0648\u062C\u062F',
+    '\u0644\u0627 \u0634\u064A\u0621',
     '\u65E0',
   ]);
 
@@ -1695,17 +1801,24 @@ function pantauHasMeaningfulReflection_(mdText, subject, form, customCfg) {
 }
 
 function pantauNormalizeClassName_(className) {
-  const clean = String(className ?? '').replace(/\s+/g, ' ').trim();
+  const clean = String(className ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!clean) return 'Tanpa Kelas';
   if (clean.includes(',')) {
-    const parts = clean.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const parts = clean
+      .split(',')
+      .map(p => p.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
     if (parts.length > 0) return parts.join(', ');
   }
   return clean;
 }
 
 function pantauExtractSingleForm_(singleClass, knownForms, arasKelas) {
-  const clean = String(singleClass ?? '').replace(/\s+/g, ' ').trim();
+  const clean = String(singleClass ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!clean || clean === 'Tanpa Kelas') return 'Lain-lain';
 
   const lower = clean.toLowerCase();
@@ -1743,7 +1856,10 @@ function pantauExtractFormFromClass_(className, knownForms, arasKelas) {
   const normalized = pantauNormalizeClassName_(className);
   if (!normalized || normalized === 'Tanpa Kelas') return 'Lain-lain';
 
-  const parts = normalized.split(',').map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const parts = normalized
+    .split(',')
+    .map(p => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
 
   if (parts.length <= 1) {
     return pantauExtractSingleForm_(parts[0] || normalized, knownForms, arasKelas);
@@ -1776,17 +1892,17 @@ function getDefaultPantauOnTimeConfig_() {
 function sanitizePantauOnTimeConfig_(raw) {
   let obj = raw || {};
   if (typeof obj === 'string' && obj.trim()) {
-    try { obj = JSON.parse(obj); } catch (e) { obj = {}; }
+    try {
+      obj = JSON.parse(obj);
+    } catch (e) {
+      obj = {};
+    }
   }
   if (obj?.ketepatan_masa_rph && typeof obj.ketepatan_masa_rph === 'object') {
     obj = obj.ketepatan_masa_rph;
   }
 
-  const allowed = new Set([
-    'sebelum_minggu_berikutnya',
-    'hari_selepas_tarikh_rph',
-    'sebelum_minggu_semasa',
-  ]);
+  const allowed = new Set(['sebelum_minggu_berikutnya', 'hari_selepas_tarikh_rph', 'sebelum_minggu_semasa']);
   let kaedah = String(obj?.kaedah ?? '').trim();
   if (!allowed.has(kaedah)) kaedah = 'sebelum_minggu_berikutnya';
 
@@ -1810,18 +1926,18 @@ function getPantauOnTimeConfigForSesi_(sesi) {
       if (info && typeof __MEM_SESI_INFO__ !== 'undefined') {
         __MEM_SESI_INFO__[targetSesi] = info;
       }
-      if (info && typeof robustCacheSet === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+      if (info && typeof robustCacheSet_ === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
         try {
-          robustCacheSet(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, info, CACHE_TTL_SECONDS);
+          robustCacheSet_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, info, CACHE_TTL_SECONDS);
         } catch (cErr) {
-          logPantauDebug_(`getPantauOnTimeConfigForSesi_ cache set warning: ${cErr.message}`);
+          logPantauDebug_(`getPantauOnTimeConfigForSesi_ amaran penulisan cache: ${cErr.message}`);
         }
       }
     }
-    const extra = (info?.tetapan_tambahan && typeof info.tetapan_tambahan === 'object') ? info.tetapan_tambahan : {};
+    const extra = info?.tetapan_tambahan && typeof info.tetapan_tambahan === 'object' ? info.tetapan_tambahan : {};
     return sanitizePantauOnTimeConfig_(extra.ketepatan_masa_rph);
   } catch (e) {
-    Logger.log(`WARNING: getPantauOnTimeConfigForSesi_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat getPantauOnTimeConfigForSesi_: ${e.toString()}`);
     return getDefaultPantauOnTimeConfig_();
   }
 }
@@ -1830,14 +1946,14 @@ function savePantauOnTimeSettingsAsOwner_(payload, sesi) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk. Sila cuba sebentar lagi.');
   try {
-    const p = typeof payload === 'string' && payload.trim() ? JSON.parse(payload) : (payload || {});
+    const p = typeof payload === 'string' && payload.trim() ? JSON.parse(payload) : payload || {};
     const targetSesi = assertSessionWritable_(sesi || p.sesi || getDefaultSesi_());
     const cleanCfg = sanitizePantauOnTimeConfig_(p);
 
     const ss = getSessionSpreadsheet_(targetSesi);
     const shTetapan = ss.getSheetByName('TetapanSesi');
     if (!shTetapan) {
-      throw new Error(`Tabsheet TetapanSesi tidak dijumpai bagi sesi ${targetSesi}`);
+      throw new Error(`Lembaran TetapanSesi tidak dijumpai bagi sesi ${targetSesi}`);
     }
 
     const kv = readKeyValueSheet_(shTetapan).map;
@@ -1848,9 +1964,12 @@ function savePantauOnTimeSettingsAsOwner_(payload, sesi) {
         const parsedExtra = JSON.parse(rawExtra);
         if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
           extraObj = parsedExtra;
+        } else {
+          throw new Error('Struktur JSON tetapan_tambahan bukan objek.');
         }
       } catch (parseErr) {
-        logPantauDebug_(`savePantauOnTimeSettingsAsOwner_ extra JSON warning: ${parseErr.message}`);
+        logPantauDebug_(`savePantauOnTimeSettingsAsOwner_ amaran JSON tambahan: ${parseErr.message}`);
+        throw new Error(`Tetapan tambahan sesi tidak sah (JSON rosak): ${parseErr.message}`);
       }
     }
 
@@ -1863,8 +1982,8 @@ function savePantauOnTimeSettingsAsOwner_(payload, sesi) {
     if (typeof __MEM_SESI_INFO__ !== 'undefined') {
       __MEM_SESI_INFO__[targetSesi] = freshSesiInfo;
     }
-    if (typeof robustCacheSet === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
-      robustCacheSet(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, freshSesiInfo, CACHE_TTL_SECONDS);
+    if (typeof robustCacheSet_ === 'function' && typeof CACHE_KEY_SESI_INFO_PREFIX !== 'undefined') {
+      robustCacheSet_(`${CACHE_KEY_SESI_INFO_PREFIX}${targetSesi}`, freshSesiInfo, CACHE_TTL_SECONDS);
     }
 
     return {
@@ -1906,7 +2025,14 @@ function pantauAddDaysToYmd_(ymdStr, deltaDays) {
   return formatDateYMD(d);
 }
 
-function pantauEvaluateOnTimeStatus_(tsHantarYmd, rphDateYmd, curFirstSchoolDayYmd, weekEndYmd, nextFirstSchoolDayYmd, onTimeConfig) {
+function pantauEvaluateOnTimeStatus_(
+  tsHantarYmd,
+  rphDateYmd,
+  curFirstSchoolDayYmd,
+  weekEndYmd,
+  nextFirstSchoolDayYmd,
+  onTimeConfig,
+) {
   if (!tsHantarYmd || !rphDateYmd) return null;
   const cfg = sanitizePantauOnTimeConfig_(onTimeConfig);
   let cutoff = rphDateYmd;
@@ -1934,7 +2060,7 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
 
   const ctx = contextData || {};
   const customCfg = ctx.customRefCfg || pantauLoadCustomReflectionHeadings_();
-  const knownForms = Array.isArray(ctx.knownForms) ? ctx.knownForms : (customCfg.knownForms || []);
+  const knownForms = Array.isArray(ctx.knownForms) ? ctx.knownForms : customCfg.knownForms || [];
   const arasKelas = ctx.arasKelas || 'Tingkatan';
   const teacherNameByEmail = { ...(ctx.teacherNameByEmail || {}) };
   const onTimeConfig = sanitizePantauOnTimeConfig_(ctx.onTimeConfig);
@@ -1964,8 +2090,10 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
   });
 
   const statsByTeacher = {};
-  teachers.forEach((t) => {
-    const idKey = String(t?.id ?? '').trim().toLowerCase();
+  teachers.forEach(t => {
+    const idKey = String(t?.id ?? '')
+      .trim()
+      .toLowerCase();
     if (idKey) {
       statsByTeacher[idKey] = emptyCounter();
       if (t.name && !teacherNameByEmail[idKey]) {
@@ -2013,20 +2141,31 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
   const MAX_MISSING_REF_ITEMS = 2000;
 
   const completionLookup = new Set();
-  rawRPH.forEach((row) => {
-    const tId = String(row[2] ?? '').trim().toLowerCase();
+  rawRPH.forEach(row => {
+    const tId = String(row[2] ?? '')
+      .trim()
+      .toLowerCase();
     if (!tId || !statsByTeacher[tId]) return;
     const rDate = parsePantauDateToLocalNoon_(row[3], false);
     if (!rDate || rDate < start || rDate > end) return;
 
     const dateYmd = formatDateYMD(rDate);
-    const subject = String(row[4] ?? '').replace(/\s+/g, ' ').trim() || 'Tanpa Subjek';
+    const subject =
+      String(row[4] ?? '')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Tanpa Subjek';
     const className = pantauNormalizeClassName_(row[5]);
     const form = pantauExtractFormFromClass_(className, knownForms, arasKelas);
-    const verifierEmail = String(row[13] ?? '').trim().toLowerCase();
+    const verifierEmail = String(row[13] ?? '')
+      .trim()
+      .toLowerCase();
     const verified = Boolean(row[12] && verifierEmail);
-    const penangguhan = String(row[9] ?? '').replace(/\s+/g, ' ').trim();
-    const catatan = String(row[10] ?? '').replace(/\s+/g, ' ').trim();
+    const penangguhan = String(row[9] ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const catatan = String(row[10] ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const isPostponed = Boolean(penangguhan);
     const hasCatatan = Boolean(catatan);
     const isRefExcluded = isPostponed || hasCatatan;
@@ -2039,7 +2178,7 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
       curFirstSchoolDayYmd,
       weekEndYmd,
       nextFirstSchoolDayYmd,
-      onTimeConfig
+      onTimeConfig,
     );
     const isOnTime = onTimeStatus === 'onTime';
     const isLate = onTimeStatus === 'late';
@@ -2120,43 +2259,77 @@ function buildAndCacheSingleWeekStats_(weekObj, teachers, rawRPH, rawSchedules, 
   });
 
   const dayMap = { AHAD: 0, ISNIN: 1, SELASA: 2, RABU: 3, KHAMIS: 4, JUMAAT: 5, SABTU: 6 };
-  (rawSchedules || []).forEach((row) => {
-    const tId = String(row[1] ?? '').trim().toLowerCase();
+  const scheduleDayToDates = {};
+  const schoolDaysForStats =
+    Array.isArray(weekObj?.daysInWeek) && weekObj.daysInWeek.length > 0 ? weekObj.daysInWeek
+    : Array.isArray(weekObj?.days) ? weekObj.days
+    : [];
+  if (schoolDaysForStats.length > 0) {
+    schoolDaysForStats.forEach(d => {
+      const parsedDayDate = parsePantauDateToLocalNoon_(d?.date, false);
+      if (!parsedDayDate) return;
+      const lookupDayIdx =
+        d?.isReplacement && d?.replacementForDayIdx !== null && d?.replacementForDayIdx !== undefined ?
+          Number(d.replacementForDayIdx)
+        : Number(d?.dayIdx);
+      if (!Number.isInteger(lookupDayIdx) || lookupDayIdx < 0 || lookupDayIdx > 6) return;
+      if (!scheduleDayToDates[lookupDayIdx]) scheduleDayToDates[lookupDayIdx] = [];
+      scheduleDayToDates[lookupDayIdx].push(parsedDayDate);
+    });
+  } else {
+    Object.keys(weekRange.datesByDayIdx || {}).forEach(k => {
+      const idx = Number(k);
+      if (weekRange.datesByDayIdx[k]) {
+        scheduleDayToDates[idx] = [weekRange.datesByDayIdx[k]];
+      }
+    });
+  }
+
+  (rawSchedules || []).forEach(row => {
+    const tId = String(row[1] ?? '')
+      .trim()
+      .toLowerCase();
     if (!tId || !statsByTeacher[tId]) return;
 
     const schedStart = parsePantauDateToLocalNoon_(row[3], false);
     const schedEnd = parsePantauDateToLocalNoon_(row[4], true);
     if (!schedStart || !schedEnd) return;
 
-    const dayKey = String(row[5] ?? '').trim().toUpperCase();
+    const dayKey = String(row[5] ?? '')
+      .trim()
+      .toUpperCase();
     const dayIdx = dayMap[dayKey];
     if (dayIdx === undefined) return;
 
-    const dayDate = weekRange.datesByDayIdx[dayIdx];
-    if (!dayDate || dayDate < schedStart || dayDate > schedEnd) return;
-
-    const dateYmd = formatDateYMD(dayDate);
-    const subject = String(row[6] ?? '').replace(/\s+/g, ' ').trim() || 'Tanpa Subjek';
+    const matchedDates = scheduleDayToDates[dayIdx] || [];
+    const subject =
+      String(row[6] ?? '')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Tanpa Subjek';
     const className = pantauNormalizeClassName_(row[7]);
-    const key = `${tId}||${weekVal}||${dateYmd}||${subject}||${className}`;
-    if (!completionLookup.has(key)) {
-      statsByTeacher[tId].pending += 1;
-      const form = pantauExtractFormFromClass_(className, knownForms, arasKelas);
-      const tp = getOrCreateTuple(tId, subject, className, form);
-      tp[5] += 1;
-    }
+    matchedDates.forEach(dayDate => {
+      if (!dayDate || dayDate < schedStart || dayDate > schedEnd) return;
+      const dateYmd = formatDateYMD(dayDate);
+      const key = `${tId}||${weekVal}||${dateYmd}||${subject}||${className}`;
+      if (!completionLookup.has(key)) {
+        statsByTeacher[tId].pending += 1;
+        const form = pantauExtractFormFromClass_(className, knownForms, arasKelas);
+        const tp = getOrCreateTuple(tId, subject, className, form);
+        tp[5] += 1;
+      }
+    });
   });
 
   const tuples = Object.values(tupleMap);
   const verifiersList = Object.values(verifiersMap)
-    .map((vObj) => ({
+    .map(vObj => ({
       ...vObj,
       totalReviewDays: Math.round(vObj.totalReviewDays * 100) / 100,
     }))
     .sort((a, b) => b.count - a.count);
 
   const postponeReasonsList = Object.values(postponeReasonsMap)
-    .map((rObj) => ({
+    .map(rObj => ({
       reason: rObj.reason,
       count: rObj.count,
       teacherCount: rObj.teachers.size,
@@ -2195,11 +2368,11 @@ function findRphInPantauCache_(weekValue, entryId, sesi) {
     const cleanId = String(entryId).trim();
     const targetSesi = getPantauSesiCode_(sesi);
 
-    const searchInWeek = (wVal) => {
+    const searchInWeek = wVal => {
       const cached = pantauCacheGetCards_(wVal, null, false, 0, targetSesi);
       const list = cached?.found ? cached.data?.rphData : null;
       if (!Array.isArray(list)) return null;
-      return list.find((item) => String(item?.id ?? '').trim() === cleanId) || null;
+      return list.find(item => String(item?.id ?? '').trim() === cleanId) || null;
     };
 
     if (weekValue) {
@@ -2214,7 +2387,7 @@ function findRphInPantauCache_(weekValue, entryId, sesi) {
     }
     return null;
   } catch (e) {
-    logPantauDebug_(`findRphInPantauCache_ warning: ${e.message}`);
+    logPantauDebug_(`findRphInPantauCache_ amaran: ${e.message}`);
     return null;
   }
 }
@@ -2236,7 +2409,7 @@ function warmPantauCacheCurrentWeek_() {
     // Semak sama ada cache Minggu Semasa masih segar dalam manifest
     const manifest = pantauCacheGetManifest_(targetSesi);
     const weekMeta = manifest?.weeks?.[currentWeekVal];
-    const isFresh = Boolean(weekMeta?.updatedAt && (Date.now() - weekMeta.updatedAt < (PANTAU_CACHE_TTL_SECONDS * 1000)));
+    const isFresh = Boolean(weekMeta?.updatedAt && Date.now() - weekMeta.updatedAt < PANTAU_CACHE_TTL_SECONDS * 1000);
 
     // Semak juga sama ada chunk dalam ScriptCache masih ada
     const cache = CacheService.getScriptCache();
@@ -2251,7 +2424,7 @@ function warmPantauCacheCurrentWeek_() {
     buildPemantauanCardsAsOwner_(currentWeekVal, null, false, weeks.length, targetSesi);
     return { success: true, sesi: targetSesi, week: currentWeekVal, warmed: true };
   } catch (e) {
-    Logger.log(`WARNING: warmPantauCacheCurrentWeek_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat warmPantauCacheCurrentWeek_: ${e.toString()}`);
     return { success: false, error: e.toString() };
   }
 }
@@ -2265,9 +2438,9 @@ function pantauCacheSyncOnQueueProcessed_(affectedWeeks, sesi) {
     if (!Array.isArray(affectedWeeks) || affectedWeeks.length === 0) return;
     const targetSesi = getPantauSesiCode_(sesi);
     const manifest = pantauCacheGetManifest_(targetSesi);
-    const uniqueWeeks = new Set(affectedWeeks.map((w) => String(w ?? '').trim()).filter(Boolean));
+    const uniqueWeeks = new Set(affectedWeeks.map(w => String(w ?? '').trim()).filter(Boolean));
 
-    uniqueWeeks.forEach((weekVal) => {
+    uniqueWeeks.forEach(weekVal => {
       // Hanya kemaskini jika minggu ini wujud dalam manifest (pernah diakses/aktif)
       if (manifest?.weeks?.[weekVal]) {
         Logger.log(`[PANTAU_REACTIVE_SYNC] Mengemaskini cache minggu terjejas (${targetSesi}): ${weekVal}`);
@@ -2277,7 +2450,7 @@ function pantauCacheSyncOnQueueProcessed_(affectedWeeks, sesi) {
       }
     });
   } catch (e) {
-    Logger.log(`WARNING: pantauCacheSyncOnQueueProcessed_ error: ${e.toString()}`);
+    Logger.log(`AMARAN: ralat pantauCacheSyncOnQueueProcessed_: ${e.toString()}`);
   }
 }
 
@@ -2293,7 +2466,7 @@ function getCachedRawSchedules_(sesi) {
   const now = Date.now();
   if (
     Array.isArray(GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi]) &&
-    (now - (GLOBAL_PANTAU_RAW_SCHEDULES_TIMESTAMP_[targetSesi] || 0) < 300000)
+    now - (GLOBAL_PANTAU_RAW_SCHEDULES_TIMESTAMP_[targetSesi] || 0) < 300000
   ) {
     return GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi];
   }
@@ -2308,7 +2481,7 @@ function getCachedRawSchedules_(sesi) {
       return GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi];
     }
   } catch (cErr) {
-    logPantauDebug_(`getCachedRawSchedules_ cache read warning (${targetSesi}): ${cErr.message}`);
+    logPantauDebug_(`getCachedRawSchedules_ amaran bacaan cache (${targetSesi}): ${cErr.message}`);
   }
 
   let rawSchedules = [];
@@ -2316,15 +2489,15 @@ function getCachedRawSchedules_(sesi) {
     const sheetJadual = getContainerSheetJadual(targetSesi);
     if (sheetJadual && sheetJadual.getLastRow() > 1) {
       const allSchedulesData = sheetJadual.getDataRange().getValues();
-      rawSchedules = allSchedulesData.slice(1).map((row) =>
-        row.map((cell) => {
+      rawSchedules = allSchedulesData.slice(1).map(row =>
+        row.map(cell => {
           if (cell instanceof Date) return formatDateYMD(cell);
           return cell === null || cell === undefined ? '' : String(cell);
-        })
+        }),
       );
     }
   } catch (e) {
-    Logger.log(`WARNING: getCachedRawSchedules_ error reading sheet (${targetSesi}): ${e.toString()}`);
+    Logger.log(`AMARAN: ralat membaca helaian getCachedRawSchedules_ (${targetSesi}): ${e.toString()}`);
   }
 
   GLOBAL_PANTAU_RAW_SCHEDULES_[targetSesi] = rawSchedules;
@@ -2336,7 +2509,7 @@ function getCachedRawSchedules_(sesi) {
       CacheService.getScriptCache().put(memKey, strToCache, 600);
     }
   } catch (scErr) {
-    logPantauDebug_(`getCachedRawSchedules_ cache write warning (${targetSesi}): ${scErr.message}`);
+    logPantauDebug_(`getCachedRawSchedules_ amaran penulisan cache (${targetSesi}): ${scErr.message}`);
   }
 
   return rawSchedules;
@@ -2358,7 +2531,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
   const defaultWeekObj = resolveDefaultWeekForSession_(weeks, sessionMeta);
   const calculatedCurrentWeek = defaultWeekObj?.value || weeks?.[0]?.value || 'week-1';
 
-  const effectiveWeekVal = (!weekValue || weekValue === 'current') ? calculatedCurrentWeek : weekValue;
+  const effectiveWeekVal = !weekValue || weekValue === 'current' ? calculatedCurrentWeek : weekValue;
 
   // Semak cache ScriptCache & manifest TTL terlebih dahulu
   const cached = pantauCacheGetCards_(effectiveWeekVal, clientVersion, needWeeksData, clientWeeksCount, targetSesi);
@@ -2384,13 +2557,13 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
   let dynamicSubjects = [];
   let dynamicForms = [];
   try {
-    if (typeof robustCacheGet === 'function' && typeof CACHE_KEY_SUBJECT_CONFIG !== 'undefined') {
-      const sc = robustCacheGet(CACHE_KEY_SUBJECT_CONFIG);
+    if (typeof robustCacheGet_ === 'function' && typeof CACHE_KEY_SUBJECT_CONFIG !== 'undefined') {
+      const sc = robustCacheGet_(CACHE_KEY_SUBJECT_CONFIG);
       if (Array.isArray(sc?.subjects)) dynamicSubjects = [...sc.subjects].sort();
       if (Array.isArray(sc?.forms)) dynamicForms = [...sc.forms].sort();
     }
   } catch (e) {
-    logPantauDebug_(`buildPemantauanCardsAsOwner_ subject config cache warning: ${e.message}`);
+    logPantauDebug_(`buildPemantauanCardsAsOwner_ amaran cache konfigurasi subjek: ${e.message}`);
   }
 
   if (dynamicSubjects.length === 0) {
@@ -2400,26 +2573,32 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
       const dataMP = sheetMP.getDataRange().getValues().slice(1);
       const seenS = new Set();
       const seenF = new Set();
-      dataMP.forEach((row) => {
+      dataMP.forEach(row => {
         if (!isSesiArchived && typeof isMataPelajaranRowActive_ === 'function' && !isMataPelajaranRowActive_(row[6])) {
           return;
         }
         const s = String(row[1] ?? '').trim();
         const f = String(row[2] ?? '').trim();
-        if (s && !seenS.has(s)) { seenS.add(s); dynamicSubjects.push(s); }
-        if (f && !seenF.has(f)) { seenF.add(f); dynamicForms.push(f); }
+        if (s && !seenS.has(s)) {
+          seenS.add(s);
+          dynamicSubjects.push(s);
+        }
+        if (f && !seenF.has(f)) {
+          seenF.add(f);
+          dynamicForms.push(f);
+        }
       });
       dynamicSubjects.sort();
       dynamicForms.sort();
     }
   }
 
-  let selectedWeek = weeks ? weeks.find((w) => w.value === effectiveWeekVal) : null;
+  let selectedWeek = weeks ? weeks.find(w => w.value === effectiveWeekVal) : null;
   if (!selectedWeek) {
     const matchW = String(effectiveWeekVal ?? '').match(/(\d+)/);
     if (matchW) {
       const wNum = parseInt(matchW[1], 10);
-      const schoolInfo = getSchoolInfo(true, targetSesi) || {};
+      const schoolInfo = getSchoolInfo_(true, targetSesi) || {};
       let schoolStart = parsePantauDateToLocalNoon_(schoolInfo.tarikh_mula_persekolahan, false);
       if (!schoolStart) {
         const yearMatch = String(targetSesi ?? '').match(/\d{4}/);
@@ -2441,31 +2620,35 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
     }
   }
 
-  const startDate = (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.startDate || selectedWeek.weekStart, false) : null) || new Date();
-  const endDate = (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.endDate || selectedWeek.weekEnd, true) : null) || new Date();
+  const startDate =
+    (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.startDate || selectedWeek.weekStart, false) : null) ||
+    new Date();
+  const endDate =
+    (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.endDate || selectedWeek.weekEnd, true) : null) ||
+    new Date();
   startDate.setHours(0, 0, 0, 0);
   endDate.setHours(23, 59, 59, 999);
 
   const teachers = getPantauTeachers_(targetSesi);
 
   const teacherNameByEmail = {};
-  teachers.forEach((t) => {
+  teachers.forEach(t => {
     if (t?.email) teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
   });
 
   const sheetRPH = getContainerSheetRPH(targetSesi);
-  const rawRPH = (sheetRPH && sheetRPH.getLastRow() > 1)
-    ? sheetRPH.getDataRange().getValues().slice(1)
-    : [];
+  const rawRPH = sheetRPH && sheetRPH.getLastRow() > 1 ? sheetRPH.getDataRange().getValues().slice(1) : [];
   const cardEntries = [];
 
   rawRPH.forEach((r, idx) => {
     const rDate = parsePantauDateToLocalNoon_(r[3], false);
     if (rDate && rDate >= startDate && rDate <= endDate) {
-      const isVerified = Boolean(r[12]);
       const verifierEmail = r[13] ? String(r[13]).trim() : '';
-      const verifierName = verifierEmail ? (teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail) : '';
-      const tEmail = String(r[2] ?? '').trim().toLowerCase();
+      const isVerified = Boolean(r[12] && verifierEmail);
+      const verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
+      const tEmail = String(r[2] ?? '')
+        .trim()
+        .toLowerCase();
 
       cardEntries.push({
         id: r[0],
@@ -2503,7 +2686,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
       replacementDays = getCachedReplacementDays(false, targetSesi) || [];
     }
   } catch (repErr) {
-    Logger.log(`buildPemantauanCardsAsOwner_ - replacementDays warning: ${repErr.toString()}`);
+    Logger.log(`buildPemantauanCardsAsOwner_ - amaran replacementDays: ${repErr.toString()}`);
   }
 
   const newVersion = String(Date.now());
@@ -2511,7 +2694,7 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
     sesi: targetSesi,
     sessionMeta,
     currentWeek: calculatedCurrentWeek,
-    weeks: (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) ? weeks : [],
+    weeks: needWeeksData === true || needWeeksData === undefined || forceReturnWeeks ? weeks : [],
     teachers: filteredTeachers,
     rphData: cardEntries,
     schedules: rawSchedules,
@@ -2545,11 +2728,11 @@ function buildPemantauanCardsAsOwner_(weekValue, clientVersion, needWeeksData, c
 
 /**
  * BUILD PEMANTAUAN FULL CONTENT AS OWNER (Tier 2 Background Prefetch)
- * Mengambil teks PdPc penuh secara berkelompok untuk prefetch modal
+ * Mengambil teks PdP penuh secara berkelompok untuk prefetch modal
  */
 function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
   const targetSesi = getPantauSesiCode_(sesi);
-  const bIdx = Number(batchIdx || 0);
+  const bIdx = Math.max(0, Math.floor(Number(batchIdx) || 0));
   const cached = pantauCacheGetFullContentBatch_(weekValue, bIdx, targetSesi);
   if (cached) {
     return {
@@ -2562,7 +2745,7 @@ function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
   }
 
   const allWeeks = getPantauCalendarWeeks_(targetSesi);
-  const selectedWeek = allWeeks.find((w) => w.value === weekValue);
+  const selectedWeek = allWeeks.find(w => w.value === weekValue);
   if (!selectedWeek) {
     return {
       success: true,
@@ -2586,11 +2769,9 @@ function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
   }
 
   const sheetRPH = getContainerSheetRPH(targetSesi);
-  const rawRPH = (sheetRPH && sheetRPH.getLastRow() > 1)
-    ? sheetRPH.getDataRange().getValues().slice(1)
-    : [];
+  const rawRPH = sheetRPH && sheetRPH.getLastRow() > 1 ? sheetRPH.getDataRange().getValues().slice(1) : [];
 
-  const matchingRows = rawRPH.filter((r) => {
+  const matchingRows = rawRPH.filter(r => {
     const rDate = parsePantauDateToLocalNoon_(r[3], false);
     return Boolean(rDate && rDate >= startDate && rDate <= endDate);
   });
@@ -2601,13 +2782,13 @@ function buildPemantauanFullContentAsOwner_(weekValue, batchIdx, sesi) {
   const batchSlice = matchingRows.slice(start, end);
 
   const fullEntriesMap = {};
-  batchSlice.forEach((r) => {
+  batchSlice.forEach(r => {
     const rphId = String(r[0]);
     let parsedContent = [];
     try {
       parsedContent = parseRPHMarkdownSim(r[8]);
     } catch (e) {
-      parsedContent = [{ key: 'Ralat', content: 'Ralat parsing markdown.' }];
+      parsedContent = [{ key: 'Ralat', content: 'Ralat menghurai Markdown.' }];
     }
     fullEntriesMap[rphId] = {
       id_jadual: String(r[1] ?? '').trim(),
@@ -2676,7 +2857,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
         }
       }
     } catch (cacheBatchErr) {
-      logPantauDebug_(`getPemantauanRphDetailAsOwner_ batch cache lookup error: ${cacheBatchErr.message}`);
+      logPantauDebug_(`getPemantauanRphDetailAsOwner_ ralat carian cache kelompok: ${cacheBatchErr.message}`);
     }
   }
 
@@ -2694,7 +2875,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
             try {
               parsedDirect = parseRPHMarkdownSim(rowDirect[8]);
             } catch (e) {
-              parsedDirect = [{ key: 'Ralat', content: 'Ralat parsing markdown.' }];
+              parsedDirect = [{ key: 'Ralat', content: 'Ralat menghurai Markdown.' }];
             }
             return {
               success: true,
@@ -2710,7 +2891,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
         }
       }
     } catch (directRowErr) {
-      logPantauDebug_(`getPemantauanRphDetailAsOwner_ direct row lookup error: ${directRowErr.message}`);
+      logPantauDebug_(`getPemantauanRphDetailAsOwner_ ralat carian baris terus: ${directRowErr.message}`);
     }
   }
 
@@ -2727,7 +2908,7 @@ function getPemantauanRphDetailAsOwner_(rphId, weekValue, sesi) {
       try {
         parsedContent = parseRPHMarkdownSim(r[8]);
       } catch (e) {
-        parsedContent = [{ key: 'Ralat', content: 'Ralat parsing markdown.' }];
+        parsedContent = [{ key: 'Ralat', content: 'Ralat menghurai Markdown.' }];
       }
       return {
         success: true,
@@ -2751,15 +2932,13 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
 
   const sheetMP = getSheetMataPelajaran();
   const isSesiArchived = typeof isSessionArchived_ === 'function' ? isSessionArchived_(targetSesi) : false;
-  const dataMP = (sheetMP && sheetMP.getLastRow() > 1)
-    ? sheetMP.getDataRange().getValues().slice(1)
-    : [];
+  const dataMP = sheetMP && sheetMP.getLastRow() > 1 ? sheetMP.getDataRange().getValues().slice(1) : [];
   const dynamicSubjects = [];
   const dynamicForms = [];
   const seenS = new Set();
   const seenF = new Set();
 
-  dataMP.forEach((row) => {
+  dataMP.forEach(row => {
     if (!isSesiArchived && typeof isMataPelajaranRowActive_ === 'function' && !isMataPelajaranRowActive_(row[6])) {
       return;
     }
@@ -2781,45 +2960,46 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
   const defaultWeekObj = resolveDefaultWeekForSession_(weeks, sessionMeta);
   const calculatedCurrentWeek = defaultWeekObj?.value || weeks?.[0]?.value || 'week-1';
 
-  const effectiveWeekVal = (!weekValue || weekValue === 'current') ? calculatedCurrentWeek : weekValue;
-  let selectedWeek = weeks.find((w) => w.value === effectiveWeekVal);
+  const effectiveWeekVal = !weekValue || weekValue === 'current' ? calculatedCurrentWeek : weekValue;
+  let selectedWeek = weeks.find(w => w.value === effectiveWeekVal);
 
   if (!selectedWeek && weeks.length > 0) selectedWeek = defaultWeekObj || weeks[0];
 
-  const startDate = (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.startDate || selectedWeek.weekStart, false) : null) || new Date();
-  const endDate = (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.endDate || selectedWeek.weekEnd, true) : null) || new Date();
+  const startDate =
+    (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.startDate || selectedWeek.weekStart, false) : null) ||
+    new Date();
+  const endDate =
+    (selectedWeek ? parsePantauDateToLocalNoon_(selectedWeek.endDate || selectedWeek.weekEnd, true) : null) ||
+    new Date();
   startDate.setHours(0, 0, 0, 0);
   endDate.setHours(23, 59, 59, 999);
 
   const teachers = getPantauTeachers_(targetSesi);
 
   const teacherNameByEmail = {};
-  teachers.forEach((t) => {
+  teachers.forEach(t => {
     if (t?.email) {
       teacherNameByEmail[String(t.email).toLowerCase()] = t.name || '';
     }
   });
 
   const sheetRPH = getContainerSheetRPH(targetSesi);
-  const rawRPH = (sheetRPH && sheetRPH.getLastRow() > 1)
-    ? sheetRPH.getDataRange().getValues().slice(1)
-    : [];
+  const rawRPH = sheetRPH && sheetRPH.getLastRow() > 1 ? sheetRPH.getDataRange().getValues().slice(1) : [];
   const rphEntries = [];
 
-  rawRPH.forEach((r) => {
+  rawRPH.forEach(r => {
     const rDate = parsePantauDateToLocalNoon_(r[3], false);
     if (rDate && rDate >= startDate && rDate <= endDate) {
-      const isVerified = Boolean(r[12]);
+      const verifierEmail = r[13] ? String(r[13]).trim() : '';
+      const isVerified = Boolean(r[12] && verifierEmail);
       let content = [];
 
       try {
         content = parseRPHMarkdownSim(r[8]);
       } catch (e) {
-        content = [{ key: 'Ralat', content: 'Ralat parsing markdown.' }];
+        content = [{ key: 'Ralat', content: 'Ralat menghurai Markdown.' }];
       }
-
-      const verifierEmail = r[13] ? String(r[13]).trim() : '';
-      const verifierName = verifierEmail ? (teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail) : '';
+      const verifierName = verifierEmail ? teacherNameByEmail[verifierEmail.toLowerCase()] || verifierEmail : '';
 
       rphEntries.push({
         id: r[0],
@@ -2855,12 +3035,13 @@ function buildPemantauanDataAsOwner_(weekValue, needWeeksData, clientWeeksCount,
     sesi: targetSesi,
     sessionMeta,
     currentWeek: calculatedCurrentWeek,
-    weeks: (needWeeksData === true || needWeeksData === undefined || forceReturnWeeks) ? weeks : [],
+    weeks: needWeeksData === true || needWeeksData === undefined || forceReturnWeeks ? weeks : [],
     teachers: filteredTeachers,
     rphData: rphEntries,
     schedules: JSON.parse(JSON.stringify(rawSchedules)),
     scheduleLookupData,
-    replacementDays: typeof getCachedReplacementDays === 'function' ? (getCachedReplacementDays(false, targetSesi) || []) : [],
+    replacementDays:
+      typeof getCachedReplacementDays === 'function' ? getCachedReplacementDays(false, targetSesi) || [] : [],
     subjects: dynamicSubjects,
     forms: dynamicForms,
     debug: {
@@ -2890,7 +3071,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
 
   const exactWeekSet = new Set();
   const weekNumSet = new Set();
-  selectedWeekValues.forEach((val) => {
+  selectedWeekValues.forEach(val => {
     const s = String(val ?? '').trim();
     if (!s) return;
     exactWeekSet.add(s);
@@ -2898,14 +3079,14 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     if (numMatch) weekNumSet.add(String(parseInt(numMatch[1], 10)));
   });
 
-  const selectedWeeks = (allWeeks || []).filter((w) => {
+  const selectedWeeks = (allWeeks || []).filter(w => {
     const wVal = String(w?.value ?? '').trim();
     const wNum = String(resolvePantauWeekNumber_(w) || '').trim();
     return Boolean(exactWeekSet.has(wVal) || (wNum && weekNumSet.has(wNum)));
   });
 
   const teachers = getPantauTeachers_(targetSesi);
-  const sysInfo = typeof getSystemInfo === 'function' ? (getSystemInfo(true) || {}) : {};
+  const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(true) || {} : {};
   const arasKelas = String(sysInfo.aras_kelas || 'Tingkatan').trim() || 'Tingkatan';
   const onTimeConfig = getPantauOnTimeConfigForSesi_(targetSesi);
   const onTimeSig = `${onTimeConfig.kaedah}:${onTimeConfig.hari_tambahan}`;
@@ -2923,12 +3104,13 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     };
   }
 
-  const extractWeekFirstSchoolDayYmd = (wObj) => {
+  const extractWeekFirstSchoolDayYmd = wObj => {
     if (!wObj) return '';
-    const dList = (Array.isArray(wObj.daysInWeek) && wObj.daysInWeek.length > 0)
-      ? wObj.daysInWeek
-      : (Array.isArray(wObj.days) ? wObj.days : []);
-    const firstDayRaw = (dList.length > 0 && dList[0]?.date) ? dList[0].date : (wObj.startDate || wObj.weekStart);
+    const dList =
+      Array.isArray(wObj.daysInWeek) && wObj.daysInWeek.length > 0 ? wObj.daysInWeek
+      : Array.isArray(wObj.days) ? wObj.days
+      : [];
+    const firstDayRaw = dList.length > 0 && dList[0]?.date ? dList[0].date : wObj.startDate || wObj.weekStart;
     const parsed = parsePantauDateToLocalNoon_(firstDayRaw, false);
     return parsed ? formatDateYMD(parsed) : '';
   };
@@ -2953,7 +3135,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     };
   }
 
-  const selectedWeekMeta = selectedWeeks.map((w) => ({
+  const selectedWeekMeta = selectedWeeks.map(w => ({
     label: String(w.label ?? ''),
     value: String(w.value ?? ''),
     startDate: String(w.startDate || w.weekStart || ''),
@@ -2966,11 +3148,11 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
   const cachedWeeklyAnalytics = {};
   const missingWeeks = [];
   const batchCachedMap = pantauCacheGetStatsBatch_(
-    selectedWeeks.map((w) => w.value),
-    targetSesi
+    selectedWeeks.map(w => w.value),
+    targetSesi,
   );
-  selectedWeeks.forEach((w) => {
-    const cached = batchCachedMap[w.value] || pantauCacheGetStats_(w.value, targetSesi);
+  selectedWeeks.forEach(w => {
+    const cached = batchCachedMap[w.value];
     if (cached && cached.v === 6 && cached.onTimeSig === onTimeSig && cached.byTeacher && cached.analytics) {
       cachedWeeklyByTeacher[w.value] = cached.byTeacher;
       cachedWeeklyAnalytics[w.value] = cached.analytics;
@@ -2982,16 +3164,13 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
   // 2. Jika ada minggu yang tiada dalam cache atau kaedah ketepatan masa berubah, hitung semula
   if (missingWeeks.length > 0) {
     const sheetRPH = getContainerSheetRPH(targetSesi);
-    const rawRPH = (sheetRPH && sheetRPH.getLastRow() > 1)
-      ? sheetRPH.getDataRange().getValues().slice(1)
-      : [];
+    const rawRPH = sheetRPH && sheetRPH.getLastRow() > 1 ? sheetRPH.getDataRange().getValues().slice(1) : [];
     const sheetJadual = getContainerSheetJadual(targetSesi);
-    const rawSchedules = (sheetJadual && sheetJadual.getLastRow() > 1)
-      ? sheetJadual.getDataRange().getValues().slice(1)
-      : [];
+    const rawSchedules =
+      sheetJadual && sheetJadual.getLastRow() > 1 ? sheetJadual.getDataRange().getValues().slice(1) : [];
     const customRefCfg = pantauLoadCustomReflectionHeadings_();
     const teacherNameByEmail = {};
-    teachers.forEach((t) => {
+    teachers.forEach(t => {
       if (t?.id) teacherNameByEmail[String(t.id).trim().toLowerCase()] = t.name || '';
     });
     const buildContext = {
@@ -3004,46 +3183,60 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
       weekTimingByVal,
     };
 
-    missingWeeks.forEach((wObj) => {
+    missingWeeks.forEach(wObj => {
       const wStartParsed = parsePantauDateToLocalNoon_(wObj?.startDate || wObj?.weekStart, false);
       const wEndParsed = parsePantauDateToLocalNoon_(wObj?.endDate || wObj?.weekEnd, true);
       const wStartYmd = wStartParsed ? formatDateYMD(wStartParsed) : '';
       const wEndYmd = wEndParsed ? formatDateYMD(wEndParsed) : '';
       const rphEmailsThisWeek = new Set();
       if (wStartParsed && wEndParsed) {
-        rawRPH.forEach((rRow) => {
+        rawRPH.forEach(rRow => {
           const rd = parsePantauDateToLocalNoon_(rRow[3], false);
           if (rd && rd >= wStartParsed && rd <= wEndParsed) {
-            const em = String(rRow[2] ?? '').trim().toLowerCase();
+            const em = String(rRow[2] ?? '')
+              .trim()
+              .toLowerCase();
             if (em) rphEmailsThisWeek.add(em);
           }
         });
       }
       const schedEmailsThisWeek = new Set();
       if (wStartYmd && wEndYmd) {
-        rawSchedules.forEach((sRow) => {
+        rawSchedules.forEach(sRow => {
           const sStart = parsePantauDateToLocalNoon_(sRow[3], false);
           const sEnd = parsePantauDateToLocalNoon_(sRow[4], true);
           if (!sStart || !sEnd) return;
           const ssYmd = formatDateYMD(sStart);
           const seYmd = formatDateYMD(sEnd);
           if (ssYmd <= wEndYmd && seYmd >= wStartYmd) {
-            const em = String(sRow[1] ?? '').trim().toLowerCase();
+            const em = String(sRow[1] ?? '')
+              .trim()
+              .toLowerCase();
             if (em) schedEmailsThisWeek.add(em);
           }
         });
       }
-      const weekTeachers = wStartYmd
-        ? teachers.filter((t) => {
+      const weekTeachers =
+        wStartYmd ?
+          teachers.filter(t => {
             if (!t) return false;
             const tEnd = String(t.tarikhTamat ?? '').trim();
             if (!tEnd || tEnd >= wStartYmd) return true;
-            const em = String(t.email || t.id || '').trim().toLowerCase();
+            const em = String(t.email || t.id || '')
+              .trim()
+              .toLowerCase();
             return rphEmailsThisWeek.has(em) || schedEmailsThisWeek.has(em);
           })
         : teachers;
 
-      const computed = buildAndCacheSingleWeekStats_(wObj, weekTeachers, rawRPH, rawSchedules, targetSesi, buildContext);
+      const computed = buildAndCacheSingleWeekStats_(
+        wObj,
+        weekTeachers,
+        rawRPH,
+        rawSchedules,
+        targetSesi,
+        buildContext,
+      );
       if (computed?.byTeacher) {
         cachedWeeklyByTeacher[wObj.value] = computed.byTeacher;
         cachedWeeklyAnalytics[wObj.value] = computed.analytics || null;
@@ -3052,7 +3245,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
   }
 
   let earliestSelectedStartYmd = '';
-  selectedWeeks.forEach((w) => {
+  selectedWeeks.forEach(w => {
     const ws = parsePantauDateToLocalNoon_(w?.startDate || w?.weekStart, false);
     if (ws) {
       const ymd = formatDateYMD(ws);
@@ -3060,23 +3253,28 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     }
   });
 
-  const visibleStatsTeachers = earliestSelectedStartYmd
-    ? teachers.filter((t) => {
+  const visibleStatsTeachers =
+    earliestSelectedStartYmd ?
+      teachers.filter(t => {
         if (!t) return false;
         const tEnd = String(t.tarikhTamat ?? '').trim();
         if (!tEnd || tEnd >= earliestSelectedStartYmd) return true;
-        const tId = String(t.id ?? '').trim().toLowerCase();
-        return selectedWeeks.some((w) => {
+        const tId = String(t.id ?? '')
+          .trim()
+          .toLowerCase();
+        return selectedWeeks.some(w => {
           const wSt = cachedWeeklyByTeacher[w.value]?.[tId];
-          return Boolean(wSt && ((wSt.completed || 0) + (wSt.pending || 0) > 0));
+          return Boolean(wSt && (wSt.completed || 0) + (wSt.pending || 0) > 0);
         });
       })
     : teachers;
 
   // 3. Gabungkan statistik merentasi semua selectedWeeks untuk setiap guru
   const statsByTeacher = {};
-  visibleStatsTeachers.forEach((teacher) => {
-    const tKey = String(teacher?.id ?? '').trim().toLowerCase();
+  visibleStatsTeachers.forEach(teacher => {
+    const tKey = String(teacher?.id ?? '')
+      .trim()
+      .toLowerCase();
     const perWeek = {};
     let totalCompleted = 0;
     let totalPending = 0;
@@ -3088,7 +3286,7 @@ function buildPemantauanStatisticsAsOwner_(payloadJson, sesi) {
     let totalOnTime = 0;
     let totalLate = 0;
 
-    selectedWeeks.forEach((weekObj) => {
+    selectedWeeks.forEach(weekObj => {
       const wVal = weekObj.value;
       const wStats = cachedWeeklyByTeacher[wVal]?.[teacher.id] || cachedWeeklyByTeacher[wVal]?.[tKey] || {};
       const rowStat = {
@@ -3156,9 +3354,11 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
   }
 
   const lock = LockService.getScriptLock();
+  let lockHeld = false;
   if (!lock.tryLock(15000)) {
     throw new Error('Sistem sibuk memproses pengesahan lain. Sila cuba sebentar lagi.');
   }
+  lockHeld = true;
 
   try {
     const sheet = getContainerSheetRPH(targetSesi);
@@ -3173,16 +3373,46 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
 
         try {
           const teacherEmail = String(data[i][2] ?? '').trim();
+          const rowDate = data[i][3];
           const verificationDateTime = new Date();
           const targetRange = sheet.getRange(rowNum, 13, 1, 2);
 
           if (shouldVerify) {
             targetRange.setValues([[verificationDateTime, cleanActorEmail]]);
-            logPantauDebug_(`✓ Tarikh pengesahan disimpan: ${verificationDateTime.toString()} (Row ${rowNum})`);
-            logPantauDebug_(`✓ Emel pengesah disimpan: ${cleanActorEmail} (Row ${rowNum})`);
+            logPantauDebug_(`✓ Tarikh pengesahan disimpan: ${verificationDateTime.toString()} (Baris ${rowNum})`);
+            logPantauDebug_(`✓ Emel pengesah disimpan: ${cleanActorEmail} (Baris ${rowNum})`);
           } else {
             targetRange.clearContent();
-            logPantauDebug_(`✗ Tarikh & emel pengesah dihapus (Row ${rowNum})`);
+            logPantauDebug_(`✗ Tarikh & emel pengesah dihapus (Baris ${rowNum})`);
+          }
+
+          SpreadsheetApp.flush();
+          const savedVals = targetRange.getValues()[0] || [];
+          const savedTarikh = savedVals[0];
+          const savedEmel = String(savedVals[1] ?? '').trim();
+          const verificationSucceeded =
+            shouldVerify ?
+              Boolean(savedTarikh) && savedEmel.toLowerCase() === cleanActorEmail.toLowerCase()
+            : !savedTarikh && !savedEmel;
+
+          // Lepaskan ScriptLock global sebelum penyegerakan Sheet Persendirian yang mungkin perlahan
+          if (lockHeld) {
+            lock.releaseLock();
+            lockHeld = false;
+          }
+
+          if (!verificationSucceeded) {
+            return {
+              message: 'Gagal mengesahkan perubahan status pengesahan dalam Sheet Sesi.',
+              sesi: targetSesi,
+              rphId: cleanRphId,
+              verified: Boolean(savedTarikh && savedEmel),
+              emel_pengesah: savedEmel,
+              tarikh_pengesahan: savedTarikh instanceof Date ? savedTarikh.toISOString() : String(savedTarikh || ''),
+              verificationReadbackSuccess: false,
+              backgroundSync: null,
+              saved: false,
+            };
           }
 
           let backgroundSync = null;
@@ -3196,28 +3426,25 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
             ];
 
             try {
-              backgroundSync = queueVerificationSyncAsOwner_(teacherEmail, syncPayload, 'verify_rph_single', targetSesi);
+              backgroundSync = queueVerificationSyncAsOwner_(
+                teacherEmail,
+                syncPayload,
+                'verify_rph_single',
+                targetSesi,
+              );
             } catch (queueError) {
-              Logger.log(`QUEUE_VERIFYSYNC fallback direct sync for ${cleanRphId}: ${queueError.toString()}`);
+              Logger.log(`QUEUE_VERIFYSYNC segerak terus sandaran bagi ${cleanRphId}: ${queueError.toString()}`);
               backgroundSync = syncVerificationToPrivateSheetAsOwner_(teacherEmail, syncPayload, targetSesi);
             }
           }
 
-          const savedVals = targetRange.getValues()[0] || [];
-          const savedTarikh = savedVals[0];
-          const savedEmel = String(savedVals[1] ?? '').trim();
-          const verificationSucceeded = shouldVerify
-            ? (Boolean(savedTarikh) && savedEmel === cleanActorEmail)
-            : (!savedTarikh && !savedEmel);
-
           // Kemaskini status pengesahan dalam ScriptCache dan naikkan versi manifest mengikut sesi
           try {
-            const rowDate = data[i][3];
             const allWeeksList = processCalendarWeeks(true, true, targetSesi) || [];
             const dObj = parsePantauDateToLocalNoon_(rowDate, false);
             if (dObj) {
               dObj.setHours(12, 0, 0, 0);
-              const matchedWk = allWeeksList.find((w) => {
+              const matchedWk = allWeeksList.find(w => {
                 const ws = parsePantauDateToLocalNoon_(w?.startDate || w?.weekStart, false);
                 const we = parsePantauDateToLocalNoon_(w?.endDate || w?.weekEnd, true);
                 return Boolean(ws && we && dObj >= ws && dObj <= we);
@@ -3230,7 +3457,7 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
               }
             }
           } catch (cTouchErr) {
-            Logger.log(`WARNING: Cache touch on verify error: ${cTouchErr.toString()}`);
+            Logger.log(`AMARAN: ralat sentuhan cache semasa pengesahan: ${cTouchErr.toString()}`);
           }
 
           return {
@@ -3245,7 +3472,7 @@ function verifyRPHAsOwner_(actorEmail, rphId, shouldVerify, skipBackgroundSync, 
             saved: true,
           };
         } catch (saveError) {
-          Logger.log(`❌ ERROR menyimpan pengesahan RPH: ${saveError.toString()}`);
+          Logger.log(`❌ RALAT menyimpan pengesahan RPH: ${saveError.toString()}`);
           throw new Error(`Gagal menyimpan pengesahan RPH: ${saveError.message}`);
         }
       }
@@ -3317,4 +3544,3 @@ function apiGetTeachersProfilePhotos(userInfoJson, sesi) {
     userInfoJson,
   );
 }
-

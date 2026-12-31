@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <script data-module="shared-sandaran-sesi">
   ((global) => {
     'use strict';
@@ -664,7 +667,7 @@
           return;
         }
         if (selectedTabPlans.length === 0) {
-          Toast.fire({ icon: 'warning', title: 'Sila tanda sekurang-kurangnya satu tabsheet untuk dipulihkan.' });
+          Toast.fire({ icon: 'warning', title: 'Sila tanda sekurang-kurangnya satu Lembaran untuk dipulihkan.' });
           return;
         }
 
@@ -678,7 +681,7 @@
         const safeSrcName = escapeHtml(selectedFileObj?.name || selectedFileId);
 
         confirmAndExecute({
-          title: `Pulih ${selectedTabPlans.length} Tabsheet Terpilih (${sesi})?`,
+          title: `Pulih ${selectedTabPlans.length} Lembaran Terpilih (${sesi})?`,
           html: `<div style="text-align:left;font-size:13px;line-height:1.55;">
             <p>Sumber: <strong>${safeSrcName}</strong></p>
             <ul style="margin:8px 0;padding-left:18px;">${listHtml}</ul>
@@ -701,7 +704,7 @@
               if (mountedRef.current) rDispatch({ type: 'SET_FIELD', field: 'restoring', value: false });
             }
           },
-          successTitle: 'Pemulihan Tabsheet Selesai',
+          successTitle: 'Pemulihan Lembaran Selesai',
           successHtml: (res) => {
             const d = res?.data || {};
             const rowsHtml = (d.results || []).map((r) => {
@@ -1175,7 +1178,7 @@
                       <thead>
                         <tr>
                           <th className="p-3 w-10 text-center">Pilih</th>
-                          <th className="p-3">Tabsheet Data</th>
+                          <th className="p-3">Lembaran Data</th>
                           <th className="p-3 text-center">Rekod Sandaran</th>
                           <th className="p-3 text-center">Rekod Semasa</th>
                           <th className="p-3">Strategi Pemulihan</th>

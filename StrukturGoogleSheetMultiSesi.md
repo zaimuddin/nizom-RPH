@@ -66,14 +66,14 @@ Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual da
 - **`id_foto`** (Lajur F): ID fail imej profil guru di Drive (`FotoGuru`) atau rujukan sah yang menggantikan `url_foto`.
 - **`ia_pelawat`** (Lajur J): Nilai `ya` menandakan pengguna mempunyai akses **baca-sahaja** kepada modul Pemantauan (`nRPH_Pantau`) tanpa keupayaan mengesah, menulis, memadam, atau menerima notifikasi pengesahan.
 - **`tarikh_akhir_aktif`** (Lajur M): Tarikh akhir status aktif (`yyyy-MM-dd`) yang direkodkan apabila guru dinyahaktifkan (bersara/berpindah); dipadamkan secara automatik (`''`) apabila guru diaktifkan semula.
-- Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke tabsheet `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
+- Tiada lagi lajur ID folder/sheet/kalendar peribadi dalam `SenaraiGuru`; kesemua peta GS persendirian dipindahkan ke Lembaran `SenaraiGSGuru` dalam Sheet Sesi masing-masing.
 
 ### 2.3 `MataPelajaran` (Baris 1 Pengepala, Lajur A–H)
 
 `id` | `mata_pelajaran` | `tingkatan_tahun` | `bahasa_rph` | `perkara_rph` | `perkara_rpt` | `aktif` | `tetapan_analisis_rph`
 
 - **`perkara_rpt`** (Lajur F): Senarai lajur/kolum Perkara RPT bagi `id` mata pelajaran & aras kelas berkenaan, digabungkan dengan simbol paip `|`. Jika kosong, sistem memaparkan lajur sedia ada hasil parsing `rpt` (atau lajur lalai mengikut bahasa subjek).
-- **`aktif`** (Lajur G): Status keaktifan mata pelajaran (`1` atau kosong/blank = aktif; `0` = dinyahaktifkan). Mata pelajaran tidak aktif kekal dalam tabsheet untuk rujukan sejarah/sesi arkib dan boleh diaktifkan semula melalui modul Panitia.
+- **`aktif`** (Lajur G): Status keaktifan mata pelajaran (`1` atau kosong/blank = aktif; `0` = dinyahaktifkan). Mata pelajaran tidak aktif kekal dalam Lembaran untuk rujukan sejarah/sesi arkib dan boleh diaktifkan semula melalui modul Panitia.
 - **`tetapan_analisis_rph`** (Lajur H): Objek JSON tetapan tersuai Analisis RPH bagi `id` mata pelajaran & aras berkenaan (`perkaraMap`, `excludedFromDefault`, serta `meaningful` yang mentakrifkan dimensi & ambang skor Pembelajaran Bermakna tersuai).
 
 ### 2.4 `AIPrompt` (Baris 1 Pengepala, Lajur A–D)
@@ -88,9 +88,9 @@ Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual da
 |      6      | `handleTranscribeAudio`        | Transkripsi Verbatim Rakaman Suara Guru                   | Templat gesaan utama transkripsi verbatim                                                                                                        | Arahan tambahan khusus sekolah |
 |      7      | `handleGeminiLiveSystem`       | Arahan Sistem Perbualan Langsung Gemini 4 Live            | Templat `systemInstruction` dwibahasa (mula dalam `{{targetLanguage}}`; bersedia bertukar ke Bahasa Melayu Malaysia jika guru membalas dalam BM) | Arahan tambahan khusus sekolah |
 |      8      | `handleGeminiLiveGreeting`     | Sapaan Awal Perbualan Langsung Gemini 4 Live              | Templat sapaan awal (`turnComplete: true`) dalam `{{targetLanguage}}` dengan persediaan tukar ke Bahasa Melayu Malaysia                          | —                              |
-|      9      | `PANITIA_PROCESS_PERKARA_JSON` | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP                                                                                                          | Arahan tambahan khusus sekolah |
+|      9      | `panitiaProsesPerkaraJson`     | Pengekstrakan Butiran Perkara RPH daripada DSKP (Panitia) | Templat gesaan utama pengekstrakan DSKP                                                                                                          | Arahan tambahan khusus sekolah |
 
-> **Nota Kemas Kini Gesaan Lalai Gemini Live**: Sekolah yang telah menyimpan teks lama `handleGeminiLiveSystem` atau `handleGeminiLiveGreeting` dalam tabsheet `AIPrompt` boleh menekan butang **Pulih Lalai** bagi kedua-dua gesaan tersebut di `nRPH_Urusnizom.html` → **Kecerdasan Buatan** → Bahagian 3, kemudian klik **Simpan Tetapan AI** untuk mengguna pakai templat dwibahasa baharu.
+> **Nota Kemas Kini Gesaan Lalai Gemini Live**: Sekolah yang telah menyimpan teks lama `handleGeminiLiveSystem` atau `handleGeminiLiveGreeting` dalam Lembaran `AIPrompt` boleh menekan butang **Pulih Lalai** bagi kedua-dua gesaan tersebut di `nRPH_Urusnizom.html` → **Kecerdasan Buatan** → Bahagian 3, kemudian klik **Simpan Tetapan AI** untuk mengguna pakai templat dwibahasa baharu.
 
 ### 2.5 `BahasaPerkara` (Baris 1 Pengepala, Lajur A–Q)
 
@@ -102,7 +102,7 @@ Kunci disusun mengikut **5 kumpulan logik** bagi memudahkan pengurusan manual da
 |  D–P  | `BM`, `Jawi`, `BA`, `BI`, `BC`, `BT`, `IBN`, `KDZ`, `SEM`, `FR`, `JP`, `DE`, `KR` | Padanan istilah label sidebar bagi kesemua 13 bahasa                                                                 |
 |   Q   | `alias_tambahan`                                                                  | Variasi / sinonim istilah merentas bahasa dipisahkan paip `\|` untuk penukaran bahasa pintar & padanan dropdown DSKP |
 
-- Jika tabsheet `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `nRPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
+- Jika Lembaran `BahasaPerkara` belum dijana dalam `Sheet Sistem`, sistem menggunakan matriks lalai 13 bahasa × 29 konsep daripada `SharedLanguageRegistry.html` secara automatik; ia dicipta dan dikemaskini apabila Pengurus menyimpan melalui tab **Bahasa & Perkara** di `nRPH_Urusnizom.html` (cache `ScriptCache`: `LANG_PERKARA_CFG_V1`).
 
 ---
 
@@ -194,29 +194,30 @@ Setiap sesi persekolahan mempunyai satu fail Google Sheet (`RPH-<sesi>`) dan sat
 - **`kunci_unik`** (Lajur B): Format `emel_guru|mata_pelajaran|normalized_kelas` untuk pengesanan anti-pendua.
 - **Semakan & Jemputan Murid Kelas**: Guru boleh menyemak roster/status emel murid aktif dan menghantar jemputan kelas secara pukal (`apiGetClassroomStudentsRoster`, `apiInviteClassroomStudents`). Senarai emel murid dibaca daripada Sheet Murid berkongsi (`MURID-<sesi>`) melalui operasi Owner Relay `CLASSROOM_GET_STUDENTS_BY_CLASSES`.
 
-### 3.9 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–O)
+### 3.9 `KehadiranMurid` (Baris 1 Pengepala, Lajur A–P)
 
-`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `tidak_terlibat` | `bersebab_json` | `muktamad_json`
+`id` | `id_rph` | `emel_guru` | `tarikh_pdp` | `masa` | `tarikh_laporan` | `mata_pelajaran` | `kelas` | `hadir` | `tidak_hadir` | `jumlah_hadir` | `jumlah_tidak_hadir` | `tidak_terlibat` | `bersebab_json` | `muktamad_json` | `kelas_tambahan_json`
 
-- **`tarikh_pdp` & `masa`** (Lajur D–E): Disimpan dalam format teks (`@`) bagi mengelakkan penukaran automatik tarikh/nombor oleh Google Sheets.
-- **`tidak_terlibat`** (Lajur M): Senarai murid **Tidak Terlibat** (mata pelajaran pilihan/elektif) format `NAMA MURID MYKAD|NAMA MURID MYKAD`. Rekod yang mempunyai nilai dalam lajur ini dikecualikan daripada pemilihan automatik atau manual sebagai rekod Kehadiran Sekolah / Muktamad.
-- **`bersebab_json`** (Lajur N): Objek JSON padat `{"<MYKAD>":"<Sebab>", ...}` (*fallback* nama penuh jika murid tiada MyKad; kosong `""` jika tiada sebab direkodkan). Memori teks sebab unik guru turut disimpan dalam `UserProperties` (`KEHADIRAN_SEBAB_TH_LIST_V1`) untuk pilihan semula melalui menu *chevron* modal.
-- **`muktamad_json`** (Lajur O): Objek JSON padat `{"emel":"...","tarikh":"yyyy-MM-dd HH:mm:ss"}` bagi emel pengguna yang memuktamadkan rekod rasmi hari/kelas serta cop masanya (kosong `""` jika tiada penetapan; dikosongkan secara automatik jika rekod disunting menambah `tidak_terlibat`). Apabila status muktamad diubah di Sheet Sesi melalui Owner Relay, nilai `muktamad_json` disegerakkan secara dwi-arah automatik ke baris sepadan dalam Sheet Persendirian guru, manakala Sheet Sesi kekal sebagai *Source of Truth* semasa penyegerakan rekod guru.
+- **`tarikh_pdp` & `masa`** (Lajur D–E): Disimpan dalam format teks (`@`) bagi mengelakkan penukaran automatik tarikh/nombor oleh Google Sheets. Bagi rekod **Kelas Tambahan**, `masa` menyimpan julat waktu 12-jam lengkap kedua-dua hujung (cth: `2:30 PM - 4:00 PM`).
+- **`tidak_terlibat`** (Lajur M): Senarai murid **Tidak Terlibat** (mata pelajaran pilihan/elektif atau kelompok terpilih Kelas Tambahan) format `NAMA MURID MYKAD|NAMA MURID MYKAD`. Rekod yang mempunyai nilai dalam lajur ini dikecualikan daripada pemilihan automatik atau manual sebagai rekod Kehadiran Sekolah / Muktamad. Memori tersimpan guru diasingkan antara PdP Rasmi/PBD (`TT_PREF_<sesi>_*`) dan Kelas Tambahan (`TT_PREF_KT_<sesi>_*`).
+- **`bersebab_json`** (Lajur N): Objek JSON padat `{"<MYKAD>":"<Sebab>", ...}` (_fallback_ nama penuh jika murid tiada MyKad; kosong `""` jika tiada sebab direkodkan). Memori teks sebab unik guru turut disimpan dalam `UserProperties` (`KEHADIRAN_SEBAB_TH_LIST_V1`) untuk pilihan semula melalui menu _chevron_ modal.
+- **`muktamad_json`** (Lajur O): Objek JSON padat `{"emel":"...","tarikh":"yyyy-MM-dd HH:mm:ss"}` bagi emel pengguna yang memuktamadkan rekod rasmi hari/kelas serta cop masanya (kosong `""` jika tiada penetapan; dikosongkan secara automatik jika rekod disunting menambah `tidak_terlibat` atau merupakan rekod Kelas Tambahan). Apabila status muktamad diubah di Sheet Sesi melalui Owner Relay, nilai `muktamad_json` disegerakkan secara dwi-arah automatik ke baris sepadan dalam Sheet Persendirian guru, manakala Sheet Sesi kekal sebagai _Source of Truth_ semasa penyegerakan rekod guru.
+- **`kelas_tambahan_json`** (Lajur P): Kosong `""` bagi PdP Rasmi dan Jadual Ganti; bagi **Kelas Tambahan**, menyimpan objek JSON padat `{"jenis":"KELAS_TAMBAHAN"}` atau `{"jenis":"KELAS_TAMBAHAN","tajuk":"<Tajuk/Catatan Sesi maks 120 aksara>"}`. Lajur `mata_pelajaran` kekal bersih. Rekod Kelas Tambahan dikecualikan 100% daripada pengiraan Kehadiran Sekolah, Muktamad, Matriks Keciciran, Kad Ringkasan `index.html`, pautan auto kolum P lembaran `RPH`, serta penandaan Anomali Ponteng Slot PdP dalam `nizom Rekod Murid`.
 
 ### 3.10 `QueueEmelLaporan` (Baris 1 Pengepala, Lajur A–O)
 
 `id_queue` | `jenis_laporan` | `emel_pengirim_guru` | `nama_guru` | `emel_penerima` | `nama_murid` | `kelas` | `mata_pelajaran` | `subjek_emel` | `status` | `tarikh_cipta` | `tarikh_hantar` | `bil_cuba` | `nota_ralat` | `html_body`
 
-- Tabsheet giliran penghantaran emel laporan HTML (**Kehadiran Murid** & **PBD**) yang diurus oleh `Code_EmelLaporan.js` dan diproses melalui **Owner Relay Trigger** (`processQueueEmelLaporan`).
+- Lembaran giliran penghantaran emel laporan HTML (**Kehadiran Murid** & **PBD**) yang diurus oleh `Code_EmelLaporan.js` dan diproses melalui **Owner Relay Trigger** (`processQueueEmelLaporan`).
 - **`status`** (Lajur J): `MENUNGGU` | `DIHANTAR` | `GAGAL` (maksimum percubaan semula direkod pada `bil_cuba`).
 - **Had kuota harian**: Lalai `200` emel/hari (`EMEL_LAPORAN_DAILY_LIMIT_DEFAULT`) dengan rizab kuota `100` (`EMEL_LAPORAN_QUOTA_RESERVE_DEFAULT`). Semasa memproses giliran, pelayan hanya menulis semula julat lajur kotor (`J` dan `L:N`) tanpa menulis semula `html_body` (lajur `O`).
-- Tabsheet ini dicipta secara automatik oleh `Code_EmelLaporan.js` apabila laporan pertama dimasukkan ke giliran, dan dikecualikan daripada senarai sandaran tab data teras (`BACKUP_SESSION_DATA_TABS`).
+- Lembaran ini dicipta secara automatik oleh `Code_EmelLaporan.js` apabila laporan pertama dimasukkan ke giliran, dan dikecualikan daripada senarai sandaran tab data teras (`BACKUP_SESSION_DATA_TABS`).
 
 ---
 
 ## 4. Google Sheet Murid Berkongsi (`MURID-<sesi>`, cth: `MURID-2026`)
 
-Data kelas dan murid bagi sesuatu sesi diasingkan daripada `RPH-<sesi>` ke dalam satu fail Google Sheet berasingan (`MURID-<sesi>`) yang dipautkan melalui kunci `id_gsheet_sesi_murid` dalam tabsheet `TetapanSesi`. Pengasingan ini membolehkan **berbilang Web App GAS** yang berkongsi seni bina sama menggunakan satu pangkalan data murid berpusat.
+Data kelas dan murid bagi sesuatu sesi diasingkan daripada `RPH-<sesi>` ke dalam satu fail Google Sheet berasingan (`MURID-<sesi>`) yang dipautkan melalui kunci `id_gsheet_sesi_murid` dalam Lembaran `TetapanSesi`. Pengasingan ini membolehkan **berbilang Web App GAS** yang berkongsi seni bina sama menggunakan satu pangkalan data murid berpusat.
 
 Fail Sheet Murid mengandungi **tepat 2 tabsheet**:
 
@@ -252,7 +253,7 @@ Setiap guru mempunyai satu fail Google Sheet persendirian bagi setiap sesi yang 
 - **`JadualGuru`** (Lajur A–K): Rekod jadual waktu persendirian guru bagi sesi berkenaan.
 - **`RPH`** (Lajur A–P): Rekod RPH persendirian guru (termasuk `pbd` dan `kehadiran`).
 - **`PBD`** (Lajur A–O): Rekod PBD persendirian guru (selaras dengan `PBD_SHEET_HEADERS`, termasuk `tidak_terlibat` di Lajur O).
-- **`KehadiranMurid`** (Lajur A–O): Rekod kehadiran murid persendirian guru (seragam 15 lajur dengan Sheet Sesi termasuk `tidak_terlibat` di Lajur M, `bersebab_json` di Lajur N, dan `muktamad_json` di Lajur O yang diselaraskan secara automatik oleh Owner Relay apabila status muktamad diubah).
+- **`KehadiranMurid`** (Lajur A–P): Rekod kehadiran murid persendirian guru (seragam 16 lajur dengan Sheet Sesi termasuk `tidak_terlibat` di Lajur M, `bersebab_json` di Lajur N, `muktamad_json` di Lajur O yang diselaraskan secara automatik oleh Owner Relay apabila status muktamad diubah, serta `kelas_tambahan_json` di Lajur P bagi rekod Kelas Tambahan).
 - **`GoogleClassroom`** (Lajur A–M): Rekod Google Classroom yang dijana oleh guru bagi sesi berkenaan.
 
 ---

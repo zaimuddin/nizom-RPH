@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <script>
   ((global) => {
     if (!document.getElementById('nizom-theme-switcher-style')) {
@@ -5,15 +8,20 @@
       themeSwitcherStyle.id = 'nizom-theme-switcher-style';
       themeSwitcherStyle.textContent = `
         /* Toggle container */
-        .nizom-theme-toggle { display:inline-flex; align-items:center; gap:.25rem; padding:3px; border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; }
+        .nizom-theme-toggle { --nizom-toggle-btn:28px; --nizom-toggle-pad:3px; --nizom-toggle-gap:.25rem; display:inline-flex; align-items:center; gap:var(--nizom-toggle-gap); padding:var(--nizom-toggle-pad); border-radius:9999px; background:var(--color-surface-alt,#f3f4f6); border:1px solid var(--color-border,#e5e7eb); position:relative; cursor:pointer; transition:background .22s ease,border-color .22s ease; flex-shrink:0; }
         .nizom-theme-toggle:hover { border-color:var(--color-border-strong,#cbd5e1); }
         /* Toggle buttons */
-        .nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }
+        .nizom-theme-toggle button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:var(--nizom-toggle-btn); height:var(--nizom-toggle-btn); border-radius:9999px; border:none; background:transparent; color:var(--color-text-muted,#6b7280); cursor:pointer; transition:color .22s ease,transform .18s ease; padding:0; }
         .nizom-theme-toggle button:hover { color:var(--color-text-heading,#1f2937); transform:scale(1.08); }
         .nizom-theme-toggle button.active { color:#ffffff; }
         /* Sliding indicator */
-        .nizom-theme-toggle .toggle-indicator { position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }
-        html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(28px + .25rem)); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }
+        .nizom-theme-toggle .toggle-indicator { position:absolute; top:var(--nizom-toggle-pad); left:var(--nizom-toggle-pad); width:var(--nizom-toggle-btn); height:var(--nizom-toggle-btn); border-radius:9999px; background:linear-gradient(135deg,#f97316,#fb923c); box-shadow:0 2px 8px rgba(249,115,22,.45); transition:transform .28s cubic-bezier(.34,1.56,.64,1),background .28s ease; pointer-events:none; }
+        html[data-nizom-theme="gelap"] .nizom-theme-toggle .toggle-indicator { transform:translateX(calc(var(--nizom-toggle-btn) + var(--nizom-toggle-gap))); background:linear-gradient(135deg,#334155,#475569); box-shadow:0 2px 8px rgba(51,65,85,.55); }
+        /* Touch-friendly theme toggle size on mobile & coarse pointers */
+        @media (max-width: 639.98px), (pointer: coarse) {
+          .nizom-theme-toggle { --nizom-toggle-btn:36px; --nizom-toggle-pad:4px; --nizom-toggle-gap:.375rem; }
+          .nizom-theme-toggle button svg { width:1.125rem; height:1.125rem; }
+        }
         /* Dark theme school name */
         html[data-nizom-theme="gelap"] .module-menu-school-name,
         body.theme-gelap .module-menu-school-name { color: #94a3b8 !important; }`;
@@ -150,6 +158,153 @@
         '.nrph-trigger-wrap.is-menu-open::after {' +
         '  animation: none;' +
         '  opacity: 0;' +
+        '}' +
+        '.nizom-module-theme-controls {' +
+        '  display: contents;' +
+        '}' +
+        '.nizom-module-menu-mobile-close {' +
+        '  display: inline-flex;' +
+        '  align-items: center;' +
+        '  justify-content: center;' +
+        '  min-width: 35px;' +
+        '  min-height: 35px;' +
+        '  border-radius: 0.625rem;' +
+        '  border: none;' +
+        '  background: transparent;' +
+        '  color: var(--color-text-secondary, #4b5563);' +
+        '  cursor: pointer;' +
+        '  transition: background-color .18s ease, color .18s ease;' +
+        '}' +
+        '.nizom-module-menu-mobile-close:hover,' +
+        '.nizom-module-menu-mobile-close:active {' +
+        '  background-color: var(--color-surface-hover, #e5e7eb);' +
+        '  color: var(--color-text-heading, #1f2937);' +
+        '}' +
+        '.nizom-module-menu-mobile-close:focus-visible {' +
+        '  outline: 2px solid rgba(var(--nrph-pulse-rgb, 16, 185, 129), .9);' +
+        '  outline-offset: -2px;' +
+        '}' +
+        '@media (max-width: 639.98px), (pointer: coarse) {' +
+        '  .nrph-menu-trigger {' +
+        '    min-width: 3.25rem;' +
+        '    min-height: 2.75rem;' +
+        '  }' +
+        '}' +
+        '@media (max-width: 639.98px) {' +
+        '  .nrph-trigger-wrap + .nizom-module-menu-panel {' +
+        '    width: min(calc(100vw - 2rem), 388px);' +
+        '    width: min(calc(100dvw - 2rem), 388px);' +
+        '    max-height: calc(100vh - 5rem);' +
+        '    max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom, 0px));' +
+        '    overflow-y: auto;' +
+        '    overscroll-behavior: contain;' +
+        '    -webkit-overflow-scrolling: touch;' +
+        '    border-radius: 1rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-menu-mobile-head {' +
+        '    background-color: var(--color-surface-muted, #eef2f7);' +
+        '    border-bottom: 1px solid var(--color-border, #e5e7eb);' +
+        '    color: var(--color-text-secondary, #4b5563);' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid {' +
+        '    display: grid;' +
+        '    grid-template-columns: repeat(2, minmax(0, 1fr));' +
+        '    gap: 0.4375rem;' +
+        '    padding: 0.5rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item {' +
+        '    flex-direction: column;' +
+        '    align-items: flex-start;' +
+        '    justify-content: center;' +
+        '    gap: 0.3125rem;' +
+        '    min-height: 58px;' +
+        '    padding: 0.5rem 0.75rem;' +
+        '    border-radius: 0.75rem;' +
+        '    background-color: var(--color-surface-alt, #f3f4f6);' +
+        '    border: 1px solid var(--color-border, #e5e7eb);' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item:active {' +
+        '    transform: scale(0.98);' +
+        '    background-color: var(--color-surface-hover, #e5e7eb);' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item .nrph-logo-badge {' +
+        '    width: 2.375rem;' +
+        '    height: 1.375rem;' +
+        '    border-radius: 0.375rem;' +
+        '    flex-shrink: 0;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item .nrph-logo-badge span {' +
+        '    font-size: 0.625rem;' +
+        '    letter-spacing: 0.04em;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item h2 {' +
+        '    font-size: 0.8125rem;' +
+        '    line-height: 1.22;' +
+        '    overflow-wrap: break-word;' +
+        '    text-wrap: balance;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item:last-child:nth-child(odd) {' +
+        '    grid-column: 1 / -1;' +
+        '    flex-direction: row;' +
+        '    align-items: center;' +
+        '    justify-content: flex-start;' +
+        '    gap: 0.75rem;' +
+        '    min-height: 50px;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item:last-child:nth-child(odd) .nrph-logo-badge {' +
+        '    width: 2.75rem;' +
+        '    height: 1.875rem;' +
+        '    border-radius: 0.5rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item:last-child:nth-child(odd) .nrph-logo-badge span {' +
+        '    font-size: 0.6875rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-grid .nizom-module-item:last-child:nth-child(odd) h2 {' +
+        '    font-size: 0.875rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-menu-footer {' +
+        '    padding: 0.5rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-home-link {' +
+        '    min-height: 48px;' +
+        '    padding: 0.5rem 0.75rem;' +
+        '    border-radius: 0.75rem;' +
+        '    background-color: var(--color-surface, #ffffff);' +
+        '    border: 1px solid var(--color-border, #e5e7eb);' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-home-link:active {' +
+        '    transform: scale(0.98);' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-home-link .nrph-logo-badge {' +
+        '    width: 2.75rem;' +
+        '    height: 1.875rem;' +
+        '    border-radius: 0.5rem;' +
+        '    flex-shrink: 0;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-home-link h2 {' +
+        '    font-size: 0.875rem;' +
+        '    line-height: 1.2;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-theme-row {' +
+        '    margin-top: 0.5rem;' +
+        '    padding: 0.375rem 0.75rem;' +
+        '    min-height: 54px;' +
+        '    border-radius: 0.75rem;' +
+        '    justify-content: space-between;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-theme-row > span {' +
+        '    font-size: 0.6875rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-theme-controls {' +
+        '    display: flex;' +
+        '    align-items: center;' +
+        '    gap: 0.625rem;' +
+        '  }' +
+        '  .nizom-module-menu-panel .nizom-module-theme-controls [data-theme-label] {' +
+        '    font-size: 0.75rem;' +
+        '    min-width: 2.5rem;' +
+        '    text-align: right;' +
+        '  }' +
         '}';
       document.head.appendChild(badgeStyle);
     }
@@ -177,7 +332,7 @@
         logoClass: 'bg-gradient-to-br from-purple-600 to-indigo-600',
         pulseRgb: '147, 51, 234',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=jadual`, activeSesi),
-        canAccess: () => true
+        canAccess: (userData) => !(userData && (userData.ia_pelawat || userData.aktif === false))
       },
       entri: {
         key: 'entri',
@@ -186,7 +341,7 @@
         logoClass: 'bg-gradient-to-br from-lime-600 to-emerald-700',
         pulseRgb: '16, 185, 129',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=entri`, activeSesi),
-        canAccess: () => true
+        canAccess: (userData) => !(userData && (userData.ia_pelawat || userData.aktif === false))
       },
       pentaksiran: {
         key: 'pentaksiran',
@@ -195,7 +350,7 @@
         logoClass: 'bg-gradient-to-br from-amber-500 to-yellow-600',
         pulseRgb: '217, 119, 6',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pentaksiran`, activeSesi),
-        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif && !userData.ia_pelawat)
       },
       kehadiran: {
         key: 'kehadiran',
@@ -204,7 +359,7 @@
         logoClass: 'bg-gradient-to-br from-rose-600 to-pink-600',
         pulseRgb: '225, 29, 72',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=kehadiran`, activeSesi),
-        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif && !userData.ia_pelawat)
       },
       panitia: {
         key: 'panitia',
@@ -213,7 +368,7 @@
         logoClass: 'bg-gradient-to-br from-teal-600 to-cyan-700',
         pulseRgb: '13, 148, 136',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=panitia`, activeSesi),
-        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif)
+        canAccess: (userData) => !!(userData && userData.authorized && userData.aktif && !userData.ia_pelawat)
       },
       rekod: {
         key: 'rekod',
@@ -222,7 +377,7 @@
         logoClass: 'bg-gradient-to-br from-fuchsia-700 to-purple-900',
         pulseRgb: '162, 28, 175',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=rekod`, activeSesi),
-        canAccess: () => true
+        canAccess: (userData) => !(userData && (userData.ia_pelawat || userData.aktif === false))
       },
       rekodmurid: {
         key: 'rekodmurid',
@@ -240,7 +395,7 @@
         logoClass: 'bg-gradient-to-br from-orange-600 to-red-700',
         pulseRgb: '234, 88, 12',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=pantau`, activeSesi),
-        canAccess: (userData) => !!(userData && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat))
+        canAccess: (userData) => !!(userData && userData.aktif !== false && (userData.canViewPantau || userData.ia_pengesah_rph || userData.ia_pentadbir_sekolah || userData.ia_pengurus_nizom || userData.ia_pelawat))
       },
       profil: {
         key: 'profil',
@@ -249,7 +404,7 @@
         logoClass: 'bg-gradient-to-br from-sky-600 to-blue-600',
         pulseRgb: '2, 132, 199',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=profil`, activeSesi),
-        canAccess: () => true
+        canAccess: (userData) => !(userData && userData.ia_pelawat)
       },
       urusnizom: {
         key: 'urusnizom',
@@ -258,7 +413,7 @@
         logoClass: 'bg-gradient-to-br from-slate-700 to-blue-700',
         pulseRgb: '37, 99, 235',
         hrefBuilder: (APP_URL, activeSesi) => withSesiParam(`${APP_URL}?page=urusnizom`, activeSesi),
-        canAccess: (userData) => !!(userData && userData.ia_pengurus_nizom)
+        canAccess: (userData) => !!(userData && userData.ia_pengurus_nizom && userData.aktif !== false)
       }
     };
 
@@ -404,17 +559,33 @@
             </span>
 
             <div
-              className=${`nizom-module-menu-panel custom-scrollbar absolute left-0 top-full mt-2 w-[340px] sm:w-[390px] max-h-[82vh] overflow-y-auto sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1600] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'}`}
+              aria-hidden=${!menuOpen}
+              className=${`nizom-module-menu-panel custom-scrollbar absolute left-0 top-full mt-2 sm:w-[390px] sm:max-h-none sm:overflow-hidden bg-white border border-gray-200 rounded-xl shadow-xl z-[1600] transition-all duration-200 ease-out origin-top ${menuOpen ? 'opacity-100 translate-y-0 pointer-events-auto visible' : 'opacity-0 -translate-y-2 pointer-events-none invisible'}`}
             >
+              <div className="nizom-module-menu-mobile-head flex sm:hidden items-center justify-between pl-3 pr-1 py-0.5">
+                <p className="text-[11px] font-bold tracking-wider">Modul nizom RPH</p>
+                <button
+                  type="button"
+                  className="nizom-module-menu-mobile-close"
+                  onClick=${() => setMenuOpen(false)}
+                  aria-label="Tutup menu modul"
+                >
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                  </svg>
+                </button>
+              </div>
+
               <div className="hidden sm:block px-4 py-3 bg-gray-50 border-b border-gray-100">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Modul nizom RPH</p>
                 <p className="text-xs text-gray-600">Anda dapat membuka modul pada tab lain dalam pelayar web dengan pilihan "Open link in new tab"</p>
               </div>
 
-              <div className="p-2 space-y-1.5">
+              <div className="nizom-module-grid p-2 sm:space-y-1.5">
                 ${visibleModules.map((item) => html`
-                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent hover:border-r-4 transition-all hover:pr-1`}>
-                    <div className=${`w-12 h-9 ${item.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center select-none`}>
+                  <a key=${item.key} href=${item.href} className=${`nizom-module-item nizom-module-item-${item.key} group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 border border-transparent sm:hover:border-r-4 transition-all sm:hover:pr-1`}>
+                    <div className=${`w-12 h-9 ${item.logoClass} nrph-logo-badge rounded-lg flex items-center justify-center select-none shrink-0`}>
                       <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                     </div>
                     <div className="min-w-0">
@@ -424,9 +595,9 @@
                 `)}
               </div>
 
-              <div className="border-t border-gray-100 p-2 bg-gray-50">
-                <a href=${homeHref} className="group flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200">
-                  <div className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center select-none">
+              <div className="nizom-module-menu-footer border-t border-gray-100 p-2 bg-gray-50">
+                <a href=${homeHref} className="nizom-module-home-link group flex items-center gap-3 p-2 rounded-lg hover:bg-white transition-colors border border-transparent hover:border-gray-200">
+                  <div className="w-12 h-9 bg-gradient-to-br from-yellow-500 via-orange-800 to-amber-600 nrph-logo-badge rounded-lg flex items-center justify-center select-none shrink-0">
                     <span className="text-white font-black text-xs tracking-wider">nRPH</span>
                   </div>
                   <div className="min-w-0">
@@ -434,26 +605,28 @@
                   </div>
                 </a>
 
-                <div className="mt-2 px-2 py-2 rounded-lg bg-white border border-gray-200 flex items-center gap-2.5">
+                <div className="nizom-module-theme-row mt-2 px-2 py-2 rounded-lg bg-white border border-gray-200 flex items-center gap-2.5">
                   <span className="text-[10px] font-black uppercase tracking-wide text-gray-500 whitespace-nowrap">Tema</span>
-                  <div
-                    className="nizom-theme-toggle"
-                    onClick=${onThemeToggle}
-                    onKeyDown=${onThemeKeyDown}
-                    tabIndex="0"
-                    role="switch"
-                    aria-checked=${activeTheme === 'gelap'}
-                    aria-label="Tukar tema cerah/gelap"
-                  >
-                    <span className="toggle-indicator"></span>
-                    <button type="button" data-theme-key="cerah" className=${activeTheme === 'cerah' ? 'active' : ''} aria-label="Tema Cerah" tabIndex="-1">
-                      ${renderThemeIcon(html, 'cerah')}
-                    </button>
-                    <button type="button" data-theme-key="gelap" className=${activeTheme === 'gelap' ? 'active' : ''} aria-label="Tema Gelap" tabIndex="-1">
-                      ${renderThemeIcon(html, 'gelap')}
-                    </button>
+                  <div className="nizom-module-theme-controls">
+                    <div
+                      className="nizom-theme-toggle"
+                      onClick=${onThemeToggle}
+                      onKeyDown=${onThemeKeyDown}
+                      tabIndex="0"
+                      role="switch"
+                      aria-checked=${activeTheme === 'gelap'}
+                      aria-label="Tukar tema cerah/gelap"
+                    >
+                      <span className="toggle-indicator"></span>
+                      <button type="button" data-theme-key="cerah" className=${activeTheme === 'cerah' ? 'active' : ''} aria-label="Tema Cerah" tabIndex="-1">
+                        ${renderThemeIcon(html, 'cerah')}
+                      </button>
+                      <button type="button" data-theme-key="gelap" className=${activeTheme === 'gelap' ? 'active' : ''} aria-label="Tema Gelap" tabIndex="-1">
+                        ${renderThemeIcon(html, 'gelap')}
+                      </button>
+                    </div>
+                    <span className="text-[10px] font-semibold text-gray-400" data-theme-label>${activeTheme === 'cerah' ? 'Cerah' : 'Gelap'}</span>
                   </div>
-                  <span className="text-[10px] font-semibold text-gray-400" data-theme-label>${activeTheme === 'cerah' ? 'Cerah' : 'Gelap'}</span>
                 </div>
               </div>
             </div>

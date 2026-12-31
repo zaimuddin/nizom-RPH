@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html>
 
@@ -71,6 +74,50 @@
       border-color: #d97706;
       color: #b45309;
       transform: scale(1.06);
+    }
+
+    /* Jadual Analisis PBD: pengepala terapung (position: fixed, tiada kelipan) & lajur Nama Murid melekat kiri */
+    .pbd-analisis-sticky-proxy {
+      position: fixed;
+      z-index: 35;
+      overflow: hidden;
+      background-color: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16);
+    }
+
+    .pbd-analisis-proxy-clip {
+      overflow-x: hidden;
+      overflow-y: hidden;
+      width: 100%;
+    }
+
+    .pbd-analisis-scroll {
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .pbd-sticky-name-col,
+    body.page-pentaksiran.nizom-theme-scope .pbd-table-row > td.pbd-sticky-name-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background-color: #ffffff !important;
+      background-clip: padding-box !important;
+      box-shadow: 2px 0 6px -3px rgba(15, 23, 42, 0.16);
+    }
+
+    .pbd-table-head .pbd-sticky-name-col,
+    body.page-pentaksiran.nizom-theme-scope .pbd-table-head th.pbd-sticky-name-col {
+      background-color: #f9fafb !important;
+      background-clip: padding-box !important;
+      z-index: 25;
+    }
+
+    .pbd-table-row:hover .pbd-sticky-name-col,
+    body.page-pentaksiran.nizom-theme-scope .pbd-table-row:hover > td.pbd-sticky-name-col {
+      background-color: #fffbeb !important;
     }
 
     /* Static Shell — Corak Standard Pemuatan Awal nizom RPH (selaras nizom_RPH.html) */
@@ -586,7 +633,10 @@
             let nextTtPrefs = state.tidakTerlibatPrefsMap || {};
             const mpClean = String(saved.mata_pelajaran || '').replace(/\s+/g, ' ').trim();
             const klsClean = String(saved.kelas || '').replace(/\s+/g, ' ').trim();
-            if (mpClean && klsClean && mpClean.toLowerCase() !== 'jadual ganti') {
+            const shouldUpdateTtLocal =
+              action.payload.ttPrefUpdated === true ||
+              (action.payload.ttPrefUpdated !== false && (idx === -1 || (Array.isArray(saved.tidak_terlibat) && saved.tidak_terlibat.length > 0)));
+            if (shouldUpdateTtLocal && mpClean && klsClean && mpClean.toLowerCase() !== 'jadual ganti') {
               const ttKey = `${mpClean.toUpperCase()}||${klsClean.toUpperCase()}`;
               nextTtPrefs = { ...nextTtPrefs };
               if (Array.isArray(saved.tidak_terlibat) && saved.tidak_terlibat.length > 0) {
@@ -637,7 +687,7 @@
       // ==========================================
       const showErrorAlert = (title, text) => {
         if (typeof Swal !== 'undefined') {
-          Swal.fire({
+          fireOverlaySafeSwal({
             icon: 'error',
             title: title || 'Ralat',
             text: text || 'Ralat tidak diketahui.',
@@ -780,6 +830,97 @@
           () => pairOptions.find((o) => o.key === selectedPairKey) || null,
           [pairOptions, selectedPairKey],
         );
+
+        const pbdTableCardRef = useRef(null);
+        const pbdTableScrollRef = useRef(null);
+        const pbdProxyClipRef = useRef(null);
+        const pbdRealTableRef = useRef(null);
+        const [pbdProxyState, setPbdProxyState] = useState({
+          visible: false,
+          stickyTop: 64,
+          left: 0,
+          width: 0,
+          tableWidth: 0,
+          colWidths: [],
+        });
+
+        useEffect(() => {
+          let rafId = 0;
+          const measureAndSync = () => {
+            rafId = 0;
+            const tableEl = pbdRealTableRef.current;
+            const scrollEl = pbdTableScrollRef.current;
+            const cardEl = pbdTableCardRef.current;
+            if (!tableEl || !scrollEl || !cardEl) return;
+            const headerEl = document.querySelector('.pbd-page-header');
+            const stickyTop = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 64;
+            const cardRect = cardEl.getBoundingClientRect();
+            const theadEl = tableEl.querySelector('thead');
+            const ths = theadEl ? Array.from(theadEl.querySelectorAll('th')) : [];
+            const colWidths = ths.map((th) => th.getBoundingClientRect().width);
+            const tableWidth = tableEl.getBoundingClientRect().width;
+            const theadRect = theadEl ? theadEl.getBoundingClientRect() : null;
+            const tableRect = tableEl.getBoundingClientRect();
+            const shouldShow = Boolean(
+              theadRect &&
+                theadRect.top < stickyTop &&
+                tableRect.bottom > stickyTop + (theadRect.height || 40) + 16 &&
+                cardRect.width > 0,
+            );
+            setPbdProxyState((prev) => {
+              const widthsSame =
+                prev.colWidths.length === colWidths.length &&
+                prev.colWidths.every((w, i) => Math.abs(w - colWidths[i]) < 0.5);
+              if (
+                prev.visible === shouldShow &&
+                prev.stickyTop === stickyTop &&
+                Math.abs(prev.left - cardRect.left) < 0.5 &&
+                Math.abs(prev.width - cardRect.width) < 0.5 &&
+                Math.abs(prev.tableWidth - tableWidth) < 0.5 &&
+                widthsSame
+              ) {
+                return prev;
+              }
+              return {
+                visible: shouldShow,
+                stickyTop,
+                left: cardRect.left,
+                width: cardRect.width,
+                tableWidth,
+                colWidths,
+              };
+            });
+            if (pbdProxyClipRef.current) {
+              pbdProxyClipRef.current.scrollLeft = scrollEl.scrollLeft;
+            }
+          };
+
+          const scheduleSync = () => {
+            if (!rafId) rafId = window.requestAnimationFrame(measureAndSync);
+          };
+
+          measureAndSync();
+          window.addEventListener('scroll', scheduleSync, { passive: true });
+          window.addEventListener('resize', scheduleSync, { passive: true });
+          let ro = null;
+          if (typeof ResizeObserver !== 'undefined' && pbdRealTableRef.current) {
+            ro = new ResizeObserver(scheduleSync);
+            ro.observe(pbdRealTableRef.current);
+            if (pbdTableCardRef.current) ro.observe(pbdTableCardRef.current);
+          }
+          return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            window.removeEventListener('scroll', scheduleSync);
+            window.removeEventListener('resize', scheduleSync);
+            if (ro) ro.disconnect();
+          };
+        }, [selectedPairKey, selectedWeeks, searchQuery, sortConfig, expandedMap]);
+
+        useEffect(() => {
+          if (pbdProxyState.visible && pbdProxyClipRef.current && pbdTableScrollRef.current) {
+            pbdProxyClipRef.current.scrollLeft = pbdTableScrollRef.current.scrollLeft;
+          }
+        }, [pbdProxyState.visible]);
 
         const analysisData = useMemo(() => {
           if (!activePair) {
@@ -1047,12 +1188,32 @@
             }
           } catch (_) {}
 
+          const splitStudentNameAndMykad = (entry) => {
+            const raw = String(entry || '').replace(/\s+/g, ' ').trim();
+            if (!raw) return { name: '', mykad: '' };
+            const idx = raw.lastIndexOf(' ');
+            if (idx <= 0) return { name: raw, mykad: '' };
+            const token = raw.substring(idx + 1).trim();
+            const digits = token.replace(/[^0-9]/g, '');
+            const compact = token.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+            const isMykadLike = digits.length === 12 || (compact.length >= 6 && /\d{4,}/.test(compact));
+            if (!isMykadLike) return { name: raw, mykad: '' };
+            return {
+              name: raw.substring(0, idx).replace(/[\s,–—-]+$/, '').trim() || raw,
+              mykad: token,
+            };
+          };
+
           const rowsHtml = sortedAllRows
-            .map(
-              (st, idx) => `
+            .map((st, idx) => {
+              const nameParts = splitStudentNameAndMykad(st.name);
+              return `
                 <tr>
                   <td class="col-num">${idx + 1}</td>
-                  <td class="col-name">${escapePrintHtml(st.name)}${st.isHistorical ? ' <span class="hist-tag">(Arkib)</span>' : ''}</td>
+                  <td class="col-name">
+                    <div class="student-name-line">${escapePrintHtml(nameParts.name)}${st.isHistorical ? ' <span class="hist-tag">(Arkib)</span>' : ''}</div>
+                    ${nameParts.mykad ? `<div class="student-mykad-line">${escapePrintHtml(nameParts.mykad)}</div>` : ''}
+                  </td>
                   <td class="col-tp">${st.counts[1] || 0}</td>
                   <td class="col-tp">${st.counts[2] || 0}</td>
                   <td class="col-tp">${st.counts[3] || 0}</td>
@@ -1062,8 +1223,8 @@
                   <td class="col-tp">${st.tdCount || 0}</td>
                   <td class="col-tot">${st.total}</td>
                   <td class="col-dom">${st.dominantTp > 0 ? `TP${st.dominantTp}` : (st.tdCount > 0 ? 'TD' : '-')}</td>
-                </tr>`,
-            )
+                </tr>`;
+            })
             .join('');
 
           const printHtml = `<!DOCTYPE html>
@@ -1101,7 +1262,7 @@
     }
     .doc-header-text {
       flex: 1;
-      text-align: center;
+      text-align: left;
     }
     .school-name { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
     .doc-title { font-size: 12px; font-weight: 700; margin-top: 2px; color: #334155; text-transform: uppercase; }
@@ -1137,6 +1298,8 @@
     tbody tr:nth-child(even) { background: #f8fafc; }
     .col-num { width: 28px; text-align: center; font-weight: 600; }
     .col-name { text-align: left; font-weight: 600; }
+    .student-name-line { font-weight: 700; line-height: 1.25; }
+    .student-mykad-line { font-size: 8.5px; font-weight: 500; color: #475569; margin-top: 1px; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
     .col-tp { width: 34px; text-align: center; }
     .col-tot { width: 44px; text-align: center; font-weight: 700; background: #f1f5f9; }
     .col-dom { width: 52px; text-align: center; font-weight: 800; }
@@ -1351,7 +1514,7 @@
           const withEmail = cleanList.filter((s) => Boolean(s.emel_murid));
           const missingCount = cleanList.length - withEmail.length;
           if (withEmail.length === 0) {
-            Swal.fire('Tiada Emel Murid', 'Tiada murid terpilih yang mempunyai alamat emel berdaftar dalam tab Pengurusan Murid & Kelas.', 'info');
+            fireOverlaySafeSwal({ title: 'Tiada Emel Murid', text: 'Tiada murid terpilih yang mempunyai alamat emel berdaftar dalam tab Pengurusan Murid & Kelas.', icon: 'info' });
             return;
           }
           pbdHistoryReqSeqRef.current += 1;
@@ -1454,7 +1617,7 @@
           google.script.run
             .withSuccessHandler((res) => {
               if (!res?.success) {
-                Swal.fire('Gagal Memasukkan Emel PBD', res?.message || 'Gagal memasukkan laporan emel ke dalam giliran.', 'error');
+                fireOverlaySafeSwal({ title: 'Gagal Memasukkan Emel PBD', text: res?.message || 'Gagal memasukkan laporan emel ke dalam giliran.', icon: 'error' });
                 return;
               }
               const d = res.data || {};
@@ -1468,11 +1631,7 @@
                 notes.push(`${skippedInvalid} dilangkau kerana tidak sah/melebihi saiz`);
               }
               if (d.triggerError) {
-                Swal.fire(
-                  'Perhatian Trigger Emel',
-                  `${queuedCount} laporan emel PBD dimasukkan ke giliran${notes.length ? ` (${notes.join('; ')})` : ''}, tetapi pendaftaran trigger penghantaran menghadapi ralat: ${d.triggerError}`,
-                  'warning',
-                );
+                fireOverlaySafeSwal({ title: 'Perhatian Trigger Emel', text: `${queuedCount} laporan emel PBD dimasukkan ke giliran${notes.length ? ` (${notes.join('; ')})` : ''}, tetapi pendaftaran trigger penghantaran menghadapi ralat: ${d.triggerError}`, icon: 'warning' });
                 return;
               }
               toast.fire({
@@ -1482,7 +1641,7 @@
               });
             })
             .withFailureHandler((err) => {
-              Swal.fire('Gagal Memasukkan Emel PBD', err?.message || 'Ralat menghantar permintaan ke pelayan.', 'error');
+              fireOverlaySafeSwal({ title: 'Gagal Memasukkan Emel PBD', text: err?.message || 'Ralat menghantar permintaan ke pelayan.', icon: 'error' });
             })
             .apiEnqueueEmelLaporan(JSON.stringify({ nama_guru: teacherName || '', items }), activeSesi);
         };
@@ -1606,60 +1765,68 @@
                   </div>
                 </div>
 
-                <!-- Baris 2: Butang Tindakan -->
-                <div className="pt-2.5 border-t border-gray-100 flex items-center gap-2.5 flex-wrap">
+                <!-- Baris 2: Butang Tindakan (Padat pada Mudah Alih) -->
+                <div className="pt-2.5 border-t border-gray-100 flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
                   ${typeof onRefresh === 'function' && html`
                     <button
                       type="button"
                       onClick=${onRefresh}
                       disabled=${loading}
                       title="Segar semula data rekod PBD terkini daripada pelayan"
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      aria-label="Segar Semula"
+                      className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:border-slate-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <svg className=${`w-4 h-4 ${loading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <svg className=${`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                         <polyline points="21 3 21 9 15 9" />
                       </svg>
-                      <span>${loading ? 'Menyegarkan...' : 'Segar Semula'}</span>
+                      <span className="hidden sm:inline">${loading ? 'Menyegarkan...' : 'Segar Semula'}</span>
                     </button>
                   `}
                   <button
                     type="button"
                     onClick=${handleToggleExpandAll}
                     disabled=${filteredRows.length === 0}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:border-indigo-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
+                    title=${allExpanded ? 'Tutup Semua Perincian' : 'Buka Semua Perincian'}
+                    aria-label=${allExpanded ? 'Tutup Semua Perincian' : 'Buka Semua Perincian'}
+                    className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:border-indigo-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m7 15 5 5 5-5" />
                       <path d="m7 9 5-5 5 5" />
                     </svg>
-                    <span>${allExpanded ? 'Tutup Semua Perincian' : 'Buka Semua Perincian'}</span>
+                    <span className="sm:hidden">${allExpanded ? 'Tutup' : 'Perincian'}</span>
+                    <span className="hidden sm:inline">${allExpanded ? 'Tutup Semua Perincian' : 'Buka Semua Perincian'}</span>
                   </button>
                   <button
                     type="button"
                     onClick=${() => openPbdEmailModal('BULK', analysisData.rows)}
                     disabled=${pbdEmailCount === 0}
                     title=${pbdEmailCount > 0 ? `Hantar emel laporan PBD HTML kepada ${pbdEmailCount} murid beremel` : 'Tiada murid beremel dalam kelas ini'}
-                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    aria-label=${`Emel Laporan PBD (${pbdEmailCount})`}
+                    className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                       <rect width="20" height="16" x="2" y="4" rx="2" />
                       <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                     </svg>
-                    <span>Emel Laporan PBD (${pbdEmailCount})</span>
+                    <span className="sm:hidden tabular-nums">Emel (${pbdEmailCount})</span>
+                    <span className="hidden sm:inline">Emel Laporan PBD (${pbdEmailCount})</span>
                   </button>
                   <button
                     type="button"
                     onClick=${handlePrintAnalysis}
                     disabled=${analysisData.rows.length === 0}
-                    className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 shadow-sm hover:shadow-md hover:brightness-105 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
+                    title="Cetak / PDF (A4)"
+                    aria-label="Cetak / PDF (A4)"
+                    className="pbd-btn-primary px-2.5 sm:px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-1.5 shadow-sm hover:shadow-md hover:brightness-105 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
                   >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <polyline points="6 9 6 2 18 2 18 9" />
                       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                       <rect x="6" y="14" width="12" height="8" />
                     </svg>
-                    <span>Cetak / PDF (A4)</span>
+                    <span className="hidden sm:inline">Cetak / PDF (A4)</span>
                   </button>
                   ${selectedWeeks.length > 0 && analysisData.recordCount === 0 && html`
                     <span className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
@@ -1708,18 +1875,103 @@
                 </div>
               </div>
 
-              <!-- Jadual Moden Analisis PBD -->
-              <div className="pbd-surface-card bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-                <div className="overflow-x-auto custom-scrollbar">
-                  <table className="w-full text-left border-collapse text-xs">
+              <!-- Jadual Moden Analisis PBD (Pengepala Terapung di Bawah Header & Lajur Nama Murid Melekat Kiri) -->
+              <div ref=${pbdTableCardRef} className="pbd-surface-card bg-white rounded-2xl border border-gray-200 shadow-xs relative">
+                ${pbdProxyState.visible && pbdProxyState.colWidths.length > 0 && html`
+                  <div
+                    className="pbd-analisis-sticky-proxy"
+                    style=${{ top: `${pbdProxyState.stickyTop}px`, left: `${pbdProxyState.left}px`, width: `${pbdProxyState.width}px` }}
+                    aria-hidden="true"
+                  >
+                    <div ref=${pbdProxyClipRef} className="pbd-analisis-proxy-clip">
+                      <table
+                        className="text-left border-collapse text-xs"
+                        style=${{ width: `${pbdProxyState.tableWidth}px`, tableLayout: 'fixed' }}
+                      >
+                        <colgroup>
+                          ${pbdProxyState.colWidths.map((w, ci) => html`<col key=${ci} style=${{ width: `${w}px` }} />`)}
+                        </colgroup>
+                        <thead>
+                          <tr className="pbd-table-head bg-gray-50 border-b border-gray-200 text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider text-gray-500">
+                            <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 text-center">Bil</th>
+                            <th
+                              onClick=${() => handleSort('name')}
+                              className="pbd-sticky-name-col px-2 sm:px-3 py-2.5 sm:py-3 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <span>Nama Murid</span>
+                                <span className=${sortConfig.key === 'name' ? 'text-amber-600' : 'opacity-40'}>
+                                  ${sortConfig.key === 'name' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                            ${[1, 2, 3, 4, 5, 6].map((tp) => {
+              const tpKey = `tp${tp}`;
+              const isActiveSort = sortConfig.key === tpKey;
+              return html`
+                              <th
+                                key=${tp}
+                                onClick=${() => handleSort(tpKey)}
+                                className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center cursor-pointer select-none hover:opacity-80 transition-opacity"
+                              >
+                                <span className="inline-flex items-center justify-center gap-0.5">
+                                  <span className=${`inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-tp-badge-${tp}`}>TP${tp}</span>
+                                  <span className=${`text-[10px] ${isActiveSort ? 'text-amber-600' : 'opacity-35'}`}>
+                                    ${isActiveSort ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                  </span>
+                                </span>
+                              </th>
+                            `;
+            })}
+                            <th onClick=${() => handleSort('td')} className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center cursor-pointer select-none">
+                              <span className="inline-flex items-center justify-center gap-0.5">
+                                <span className="inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">TD</span>
+                                <span className=${`text-[10px] ${sortConfig.key === 'td' ? 'text-amber-600' : 'opacity-35'}`}>
+                                  ${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                            <th onClick=${() => handleSort('total')} className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center cursor-pointer select-none">
+                              <span className="inline-flex items-center justify-center gap-1">
+                                <span>Jumlah TP</span>
+                                <span className=${sortConfig.key === 'total' ? 'text-amber-600' : 'opacity-40'}>
+                                  ${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                            <th onClick=${() => handleSort('dominantTp')} className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center cursor-pointer select-none">
+                              <span className="inline-flex items-center justify-center gap-1">
+                                <span>TP Dominan</span>
+                                <span className=${sortConfig.key === 'dominantTp' ? 'text-amber-600' : 'opacity-40'}>
+                                  ${sortConfig.key === 'dominantTp' ? (sortConfig.dir === 'asc' ? '▲' : '▼') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                            <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-right">Perincian</th>
+                          </tr>
+                        </thead>
+                      </table>
+                    </div>
+                  </div>
+                `}
+                <div
+                  ref=${pbdTableScrollRef}
+                  onScroll=${(e) => {
+                    if (pbdProxyClipRef.current) {
+                      pbdProxyClipRef.current.scrollLeft = e.currentTarget.scrollLeft;
+                    }
+                  }}
+                  className="pbd-analisis-scroll custom-scrollbar rounded-2xl"
+                >
+                  <table ref=${pbdRealTableRef} className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="pbd-table-head bg-gray-50 border-b border-gray-200 text-[11px] font-black uppercase tracking-wider text-gray-500">
-                        <th className="px-3 py-3 w-10 text-center">Bil</th>
+                      <tr className="pbd-table-head bg-gray-50 border-b border-gray-200 text-[10.5px] sm:text-[11px] font-black uppercase tracking-wider text-gray-500">
+                        <th className="px-1.5 sm:px-3 py-2.5 sm:py-3 w-8 sm:w-10 text-center">Bil</th>
                         <th
                           onClick=${() => handleSort('name')}
                           aria-sort=${sortConfig.key === 'name' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                           title="Klik untuk susun mengikut Nama Murid"
-                          className="px-3 py-3 min-w-[220px] cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          className="pbd-sticky-name-col px-2 sm:px-3 py-2.5 sm:py-3 w-[138px] min-w-[138px] max-w-[152px] sm:w-auto sm:min-w-[220px] sm:max-w-none cursor-pointer select-none hover:opacity-80 transition-opacity"
                         >
                           <span className="inline-flex items-center gap-1">
                             <span>Nama Murid</span>
@@ -1737,7 +1989,7 @@
                               onClick=${() => handleSort(tpKey)}
                               aria-sort=${isActiveSort ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                               title=${`Klik untuk susun mengikut TP${tp}`}
-                              className="px-2 py-3 text-center w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                              className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center w-14 sm:w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
                             >
                               <span className="inline-flex items-center justify-center gap-0.5">
                                 <span className=${`inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-tp-badge-${tp}`}>TP${tp}</span>
@@ -1752,7 +2004,7 @@
                           onClick=${() => handleSort('td')}
                           aria-sort=${sortConfig.key === 'td' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                           title="Klik untuk susun mengikut bilangan Tidak Ditaksir (TD)"
-                          className="px-2 py-3 text-center w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          className="px-1.5 sm:px-2 py-2.5 sm:py-3 text-center w-14 sm:w-16 cursor-pointer select-none hover:opacity-80 transition-opacity"
                         >
                           <span className="inline-flex items-center justify-center gap-0.5">
                             <span className="inline-block px-1.5 py-0.5 rounded border text-[10px] font-black pbd-td-badge">TD</span>
@@ -1765,7 +2017,7 @@
                           onClick=${() => handleSort('total')}
                           aria-sort=${sortConfig.key === 'total' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                           title="Klik untuk susun mengikut Jumlah TP"
-                          className="px-2.5 py-3 text-center w-24 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center w-20 sm:w-24 cursor-pointer select-none hover:opacity-80 transition-opacity"
                         >
                           <span className="inline-flex items-center justify-center gap-1">
                             <span>Jumlah TP</span>
@@ -1778,7 +2030,7 @@
                           onClick=${() => handleSort('dominantTp')}
                           aria-sort=${sortConfig.key === 'dominantTp' ? (sortConfig.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                           title="Klik untuk susun mengikut TP Dominan"
-                          className="px-2.5 py-3 text-center w-28 cursor-pointer select-none hover:opacity-80 transition-opacity"
+                          className="px-2 sm:px-2.5 py-2.5 sm:py-3 text-center w-24 sm:w-28 cursor-pointer select-none hover:opacity-80 transition-opacity"
                         >
                           <span className="inline-flex items-center justify-center gap-1">
                             <span>TP Dominan</span>
@@ -1787,21 +2039,36 @@
                             </span>
                           </span>
                         </th>
-                        <th className="px-3 py-3 text-right w-32">Perincian</th>
+                        <th className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-right w-28 sm:w-32">Perincian</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       ${filteredRows.map((st, idx) => {
             const isOpen = Boolean(expandedMap[st.key]);
+            const rawName = String(st.name || '').replace(/\s+/g, ' ').trim();
+            const lastSpaceIdx = rawName.lastIndexOf(' ');
+            const tailToken = lastSpaceIdx > 0 ? rawName.substring(lastSpaceIdx + 1).trim() : '';
+            const tailDigits = tailToken.replace(/[^0-9]/g, '');
+            const tailCompact = tailToken.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+            const hasMykad = Boolean(tailToken && (tailDigits.length === 12 || (tailCompact.length >= 6 && /\d{4,}/.test(tailCompact))));
+            const displayName = hasMykad ? (rawName.substring(0, lastSpaceIdx).replace(/[\s,–—-]+$/, '').trim() || rawName) : rawName;
+            const displayMykad = hasMykad ? tailToken : '';
             return html`
                           <tr key=${st.key} className="pbd-table-row transition-colors">
-                            <td className="px-3 py-2.5 text-center font-bold text-gray-500">${idx + 1}</td>
-                            <td className="px-3 py-2.5 font-bold">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span>${st.name}</span>
-                                ${st.isHistorical && html`
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border pbd-class-badge opacity-75">
-                                    Rekod Lepas
+                            <td className="px-1.5 sm:px-3 py-2 sm:py-2.5 text-center font-bold text-gray-500 text-[11px] sm:text-xs tabular-nums">${idx + 1}</td>
+                            <td className="pbd-sticky-name-col px-2 sm:px-3 py-2 sm:py-2.5 w-[138px] min-w-[138px] max-w-[152px] sm:w-auto sm:min-w-[220px] sm:max-w-none">
+                              <div className="flex flex-col leading-tight">
+                                <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap text-[11px] sm:text-xs font-bold">
+                                  <span className="break-words">${displayName}</span>
+                                  ${st.isHistorical && html`
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border pbd-class-badge opacity-75">
+                                      Rekod Lepas
+                                    </span>
+                                  `}
+                                </div>
+                                ${displayMykad && html`
+                                  <span className="text-[10px] sm:text-[10.5px] font-medium text-gray-500 tabular-nums tracking-tight mt-0.5">
+                                    ${displayMykad}
                                   </span>
                                 `}
                               </div>
@@ -2230,12 +2497,34 @@
         const isArchived =
           String(activeMeta.status_sesi || 'aktif').trim().toLowerCase() === 'arkib';
 
-        const loadBootstrap = (targetSesi) => {
+        const loadBootstrap = (targetSesi, opts = {}) => {
           const reqSeq = ++bootstrapReqSeqRef.current;
+          const isForceRefresh = Boolean(opts && opts.forceRefresh);
+          const isFromSwitch = Boolean(opts && opts.fromSwitch);
           dispatch({ type: 'SET_LOADING', payload: true });
+          if (window.showImmediateLoading) {
+            if (isFromSwitch) {
+              window.updateLoadingStage?.(`Menukar Sesi ke ${targetSesi || activeSesi}...`, 'Memuatkan rekod PBD dan senarai murid sesi pilihan...');
+            } else {
+              window.showImmediateLoading({
+                title: isForceRefresh
+                  ? 'Menyegar Rekod PBD...'
+                  : '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Pentaksiran...</span>',
+                html: isForceRefresh
+                  ? 'Mengambil semula data pentaksiran terkini daripada pelayan...'
+                  : 'Mengesahkan akaun dan memuatkan rekod PBD...',
+                delayMs: isForceRefresh ? 0 : 400,
+                timeoutMs: 35000,
+                onTimeout: () => {
+                  dispatch({ type: 'SET_LOADING', payload: false });
+                },
+              });
+            }
+          }
           google.script.run
             .withSuccessHandler((res) => {
               if (reqSeq !== bootstrapReqSeqRef.current) return;
+              window.closeLoadingDialog?.();
               if (res?.success) {
                 if (PBD_UTILS.setCachedClassStudents && res.classStudentsMap) {
                   const targetCacheSesi = res.sesi || targetSesi || activeSesi;
@@ -2250,14 +2539,15 @@
               } else {
                 dispatch({ type: 'SET_LOADING', payload: false });
                 if (res?.message) {
-                  Swal.fire('Perhatian', res.message, 'warning');
+                  fireOverlaySafeSwal({ title: 'Perhatian', text: res.message, icon: 'warning' });
                 }
               }
             })
             .withFailureHandler((err) => {
               if (reqSeq !== bootstrapReqSeqRef.current) return;
+              window.closeLoadingDialog?.();
               dispatch({ type: 'SET_LOADING', payload: false });
-              Swal.fire('Ralat Pelayan', err?.message || 'Gagal memuatkan data Pentaksiran.', 'error');
+              fireOverlaySafeSwal({ title: 'Ralat Pelayan', text: err?.message || 'Gagal memuatkan data Pentaksiran.', icon: 'error' });
             })
             .apiGetPbdBootstrap(targetSesi || activeSesi);
         };
@@ -2314,11 +2604,21 @@
           if (!targetSesi || targetSesi === activeSesi) return;
 
           dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+          window.showImmediateLoading?.({
+            title: `Menukar Sesi ke ${targetSesi}...`,
+            html: 'Mengesahkan akses sesi dan menyediakan data PBD...',
+            delayMs: 400,
+            timeoutMs: 45000,
+            onTimeout: () => {
+              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            },
+          });
           google.script.run
             .withSuccessHandler((res) => {
               if (!res || !res.success) {
+                window.closeLoadingDialog?.();
                 dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: res && res.code === 'NO_PERSONAL_SHEET' ? 'info' : 'warning',
                   title: res && res.code === 'NO_PERSONAL_SHEET' ? 'Tiada Sheet Peribadi' : 'Pertukaran Sesi Gagal',
                   text: (res && res.message) || 'Tidak dapat bertukar ke sesi tersebut.',
@@ -2332,11 +2632,12 @@
               if (SESSION_UTILS.updateUrlSesi) {
                 SESSION_UTILS.updateUrlSesi('pentaksiran', res.sesi);
               }
-              loadBootstrap(res.sesi);
+              loadBootstrap(res.sesi, { fromSwitch: true });
             })
             .withFailureHandler((err) => {
+              window.closeLoadingDialog?.();
               dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
-              Swal.fire('Ralat Sesi', (err && err.message) || 'Gagal menukar sesi.', 'error');
+              fireOverlaySafeSwal({ title: 'Ralat Sesi', text: (err && err.message) || 'Gagal menukar sesi.', icon: 'error' });
             })
             .apiSwitchSession(targetSesi, 'pentaksiran');
         };
@@ -2686,11 +2987,11 @@
                 setShowCreateModal(false);
                 handleOpenEditRecord(res.record);
               } else {
-                Swal.fire('Rekod Tidak Ditemui', (res && res.message) || 'Rekod PBD berkaitan tidak ditemui dalam senarai anda.', 'warning');
+                fireOverlaySafeSwal({ title: 'Rekod Tidak Ditemui', text: (res && res.message) || 'Rekod PBD berkaitan tidak ditemui dalam senarai anda.', icon: 'warning' });
               }
             })
             .withFailureHandler((err) => {
-              Swal.fire('Ralat Pelayan', (err && err.message) || 'Gagal membuka rekod PBD sedia ada.', 'error');
+              fireOverlaySafeSwal({ title: 'Ralat Pelayan', text: (err && err.message) || 'Gagal membuka rekod PBD sedia ada.', icon: 'error' });
             })
             .apiGetPbdById(d.linkedPbdId, activeSesi);
         };
@@ -2719,7 +3020,7 @@
 
         const handleProceedCreateToTpModal = () => {
           if (rphCheck.loading) {
-            Swal.fire('Menyemak Entri RPH', 'Sila tunggu sebentar sementara sistem menyemak pautan entri RPH bagi tarikh dan kelas ini.', 'info');
+            fireOverlaySafeSwal({ title: 'Menyemak Entri RPH', text: 'Sila tunggu sebentar sementara sistem menyemak pautan entri RPH bagi tarikh dan kelas ini.', icon: 'info' });
             return;
           }
           const tarikh = String(createForm.tarikh || '').trim();
@@ -2727,12 +3028,12 @@
           const kelas = String(createForm.kelas || '').trim();
 
           if (!tarikh || !mp || !kelas) {
-            Swal.fire('Medan Tidak Lengkap', 'Sila pilih Tarikh, Mata Pelajaran dan Kelas daripada jadual mengajar anda.', 'warning');
+            fireOverlaySafeSwal({ title: 'Medan Tidak Lengkap', text: 'Sila pilih Tarikh, Mata Pelajaran dan Kelas daripada jadual mengajar anda.', icon: 'warning' });
             return;
           }
           if ((sessionDateRange.min && tarikh < sessionDateRange.min) || (sessionDateRange.max && tarikh > sessionDateRange.max)) {
             const rangeText = `${formatDisplayDate(sessionDateRange.min)} hingga ${formatDisplayDate(sessionDateRange.max)}`;
-            Swal.fire('Tarikh Di Luar Sesi', `Sila pilih tarikh dalam julat sesi persekolahan ${activeSesi} (${rangeText}).`, 'warning');
+            fireOverlaySafeSwal({ title: 'Tarikh Di Luar Sesi', text: `Sila pilih tarikh dalam julat sesi persekolahan ${activeSesi} (${rangeText}).`, icon: 'warning' });
             return;
           }
 
@@ -2752,11 +3053,7 @@
           const spText = tpLines.join('\n');
 
           if (!spText) {
-            Swal.fire(
-              'Tiada Standard Prestasi Diisi',
-              'Sila isi sekurang-kurangnya satu ruangan Standard Prestasi (TP 1 hingga TP 6).',
-              'warning',
-            );
+            fireOverlaySafeSwal({ title: 'Tiada Standard Prestasi Diisi', text: 'Sila isi sekurang-kurangnya satu ruangan Standard Prestasi (TP 1 hingga TP 6).', icon: 'warning' });
             return;
           }
 
@@ -2765,11 +3062,7 @@
             : { items: [], hasValidTp: false };
 
           if (!parsed.hasValidTp) {
-            Swal.fire(
-              'Tiada TP Dikesan',
-              'Sila semak semula teks Standard Prestasi bagi TP 1 hingga TP 6.',
-              'warning',
-            );
+            fireOverlaySafeSwal({ title: 'Tiada TP Dikesan', text: 'Sila semak semula teks Standard Prestasi bagi TP 1 hingga TP 6.', icon: 'warning' });
             return;
           }
 
@@ -2822,7 +3115,7 @@
 
         const handleDeleteRecord = (rec) => {
           if (isArchived || !rec || !rec.id) return;
-          Swal.fire({
+          fireOverlaySafeSwal({
             icon: 'warning',
             title: 'Padam Rekod PBD?',
             text: `Rekod PBD ${rec.mata_pelajaran} (${rec.kelas}) bertarikh ${formatDisplayDate(rec.tarikh)} akan dipadam daripada Sheet Persendirian dan dijadualkan pemadaman di Sheet Sesi.`,
@@ -2832,14 +3125,21 @@
             confirmButtonColor: '#dc2626',
           }).then((res) => {
             if (!res.isConfirmed) return;
+            window.showImmediateLoading?.({
+              title: 'Memadam Rekod PBD...',
+              html: 'Menyingkirkan rekod daripada Sheet Peribadi dan Sheet Sesi...',
+              delayMs: 0,
+              timeoutMs: 35000,
+            });
             google.script.run
               .withSuccessHandler((apiRes) => {
+                window.closeLoadingDialog?.();
                 if (apiRes && apiRes.success) {
                   dispatch({
                     type: 'DELETE_RECORD',
                     payload: { id: rec.id, pendingSyncIds: apiRes.pendingSyncIds },
                   });
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'success',
                     title: 'Dipadam',
                     text: apiRes.message || 'Rekod PBD telah dipadam.',
@@ -2849,11 +3149,12 @@
                     timer: 2500,
                   });
                 } else {
-                  Swal.fire('Gagal', (apiRes && apiRes.message) || 'Tidak dapat memadam rekod.', 'error');
+                  fireOverlaySafeSwal({ title: 'Gagal', text: (apiRes && apiRes.message) || 'Tidak dapat memadam rekod.', icon: 'error' });
                 }
               })
               .withFailureHandler((err) => {
-                Swal.fire('Ralat', (err && err.message) || 'Ralat sambungan pelayan.', 'error');
+                window.closeLoadingDialog?.();
+                fireOverlaySafeSwal({ title: 'Ralat', text: (err && err.message) || 'Ralat sambungan pelayan.', icon: 'error' });
               })
               .apiDeletePbdRecord(rec.id, '{}', activeSesi);
           });
@@ -2895,7 +3196,7 @@
           } else if (syncScope === 'week') {
             const wk = weeks.find((w) => w.value === syncWeekVal);
             if (!wk || (!wk.startDate && !wk.endDate)) {
-              Swal.fire('Minggu Tidak Sah', 'Sila pilih minggu persekolahan yang sah sebelum menyegerakkan.', 'warning');
+              fireOverlaySafeSwal({ title: 'Minggu Tidak Sah', text: 'Sila pilih minggu persekolahan yang sah sebelum menyegerakkan.', icon: 'warning' });
               return;
             }
             payload.weekValue = syncWeekVal;
@@ -2913,7 +3214,7 @@
               setShowSyncModal(false);
               if (res && res.success) {
                 dispatch({ type: 'SET_PENDING_SYNC_IDS', payload: res.pendingSyncIds || [] });
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'success',
                   title: 'Segerak Dijadualkan',
                   text: res.message || `${res.count || 0} rekod PBD dijadualkan untuk disegerakkan.`,
@@ -2921,13 +3222,13 @@
                 });
               } else {
                 dispatch({ type: 'SET_PENDING_SYNC_IDS', payload: pendingSyncIds });
-                Swal.fire('Gagal Segerak', (res && res.message) || 'Tidak dapat menjadualkan segerak PBD.', 'error');
+                fireOverlaySafeSwal({ title: 'Gagal Segerak', text: (res && res.message) || 'Tidak dapat menjadualkan segerak PBD.', icon: 'error' });
               }
             })
             .withFailureHandler((err) => {
               setShowSyncModal(false);
               dispatch({ type: 'SET_PENDING_SYNC_IDS', payload: pendingSyncIds });
-              Swal.fire('Ralat Pelayan', (err && err.message) || 'Ralat semasa menjadualkan segerak PBD.', 'error');
+              fireOverlaySafeSwal({ title: 'Ralat Pelayan', text: (err && err.message) || 'Ralat semasa menjadualkan segerak PBD.', icon: 'error' });
             })
             .apiSyncPbdBulk(JSON.stringify(payload), activeSesi);
         };
@@ -3065,55 +3366,82 @@
 
               <!-- Kontena Utama -->
               <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
-                <!-- Navigasi 3 Tab -->
-                <div className="pbd-tabs-bar flex items-center justify-between flex-wrap gap-3 border-b border-gray-200 pb-3">
-                  <div className="inline-flex flex-wrap p-1 rounded-xl bg-gray-100 border border-gray-200 gap-1 pbd-tabs-pill-group">
+                <!-- Navigasi 3 Tab (Padat dengan Ikon SVG pada Mudah Alih) -->
+                <div className="pbd-tabs-bar flex items-center justify-between flex-wrap gap-2 sm:gap-3 border-b border-gray-200 pb-2.5 sm:pb-3">
+                  <div className="inline-flex items-center p-1 rounded-xl bg-gray-100 border border-gray-200 gap-1 pbd-tabs-pill-group">
                     <button
                       type="button"
+                      title="Rekod PBD"
                       onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'pbd' })}
-                      className=${`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'pbd'
+                      className=${`inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'pbd'
             ? 'pbd-btn-primary shadow-sm'
             : 'pbd-tab-inactive'
           }`}
                     >
-                      Rekod PBD
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                        <rect x="9" y="3" width="6" height="4" rx="1" />
+                        <path d="M9 12h6" />
+                        <path d="M9 16h4" />
+                      </svg>
+                      <span className="sm:hidden">Rekod</span>
+                      <span className="hidden sm:inline">Rekod PBD</span>
                     </button>
                     <button
                       type="button"
+                      title="Analisis PBD"
                       onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'analisis' })}
-                      className=${`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'analisis'
+                      className=${`inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'analisis'
             ? 'pbd-btn-primary shadow-sm'
             : 'pbd-tab-inactive'
           }`}
                     >
-                      Analisis PBD
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 3v18h18" />
+                        <path d="M18 17V9" />
+                        <path d="M13 17V5" />
+                        <path d="M8 17v-3" />
+                      </svg>
+                      <span className="sm:hidden">Analisis</span>
+                      <span className="hidden sm:inline">Analisis PBD</span>
                     </button>
                     <button
                       type="button"
+                      title="Pengurusan Murid & Kelas"
                       onClick=${() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'kelas_murid' })}
-                      className=${`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'kelas_murid'
+                      className=${`inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${activeTab === 'kelas_murid'
             ? 'pbd-btn-primary shadow-sm'
             : 'pbd-tab-inactive'
           }`}
                     >
-                      Pengurusan Murid & Kelas
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                      <span className="sm:hidden">Murid</span>
+                      <span className="hidden sm:inline">Pengurusan Murid & Kelas</span>
                     </button>
                   </div>
 
                   ${activeTab === 'pbd' &&
           html`
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                       <button
                         type="button"
                         disabled=${isArchived || syncing}
                         onClick=${handleOpenSyncDialog}
-                        className="pbd-btn-sync relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        title="Hantar PBD ke Sistem"
+                        aria-label="Hantar PBD ke Sistem"
+                        className="pbd-btn-sync relative inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <${IconSync} size=${15} />
-                        <span>Hantar PBD ke Sistem</span>
+                        <span className="sm:hidden">Segerak</span>
+                        <span className="hidden sm:inline">Hantar PBD ke Sistem</span>
                         ${kpiSummary.pendingCount > 0 &&
             html`
-                          <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white">
+                          <span className="ml-0.5 sm:ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white tabular-nums">
                             ${kpiSummary.pendingCount}
                           </span>
                         `}
@@ -3123,10 +3451,13 @@
                         type="button"
                         disabled=${isArchived}
                         onClick=${handleOpenCreateModal}
-                        className="pbd-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        title="Tambah Rekod PBD"
+                        aria-label="Tambah Rekod PBD"
+                        className="pbd-btn-primary inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-black shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <${IconPlus} size=${15} />
-                        <span>Tambah Rekod PBD</span>
+                        <span className="sm:hidden">Tambah</span>
+                        <span className="hidden sm:inline">Tambah Rekod PBD</span>
                       </button>
                     </div>
                   `}
@@ -3159,7 +3490,7 @@
                     schoolName=${(userData && userData.nama_sekolah) || NAMA_SEKOLAH_INIT || ''}
                     teacherName=${(userData && userData.nama_guru) || ''}
                     teacherEmail=${(userData && (userData.email || userData.emel_guru)) || ''}
-                    onRefresh=${() => loadBootstrap(activeSesi)}
+                    onRefresh=${() => loadBootstrap(activeSesi, { forceRefresh: true })}
                     loading=${loading}
                   />
                 `}
@@ -3355,7 +3686,7 @@
                                           </td>
                                           <td className="px-4 py-3 align-top">
                                             <div className="mb-1.5">
-                                              <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
+                                              <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border text-center`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
                                                 ${eligibleTotal > 0 ? `${assessedCount}/${eligibleTotal} murid` : `${assessedCount} murid`}
                                               </span>
                                             </div>
@@ -3453,7 +3784,7 @@
                     : rec.id_rph
                       ? html`<span className="pbd-link-badge-linked px-1.5 py-0.5 rounded-md text-[9.5px] font-bold border">Pautan RPH</span>`
                       : null}
-                                        <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} px-2 py-0.5 rounded-full text-[10px] font-extrabold border`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
+                                        <span className=${`pbd-progress-badge ${isComplete ? '' : 'is-incomplete'} px-2 py-0.5 rounded-full text-[10px] font-extrabold border text-center`} title=${ttLowerSet.size > 0 ? `${eligibleTotal} murid terlibat (${ttLowerSet.size} tidak terlibat dikecualikan)` : undefined}>
                                           ${eligibleTotal > 0 ? `${assessedCount}/${eligibleTotal} murid` : `${assessedCount} murid`}
                                         </span>
                                       </div>
@@ -3759,7 +4090,7 @@
                       </div>
                     </div>
 
-                    <div className="pbd-modal-footer px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2.5 shrink-0">
+                    <div className="pbd-modal-footer px-3 sm:px-5 py-2.5 sm:py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
                       <div
                         className="pbd-dir-switch inline-flex items-center gap-0.5 p-0.5 rounded-xl border border-slate-300 bg-slate-100 shrink-0"
                         role="group"
@@ -3784,11 +4115,11 @@
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                         <button
                           type="button"
                           onClick=${() => setShowCreateModal(false)}
-                          className="pbd-btn-secondary px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 hover:border-slate-400 text-slate-700 cursor-pointer"
+                          className="pbd-btn-secondary px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 hover:border-slate-400 text-slate-700 cursor-pointer shrink-0"
                         >
                           Batal
                         </button>
@@ -3796,9 +4127,10 @@
                           type="button"
                           onClick=${handleProceedCreateToTpModal}
                           disabled=${teacherSubjects.length === 0 || rphCheck.loading}
-                          className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          className="pbd-btn-primary px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                         >
-                          ${rphCheck.loading ? 'Menyemak RPH...' : 'Teruskan ke Penetapan TP →'}
+                          <span className="sm:hidden">${rphCheck.loading ? 'Semak...' : 'Teruskan →'}</span>
+                          <span className="hidden sm:inline">${rphCheck.loading ? 'Menyemak RPH...' : 'Teruskan ke Penetapan TP →'}</span>
                         </button>
                       </div>
                     </div>
@@ -3851,13 +4183,22 @@
                     </div>
 
                     <div className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto custom-scrollbar flex-1 min-h-0">
-                      <!-- Aliran Segerak Ringkas -->
-                      <div className="pbd-sync-flow-bar rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2.5 flex items-center justify-between gap-2 text-[10.5px] font-bold">
-                        <span className="pbd-sync-step">Rekod Peribadi</span>
-                        <span className="opacity-55">→</span>
-                        <span className="pbd-sync-step">Giliran Segerak (5 min)</span>
-                        <span className="opacity-55">→</span>
-                        <span className="pbd-sync-step">Rekod Sesi ${activeSesi}</span>
+                      <!-- Aliran Segerak Ringkas (Responsif Mudah Alih) -->
+                      <div className="pbd-sync-flow-bar rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 sm:px-3 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-between gap-1 sm:gap-2 text-[10px] sm:text-[10.5px] font-bold text-center">
+                        <span className="pbd-sync-step whitespace-nowrap">
+                          <span className="sm:hidden">Peribadi</span>
+                          <span className="hidden sm:inline">Rekod Peribadi</span>
+                        </span>
+                        <span className="opacity-55 shrink-0">→</span>
+                        <span className="pbd-sync-step whitespace-nowrap">
+                          <span className="sm:hidden">Giliran (5m)</span>
+                          <span className="hidden sm:inline">Giliran Segerak (5 min)</span>
+                        </span>
+                        <span className="opacity-55 shrink-0">→</span>
+                        <span className="pbd-sync-step whitespace-nowrap">
+                          <span className="sm:hidden">Sesi ${activeSesi}</span>
+                          <span className="hidden sm:inline">Rekod Sesi ${activeSesi}</span>
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
@@ -3966,16 +4307,17 @@
                       </div>
                     </div>
 
-                    <div className="pbd-modal-footer px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
-                      <span className="text-[11px] opacity-75 font-semibold truncate">
-                        Skop dipilih: <strong className="tabular-nums">${syncScopeCounts[syncScope] || 0} rekod</strong>
+                    <div className="pbd-modal-footer px-3 sm:px-5 py-2.5 sm:py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+                      <span className="text-[11px] opacity-80 font-semibold truncate min-w-0">
+                        <span className="hidden sm:inline">Skop dipilih: </span>
+                        <strong className="tabular-nums">${syncScopeCounts[syncScope] || 0} rekod</strong>
                       </span>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <button
                           type="button"
                           disabled=${syncing}
                           onClick=${() => setShowSyncModal(false)}
-                          className="pbd-btn-secondary px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 hover:border-slate-400 cursor-pointer disabled:opacity-40"
+                          className="pbd-btn-secondary px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold border border-slate-300 bg-white hover:bg-slate-100 hover:border-slate-400 cursor-pointer disabled:opacity-40"
                         >
                           Batal
                         </button>
@@ -3983,9 +4325,10 @@
                           type="button"
                           disabled=${syncing || (syncScopeCounts[syncScope] || 0) === 0}
                           onClick=${handleExecuteSync}
-                          className="pbd-btn-primary px-4 py-2 rounded-xl text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          className="pbd-btn-primary px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                         >
-                          ${syncing ? 'Menyegerakkan...' : 'Mulakan Segerak'}
+                          <span className="sm:hidden">${syncing ? 'Segerak...' : 'Segerak'}</span>
+                          <span className="hidden sm:inline">${syncing ? 'Menyegerakkan...' : 'Mulakan Segerak'}</span>
                         </button>
                       </div>
                     </div>

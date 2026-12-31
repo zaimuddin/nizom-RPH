@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * DIAGNOSTIC SCRIPT - Implementasi Medan `aktif`
  *
@@ -16,15 +19,15 @@
  * Confirms column L (aktif field) exists and has data
  */
 function diagnose_CheckSenaraiGuruStructure() {
-  Logger.log('=== DIAGNOSTIC 1: Check SenaraiGuru Structure ===');
+  Logger.log('=== DIAGNOSTIK 1: Semak Struktur SenaraiGuru ===');
 
   try {
     const ss = getSystemSpreadsheet_();
     const sheet = ss.getSheetByName('SenaraiGuru');
 
     if (!sheet) {
-      Logger.log('❌ ERROR: Sheet SenaraiGuru tidak dijumpai');
-      return { success: false, error: 'Sheet not found' };
+      Logger.log('❌ RALAT: Sheet SenaraiGuru tidak dijumpai');
+      return { success: false, error: 'Sheet tidak dijumpai' };
     }
 
     const data = sheet.getDataRange().getValues();
@@ -32,14 +35,14 @@ function diagnose_CheckSenaraiGuruStructure() {
     const totalRows = Math.max(0, data.length - 1);
 
     Logger.log('✓ Sheet SenaraiGuru ditemui (12 lajur A-L)');
-    Logger.log(`  - Total rows: ${data.length}`);
-    Logger.log(`  - Total columns: ${headers.length}`);
-    Logger.log(`  - Header Lajur F (id_foto): ${headers[5] || ''} | Lajur J (ia_pelawat): ${headers[9] || ''}`);
+    Logger.log(`  - Jumlah baris: ${data.length}`);
+    Logger.log(`  - Jumlah lajur: ${headers.length}`);
+    Logger.log(`  - Pengepala Lajur F (id_foto): ${headers[5] || ''} | Lajur J (ia_pelawat): ${headers[9] || ''}`);
     Logger.log('');
 
     // Check column L (index 11)
-    Logger.log('Column L (Index 11) - Medan AKTIF:');
-    Logger.log(`  - Header: ${headers[11] || ''}`);
+    Logger.log('Lajur L (Indeks 11) - Medan AKTIF:');
+    Logger.log(`  - Pengepala: ${headers[11] || ''}`);
 
     // Sample first few rows
     let activeCount = 0;
@@ -59,11 +62,11 @@ function diagnose_CheckSenaraiGuruStructure() {
 
       samples.push({ email, name, aktif, isActive });
 
-      Logger.log(`  Row ${i + 1}: ${email} | ${name} | aktif="${aktif}" | isActive=${isActive}`);
+      Logger.log(`  Baris ${i + 1}: ${email} | ${name} | aktif="${aktif}" | aktifBoolean=${isActive}`);
     }
 
     Logger.log('');
-    Logger.log(`Statistik dari ${Math.min(totalRows, 5)} sampel:`);
+    Logger.log(`Statistik daripada ${Math.min(totalRows, 5)} sampel:`);
     Logger.log(`  - Aktif (ya): ${activeCount}`);
     Logger.log(`  - Tidak aktif (kosong): ${inactiveCount}`);
 
@@ -83,10 +86,10 @@ function diagnose_CheckSenaraiGuruStructure() {
       : '0.0%';
 
     Logger.log('');
-    Logger.log('TOTAL SEMUA GURU:');
+    Logger.log('JUMLAH SEMUA GURU:');
     Logger.log(`  - Aktif (ya): ${activeCount}`);
     Logger.log(`  - Tidak aktif (kosong): ${inactiveCount}`);
-    Logger.log(`  - TOTAL: ${totalRows}`);
+    Logger.log(`  - JUMLAH: ${totalRows}`);
 
     return {
       success: true,
@@ -96,7 +99,7 @@ function diagnose_CheckSenaraiGuruStructure() {
       activePercentage,
     };
   } catch (error) {
-    Logger.log(`❌ ERROR: ${error.toString()}`);
+    Logger.log(`❌ RALAT: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -107,18 +110,18 @@ function diagnose_CheckSenaraiGuruStructure() {
  */
 function diagnose_CheckCacheAktifField() {
   Logger.log('');
-  Logger.log('=== DIAGNOSTIC 2: Check Cache Aktif Field ===');
+  Logger.log('=== DIAGNOSTIK 2: Semak Cache Medan Aktif ===');
 
   try {
     const ss = getSystemSpreadsheet_();
     const sheet = ss.getSheetByName('SenaraiGuru');
     if (!sheet) {
-      Logger.log('❌ ERROR: Sheet SenaraiGuru tidak dijumpai');
-      return { success: false, error: 'Sheet not found' };
+      Logger.log('❌ RALAT: Sheet SenaraiGuru tidak dijumpai');
+      return { success: false, error: 'Sheet tidak dijumpai' };
     }
     const data = sheet.getDataRange().getValues();
 
-    Logger.log('Testing aktif field caching for 3 sample teachers...');
+    Logger.log('Menguji cache medan aktif untuk 3 sampel guru...');
     Logger.log('');
 
     const limit = Math.min(data.length, 4);
@@ -135,19 +138,19 @@ function diagnose_CheckCacheAktifField() {
         aktif: String(rawAktif || '').toLowerCase() === 'ya',
       };
 
-      Logger.log(`Sample ${i}:`);
-      Logger.log(`  Email: ${email}`);
-      Logger.log(`  Name: ${name}`);
-      Logger.log(`  Raw aktif value: "${rawAktif}"`);
-      Logger.log(`  Parsed as boolean: ${userInfo.aktif}`);
+      Logger.log(`Sampel ${i}:`);
+      Logger.log(`  Emel: ${email}`);
+      Logger.log(`  Nama: ${name}`);
+      Logger.log(`  Nilai asal aktif: "${rawAktif}"`);
+      Logger.log(`  Ditafsir sebagai boolean: ${userInfo.aktif}`);
       Logger.log(`  → ${userInfo.aktif ? '✓ AKTIF' : '✗ TIDAK AKTIF'}`);
       Logger.log('');
     }
 
-    Logger.log('✓ Cache field caching logic bekerja dengan betul');
-    return { success: true, message: 'Cache logic validated' };
+    Logger.log('✓ Logik cache medan aktif berfungsi dengan betul');
+    return { success: true, message: 'Logik cache disahkan' };
   } catch (error) {
-    Logger.log(`❌ ERROR: ${error.toString()}`);
+    Logger.log(`❌ RALAT: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -158,7 +161,7 @@ function diagnose_CheckCacheAktifField() {
  */
 function diagnose_SimulatePantauFiltering(sesi) {
   Logger.log('');
-  Logger.log('=== DIAGNOSTIC 3: Simulate Pantau Filtering ===');
+  Logger.log('=== DIAGNOSTIK 3: Simulasi Penapisan Pantau ===');
 
   try {
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
@@ -168,17 +171,17 @@ function diagnose_SimulatePantauFiltering(sesi) {
     const sheet = ss.getSheetByName('SenaraiGuru');
     const rawGuru = sheet ? sheet.getDataRange().getValues().slice(1) : [];
 
-    Logger.log(`Raw guru data rows: ${rawGuru.length}`);
+    Logger.log(`Bilangan baris data guru asal: ${rawGuru.length}`);
     Logger.log('');
 
     Logger.log(`✓ Selepas filtering: ${filteredTeachers.length} guru akan dipaparkan`);
     Logger.log('');
 
     if (filteredTeachers.length === 0) {
-      Logger.log('⚠️  WARNING: Tiada guru aktif! nRPH_Pantau akan kosong.');
+      Logger.log('⚠️  AMARAN: Tiada guru aktif! nRPH_Pantau akan kosong.');
       Logger.log('Pastikan ada guru dengan aktif="ya" di sheet.');
     } else {
-      Logger.log('Teachers yang akan dipaparkan dalam Pantau:');
+      Logger.log('Guru yang akan dipaparkan dalam Pantau:');
       const limit = Math.min(filteredTeachers.length, 10);
       for (let i = 0; i < limit; i++) {
         const t = filteredTeachers[i];
@@ -194,9 +197,9 @@ function diagnose_SimulatePantauFiltering(sesi) {
       : '0.0%';
 
     Logger.log('');
-    Logger.log('Summary:');
-    Logger.log(`  - Total akan difilter keluar: ${rawGuru.length - filteredTeachers.length}`);
-    Logger.log(`  - Total akan dipaparkan: ${filteredTeachers.length}`);
+    Logger.log('Ringkasan:');
+    Logger.log(`  - Jumlah akan ditapis keluar: ${rawGuru.length - filteredTeachers.length}`);
+    Logger.log(`  - Jumlah akan dipaparkan: ${filteredTeachers.length}`);
 
     return {
       success: true,
@@ -206,7 +209,7 @@ function diagnose_SimulatePantauFiltering(sesi) {
       teachers: filteredTeachers,
     };
   } catch (error) {
-    Logger.log(`❌ ERROR: ${error.toString()}`);
+    Logger.log(`❌ RALAT: ${error.toString()}`);
     return { success: false, error: error.toString() };
   }
 }
@@ -217,7 +220,7 @@ function diagnose_SimulatePantauFiltering(sesi) {
  */
 function diagnose_RunAllDiagnostics() {
   Logger.log('╔════════════════════════════════════════════╗');
-  Logger.log('║  DIAGNOSTIC: Medan Aktif Implementation   ║');
+  Logger.log('║  DIAGNOSTIK: Pelaksanaan Medan Aktif      ║');
   Logger.log(`║  Tarikh: ${new Date().toLocaleString()}       ║`);
   Logger.log('╚════════════════════════════════════════════╝');
   Logger.log('');
@@ -231,36 +234,36 @@ function diagnose_RunAllDiagnostics() {
   // Summary
   Logger.log('');
   Logger.log('╔════════════════════════════════════════════╗');
-  Logger.log('║           RINGKASAN DIAGNOSTIC            ║');
+  Logger.log('║           RINGKASAN DIAGNOSTIK            ║');
   Logger.log('╚════════════════════════════════════════════╝');
   Logger.log('');
 
   if (results.check1.success && results.check2.success && results.check3.success) {
-    Logger.log('✓ SEMUA TEST LULUS');
+    Logger.log('✓ SEMUA UJIAN LULUS');
     Logger.log('');
-    Logger.log('Status Implementasi:');
-    Logger.log('  - Sheet structure: ✓ OK');
-    Logger.log('  - Cache logic: ✓ OK');
-    Logger.log('  - Filtering logic: ✓ OK');
+    Logger.log('Status Pelaksanaan:');
+    Logger.log('  - Struktur Sheet: ✓ OK');
+    Logger.log('  - Logik cache: ✓ OK');
+    Logger.log('  - Logik penapisan: ✓ OK');
     Logger.log('');
-    Logger.log('Data Summary:');
-    Logger.log(`  - Total guru: ${results.check1.totalRows}`);
+    Logger.log('Ringkasan Data:');
+    Logger.log(`  - Jumlah guru: ${results.check1.totalRows}`);
     Logger.log(`  - Guru aktif: ${results.check1.activeTeachers}`);
     Logger.log(`  - Guru tidak aktif: ${results.check1.inactiveTeachers}`);
     Logger.log(`  - Akan dipaparkan dalam Pantau: ${results.check3.totalFiltered}`);
     Logger.log('');
-    Logger.log('READY FOR DEPLOYMENT ✓');
+    Logger.log('SEDIA UNTUK PENYEBARAN ✓');
   } else {
     Logger.log('❌ ADA MASALAH YANG PERLU DIPERBAIKI');
     Logger.log('');
-    Logger.log('Issues:');
-    if (!results.check1.success) Logger.log(`  - Sheet structure error: ${results.check1.error}`);
-    if (!results.check2.success) Logger.log(`  - Cache logic error: ${results.check2.error}`);
-    if (!results.check3.success) Logger.log(`  - Filtering error: ${results.check3.error}`);
+    Logger.log('Isu:');
+    if (!results.check1.success) Logger.log(`  - Ralat struktur Sheet: ${results.check1.error}`);
+    if (!results.check2.success) Logger.log(`  - Ralat logik cache: ${results.check2.error}`);
+    if (!results.check3.success) Logger.log(`  - Ralat penapisan: ${results.check3.error}`);
   }
 
   Logger.log('');
-  Logger.log('═ END OF DIAGNOSTIC ═');
+  Logger.log('═ TAMAT DIAGNOSTIK ═');
 
   return results;
 }
@@ -271,17 +274,17 @@ function diagnose_RunAllDiagnostics() {
  */
 function diagnose_RefreshAndVerify() {
   Logger.log('╔════════════════════════════════════════════╗');
-  Logger.log('║  REFRESH CACHE + VERIFY                  ║');
+  Logger.log('║  SEGARKAN CACHE + SAHKAN                  ║');
   Logger.log('╚════════════════════════════════════════════╝');
   Logger.log('');
 
-  Logger.log('Step 1: Refresh all user caches...');
+  Logger.log('Langkah 1: Segarkan semua cache pengguna...');
   const cacheResult = refreshAllUserCaches();
-  Logger.log(`✓ Cache refresh: ${cacheResult.success ? 'OK' : 'FAILED'}`);
-  Logger.log(`  Cached ${cacheResult.successCount} users`);
+  Logger.log(`✓ Penyegaran cache: ${cacheResult.success ? 'OK' : 'GAGAL'}`);
+  Logger.log(`  ${cacheResult.successCount} pengguna telah dicache`);
 
   Logger.log('');
-  Logger.log('Step 2: Running diagnostics...');
+  Logger.log('Langkah 2: Menjalankan diagnostik...');
   const diagResult = diagnose_RunAllDiagnostics();
 
   return {

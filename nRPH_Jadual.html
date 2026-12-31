@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html>
 
@@ -1193,14 +1196,14 @@
     }
     body.theme-gelap.nizom-theme-scope .jadual-btn-cal-manage,
     :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-manage {
-      background-color: rgba(16, 185, 129, 0.18) !important;
-      color: #6ee7b7 !important;
-      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(52, 211, 153, 0.5) !important;
     }
     body.theme-gelap.nizom-theme-scope .jadual-btn-cal-manage:hover:not(:disabled),
     :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-manage:hover:not(:disabled) {
-      background-color: rgba(16, 185, 129, 0.30) !important;
-      color: #a7f3d0 !important;
+      background-color: #047857 !important;
+      color: #ffffff !important;
     }
     body.theme-gelap.nizom-theme-scope .jadual-btn-cal-sync,
     :root[data-nizom-theme='gelap'] body.nizom-theme-scope .jadual-btn-cal-sync {
@@ -1677,12 +1680,6 @@
       display: flex;
       flex-direction: column;
     }
-    .jadual-gc-modal-accent {
-      height: 3.5px;
-      width: 100%;
-      flex-shrink: 0;
-      background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 52%, #10b981 100%);
-    }
     .jadual-gc-progress-track {
       height: 7px;
       width: 100%;
@@ -2033,7 +2030,7 @@
               onChange=${handleNativeChange}
               min=${min || ''}
               max=${max || ''}
-              readOnly=${readOnly}
+              disabled=${Boolean(readOnly)}
               required=${required}
               className="nizom-date-native"
             />
@@ -2062,6 +2059,7 @@
         onScheduleDeleted,
         activeSesi = '',
         isArchived = false,
+        pendingFlushRef = null,
       }) {
         const [schedules, setSchedules] = useState([]);
         const [allRphDates, setAllRphDates] = useState([]);
@@ -2108,6 +2106,7 @@
         // Load dari local storage cache dan ambil data segar dari pelayan
         useEffect(() => {
           if (!isOpen) return;
+          let active = true;
 
           let hasCached = false;
           try {
@@ -2140,56 +2139,73 @@
           }
 
           if (!hasCached) {
+            setSelectedName('');
+            setEditedMap({});
             setIsLoading(true);
           }
 
-          google.script.run
-            .withSuccessHandler((res) => {
-              setIsLoading(false);
-              if (res && res.success && Array.isArray(res.schedules)) {
-                setSchedules(res.schedules);
-                if (Array.isArray(res.allRphDates)) {
-                  setAllRphDates(res.allRphDates);
-                }
-                try {
-                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(res.schedules));
-                  localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(res.schedules.map(s => ({
-                    scheduleName: s.scheduleName,
-                    startDate: s.startDate,
-                    endDate: s.endDate,
-                  }))));
-                } catch (e) {
-                  console.warn('Error saving to localStorage:', e);
-                }
+          const fetchSummary = () => {
+            if (!active) return;
+            google.script.run
+              .withSuccessHandler((res) => {
+                if (!active) return;
+                setIsLoading(false);
+                if (res && res.success && Array.isArray(res.schedules)) {
+                  setSchedules(res.schedules);
+                  if (Array.isArray(res.allRphDates)) {
+                    setAllRphDates(res.allRphDates);
+                  }
+                  try {
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', activeSesi), JSON.stringify(res.schedules));
+                    localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', activeSesi), JSON.stringify(res.schedules.map(s => ({
+                      scheduleName: s.scheduleName,
+                      startDate: s.startDate,
+                      endDate: s.endDate,
+                    }))));
+                  } catch (e) {
+                    console.warn('Error saving to localStorage:', e);
+                  }
 
-                if (res.schedules.length > 0) {
-                  const active = (currentActiveScheduleName && res.schedules.some(s => s.scheduleName === currentActiveScheduleName))
-                    ? currentActiveScheduleName
-                    : res.schedules[0].scheduleName;
-                  setSelectedName(prev => prev || active);
+                  if (res.schedules.length > 0) {
+                    const activeName = (currentActiveScheduleName && res.schedules.some(s => s.scheduleName === currentActiveScheduleName))
+                      ? currentActiveScheduleName
+                      : res.schedules[0].scheduleName;
+                    setSelectedName(prev => (prev && res.schedules.some(s => s.scheduleName === prev)) ? prev : activeName);
 
-                  setEditedMap(prev => {
-                    const nextMap = { ...prev };
-                    res.schedules.forEach(s => {
-                      if (!nextMap[s.scheduleName]) {
-                        nextMap[s.scheduleName] = {
-                          scheduleName: s.scheduleName,
-                          startDate: s.startDate || '',
-                          endDate: s.endDate || '',
-                          isChanged: false,
-                        };
-                      }
+                    setEditedMap(prev => {
+                      const nextMap = { ...prev };
+                      res.schedules.forEach(s => {
+                        if (!nextMap[s.scheduleName]) {
+                          nextMap[s.scheduleName] = {
+                            scheduleName: s.scheduleName,
+                            startDate: s.startDate || '',
+                            endDate: s.endDate || '',
+                            isChanged: false,
+                          };
+                        }
+                      });
+                      return nextMap;
                     });
-                    return nextMap;
-                  });
+                  }
                 }
-              }
-            })
-            .withFailureHandler((err) => {
-              setIsLoading(false);
-              console.error('apiGetSenaraiJadualSummary failed:', err);
-            })
-            .apiGetSenaraiJadualSummary(activeSesi);
+              })
+              .withFailureHandler((err) => {
+                if (!active) return;
+                setIsLoading(false);
+                console.error('apiGetSenaraiJadualSummary failed:', err);
+              })
+              .apiGetSenaraiJadualSummary(activeSesi);
+          };
+
+          const inflightFlush = pendingFlushRef && pendingFlushRef.current;
+          if (inflightFlush && typeof inflightFlush.then === 'function') {
+            setIsLoading(true);
+            inflightFlush.then(fetchSummary, fetchSummary);
+          } else {
+            fetchSummary();
+          }
+
+          return () => { active = false; };
         }, [isOpen, currentActiveScheduleName, activeSesi]);
 
         const handleSelectCard = (sName) => {
@@ -2702,8 +2718,9 @@
                                       type="text"
                                       value=${edit.scheduleName}
                                       onChange=${(e) => handleFieldChange(sch.scheduleName, 'scheduleName', e.target.value)}
+                                      disabled=${isArchived}
                                       placeholder="Nama Jadual"
-                                      className="senarai-jadual-title-input w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white shadow-sm"
+                                      className=${`senarai-jadual-title-input w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs sm:text-sm font-bold text-gray-900 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white shadow-sm ${isArchived ? 'opacity-60 cursor-not-allowed' : ''}`}
                                     />
                                   </div>
                                 ` : html`
@@ -2746,6 +2763,7 @@
                                   min=${schoolStart || ''}
                                   max=${schoolEnd || ''}
                                   onClickOuter=${(e) => e.stopPropagation()}
+                                  readOnly=${isArchived}
                                   required=${true}
                                   size="xs"
                                 />
@@ -2761,6 +2779,7 @@
                                   min=${edit.startDate || schoolStart || ''}
                                   max=${schoolEnd || ''}
                                   onClickOuter=${(e) => e.stopPropagation()}
+                                  readOnly=${isArchived}
                                   size="xs"
                                 />
                               </div>
@@ -2970,6 +2989,17 @@
           }
         }, [isOpen]);
 
+        useEffect(() => {
+          if (!isOpen) return undefined;
+          const handleEsc = (e) => {
+            if (e.key === 'Escape' && !busyAction && typeof onClose === 'function') {
+              onClose();
+            }
+          };
+          document.addEventListener('keydown', handleEsc);
+          return () => document.removeEventListener('keydown', handleEsc);
+        }, [isOpen, busyAction, onClose]);
+
         const missingWaktuDays = useMemo(() => {
           if (!Array.isArray(dayGroups)) return [];
           const list = [];
@@ -3037,7 +3067,7 @@
               setLastActionResult(res);
               if (res && res.success) {
                 if (onStatusUpdated) onStatusUpdated({ syncStats: res.syncStats, lastSyncAt: new Date().toISOString() });
-                Swal.fire({
+                fireOverlaySafeSwal({
                   toast: true,
                   position: 'top-end',
                   icon: 'success',
@@ -3083,7 +3113,7 @@
               setLastActionResult(res);
               if (res && res.success) {
                 if (onStatusUpdated) onStatusUpdated({ subscribed: false, hasReminder10m: false });
-                Swal.fire({
+                fireOverlaySafeSwal({
                   toast: true,
                   position: 'top-end',
                   icon: 'info',
@@ -3114,7 +3144,7 @@
           if (!st.subscribeUrl) return;
           try {
             navigator.clipboard.writeText(st.subscribeUrl);
-            Swal.fire({
+            fireOverlaySafeSwal({
               toast: true,
               position: 'top-end',
               icon: 'success',
@@ -3128,24 +3158,16 @@
         const modalBody = html`
           <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
             <div className="jadual-integ-modal-panel bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
-              <div className="jadual-integ-modal-hdr px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="jadual-integ-modal-hdr px-4 sm:px-5 py-3 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="jadual-integ-icon-cal is-subscribed p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
                     <${IconCalendar} size=${20} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="jadual-modal-title text-base font-extrabold text-slate-900 truncate">Langganan Google Calendar PdP</h3>
+                    <h3 className="jadual-modal-title text-sm sm:text-base font-extrabold text-slate-900 truncate">Langganan Google Calendar PdP</h3>
                     <p className="jadual-modal-sub text-[11px] text-slate-500">Sesi ${activeSesi} • Tetingkap 2 Minggu Automatik</p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick=${onClose}
-                  disabled=${!!busyAction}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
-                >
-                  <${IconX} size=${18} />
-                </button>
               </div>
 
               <div className="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
@@ -3154,7 +3176,7 @@
                     apiName="Google Calendar API"
                     enableApiUrl=${activeEnableApiUrl}
                     rawError=${activeRawError}
-                    onRetry=${handleSubscribe}
+                    onRetry=${!isArchived ? handleSubscribe : null}
                   />
                 `}
                 ${hasScopeMissing && html`<${OAuthDelimaNoticeBox} rawError=${activeRawError} />`}
@@ -3202,16 +3224,7 @@
                   </div>
                 `}
 
-                <div className="jadual-modal-info-box p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs space-y-1.5">
-                  <div className="jadual-modal-info-title font-bold text-blue-900">Bagaimana Kalendar Khusus Ini Berfungsi:</div>
-                  <ul className="list-disc list-inside space-y-1 text-[11.5px] text-slate-700 leading-relaxed">
-                    <li>Menjana acara PdP mengikut jadual aktif anda bagi <strong>Minggu Semasa & Minggu Hadapan</strong> (mematuhi cuti & hari ganti).</li>
-                    <li>Slot yang ada <strong>Waktu PdP</strong> menetapkan peringatan automatik tepat <strong>10 minit sebelum kelas bermula</strong>.</li>
-                    <li>Jika RPH bagi slot tersebut telah ditulis, butiran RPH disertakan terus dalam maklumat acara dan dikemas kini secara berkala setiap minggu serta semakan harian.</li>
-                  </ul>
-                </div>
-
-                ${isSubscribed && st.lastSyncAt && html`
+                ${isSubscribed && st.lastSyncAt && !Number.isNaN(new Date(st.lastSyncAt).getTime()) && html`
                   <div className="jadual-modal-sub text-[11px] text-slate-500 flex items-center justify-between px-1">
                     <span>Kemaskini terakhir:</span>
                     <span className="font-semibold">${new Date(st.lastSyncAt).toLocaleString('ms-MY')}</span>
@@ -3271,15 +3284,24 @@
                     </button>
                   </div>
                 `}
+
+                <div className="jadual-modal-info-box p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80 text-xs space-y-1.5">
+                  <div className="jadual-modal-info-title font-bold text-blue-900">Bagaimana Kalendar Khusus Ini Berfungsi:</div>
+                  <ul className="list-disc list-inside space-y-1 text-[11.5px] text-slate-700 leading-relaxed">
+                    <li>Menjana acara PdP mengikut jadual aktif anda bagi <strong>Minggu Semasa & Minggu Hadapan</strong> (mematuhi cuti & hari ganti).</li>
+                    <li>Slot yang ada <strong>Waktu PdP</strong> menetapkan peringatan automatik tepat <strong>10 minit sebelum kelas bermula</strong>.</li>
+                    <li>Jika RPH bagi slot tersebut telah ditulis, butiran RPH disertakan terus dalam maklumat acara dan dikemas kini secara berkala setiap minggu serta semakan harian.</li>
+                  </ul>
+                </div>
               </div>
 
-              <div className="jadual-integ-modal-footer px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="jadual-integ-modal-footer px-4 sm:px-5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
                 ${!isSubscribed && !isArchived && html`
                   <button
                     type="button"
                     onClick=${handleSubscribe}
                     disabled=${!!busyAction}
-                    className="jadual-btn-cal-subscribe flex-1 sm:flex-none px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="jadual-btn-cal-subscribe flex-1 sm:flex-none px-4 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     ${busyAction === 'subscribe' ? html`
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -3294,9 +3316,10 @@
                   type="button"
                   onClick=${onClose}
                   disabled=${!!busyAction}
-                  className="jadual-btn-modal-close px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
+                  className="jadual-btn-modal-close inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
                 >
-                  Tutup
+                  <${IconX} size=${15} />
+                  <span>Tutup</span>
                 </button>
               </div>
             </div>
@@ -3716,6 +3739,17 @@
         const [studentManualInput, setStudentManualInput] = useState('');
         const [studentTryDirectEnroll, setStudentTryDirectEnroll] = useState(false);
         const [studentSending, setStudentSending] = useState(false);
+        const previewReqIdRef = useRef(0);
+        const studentRefreshTimerRef = useRef(null);
+
+        useEffect(() => {
+          return () => {
+            if (studentRefreshTimerRef.current) {
+              clearTimeout(studentRefreshTimerRef.current);
+              studentRefreshTimerRef.current = null;
+            }
+          };
+        }, []);
 
         const buildInteractiveRows = (items) => {
           const out = [];
@@ -3748,6 +3782,7 @@
         // opts.silent === true: muat semula di latar belakang tanpa spinner, tanpa reset pilihan pengguna
         const loadPreview = useCallback((opts) => {
           if (!window.google || !window.google.script) return;
+          const reqId = ++previewReqIdRef.current;
           const silent = !!(opts && opts.silent === true);
           if (!silent) {
             setLoading(true);
@@ -3755,6 +3790,7 @@
           }
           google.script.run
             .withSuccessHandler((res) => {
+              if (reqId !== previewReqIdRef.current) return;
               if (!silent) setLoading(false);
               if (silent && !(res && res.success)) return; // kekalkan paparan semasa jika muat semula senyap gagal
               setPreviewData(res || {});
@@ -3799,6 +3835,7 @@
               }
             })
             .withFailureHandler((err) => {
+              if (reqId !== previewReqIdRef.current) return;
               if (silent) return;
               setLoading(false);
               setPreviewData({
@@ -3810,7 +3847,26 @@
         }, [scheduleName, activeSesi]);
 
         useEffect(() => {
+          if (!isOpen) return undefined;
+          const handleEsc = (e) => {
+            if (e.key === 'Escape' && !generating && typeof onClose === 'function') {
+              onClose();
+            }
+          };
+          document.addEventListener('keydown', handleEsc);
+          return () => document.removeEventListener('keydown', handleEsc);
+        }, [isOpen, generating, onClose]);
+
+        useEffect(() => {
           if (isOpen) {
+            setInviteRowKey('');
+            setInviteEmailsInput('');
+            setPendingInvites({});
+            setStudentRowKey('');
+            setStudentRoster({ loading: false, error: '', students: [], totalActive: 0, withEmail: 0 });
+            setStudentSelectedEmails([]);
+            setStudentSearch('');
+            setStudentManualInput('');
             loadPreview();
           }
         }, [isOpen, loadPreview]);
@@ -3933,7 +3989,7 @@
             .withSuccessHandler((res) => {
               setStudentSending(false);
               if (res && res.success) {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   toast: true,
                   position: 'top-end',
                   icon: res.failed > 0 ? 'warning' : 'success',
@@ -3945,7 +4001,11 @@
                 // Muat semula status murid kursus ini secara tepat
                 const prevKey = row.rowKey;
                 setStudentRowKey('');
-                setTimeout(() => {
+                if (studentRefreshTimerRef.current) {
+                  clearTimeout(studentRefreshTimerRef.current);
+                }
+                studentRefreshTimerRef.current = setTimeout(() => {
+                  studentRefreshTimerRef.current = null;
                   setStudentRowKey(prevKey);
                   setStudentRoster((p) => ({ ...p, loading: true }));
                   google.script.run
@@ -4100,7 +4160,7 @@
               if (res && res.success) {
                 if (onSummaryUpdated) onSummaryUpdated();
                 loadPreview();
-                Swal.fire({
+                fireOverlaySafeSwal({
                   toast: true,
                   position: 'top-end',
                   icon: res.failedCount > 0 ? 'warning' : 'success',
@@ -4181,7 +4241,7 @@
                 }
 
                 const failed = Array.isArray(res.failedInvites) ? res.failedInvites : [];
-                Swal.fire({
+                fireOverlaySafeSwal({
                   toast: true,
                   position: 'top-end',
                   icon: failed.length > 0 ? 'warning' : 'success',
@@ -4217,7 +4277,7 @@
           if (!code) return;
           try {
             navigator.clipboard.writeText(code);
-            Swal.fire({
+            fireOverlaySafeSwal({
               toast: true,
               position: 'top-end',
               icon: 'success',
@@ -4231,38 +4291,22 @@
         const modalBody = html`
           <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 jadual-gc-modal-backdrop animate-fadeIn">
             <div className="jadual-integ-modal-panel jadual-gc-modal-panel bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
-              <div className="jadual-gc-modal-accent"></div>
-              <div className="jadual-integ-modal-hdr jadual-gc-modal-hdr px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="jadual-integ-icon-gc jadual-gc-hdr-icon p-2.5 rounded-xl bg-indigo-100 text-indigo-700 shrink-0 shadow-xs">
-                    <${IconClassroom} size=${20} />
+              <div className="jadual-integ-modal-hdr jadual-gc-modal-hdr px-3.5 sm:px-5 py-2.5 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="jadual-integ-icon-gc jadual-gc-hdr-icon p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-indigo-100 text-indigo-700 shrink-0 shadow-xs">
+                    <${IconClassroom} size=${18} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="jadual-modal-title text-base sm:text-[17px] font-extrabold tracking-tight text-slate-900 truncate">
+                    <h3 className="jadual-modal-title text-sm sm:text-[17px] font-extrabold tracking-tight text-slate-900 leading-tight truncate">
                       Janaan Kendiri Google Classroom
                     </h3>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      <span className="jadual-gc-meta-pill px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-200/70 text-slate-700">
-                        Sesi ${activeSesi}
-                      </span>
-                      <span className="jadual-gc-meta-pill px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-200/70 text-slate-700 truncate max-w-[230px]">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5 sm:mt-1">
+                      <span className="jadual-gc-meta-pill px-2 py-0.5 rounded-md text-[10px] sm:text-[10.5px] font-bold bg-slate-200/70 text-slate-700 truncate max-w-[230px]">
                         ${scheduleName || 'Jadual Aktif'}
-                      </span>
-                      <span className="jadual-gc-meta-pill is-accent px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-indigo-100 text-indigo-700">
-                        Pemilik Terus Akaun Anda
                       </span>
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick=${onClose}
-                  disabled=${generating}
-                  className="jadual-gc-close-btn p-2 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors shrink-0"
-                  title="Tutup"
-                >
-                  <${IconX} size=${18} />
-                </button>
               </div>
 
               <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs">
@@ -4522,13 +4566,13 @@
                             `}
 
                             ${isDone && ex.id_kursus_gc && html`
-                              <div className="jadual-gc-action-bar mt-2.5 pt-2.5 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                              <div className="jadual-gc-action-bar mt-2.5 pt-2.5 border-t border-emerald-200/70 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-[11px]">
                                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                   ${ex.kod_kelas && html`
                                     <button
                                       type="button"
                                       onClick=${() => copyCode(ex.kod_kelas)}
-                                      className="jadual-btn-gc-code px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-mono font-bold hover:bg-slate-50 flex items-center gap-1.5"
+                                      className="jadual-btn-gc-code px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-mono font-bold hover:bg-slate-50 inline-flex items-center gap-1.5 shrink-0"
                                       title="Klik untuk salin kod kelas"
                                     >
                                       <span>Kod: ${ex.kod_kelas}</span>
@@ -4536,7 +4580,7 @@
                                     </button>
                                   `}
                                   ${(existingCoList.length > 0 || pendingCoList.length > 0) && html`
-                                    <div className="flex flex-wrap items-center gap-1">
+                                    <div className="flex flex-wrap items-center gap-1 min-w-0">
                                       <span className="jadual-gc-item-sub text-[10.5px] text-slate-500 font-semibold">Co-Teacher:</span>
                                       ${existingCoList.map((em) => html`
                                         <span
@@ -4560,12 +4604,12 @@
                                     </div>
                                   `}
                                 </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
+                                <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:shrink-0">
                                   ${!isArchived && html`
                                     <button
                                       type="button"
                                       onClick=${() => openStudentDrawer(row)}
-                                      className=${`jadual-btn-gc-student px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition-colors ${
+                                      className=${`jadual-btn-gc-student flex-1 sm:flex-none px-2.5 py-1.5 sm:py-1 rounded-lg font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                                         studentRowKey === row.rowKey ? 'is-active' : ''
                                       }`}
                                       title="Semak, pilih dan jemput / masukkan murid beremel ke dalam Google Classroom ini"
@@ -4580,7 +4624,7 @@
                                         setInviteRowKey(inviteRowKey === row.rowKey ? '' : row.rowKey);
                                         setInviteEmailsInput('');
                                       }}
-                                      className=${`jadual-btn-gc-coteacher px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold inline-flex items-center gap-1 transition-colors ${
+                                      className=${`jadual-btn-gc-coteacher flex-1 sm:flex-none px-2.5 py-1.5 sm:py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                                         inviteRowKey === row.rowKey ? 'is-active' : ''
                                       }`}
                                     >
@@ -4588,12 +4632,12 @@
                                       <span>+ Co-Teacher</span>
                                     </button>
                                   `}
-                                  ${ex.pautan_kursus && html`
+                                  ${ex.pautan_kursus && /^https:\/\//i.test(String(ex.pautan_kursus).trim()) && html`
                                     <a
-                                      href=${ex.pautan_kursus}
+                                      href=${String(ex.pautan_kursus).trim()}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="jadual-btn-gc-open px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                                      className="jadual-btn-gc-open w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs transition-colors"
                                     >
                                       <span>Buka GC</span>
                                       <${IconExternalLink} size=${12} />
@@ -4833,12 +4877,12 @@
                 `}
               </div>
 
-              <div className="jadual-integ-modal-footer jadual-gc-modal-footer px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="jadual-integ-modal-footer jadual-gc-modal-footer px-4 sm:px-5 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick=${loadPreview}
                   disabled=${loading || generating}
-                  className="jadual-btn-gc-refresh px-3 py-2 rounded-xl font-bold text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1.5 disabled:opacity-50"
+                  className="jadual-btn-gc-refresh px-3 py-1.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <${IconRefresh} size=${14} className=${loading ? 'animate-spin' : ''} />
                   <span>Segar Semula</span>
@@ -4849,7 +4893,7 @@
                       type="button"
                       onClick=${handleGenerate}
                       disabled=${generating || loading}
-                      className="jadual-btn-gc-primary jadual-btn-gc-cta px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 disabled:opacity-50"
+                      className="jadual-btn-gc-primary jadual-btn-gc-cta px-3.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 disabled:opacity-50"
                     >
                       ${generating ? html`
                         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -4864,9 +4908,10 @@
                     type="button"
                     onClick=${onClose}
                     disabled=${generating}
-                    className="jadual-btn-modal-close px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
+                    className="jadual-btn-modal-close inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors"
                   >
-                    Tutup
+                    <${IconX} size=${15} />
+                    <span>Tutup</span>
                   </button>
                 </div>
               </div>
@@ -4977,6 +5022,7 @@
         triggerClassName = '',
         textClassName = '',
         slotTimeHints = null,
+        disabled = false,
       }) {
         const [isOpen, setIsOpen] = useState(false);
         const containerRef = useRef(null);
@@ -5036,8 +5082,39 @@
             });
           }
         };
-        useEffect(() => { if (isOpen) { updateCoords(); window.addEventListener('scroll', updateCoords, true); window.addEventListener('resize', updateCoords); } return () => { window.removeEventListener('scroll', updateCoords, true); window.removeEventListener('resize', updateCoords); }; }, [isOpen]);
-        useEffect(() => { const handleClickOutside = (event) => { const dropdownEl = document.getElementById('multiselect-dropdown-portal'); if (containerRef.current && !containerRef.current.contains(event.target) && (!dropdownEl || !dropdownEl.contains(event.target))) setIsOpen(false); }; if (isOpen) document.addEventListener('mousedown', handleClickOutside); return () => document.removeEventListener('mousedown', handleClickOutside); }, [isOpen]);
+        useEffect(() => {
+          if (disabled && isOpen) setIsOpen(false);
+        }, [disabled, isOpen]);
+        useEffect(() => {
+          if (isOpen) {
+            updateCoords();
+            window.addEventListener('scroll', updateCoords, true);
+            window.addEventListener('resize', updateCoords);
+          }
+          return () => {
+            window.removeEventListener('scroll', updateCoords, true);
+            window.removeEventListener('resize', updateCoords);
+          };
+        }, [isOpen]);
+        useEffect(() => {
+          const handleClickOutside = (event) => {
+            const dropdownEl = document.getElementById('multiselect-dropdown-portal');
+            if (containerRef.current && !containerRef.current.contains(event.target) && (!dropdownEl || !dropdownEl.contains(event.target))) setIsOpen(false);
+          };
+          const handleKeyDown = (event) => {
+            if (event.key === 'Escape') setIsOpen(false);
+          };
+          if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+            document.addEventListener('touchstart', handleClickOutside);
+            document.addEventListener('keydown', handleKeyDown);
+          }
+          return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+          };
+        }, [isOpen]);
 
         const toggleOption = (option) => { if (isSingle) { onChange(option); setIsOpen(false); } else { if (internalValue.includes(option)) onChange(internalValue.filter((v) => v !== option)); else onChange([...internalValue, option]); } };
         const renderDisplayContent = () => {
@@ -5047,14 +5124,14 @@
           if (useTags) return html`<div className="flex flex-wrap gap-1.5">${valuesToShow.map(val => html`<span key=${val} className="inline-block bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full border border-blue-200 font-bold shadow-sm whitespace-nowrap">${val}</span>`)}</div>`;
           return html`<span className=${textClassName || 'text-gray-900 font-medium mr-2'}>${valuesToShow.join(', ')}</span>`;
         };
-        const dropdownContent = isOpen ? createPortal(html`<${React.Fragment}>${coords.isMobileCenter && html`<div onClick=${() => setIsOpen(false)} className="fixed inset-0 z-[9998] bg-slate-900/45 backdrop-blur-[1px]"></div>`}<div id="multiselect-dropdown-portal" className=${`${coords.isMobileCenter ? 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl' : 'absolute shadow-xl'} z-[9999] bg-white border border-gray-200 rounded-xl overflow-y-auto animate-fadeIn custom-scrollbar`} style=${coords.isMobileCenter ? { width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` } : { top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><div className="flex items-center gap-2"><button type="button" title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-gray-700"><${IconX} size=${16} /></button></div></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); const hint = slotTimeHints && slotTimeHints[String(option)]; return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md py-1.5 px-0.5 text-sm font-bold border transition-all flex flex-col items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}><span>${option}</span>${hint && html`<span className=${`text-[8.5px] font-semibold leading-tight mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-400'}`}>${hint.replace(/\s*(AM|PM)$/i, '')}</span>`}</button>`; })}</div>${coords.isMobileCenter && html`<button type="button" onClick=${() => setIsOpen(false)} className="mt-3 w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Selesai</button>`}</div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div></${React.Fragment}>`, document.body) : null;
+        const dropdownContent = isOpen ? createPortal(html`<${React.Fragment}>${coords.isMobileCenter && html`<div onClick=${() => setIsOpen(false)} className="fixed inset-0 z-[9998] bg-slate-900/45 backdrop-blur-[1px]"></div>`}<div id="multiselect-dropdown-portal" className=${`${coords.isMobileCenter ? 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl' : 'absolute shadow-xl'} z-[9999] bg-white border border-gray-200 rounded-xl overflow-y-auto animate-fadeIn custom-scrollbar`} style=${coords.isMobileCenter ? { width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` } : { top: `${coords.top}px`, left: `${coords.left}px`, width: `${coords.width}px`, maxHeight: `${coords.maxHeight}px` }}><div className="sticky top-0 bg-gray-50 border-b border-gray-200 px-3 py-2 flex items-center justify-between z-10"><span className="text-xs font-bold text-gray-500 uppercase tracking-wider">${placeholder}</span><div className="flex items-center gap-2"><button type="button" title="Padam pilihan" onClick=${(e) => { e.stopPropagation(); onChange(isSingle ? '' : []); setIsOpen(false); }} className="text-gray-400 hover:text-red-500"><${IconTrash} size=${16} /></button></div></div>${useToggleGrid ? html`<div className="p-3"><div className="grid grid-cols-4 gap-2">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); const hint = slotTimeHints && slotTimeHints[String(option)]; return html`<button key=${option} type="button" onClick=${(e) => { e.stopPropagation(); toggleOption(option); }} className=${`rounded-md py-1.5 px-0.5 text-sm font-bold border transition-all flex flex-col items-center justify-center ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-blue-50 hover:border-blue-300'}`}><span>${option}</span>${hint && html`<span className=${`text-[8.5px] font-semibold leading-tight mt-0.5 ${isSelected ? 'text-blue-100' : 'text-gray-400'}`}>${hint.replace(/\s*(AM|PM)$/i, '')}</span>`}</button>`; })}</div>${coords.isMobileCenter && html`<button type="button" onClick=${() => setIsOpen(false)} className="mt-3 w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Selesai</button>`}</div>` : html`<div className="p-1">${displayedOptions.map((option) => { const isSelected = internalValue.includes(option); return html`<div key=${option} onClick=${() => toggleOption(option)} className=${`cursor-pointer px-3 py-2 text-sm rounded-md transition-all mb-0.5 flex items-center justify-between ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}><span>${option}</span>${isSelected && html`<${IconCheck} size=${16} className="text-blue-600" />`}</div>`; })}</div>`}</div></${React.Fragment}>`, document.body) : null;
 
         const defaultTriggerStyle = isOpen ? 'border-blue-500 ring-2 ring-blue-100 bg-white' : 'border-gray-300 bg-white hover:border-gray-400';
         const finalTriggerClass = triggerClassName
           ? (isOpen ? `${triggerClassName} ring-2 ring-blue-400/40` : triggerClassName)
           : defaultTriggerStyle;
 
-        return html`<div ref=${containerRef} className="relative w-full" style=${maxWidth ? { maxWidth: maxWidth } : {}}><div onClick=${() => setIsOpen(!isOpen)} className=${`flex items-center justify-between w-full px-3 py-2 border rounded-lg cursor-pointer text-sm min-h-[40px] transition-all duration-200 h-full ${finalTriggerClass}`}><div className="flex-1 min-w-0">${renderDisplayContent()}</div><${IconChevronDown} size=${18} className=${`shrink-0 opacity-60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>${dropdownContent}</div>`;
+        return html`<div ref=${containerRef} className="relative w-full" style=${maxWidth ? { maxWidth: maxWidth } : {}}><div onClick=${() => { if (!disabled) setIsOpen(!isOpen); }} className=${`flex items-center justify-between w-full px-3 py-2 border rounded-lg text-sm min-h-[40px] transition-all duration-200 h-full ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${finalTriggerClass}`}><div className="flex-1 min-w-0">${renderDisplayContent()}</div><${IconChevronDown} size=${18} className=${`shrink-0 opacity-60 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} /></div>${!disabled && dropdownContent}</div>`;
       }
 
       function WaktuSetDropdown({
@@ -5483,6 +5560,7 @@
                   options=${dayNames}
                   placeholder="Pilih Hari"
                   isSingle=${true}
+                  disabled=${isSaving || isLoading || isFetchingSchedules}
                   triggerClassName=${dayTheme.dropdown}
                   textClassName="font-black text-sm sm:text-base tracking-wider uppercase text-center block w-full truncate"
                 />
@@ -5501,7 +5579,7 @@
               }`}
                       title="Hapus Hari Ini"
                     >
-                      <${IconX} size=${17} />
+                      <${IconTrash} size=${17} />
                     </button>
                   `
             : html`<span className="w-4"></span>`}
@@ -5546,6 +5624,7 @@
                                   options=${subjectOptions}
                                   placeholder="Pilih Mata Pelajaran"
                                   isSingle=${true}
+                                  disabled=${isSaving || isLoading || isFetchingSchedules}
                                 />
                               </div>
                               <div className="flex gap-2 w-full">
@@ -5558,6 +5637,7 @@
                                     isSingle=${false}
                                     maxWidth="100%"
                                     useTags=${true}
+                                    disabled=${isSaving || isLoading || isFetchingSchedules}
                                   />
                                 </div>
                                 <div className="w-[40%] min-w-0">
@@ -5571,6 +5651,7 @@
                                     sortNumeric=${true}
                                     useToggleGrid=${true}
                                     slotTimeHints=${slotTimeHints}
+                                    disabled=${isSaving || isLoading || isFetchingSchedules}
                                   />
                                 </div>
                               </div>
@@ -5585,6 +5666,7 @@
                                   options=${subjectOptions}
                                   placeholder="Pilih Mata Pelajaran"
                                   isSingle=${true}
+                                  disabled=${isSaving || isLoading || isFetchingSchedules}
                                 />
                               </div>
                               <div
@@ -5599,6 +5681,7 @@
                                   isSingle=${false}
                                   maxWidth="200px"
                                   useTags=${true}
+                                  disabled=${isSaving || isLoading || isFetchingSchedules}
                                 />
                               </div>
                               <div
@@ -5615,6 +5698,7 @@
                                   sortNumeric=${true}
                                   useToggleGrid=${true}
                                   slotTimeHints=${slotTimeHints}
+                                  disabled=${isSaving || isLoading || isFetchingSchedules}
                                 />
                               </div>
                             </${React.Fragment}>
@@ -5807,6 +5891,32 @@
 
         // State untuk Senarai Jadual Modal
         const [showSenaraiModal, setShowSenaraiModal] = useState(false);
+        const pendingFlushRef = useRef(null);
+        const runTrackedJadualFlush = (curSesi) => {
+          try {
+            localStorage.removeItem(jadualStorageKey('nRPH_jadualGuru_ringkasan_lengkap', curSesi));
+          } catch (_lsErr) {}
+          try {
+            const p = new Promise((resolve) => {
+              google.script.run
+                .withSuccessHandler((flushRes) => {
+                  if (window.DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
+                  resolve(flushRes);
+                })
+                .withFailureHandler((flushErr) => {
+                  console.warn('Jadual background flush retry pending:', flushErr);
+                  resolve(null);
+                })
+                .apiFlushPendingJadualToSheet(curSesi);
+            });
+            pendingFlushRef.current = p;
+            p.then(() => {
+              if (pendingFlushRef.current === p) pendingFlushRef.current = null;
+            });
+          } catch (flErr) {
+            console.warn('Jadual flush call error:', flErr);
+          }
+        };
 
         // State untuk Integrasi Google Calendar & Google Classroom
         const [showCalendarModal, setShowCalendarModal] = useState(false);
@@ -5815,11 +5925,13 @@
         const [calendarStatusLoading, setCalendarStatusLoading] = useState(false);
         const [classroomSummary, setClassroomSummary] = useState(null);
         const [classroomSummaryLoading, setClassroomSummaryLoading] = useState(false);
+        const integrationReqIdRef = useRef(0);
 
         const refreshIntegrationCards = useCallback((targetSesiOverride, targetScheduleOverride) => {
           const cleanSesi = String(targetSesiOverride || activeSesiRef.current || '').trim();
           if (!cleanSesi || !window.google || !window.google.script) return;
           const schParam = targetScheduleOverride !== undefined ? targetScheduleOverride : (scheduleName || '');
+          const reqId = ++integrationReqIdRef.current;
 
           setCalendarStatusLoading(true);
           setClassroomSummaryLoading(true);
@@ -5831,6 +5943,7 @@
 
           google.script.run
             .withSuccessHandler((batchRes) => {
+              if (reqId !== integrationReqIdRef.current) return;
               setCalendarStatusLoading(false);
               setClassroomSummaryLoading(false);
               if (batchRes && batchRes.success && batchRes.results) {
@@ -5843,6 +5956,7 @@
               }
             })
             .withFailureHandler(() => {
+              if (reqId !== integrationReqIdRef.current) return;
               setCalendarStatusLoading(false);
               setClassroomSummaryLoading(false);
             })
@@ -5911,7 +6025,7 @@
           const wp = window.nRphWaktuPdp;
           const sets = wp ? wp.getWaktuPdpSetsFromTetapan(tetapanSesi) : [];
           const chosen = wp ? wp.getSetById(sets, cleanId) : null;
-          Swal.fire({
+          fireOverlaySafeSwal({
             toast: true,
             position: 'top-end',
             icon: 'success',
@@ -5961,7 +6075,7 @@
           const minDate = calculateMinStartDateForNew(summary, tetapanSesi?.tarikh_mula_persekolahan || userData?.tarikh_mula_persekolahan || '');
           setMinStartDate(minDate);
 
-          Swal.fire({
+          fireOverlaySafeSwal({
             toast: true,
             position: 'top-end',
             icon: 'info',
@@ -5984,7 +6098,7 @@
           }
           const cleanScheduleName = String(scheduleName || '').trim();
           if (!cleanScheduleName) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila masukkan Nama Jadual.',
@@ -6002,7 +6116,7 @@
           const isEditingSame = isExistingSchedule && cleanScheduleName === originalActiveName;
 
           if (scheduleExists && !isEditingSame) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'question',
               title: 'Jadual Sudah Wujud',
               html: `Jadual dengan nama <strong>"${escapeHtml(cleanScheduleName)}"</strong> sudah wujud.<br><br>Adakah anda ingin membuka jadual tersebut?`,
@@ -6020,7 +6134,7 @@
           }
 
           if (!startDate) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila masukkan Tarikh Bermula.',
@@ -6039,7 +6153,7 @@
           );
 
           if (!hasValidEntry) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila pastikan anda telah memasukkan sekurang-kurangnya satu maklumat jadual yang lengkap (Mata Pelajaran, Kelas, dan Masa).',
@@ -6082,7 +6196,7 @@
           });
 
           if (hasDuplicates) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Duplikasi Dijumpai',
               html: 'Terdapat entri yang sama (mata pelajaran, kelas, dan masa) dalam hari yang sama.<br><br>Sila semak semula jadual anda. Entri yang bermasalah telah ditandakan ⚠️.',
@@ -6138,20 +6252,9 @@
               setIsExistingSchedule(true);
               updateInitialSnapshot(dayGroups, cleanScheduleName, startDate, endDate);
 
-              // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking)
+              // BACKGROUND FLUSH KE GOOGLE SHEET (Non-blocking, dijejak oleh SenaraiJadualModal)
               const curSesi = activeSesiRef.current || activeSesi;
-              try {
-                google.script.run
-                  .withSuccessHandler((flushRes) => {
-                    if (window.DEBUG_MODE) console.log('Jadual background flush success:', flushRes);
-                  })
-                  .withFailureHandler((flushErr) => {
-                    console.warn('Jadual background flush retry pending:', flushErr);
-                  })
-                  .apiFlushPendingJadualToSheet(curSesi);
-              } catch (flErr) {
-                console.warn('Jadual flush call error:', flErr);
-              }
+              runTrackedJadualFlush(curSesi);
 
               // Batch API to update user info & editability
               const batchOps = [
@@ -6248,7 +6351,7 @@
           // User pilih "Simpan" - simpan dulu baru reset
           const cleanScheduleName = String(scheduleName || '').trim();
           if (!cleanScheduleName) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila masukkan Nama Jadual untuk disimpan.',
@@ -6258,7 +6361,7 @@
           }
 
           if (!startDate) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila masukkan Tarikh Bermula untuk disimpan.',
@@ -6276,7 +6379,7 @@
           );
 
           if (!hasValidEntry) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Perhatian',
               text: 'Sila pastikan anda telah memasukkan sekurang-kurangnya satu maklumat jadual yang lengkap (Mata Pelajaran, Kelas, dan Masa) untuk disimpan.',
@@ -6296,6 +6399,7 @@
               dayName: group.dayName,
               idSetWaktu: group.idSetWaktu || '',
               entries: group.entries.map(e => ({
+                jadualId: e.jadualId,
                 subject: e.subject,
                 class: e.class,
                 timeSlot: e.timeSlot
@@ -6306,7 +6410,7 @@
           google.script.run.withSuccessHandler((res) => {
             setIsSaving(false);
             if (res.success) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'success',
                 title: 'Berjaya Simpan',
                 text: 'Jadual disimpan. Membuat jadual baharu...',
@@ -6314,24 +6418,19 @@
               });
 
               const curSesi = activeSesiRef.current || activeSesi;
+              runTrackedJadualFlush(curSesi);
               // PHASE 2.1: Direct single call instead of nested
               google.script.run.withSuccessHandler((user) => {
                 if (user && user.schedulesSummary) {
                   localStorage.setItem(jadualStorageKey('nRPH_jadualGuru_ringkasan', curSesi), JSON.stringify(user.schedulesSummary));
                 }
-                try {
-                  google.script.run
-                    .withSuccessHandler(() => { })
-                    .withFailureHandler((e) => console.warn('Flush error:', e))
-                    .apiFlushPendingJadualToSheet(curSesi);
-                } catch (flErr) { }
                 resetToNewSchedule();
               }).withFailureHandler((e) => {
                 console.warn('apiGetUserInfo error:', e);
                 resetToNewSchedule();
               }).apiGetUserInfo(curSesi);
             } else {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'error',
                 title: 'Ralat Simpan',
                 text: res.message,
@@ -6340,7 +6439,7 @@
             }
           }).withFailureHandler((err) => {
             setIsSaving(false);
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'error',
               title: 'Ralat Pelayan',
               text: err?.message || String(err || 'Ralat rangkaian'),
@@ -6390,7 +6489,7 @@
             // Safety timeout untuk prevent infinite loading
             const loadTimeout = setTimeout(() => {
               console.warn("Loading timeout dalam handleSelectSchedule");
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'error',
                 title: 'Masa Tamat',
                 text: 'Gagal memuatkan jadual dalam masa yang ditetapkan. Sila cuba lagi.',
@@ -6428,7 +6527,7 @@
                       setCanEditEndDate(canEdit);
                     }
 
-                    Swal.fire({
+                    fireOverlaySafeSwal({
                       icon: 'success',
                       title: 'Berjaya',
                       text: `Jadual "${name}" berjaya dimuatkan.`,
@@ -6444,7 +6543,7 @@
                 }
               } catch (error) {
                 console.error("Error processing schedule data:", error);
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'error',
                   title: 'Ralat Memproses Data',
                   text: error.message || 'Gagal memproses data jadual.',
@@ -6458,7 +6557,7 @@
               console.error("apiBatchRequest (load schedule) failed:", err);
               clearTimeout(loadTimeout);
               const errMsg = (err && err.message) ? String(err.message) : String(err) || 'Ralat rangkaian';
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'error',
                 title: 'Ralat Muatkan Jadual',
                 html: `Gagal memuatkan jadual.<br><br><small>${escapeHtml(errMsg)}</small>`,
@@ -6581,7 +6680,7 @@
             } catch (extErr) {}
           } catch (error) {
             console.error('Error in loadScheduleData:', error);
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'error',
               title: 'Ralat Memproses Data',
               text: error.message || 'Gagal memproses data jadual dari pelayan.',
@@ -6735,6 +6834,7 @@
               showImmediateLoading({
                 title: '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Jadual RPH...</span>',
                 html: 'Mengesahkan akaun dan profil pengguna...',
+                delayMs: 400,
                 timeoutMs: 35000,
                 onTimeout: () => {
                   setLoadingStage('complete');
@@ -7019,6 +7119,7 @@
             onScheduleDeleted=${handleScheduleDeleted}
             activeSesi=${activeSesi}
             isArchived=${isArchived}
+            pendingFlushRef=${pendingFlushRef}
           />
           <${GoogleCalendarModal}
             isOpen=${showCalendarModal}
@@ -7279,8 +7380,10 @@
                       />
                     </div>
                   </div>
+                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} waktuPdpSets=${waktuPdpSets} idSetWaktu=${group.idSetWaktu || ''} onUpdateSetWaktu=${(val) => updateDaySetWaktu(group.id, val)} onApplySetWaktuAll=${(val) => applySetWaktuToAllDays(val)} />`)}
+                  <button type="button" onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`btn-add-day-jadual w-full py-4 mt-6 rounded-xl transition-all flex flex-row items-center justify-center gap-2.5 group cursor-pointer ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="btn-add-day-icon p-2 rounded-full transition-colors"><${IconPlus} size=${22} /></div><span className="font-extrabold text-sm tracking-wide">Hari Baharu</span></button>
                   <!-- Bar Integrasi Kompak: Google Calendar & Google Classroom -->
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                     <div className="jadual-integ-card p-3 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className=${`jadual-integ-icon-cal p-2 rounded-xl shrink-0 ${
@@ -7309,7 +7412,7 @@
                         disabled=${isLoadingContent}
                         className=${`px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition-all active:scale-95 ${
                           calendarStatus && calendarStatus.subscribed
-                            ? 'jadual-btn-cal-manage bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                            ? 'jadual-btn-cal-manage bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                             : 'jadual-btn-cal-primary bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                         }`}
                       >
@@ -7345,8 +7448,6 @@
                       </button>
                     </div>
                   </div>
-                  ${dayGroups.map((group, index) => html`<${TimetableDay} key=${group.id} id=${group.id} index=${index} dayName=${group.dayName} entries=${group.entries} canRemoveGroup=${dayGroups.length > 1} isFirst=${index === 0} isLast=${index === dayGroups.length - 1} onUpdateDayName=${(name) => updateDayName(group.id, name)} onRemoveGroup=${() => removeDayGroup(group.id)} onAddEntry=${() => addEntry(group.id)} onUpdateEntry=${(entryIndex, field, value) => updateEntry(group.id, entryIndex, field, value)} onRemoveEntry=${(entryIndex) => removeEntry(group.id, entryIndex)} onMoveGroup=${moveDayGroup} subjectOptions=${optSubjects} classOptions=${optClasses} isSaving=${isSaving || isArchived} isLoading=${false} waktuPdpSets=${waktuPdpSets} idSetWaktu=${group.idSetWaktu || ''} onUpdateSetWaktu=${(val) => updateDaySetWaktu(group.id, val)} onApplySetWaktuAll=${(val) => applySetWaktuToAllDays(val)} />`)}
-                  <button type="button" onClick=${addDayGroup} disabled=${isSaving || isArchived} className=${`btn-add-day-jadual w-full py-4 mt-6 rounded-xl transition-all flex flex-row items-center justify-center gap-2.5 group cursor-pointer ${isSaving || isArchived ? 'opacity-50 cursor-not-allowed' : ''}`}><div className="btn-add-day-icon p-2 rounded-full transition-colors"><${IconPlus} size=${22} /></div><span className="font-extrabold text-sm tracking-wide">Hari Baharu</span></button>
                 </div>
                 <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] z-30 pb-safe bottom-floating-bar">
                   <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2">
@@ -7415,7 +7516,7 @@
             </button>
             <details style="margin-top: 16px; text-align: left;">
               <summary style="cursor: pointer; color: #9ca3af; font-size: 12px;">Butiran Teknikal</summary>
-              <pre style="margin-top: 8px; padding: 12px; background: #f9fafb; border-radius: 8px; font-size: 11px; overflow: auto; max-height: 200px;">${error.toString()}</pre>
+              <pre style="margin-top: 8px; padding: 12px; background: #f9fafb; border-radius: 8px; font-size: 11px; overflow: auto; max-height: 200px;">${String(error).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
             </details>
           </div>
         </div>`;

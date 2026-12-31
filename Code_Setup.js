@@ -1,10 +1,13 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Modul Pemasangan Pantas & Bootstrap Sheet Sistem — nizom RPH
  *
  * Menguruskan:
  * 1. Pengesanan keizinan OAuth penuh dan paparan panduan Tetapan Semula Akaun DELIMa.
  * 2. Pengawal pemilikan bootstrap sebelum pengurus didaftarkan.
- * 3. Pembinaan & pemformatan penuh kesemua 5 tabsheet rasmi Sheet Sistem
+ * 3. Pembinaan & pemformatan penuh kesemua 5 Lembaran rasmi Sheet Sistem
  *    (TetapanAsas, SenaraiGuru, MataPelajaran, AIPrompt, BahasaPerkara)
  *    secara idempoten tanpa memadam data sedia ada atau tab asal "nizom RPH".
  * 4. API & pembantu untuk Bestari_Pemasangan.html (Langkah 0 hingga 5).
@@ -120,7 +123,7 @@ function binaHtmlPanduanTetapanSemulaOAuth_(konteks) {
   const isWebApp = String(konteks || 'sheet') === 'webapp';
   let appUrl = '';
   try {
-    const sys = typeof getSystemInfo === 'function' ? getSystemInfo(false) : null;
+    const sys = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : null;
     appUrl = String(sys?.webapp_url || '').trim();
   } catch (e) {
     /* noop */
@@ -304,7 +307,7 @@ function dapatkanInfoPemilikSheetSistem_(ssOptional) {
 }
 
 /**
- * Memeriksa sama ada tabsheet SenaraiGuru sudah mempunyai sekurang-kurangnya seorang Pengurus aktif.
+ * Memeriksa sama ada Lembaran SenaraiGuru sudah mempunyai sekurang-kurangnya seorang Pengurus aktif.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @returns {boolean}
  */
@@ -357,7 +360,7 @@ function ensurePemilikAtauPengurusBootstrap_() {
         .trim()
         .toLowerCase();
     } catch (e) {
-      Logger.log(`ensurePemilikAtauPengurusBootstrap_ email check warning: ${e?.message || e}`);
+      Logger.log(`ensurePemilikAtauPengurusBootstrap_ amaran semakan emel: ${e?.message || e}`);
       return '';
     }
   })();
@@ -404,7 +407,7 @@ function semakStatusPemasanganRingkas_(ssOptional) {
 }
 
 /**
- * Membina dan memformat tabsheet TetapanAsas (18 baris kunci-nilai + lajur keterangan C) secara teratur
+ * Membina dan memformat Lembaran TetapanAsas (18 baris kunci-nilai + lajur keterangan C) secara teratur
  * mengikut 5 kumpulan logik: Identiti Sekolah, Sesi & Pemetaan, Aset Global Drive, Deployment & Versi,
  * serta Konfigurasi Sistem & AI.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
@@ -608,11 +611,20 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
       }
     }
     const praBaris = Math.max(sheet.getLastRow(), definisiBaris.length);
+    if (sheet.getMaxRows() < praBaris) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), praBaris - sheet.getMaxRows());
+    }
+    if (sheet.getMaxColumns() < 2) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), 2 - sheet.getMaxColumns());
+    }
     sheet.getRange(1, 2, praBaris, 1).setNumberFormat('@');
     writeKeyValueSheet_(sheet, kemaskiniObj);
 
     // Kemaskini Lajur C keterangan bagi semua baris kunci rasmi
     const totalBaris = Math.max(sheet.getLastRow(), definisiBaris.length);
+    if (sheet.getMaxRows() < totalBaris) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), totalBaris - sheet.getMaxRows());
+    }
     if (sheet.getMaxColumns() < 3) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), 3 - sheet.getMaxColumns());
     }
@@ -694,7 +706,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
 }
 
 /**
- * Membina dan memformat tabsheet SenaraiGuru (13 lajur A-M) serta menyemai Pengurus Pertama jika kosong.
+ * Membina dan memformat Lembaran SenaraiGuru (13 lajur A-M) serta menyemai Pengurus Pertama jika kosong.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @param {object} infoPemilik
  * @returns {object}
@@ -847,7 +859,7 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
 }
 
 /**
- * Membina dan memformat tabsheet MataPelajaran (8 lajur lengkap A-H termasuk tetapan_analisis_rph).
+ * Membina dan memformat Lembaran MataPelajaran (8 lajur lengkap A-H termasuk tetapan_analisis_rph).
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @returns {object}
  */
@@ -963,7 +975,7 @@ function siapkanTabsheetMataPelajaran_(ss) {
 }
 
 /**
- * Membina dan memformat tabsheet AIPrompt (4 lajur A-D, 8 gesaan AI utama) dengan helper Code_AI.js.
+ * Membina dan memformat Lembaran AIPrompt (4 lajur A-D, 8 gesaan AI utama) dengan helper Code_AI.js.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @returns {object}
  */
@@ -1004,7 +1016,7 @@ function siapkanTabsheetAIPrompt_(ss) {
 }
 
 /**
- * Membina dan memformat tabsheet BahasaPerkara (17 lajur A-Q, 29 konsep x 13 bahasa) dengan helper Code_Urusnizom.js.
+ * Membina dan memformat Lembaran BahasaPerkara (17 lajur A-Q, 29 konsep x 13 bahasa) dengan helper Code_Urusnizom.js.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
  * @returns {object}
  */
@@ -1071,7 +1083,7 @@ function siapkanTabsheetBahasaPerkara_(ss) {
 }
 
 /**
- * Orkestrasi penyediaan kesemua 5 tabsheet rasmi Sheet Sistem secara idempoten.
+ * Orkestrasi penyediaan kesemua 5 Lembaran rasmi Sheet Sistem secara idempoten.
  * PENTING: Mengekalkan tab "nizom RPH" di posisi pertama jika wujud, dan hanya memadam
  * tab kosong lalai "Sheet1"/"Helaian1" sekiranya benar-benar kosong.
  * @param {object} pilihan
@@ -1175,8 +1187,8 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
     try {
       if (typeof loadSystemInfoFromSheet_ === 'function') {
         const freshSys = loadSystemInfoFromSheet_();
-        if (typeof robustCacheSet === 'function') {
-          robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+        if (typeof robustCacheSet_ === 'function') {
+          robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
         }
       }
       if (infoPemilik.email && typeof refreshUserInfoCache === 'function') {
@@ -1274,7 +1286,7 @@ function sediakanAsetDriveSistem_() {
     const ss = getSystemSpreadsheet_();
     const shTetapan = ss.getSheetByName('TetapanAsas');
     if (!shTetapan) {
-      throw new Error('Tabsheet TetapanAsas belum wujud. Sila jalankan Langkah 1 terlebih dahulu.');
+      throw new Error('Lembaran TetapanAsas belum wujud. Sila jalankan Langkah 1 terlebih dahulu.');
     }
 
     const kv = readKeyValueSheet_(shTetapan).map;
@@ -1290,7 +1302,7 @@ function sediakanAsetDriveSistem_() {
           templatSah = true;
         }
       } catch (e) {
-        Logger.log(`sediakanAsetDriveSistem_ template check warning: ${e?.message || e}`);
+        Logger.log(`sediakanAsetDriveSistem_ amaran semakan templat: ${e?.message || e}`);
       }
     }
     if (!templatSah) {
@@ -1314,8 +1326,8 @@ function sediakanAsetDriveSistem_() {
     );
 
     const freshSys = loadSystemInfoFromSheet_();
-    if (typeof robustCacheSet === 'function') {
-      robustCacheSet(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
+    if (typeof robustCacheSet_ === 'function') {
+      robustCacheSet_(CACHE_KEY_SYSTEM_INFO, freshSys, CACHE_TTL_SECONDS);
     }
 
     return {
@@ -1373,7 +1385,7 @@ function ujiPingOwnerRelayLangsung_(ownerRelayUrl) {
           statusCode: code,
           urlDiuji: fetchUrl,
           pong: Boolean(parsed.pong),
-          mesej: `Ping Owner Relay berjaya (HTTP ${code}, respons JSON sah untuk ANYONE_ANONYMOUS).`,
+          mesej: `Semakan sambungan Owner Relay berjaya (HTTP ${code}, respons JSON sah untuk ANYONE_ANONYMOUS).`,
         };
       }
 
@@ -1572,10 +1584,10 @@ function pasangSemuaTriggerSistem_() {
   if (
     typeof inspectCalendarTriggersForSession_ === 'function' &&
     typeof setupCalendarSyncTriggersAsOwner_ === 'function' &&
-    typeof getSystemInfo === 'function'
+    typeof getSystemInfo_ === 'function'
   ) {
     try {
-      const sysInfo = getSystemInfo(false) || {};
+      const sysInfo = getSystemInfo_(false) || {};
       const allSesi = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
       allSesi.forEach(sKey => {
         if (!sKey || sKey === defaultSesi) return;
@@ -1627,11 +1639,8 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
     PropertiesService.getScriptProperties().setProperty('MASTER_SHEET_ID', ss.getId());
 
     const sysInfo = loadSystemInfoFromSheet_();
-    let triggersRes = null;
-    if (opts.pasangTrigger !== false) {
-      triggersRes = pasangSemuaTriggerSistem_();
-    }
 
+    // Cipta sesi pertama dahulu supaya defaultSesi, peta_sesi & hari_cuti_minggu sedia sebelum trigger dipasang
     let sesiDicipta = null;
     if (opts.ciptaSesi && opts.sesiBaharu?.tahun_persekolahan) {
       const sesiBaru = String(opts.sesiBaharu.tahun_persekolahan || '').trim();
@@ -1642,6 +1651,11 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
           setSesiSemasaAsOwner_({ sesi: sesiBaru });
         }
       }
+    }
+
+    let triggersRes = null;
+    if (opts.pasangTrigger !== false) {
+      triggersRes = pasangSemuaTriggerSistem_();
     }
 
     const cacheRes = typeof refreshAllCaches === 'function' ? refreshAllCaches() : null;
@@ -1691,7 +1705,7 @@ function semakKeadaanPemasanganAsas_() {
     parentFolderName = parentFolder ? parentFolder.getName() : 'My Drive';
   } catch (driveErr) {
     driveAccessError = String(driveErr?.message || driveErr || '');
-    Logger.log(`semakKeadaanPemasanganAsas_ DriveApp warning: ${driveAccessError}`);
+    Logger.log(`semakKeadaanPemasanganAsas_ amaran DriveApp: ${driveAccessError}`);
   }
 
   const shTetapan = ss.getSheetByName('TetapanAsas');
@@ -1805,6 +1819,13 @@ function semakKeadaanPemasanganAsas_() {
   ];
 
   const bilLulus = senaraiSemak.filter(item => item.lulus).length;
+  const namaSekolahClean = String(kv.nama_sekolah || '').trim();
+  const sebabKritikal = [];
+  if (!shTetapan) sebabKritikal.push('TIADA_TETAPAN_ASAS');
+  if (!adaPengurus) sebabKritikal.push('TIADA_PENGURUS');
+  if (!namaSekolahClean) sebabKritikal.push('NAMA_SEKOLAH_KOSONG');
+  if (!sesiOk) sebabKritikal.push('TIADA_SESI');
+  const pascaPemasangan = kiraStatusPascaPemasangan_(ss);
 
   return {
     scriptId: extractScriptIdFromGasUrl_(gasUrl) || fallbackScriptId,
@@ -1828,7 +1849,7 @@ function semakKeadaanPemasanganAsas_() {
       templatOk,
     },
     tetapanAsas: {
-      nama_sekolah: String(kv.nama_sekolah || ''),
+      nama_sekolah: namaSekolahClean,
       emel_sekolah: String(kv.emel_sekolah || ''),
       aras_kelas: String(kv.aras_kelas || 'Tingkatan'),
       bahasa_rph_aktif: String(kv.bahasa_rph_aktif || '').trim() || 'BM|Jawi|BA|BI|BC|BT|IBN|KDZ|SEM|FR|JP|DE|KR',
@@ -1850,7 +1871,154 @@ function semakKeadaanPemasanganAsas_() {
     bilLulus,
     jumlahSemakan: senaraiSemak.length,
     semuaSiap: bilLulus === senaraiSemak.length,
+    perluKunciBestari: sebabKritikal.length > 0,
+    sebabKritikal,
+    pascaPemasangan,
   };
+}
+
+/**
+ * Mengira status pasca-pemasangan ringan: bilangan guru aktif & status Kunci API Gemini AI.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ssOptional
+ * @returns {{ bilanganGuruAktif: number, adaKunciApiAi: boolean }}
+ */
+function kiraStatusPascaPemasangan_(ssOptional) {
+  let bilanganGuruAktif = 0;
+  let adaKunciApiAi = false;
+
+  try {
+    const ss = ssOptional || getSystemSpreadsheet_();
+    const shGuru = ss ? ss.getSheetByName('SenaraiGuru') : null;
+    if (shGuru && shGuru.getLastRow() > 1) {
+      const numCols = Math.min(Math.max(shGuru.getLastColumn(), 12), 13);
+      const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, numCols).getValues();
+      for (const row of rows) {
+        const email = String(row[0] || '').trim();
+        const isAktif =
+          String(row[11] || '')
+            .trim()
+            .toLowerCase() === 'ya';
+        if (email && isAktif) {
+          bilanganGuruAktif += 1;
+        }
+      }
+    }
+  } catch (guruErr) {
+    Logger.log(`kiraStatusPascaPemasangan_ amaran guru: ${guruErr?.message || guruErr}`);
+  }
+
+  try {
+    const rawKeys = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEYS');
+    if (rawKeys) {
+      const parsed = JSON.parse(rawKeys);
+      if (Array.isArray(parsed)) {
+        adaKunciApiAi = parsed.some(k => String(k || '').trim().length >= 10);
+      }
+    }
+  } catch (aiErr) {
+    Logger.log(`kiraStatusPascaPemasangan_ amaran AI keys: ${aiErr?.message || aiErr}`);
+  }
+
+  return { bilanganGuruAktif, adaKunciApiAi };
+}
+
+/**
+ * Penilaian ringan status pemasangan untuk kegunaan doGet() pada Web App nRPH_Urusnizom.html.
+ * Mengasingkan syarat kritikal (kunci Mod Fokus Bestari) daripada kekurangan bukan kritikal
+ * supaya pentadbir sekolah sedia ada tidak terkunci keluar semasa menaik taraf versi.
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ssOptional
+ * @returns {object}
+ */
+function nilaiStatusPemasanganWebApp_(ssOptional) {
+  const hasil = {
+    perluKunciBestari: false,
+    sebabKritikal: [],
+    adaTetapanAsas: false,
+    adaPengurusAktif: false,
+    namaSekolah: '',
+    adaSesi: false,
+    pascaPemasangan: {
+      bilanganGuruAktif: 0,
+      adaKunciApiAi: false,
+    },
+  };
+
+  try {
+    const ss = ssOptional || getSystemSpreadsheet_();
+    if (!ss) {
+      hasil.perluKunciBestari = true;
+      hasil.sebabKritikal.push('TIADA_SHEET_SISTEM');
+      return hasil;
+    }
+
+    const shTetapan = ss.getSheetByName('TetapanAsas');
+    hasil.adaTetapanAsas = Boolean(shTetapan);
+    const kv = shTetapan ? readKeyValueSheet_(shTetapan).map : {};
+    hasil.namaSekolah = String(kv.nama_sekolah || '').trim();
+    const senaraiSesi = typeof parseSenaraiSesi_ === 'function' ? parseSenaraiSesi_(kv.senarai_sesi) : [];
+    const sesiSemasa = String(kv.sesi_semasa || '').trim();
+    hasil.adaSesi = senaraiSesi.length > 0 && Boolean(sesiSemasa);
+    hasil.adaPengurusAktif = semakAdaPengurusAktifDalamSheet_(ss);
+
+    if (!hasil.adaTetapanAsas) hasil.sebabKritikal.push('TIADA_TETAPAN_ASAS');
+    if (!hasil.adaPengurusAktif) hasil.sebabKritikal.push('TIADA_PENGURUS');
+    if (!hasil.namaSekolah) hasil.sebabKritikal.push('NAMA_SEKOLAH_KOSONG');
+    if (!hasil.adaSesi) hasil.sebabKritikal.push('TIADA_SESI');
+    hasil.perluKunciBestari = hasil.sebabKritikal.length > 0;
+    hasil.pascaPemasangan = kiraStatusPascaPemasangan_(ss);
+  } catch (err) {
+    Logger.log(`nilaiStatusPemasanganWebApp_ amaran: ${err?.message || err}`);
+  }
+
+  return hasil;
+}
+
+/**
+ * Mengesahkan Pemilik Google Sheet sebagai pengguna Bootstrap sementara bagi Web App
+ * HANYA apabila belum ada sebarang Pengurus aktif dalam lembaran SenaraiGuru.
+ * @returns {object|null} Objek userInfo bootstrap atau null jika tidak layak
+ */
+function dapatkanPenggunaBootstrapWebApp_() {
+  try {
+    const activeEmail = String(Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
+    if (!activeEmail) return null;
+
+    const ss = getSystemSpreadsheet_();
+    if (!ss) return null;
+
+    // Sebaik sahaja sudah ada pengurus aktif dalam SenaraiGuru, laluan bootstrap ditutup sepenuhnya
+    if (semakAdaPengurusAktifDalamSheet_(ss)) {
+      return null;
+    }
+
+    const ownerInfo = dapatkanInfoPemilikSheetSistem_(ss);
+    if (!ownerInfo?.email || ownerInfo.email !== activeEmail) {
+      return null;
+    }
+
+    return {
+      authorized: true,
+      bootstrapOwner: true,
+      emel_guru: activeEmail,
+      nama_guru: ownerInfo.name || 'Pemilik nizom RPH',
+      panggilan: ownerInfo.panggilan || 'Cikgu',
+      jawatan: ownerInfo.jawatan || 'Pemilik / Pengurus nizom RPH',
+      sapaan: ownerInfo.sapaan || 'Assalamualaikum / Salam Sejahtera',
+      id_foto: '',
+      ia_pengesah_rph: true,
+      ia_pentadbir_sekolah: true,
+      ia_pengurus_nizom: true,
+      ia_pelawat: false,
+      tema_ui: 'cerah',
+      aktif: true,
+      tarikh_akhir_aktif: '',
+    };
+  } catch (err) {
+    Logger.log(`dapatkanPenggunaBootstrapWebApp_ amaran: ${err?.message || err}`);
+    return null;
+  }
 }
 
 // ==========================================

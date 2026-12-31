@@ -1,3 +1,6 @@
+// Copyright 2025-2027 Zaimuddin Hassan & Contributors
+// Use of this source code is governed by a CC BY-NC-SA license that can be
+// found in the LICENSE file.
 /**
  * Kod Pelayan untuk Janaan Kendiri Google Classroom Guru (`USER_ACCESSING`)
  *
@@ -171,7 +174,7 @@ function ensureGoogleClassroomHeadersOnSheet_(sheet) {
       sheet.getRange(1, 1, 1, colCount).setFontWeight('bold');
       sheet.setFrozenRows(1);
     } catch (fmtErr) {
-      Logger.log(`ensureGoogleClassroomHeadersOnSheet_ format warning: ${fmtErr?.message ?? fmtErr}`);
+      Logger.log(`ensureGoogleClassroomHeadersOnSheet_ amaran pemformatan: ${fmtErr?.message ?? fmtErr}`);
     }
   } else {
     const headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];
@@ -228,6 +231,23 @@ function readClassroomRecordsFromSheet_(sheet, filterEmailLower) {
   return list;
 }
 
+function assertClassroomActiveTeacher_() {
+  const userInfo = typeof getUserInfoLightweight === 'function' ? getUserInfoLightweight() : null;
+  if (!userInfo || !userInfo.authorized || !userInfo.aktif || userInfo.ia_pelawat) {
+    throw new Error('Akses ditolak. Hanya guru aktif dibenarkan mengurus Google Classroom.');
+  }
+  return userInfo;
+}
+
+function sanitizeClassroomCourseUrl_(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  if (!clean) return '';
+  if (/^https:\/\/(?:classroom\.google\.com\/|[\w.-]+\.google\.com\/)/i.test(clean) || /^https:\/\//i.test(clean)) {
+    return clean;
+  }
+  return '';
+}
+
 function upsertClassroomRecordsToSheet_(sheet, records) {
   if (!sheet || !Array.isArray(records) || records.length === 0) return 0;
   ensureGoogleClassroomHeadersOnSheet_(sheet);
@@ -240,10 +260,14 @@ function upsertClassroomRecordsToSheet_(sheet, records) {
     const rows = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
     rows.forEach((row, i) => {
       const uKey = String(row[1] ?? '').trim();
+      const rowEmail = String(row[3] ?? '').trim().toLowerCase();
       const cId = String(row[6] ?? '').trim();
       const entry = { rowNum: i + 2, data: row };
       if (uKey && !existingByUnique.has(uKey)) existingByUnique.set(uKey, entry);
-      if (cId && !existingByCourseId.has(cId)) existingByCourseId.set(cId, entry);
+      if (cId && rowEmail) {
+        const ownerCourseKey = `${rowEmail}|${cId}`;
+        if (!existingByCourseId.has(ownerCourseKey)) existingByCourseId.set(ownerCourseKey, entry);
+      }
     });
   }
 
@@ -255,9 +279,11 @@ function upsertClassroomRecordsToSheet_(sheet, records) {
 
   records.forEach((rec) => {
     if (!rec?.kunci_unik) return;
+    const recEmail = String(rec.emel_guru || '').trim().toLowerCase();
+    const recCourseOwnerKey = rec.id_kursus_gc && recEmail ? `${recEmail}|${rec.id_kursus_gc}` : '';
     const match =
       existingByUnique.get(rec.kunci_unik) ||
-      (rec.id_kursus_gc ? existingByCourseId.get(rec.id_kursus_gc) : null);
+      (recCourseOwnerKey ? existingByCourseId.get(recCourseOwnerKey) : null);
 
     if (match) {
       const rowArr = [
@@ -277,15 +303,15 @@ function upsertClassroomRecordsToSheet_(sheet, records) {
       ];
       sheet.getRange(match.rowNum, 1, 1, colCount).setValues([rowArr]);
       match.data = rowArr;
-      if (rec.id_kursus_gc) existingByCourseId.set(rec.id_kursus_gc, match);
+      if (recCourseOwnerKey) existingByCourseId.set(recCourseOwnerKey, match);
       updatesCount++;
       return;
     }
 
     const pendingIdx = pendingInsertByUnique.has(rec.kunci_unik)
       ? pendingInsertByUnique.get(rec.kunci_unik)
-      : (rec.id_kursus_gc && pendingInsertByCourseId.has(rec.id_kursus_gc)
-        ? pendingInsertByCourseId.get(rec.id_kursus_gc)
+      : (recCourseOwnerKey && pendingInsertByCourseId.has(recCourseOwnerKey)
+        ? pendingInsertByCourseId.get(recCourseOwnerKey)
         : -1);
 
     const prevPending = pendingIdx !== -1 ? toInsert[pendingIdx] : null;
@@ -311,7 +337,7 @@ function upsertClassroomRecordsToSheet_(sheet, records) {
       const idx = toInsert.length;
       toInsert.push(rowArr);
       pendingInsertByUnique.set(rec.kunci_unik, idx);
-      if (rec.id_kursus_gc) pendingInsertByCourseId.set(rec.id_kursus_gc, idx);
+      if (recCourseOwnerKey) pendingInsertByCourseId.set(recCourseOwnerKey, idx);
     }
   });
 
@@ -427,7 +453,7 @@ function apiGetClassroomSummary(sesi, scheduleName) {
         sheetRecords = readClassroomRecordsFromSheet_(sh, email);
       }
     } catch (ssErr) {
-      Logger.log(`apiGetClassroomSummary sheet read warning: ${ssErr?.message ?? ssErr}`);
+      Logger.log(`apiGetClassroomSummary amaran bacaan Sheet: ${ssErr?.message ?? ssErr}`);
     }
 
     const byUnique = {};
@@ -460,7 +486,7 @@ function apiGetClassroomSummary(sesi, scheduleName) {
       totalStoredRecords: sheetRecords.length,
     };
   } catch (e) {
-    Logger.log(`apiGetClassroomSummary error: ${e}`);
+    Logger.log(`apiGetClassroomSummary ralat: ${e}`);
     return {
       success: false,
       totalPairs: 0,
@@ -488,21 +514,15 @@ function getSessionCoTeacherOptions_(sesi, excludeEmail) {
       gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
     }
   } catch (gsErr) {
-    Logger.log(`getSessionCoTeacherOptions_ gsMap warning: ${gsErr?.message ?? gsErr}`);
+    Logger.log(`getSessionCoTeacherOptions_ amaran gsMap: ${gsErr?.message ?? gsErr}`);
   }
 
   const props = PropertiesService.getScriptProperties();
   let teacherNamesMap = {};
   try {
-    const rawNames = props.getProperty('TEACHER_NAMES_MAP');
-    if (rawNames) {
-      const parsedNames = JSON.parse(rawNames);
-      if (parsedNames && typeof parsedNames === 'object') {
-        teacherNamesMap = parsedNames;
-      }
-    }
+    teacherNamesMap = typeof getTeacherNamesMap_ === 'function' ? getTeacherNamesMap_() : {};
   } catch (nmErr) {
-    Logger.log(`getSessionCoTeacherOptions_ names warning: ${nmErr?.message ?? nmErr}`);
+    Logger.log(`getSessionCoTeacherOptions_ amaran nama: ${nmErr?.message ?? nmErr}`);
   }
 
   let rawEmails = Object.keys(gsMap);
@@ -543,13 +563,13 @@ function getSessionCoTeacherOptions_(sesi, excludeEmail) {
             try {
               userInfoByEmail[em] = JSON.parse(batchRes[ck]);
             } catch (pErr) {
-              Logger.log(`getSessionCoTeacherOptions_ cache parse warning (${em}): ${pErr?.message ?? pErr}`);
+              Logger.log(`getSessionCoTeacherOptions_ amaran penguraian cache (${em}): ${pErr?.message ?? pErr}`);
             }
           }
         });
       }
     } catch (scErr) {
-      Logger.log(`getSessionCoTeacherOptions_ scriptCache warning: ${scErr?.message ?? scErr}`);
+      Logger.log(`getSessionCoTeacherOptions_ amaran scriptCache: ${scErr?.message ?? scErr}`);
     }
   }
 
@@ -563,12 +583,12 @@ function getSessionCoTeacherOptions_(sesi, excludeEmail) {
           try {
             userInfoByEmail[em] = JSON.parse(propVal);
           } catch (pErr2) {
-            Logger.log(`getSessionCoTeacherOptions_ prop parse warning (${em}): ${pErr2?.message ?? pErr2}`);
+            Logger.log(`getSessionCoTeacherOptions_ amaran penguraian prop (${em}): ${pErr2?.message ?? pErr2}`);
           }
         }
       });
     } catch (prErr) {
-      Logger.log(`getSessionCoTeacherOptions_ props read warning: ${prErr?.message ?? prErr}`);
+      Logger.log(`getSessionCoTeacherOptions_ amaran bacaan props: ${prErr?.message ?? prErr}`);
     }
   }
 
@@ -601,7 +621,7 @@ function getSessionCoTeacherOptions_(sesi, excludeEmail) {
         });
       }
     } catch (sheetFallbackErr) {
-      Logger.log(`getSessionCoTeacherOptions_ SenaraiGuru fallback warning: ${sheetFallbackErr?.message ?? sheetFallbackErr}`);
+      Logger.log(`getSessionCoTeacherOptions_ amaran laluan alternatif SenaraiGuru: ${sheetFallbackErr?.message ?? sheetFallbackErr}`);
     }
   }
 
@@ -629,10 +649,11 @@ function getSessionCoTeacherOptions_(sesi, excludeEmail) {
  */
 function apiGetClassroomPreview(scheduleName, sesi) {
   try {
+    assertClassroomActiveTeacher_();
     const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
     const targetSesi = getActiveSesiForUser_(sesi);
     const isArchived = isSessionArchived_(targetSesi);
-    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
     const schoolName = String(sysInfo?.nama_sekolah || '').trim();
 
     const schRes = scheduleName ? apiGetJadualByName(scheduleName, targetSesi) : apiGetLatestJadual(targetSesi);
@@ -649,7 +670,7 @@ function apiGetClassroomPreview(scheduleName, sesi) {
         sheetRecords = readClassroomRecordsFromSheet_(sh, email);
       }
     } catch (ssErr) {
-      Logger.log(`apiGetClassroomPreview sheet read warning: ${ssErr?.message ?? ssErr}`);
+      Logger.log(`apiGetClassroomPreview amaran bacaan Sheet: ${ssErr?.message ?? ssErr}`);
     }
 
     let liveCourses = [];
@@ -727,10 +748,10 @@ function apiGetClassroomPreview(scheduleName, sesi) {
           })
         );
         if (!syncRes?.success) {
-          Logger.log(`apiGetClassroomPreview change sync relay warning: ${syncRes?.error || 'Respons tidak berjaya'}`);
+          Logger.log(`apiGetClassroomPreview amaran relay penyegerakan perubahan: ${syncRes?.error || 'Respons tidak berjaya'}`);
         }
       } catch (uErr) {
-        Logger.log(`apiGetClassroomPreview change sync error: ${uErr?.message ?? uErr}`);
+        Logger.log(`apiGetClassroomPreview ralat penyegerakan perubahan: ${uErr?.message ?? uErr}`);
       }
     }
 
@@ -869,7 +890,7 @@ function apiGetClassroomPreview(scheduleName, sesi) {
         });
       }
     } catch (stErr) {
-      Logger.log(`apiGetClassroomPreview studentStats warning: ${stErr}`);
+      Logger.log(`apiGetClassroomPreview amaran studentStats: ${stErr}`);
     }
 
     if (backfilledRecords.length > 0 && ss && !isArchived) {
@@ -879,7 +900,7 @@ function apiGetClassroomPreview(scheduleName, sesi) {
         SpreadsheetApp.flush();
         sheetRecords = readClassroomRecordsFromSheet_(shBackfill, email);
       } catch (bfErr) {
-        Logger.log(`apiGetClassroomPreview auto-backfill personal sheet error: ${bfErr}`);
+        Logger.log(`apiGetClassroomPreview ralat pengisian semula automatik Sheet peribadi: ${bfErr}`);
       }
       try {
         const bfRelayRes = apiRelayOwnerOperation(
@@ -889,10 +910,10 @@ function apiGetClassroomPreview(scheduleName, sesi) {
           })
         );
         if (!bfRelayRes?.success) {
-          Logger.log(`apiGetClassroomPreview auto-backfill relay warning: ${bfRelayRes?.error || 'Respons tidak berjaya'}`);
+          Logger.log(`apiGetClassroomPreview amaran relay pengisian semula automatik: ${bfRelayRes?.error || 'Respons tidak berjaya'}`);
         }
       } catch (bfRelayErr) {
-        Logger.log(`apiGetClassroomPreview auto-backfill session relay warning: ${bfRelayErr}`);
+        Logger.log(`apiGetClassroomPreview amaran relay sesi pengisian semula automatik: ${bfRelayErr}`);
       }
     }
 
@@ -922,7 +943,7 @@ function apiGetClassroomPreview(scheduleName, sesi) {
       },
     };
   } catch (e) {
-    Logger.log(`apiGetClassroomPreview error: ${e}`);
+    Logger.log(`apiGetClassroomPreview ralat: ${e}`);
     const errInfo = classifyClassroomError_(e);
     return {
       success: false,
@@ -991,6 +1012,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
   const lock = LockService.getUserLock();
   let locked = false;
   try {
+    assertClassroomActiveTeacher_();
     const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
     const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
@@ -1031,7 +1053,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
       if (!liveByTitleSection[tsKey]) liveByTitleSection[tsKey] = c;
     });
 
-    const sysInfo = typeof getSystemInfo === 'function' ? getSystemInfo(false) : {};
+    const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
     const schoolName = String(sysInfo?.nama_sekolah || '').trim();
     const todayYmd = formatDateYMD(new Date());
 
@@ -1116,7 +1138,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
             finalState = String(patched.courseState);
           }
         } catch (actErr) {
-          Logger.log(`apiGenerateGoogleClassrooms activate warning (${courseName}): ${actErr?.message ?? actErr}`);
+          Logger.log(`apiGenerateGoogleClassrooms amaran pengaktifan (${courseName}): ${actErr?.message ?? actErr}`);
           activateWarning = 'Sila klik Terima/Aktifkan kelas buat kali pertama di Google Classroom.';
         }
 
@@ -1153,7 +1175,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
               studentInviteReport = { enrolled: 0, invited: 0, alreadyEnrolled: 0, alreadyInvited: 0, failed: 0, results: [] };
             }
           } catch (stInvErr) {
-            Logger.log(`apiGenerateGoogleClassrooms student invite warning (${courseName}): ${stInvErr}`);
+            Logger.log(`apiGenerateGoogleClassrooms amaran jemputan murid (${courseName}): ${stInvErr}`);
             studentInviteReport = { enrolled: 0, invited: 0, alreadyEnrolled: 0, alreadyInvited: 0, failed: 0, warning: String(stInvErr?.message || stInvErr) };
           }
         }
@@ -1250,7 +1272,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
         `${failedCount > 0 ? `, ${failedCount} gagal` : ''}.`,
     };
   } catch (e) {
-    Logger.log(`apiGenerateGoogleClassrooms error: ${e}`);
+    Logger.log(`apiGenerateGoogleClassrooms ralat: ${e}`);
     const errInfo = classifyClassroomError_(e);
     return {
       success: false,
@@ -1274,6 +1296,7 @@ function apiGenerateGoogleClassrooms(payloadJson, sesi) {
  */
 function apiInviteClassroomCoTeacher(payloadJson, sesi) {
   try {
+    assertClassroomActiveTeacher_();
     const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
     const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
@@ -1319,10 +1342,10 @@ function apiInviteClassroomCoTeacher(payloadJson, sesi) {
           })
         );
         if (!relRes?.success) {
-          Logger.log(`apiInviteClassroomCoTeacher relay warning: ${relRes?.error || 'Respons tidak berjaya'}`);
+          Logger.log(`apiInviteClassroomCoTeacher amaran relay: ${relRes?.error || 'Respons tidak berjaya'}`);
         }
       } catch (relErr) {
-        Logger.log(`apiInviteClassroomCoTeacher relay error: ${relErr?.message ?? relErr}`);
+        Logger.log(`apiInviteClassroomCoTeacher ralat relay: ${relErr?.message ?? relErr}`);
       }
     }
 
@@ -1335,10 +1358,10 @@ function apiInviteClassroomCoTeacher(payloadJson, sesi) {
       addedEmails,
       failedInvites,
       coTeachersMerged: mergedCoTeachers,
-      message: `Proses jemputan co-teacher selesai bagi ${addedEmails.length}/${coEmails.length} emel.`,
+      message: `Proses jemputan guru bersama selesai bagi ${addedEmails.length}/${coEmails.length} emel.`,
     };
   } catch (e) {
-    Logger.log(`apiInviteClassroomCoTeacher error: ${e}`);
+    Logger.log(`apiInviteClassroomCoTeacher ralat: ${e}`);
     const errInfo = classifyClassroomError_(e);
     return {
       success: false,
@@ -1350,7 +1373,7 @@ function apiInviteClassroomCoTeacher(payloadJson, sesi) {
         ? 'Google Classroom API belum diaktifkan pada projek Google Cloud.'
         : (errInfo.scopeMissing
           ? 'Kebenaran akses Google Classroom diperlukan. Sila semak tetapan OAuth DELIMa dan pilih "Select all".'
-          : `Gagal menjemput co-teacher: ${errInfo.rawError}`),
+          : `Gagal menjemput guru bersama: ${errInfo.rawError}`),
     };
   }
 }
@@ -1384,6 +1407,16 @@ function getStudentsByClassesAsOwner_(payload, actorUser, sesi) {
   const actorEmail = String(actorUser?.emel_guru || '').trim().toLowerCase();
   if (!actorEmail) throw new Error('Identiti guru tidak sah.');
   const targetSesi = resolveValidSesi_(sesi || (payload && payload.sesi) || getDefaultSesi_());
+  const isPrivileged = Boolean(actorUser?.ia_pentadbir_sekolah || actorUser?.ia_pengurus_nizom);
+  if (!isPrivileged) {
+    const todayYmd = typeof getTodayYmdInCalendarTz_ === 'function'
+      ? getTodayYmdInCalendarTz_()
+      : formatDateYMD(new Date());
+    const actorEntry = (getSessionGsGuruMap_(targetSesi, true) || {})[actorEmail] || null;
+    if (!actorEntry || !String(actorEntry.s || '').trim() || (actorEntry.t && String(actorEntry.t).trim() < todayYmd)) {
+      throw new Error(`Guru tidak aktif atau tidak berdaftar dalam sesi ${targetSesi}.`);
+    }
+  }
   const requestedClasses = Array.isArray(payload?.classes) ? payload.classes : [];
   const wantedKeys = new Set(requestedClasses.map(normalizeClassroomKelasKey_).filter(Boolean));
   if (wantedKeys.size === 0) return {};
@@ -1441,6 +1474,7 @@ function listCourseStudentsAndInvitesSafe_(courseId) {
 
   // Senarai murid yang sudah menyertai kursus
   let pageToken = '';
+  let stPages = 0;
   do {
     const opts = { pageSize: 100 };
     if (pageToken) opts.pageToken = pageToken;
@@ -1450,10 +1484,12 @@ function listCourseStudentsAndInvitesSafe_(courseId) {
       if (em) enrolledEmails.add(em);
     });
     pageToken = String(res?.nextPageToken || '');
-  } while (pageToken);
+    stPages++;
+  } while (pageToken && stPages < 20);
 
   // Senarai jemputan murid sedia ada
   let invToken = '';
+  let invPages = 0;
   do {
     const opts = { courseId, pageSize: 100 };
     if (invToken) opts.pageToken = invToken;
@@ -1464,7 +1500,8 @@ function listCourseStudentsAndInvitesSafe_(courseId) {
       if (uid && isValidClassroomEmail_(uid)) invitedEmails.add(uid);
     });
     invToken = String(invRes?.nextPageToken || '');
-  } while (invToken);
+    invPages++;
+  } while (invToken && invPages < 20);
 
   return { enrolledEmails, invitedEmails };
 }
@@ -1486,7 +1523,7 @@ function inviteOrEnrollStudentsSafe_(courseId, rawStudentEmails, tryDirectEnroll
     enrolledSet = statusSets.enrolledEmails;
     invitedSet = statusSets.invitedEmails;
   } catch (listErr) {
-    Logger.log(`inviteOrEnrollStudentsSafe_ list warning (${courseId}): ${listErr}`);
+    Logger.log(`inviteOrEnrollStudentsSafe_ amaran senarai (${courseId}): ${listErr}`);
   }
 
   let enrolled = 0;
@@ -1526,7 +1563,7 @@ function inviteOrEnrollStudentsSafe_(courseId, rawStudentEmails, tryDirectEnroll
           results.push({ email: targetEmail, status: 'already_enrolled' });
           return;
         }
-        Logger.log(`Direct enroll fallback ke jemputan bagi ${targetEmail}: ${enrollErr?.message || enrollErr}`);
+        Logger.log(`Pendaftaran terus gagal; menggunakan laluan jemputan bagi ${targetEmail}: ${enrollErr?.message || enrollErr}`);
       }
     }
 
@@ -1563,6 +1600,7 @@ function inviteOrEnrollStudentsSafe_(courseId, rawStudentEmails, tryDirectEnroll
  */
 function apiGetClassroomStudentsRoster(courseId, kelasDisplay, sesi) {
   try {
+    assertClassroomActiveTeacher_();
     const cleanCourseId = String(courseId || '').trim();
     const targetSesi = getActiveSesiForUser_(sesi);
     if (!cleanCourseId) throw new Error('ID kursus Google Classroom diperlukan.');
@@ -1578,15 +1616,19 @@ function apiGetClassroomStudentsRoster(courseId, kelasDisplay, sesi) {
     } catch (gcErr) {
       const errInfo = classifyClassroomError_(gcErr);
       if (errInfo.apiDisabled || errInfo.scopeMissing) throw gcErr;
-      Logger.log(`apiGetClassroomStudentsRoster GC list warning: ${gcErr}`);
+      Logger.log(`apiGetClassroomStudentsRoster amaran senarai GC: ${gcErr}`);
     }
 
     const students = [];
     const seen = new Set();
     let totalActive = 0;
     let withEmail = 0;
+    const seenClassKeys = new Set();
     clsList.forEach((cName) => {
-      const info = stMap[normalizeClassroomKelasKey_(cName)];
+      const cKey = normalizeClassroomKelasKey_(cName);
+      if (!cKey || seenClassKeys.has(cKey)) return;
+      seenClassKeys.add(cKey);
+      const info = stMap[cKey];
       if (!info) return;
       totalActive += Number(info.totalActive || 0);
       (info.students || []).forEach((st) => {
@@ -1620,7 +1662,7 @@ function apiGetClassroomStudentsRoster(courseId, kelasDisplay, sesi) {
       invitedEmails: Array.from(invitedSet),
     };
   } catch (e) {
-    Logger.log(`apiGetClassroomStudentsRoster error: ${e}`);
+    Logger.log(`apiGetClassroomStudentsRoster ralat: ${e}`);
     const errInfo = classifyClassroomError_(e);
     return {
       success: false,
@@ -1642,6 +1684,7 @@ function apiGetClassroomStudentsRoster(courseId, kelasDisplay, sesi) {
  */
 function apiInviteClassroomStudents(payloadJson, sesi) {
   try {
+    assertClassroomActiveTeacher_();
     const payload = typeof payloadJson === 'string' ? JSON.parse(payloadJson || '{}') : (payloadJson || {});
     const targetSesi = getActiveSesiForUser_(sesi || payload.sesi);
     assertSessionWritable_(targetSesi);
@@ -1672,7 +1715,7 @@ function apiInviteClassroomStudents(payloadJson, sesi) {
         : 'Tiada emel murid baharu untuk diproses.',
     };
   } catch (e) {
-    Logger.log(`apiInviteClassroomStudents error: ${e}`);
+    Logger.log(`apiInviteClassroomStudents ralat: ${e}`);
     const errInfo = classifyClassroomError_(e);
     return {
       success: false,
@@ -1737,7 +1780,7 @@ function syncClassroomRecordsToSessionAsOwner_(payload, actorUser) {
       kelas: kls,
       id_kursus_gc: courseId,
       kod_kelas: String(rec.kod_kelas || '').trim(),
-      pautan_kursus: String(rec.pautan_kursus || '').trim(),
+      pautan_kursus: sanitizeClassroomCourseUrl_(rec.pautan_kursus),
       status_kursus: String(rec.status_kursus || '').trim(),
       co_teachers: String(rec.co_teachers || '').trim(),
       tarikh_cipta: String(rec.tarikh_cipta || nowYmd).trim(),

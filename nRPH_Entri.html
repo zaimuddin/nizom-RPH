@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!doctype html>
 <html>
 
@@ -2446,7 +2449,7 @@
       color: #fca5a5 !important;
     }
 
-    /* Native Modal Dialog: Catatan Tiada RPH / Penangguhan PdPc */
+    /* Native Modal Dialog: Catatan Tiada RPH / Penangguhan PdP */
     dialog.norph-modal-dialog {
       margin: auto;
       padding: 0;
@@ -5602,6 +5605,10 @@
           }
         }, [isOpen]);
         const selectedLabel = typeof options[0] === 'object' ? options.find(o => o.value === value)?.label : value;
+        const mobileSelectedLabel =
+          typeof selectedLabel === 'string'
+            ? selectedLabel.replace(/\s+\b\d{4}\b/g, '').replace(/\s{2,}/g, ' ').trim()
+            : selectedLabel;
         const dropdownMenu =
           isOpen ?
             createPortal(
@@ -5637,7 +5644,10 @@
             className=${customTriggerClass ||
           `flex items-center justify-between gap-1 max-w-full bg-white border border-gray-300 hover:border-blue-400 hover:shadow-sm px-2 py-1.5 rounded-lg transition-all group ${triggerExtraClass || 'min-w-0'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
-            <span className="text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate"
+            <span className="sm:hidden text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate"
+              >${mobileSelectedLabel}</span
+            >
+            <span className="hidden sm:inline text-xs font-noto-condensed-extrabold text-gray-700 group-hover:text-blue-700 truncate"
               >${selectedLabel}</span
             >
             <${IconChevronDown} size=${14} className="text-gray-400 group-hover:text-blue-500 shrink-0" />
@@ -6066,7 +6076,7 @@
         );
       }
 
-      // Pembantu parse/format nilai Catatan Tiada RPH & Penangguhan PdPc bersama rujukan fail Dokumentasi Drive
+      // Pembantu parse/format nilai Catatan Tiada RPH & Penangguhan PdP bersama rujukan fail Dokumentasi Drive
       const CATATAN_PRESET_OPTIONS = ['Guru Tidak Hadir', 'Tugasan Luar', 'Minggu Pertama'];
 
       function parseNoRphNoteValue(raw) {
@@ -6119,7 +6129,7 @@
             mode: 'penangguhan',
             raw: rawPenangguhan,
             parsed,
-            badgeText: parsed.text || 'Penangguhan PdPc',
+            badgeText: parsed.text || 'Penangguhan PdP',
             hasDocs: Boolean(parsed.docFile || parsed.imgFile),
           };
         }
@@ -6141,7 +6151,7 @@
         return Boolean(getColNoRphInfo(col));
       }
 
-      // Modal Catatan Tiada RPH & Penangguhan PdPc (+ Dokumentasi Google Drive)
+      // Modal Catatan Tiada RPH & Penangguhan PdP (+ Dokumentasi Google Drive)
       function CatatanPenangguhanModal({
         onSelect,
         disabled,
@@ -6159,6 +6169,7 @@
         const docInputRef = useRef(null);
         const imgInputRef = useRef(null);
         const removedFileIdsRef = useRef(new Set());
+        const newlyUploadedIdsRef = useRef(new Set());
         const prevOpenSignalRef = useRef(openSignal);
         const titleId = useRef(`norph-modal-title-${Math.random().toString(36).slice(2, 8)}`).current;
 
@@ -6179,6 +6190,7 @@
         const openModal = () => {
           if (disabled) return;
           removedFileIdsRef.current = new Set();
+          newlyUploadedIdsRef.current = new Set();
           setValidationError('');
           const rawPenangguhan = String(currentPenangguhan || '').trim();
           const rawCatatan = String(currentCatatan || '').trim();
@@ -6242,6 +6254,17 @@
 
         const closeModal = () => {
           if (uploadingKind || deletingKind) return;
+          const orphanIds = Array.from(newlyUploadedIdsRef.current);
+          newlyUploadedIdsRef.current = new Set();
+          if (orphanIds.length > 0 && window.google && window.google.script && window.google.script.run) {
+            orphanIds.forEach(fid => {
+              try {
+                google.script.run
+                  .withFailureHandler(() => {})
+                  .apiDeleteRphDocFile(fid, activeSesi || '');
+              } catch (_) {}
+            });
+          }
           setIsOpen(false);
         };
 
@@ -6298,6 +6321,7 @@
                   if (previousFile && previousFile.id && previousFile.id !== res.data.fileId) {
                     removedFileIdsRef.current.add(previousFile.id);
                   }
+                  newlyUploadedIdsRef.current.add(res.data.fileId);
                   const uploadedObj = {
                     id: res.data.fileId,
                     name: res.data.fileName || file.name,
@@ -6341,6 +6365,7 @@
               return;
             }
             const formatted = formatNoRphNoteValue(rawVal, docFile, imgFile);
+            newlyUploadedIdsRef.current = new Set();
             setIsOpen(false);
             onSelect({
               action: 'save',
@@ -6356,6 +6381,7 @@
               return;
             }
             const formatted = formatNoRphNoteValue(rawVal, docFile, imgFile);
+            newlyUploadedIdsRef.current = new Set();
             setIsOpen(false);
             onSelect({
               action: 'save',
@@ -6369,6 +6395,7 @@
 
         const handleClearNoRph = () => {
           if (uploadingKind || deletingKind) return;
+          newlyUploadedIdsRef.current = new Set();
           setIsOpen(false);
           onSelect({
             action: 'clear',
@@ -6393,7 +6420,7 @@
               <!-- Header -->
               <div className="norph-modal-header px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col items-center justify-center text-center gap-1.5 shrink-0">
                 <h1 id=${titleId} className="text-base font-bold leading-tight">
-                  Catatan Tiada RPH / Penangguhan PdPc
+                  Catatan Tiada RPH /<br className="sm:hidden" /><span className="hidden sm:inline"> </span>Penangguhan PdP
                 </h1>
                 ${(dayLabel || dateLabel) &&
               html`<div className="flex flex-wrap items-center justify-center gap-2">
@@ -6504,7 +6531,7 @@
                   </div>
                 </div>
 
-                <!-- Bahagian 2: Penangguhan PdPc -->
+                <!-- Bahagian 2: Penangguhan PdP -->
                 <div
                   onClick=${() => {
                 setSelectedSection('penangguhan');
@@ -6526,7 +6553,7 @@
               }}
                       className="w-4 h-4 accent-amber-600 cursor-pointer"
                     />
-                    <span className="text-sm font-bold">Penangguhan PdPc</span>
+                    <span className="text-sm font-bold">Penangguhan PdP</span>
                   </label>
 
                   <div
@@ -6708,8 +6735,8 @@
               onClick=${openModal}
               disabled=${disabled}
               className=${`btn-day-catatan w-7 h-7 flex items-center justify-center rounded transition ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-              title="Catatan Tiada RPH / Penangguhan PdPc"
-              aria-label="Catatan Tiada RPH / Penangguhan PdPc"
+              title="Catatan Tiada RPH / Penangguhan PdP"
+              aria-label="Catatan Tiada RPH / Penangguhan PdP"
             >
               <${IconMemoCircle} size=${16} />
             </button>
@@ -9990,6 +10017,7 @@
             title:
               '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Penulisan RPH...</span>',
             html: 'Mengesahkan akaun dan sesi pengguna...',
+            delayMs: 400,
             timeoutMs: 35000,
             onTimeout: () => {
               dispatch({ type: 'SET_LOADING', payload: false });
@@ -10408,7 +10436,7 @@
           dispatch({ type: 'SET_DAY_COLUMNS', payload: newColumns });
           dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
 
-          Swal.fire({
+          fireOverlaySafeSwal({
             title: 'Berjaya',
             text: 'Imej butiran RPH berjaya dikemaskini.',
             icon: 'success',
@@ -10627,7 +10655,7 @@
             // bermakna cache server telah dipadam/regenerated.
             if (!wasWeeksRequested && cachedWeeks && cachedWeeks.length > 0) {
               try {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   title: 'Data Dikemaskini',
                   text: 'Senarai minggu telah dikemaskini secara automatik.',
                   icon: 'info',
@@ -10708,7 +10736,7 @@
 
             if (!wasConfigRequested && cachedConfig && Object.keys(cachedConfig).length > 0) {
               try {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   title: 'Konfigurasi Dikemaskini',
                   text: 'Data mata pelajaran telah dikemaskini.',
                   icon: 'info',
@@ -11480,7 +11508,7 @@
           if (col.replacementOriginalDate) {
             const dateObj = new Date(col.replacementOriginalDate);
             const formattedDate = `${dateObj.getDate()}/${dateObj.getMonth() + 1}/${dateObj.getFullYear()}`;
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Hari Persekolahan Ganti',
               text: `Hari Persekolahan Ganti bagi tarikh ${formattedDate}`,
@@ -11795,11 +11823,7 @@
           const col = dayColumns[colIndex];
           dispatch({ type: 'SET_GENERATING_INDEX', payload: colIndex });
           if (hasNoRphNote(col)) {
-            Swal.fire(
-              'Info',
-              'Hari ini telah ditandakan dengan catatan tiada RPH / penangguhan PdPc. Sila batalkan terlebih dahulu.',
-              'info',
-            );
+            fireOverlaySafeSwal({ title: 'Info', text: 'Hari ini telah ditandakan dengan catatan tiada RPH / penangguhan PdP. Sila batalkan terlebih dahulu.', icon: 'info' });
             dispatch({ type: 'SET_GENERATING_INDEX', payload: null });
             return;
           }
@@ -11850,7 +11874,7 @@
 
           // 3. Jika tiada kategori kosong, tanya pengguna
           if (categoriesEmpty.length === 0) {
-            Swal.fire('Info', 'Semua perkara/kategori sudah mempunyai kandungan. Tiada yang perlu dijana.', 'info');
+            fireOverlaySafeSwal({ title: 'Info', text: 'Semua perkara/kategori sudah mempunyai kandungan. Tiada yang perlu dijana.', icon: 'info' });
             dispatch({ type: 'SET_GENERATING_INDEX', payload: null }); // ✅ FIXED: Reset state sebelum return
             return;
           }
@@ -11905,7 +11929,7 @@
             dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: { [colIndex]: true } });
 
             // 7. Toast notification menggunakan SweetAlert
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'success',
               title: 'Selesai!',
               text: `Jana AI selesai! ${itemsAdded} item telah ditambah ke perkara/kategori yang kosong.`,
@@ -11970,7 +11994,7 @@
               const col = workingColumns[colIndex];
               if (!col) continue;
 
-              // Skip jika ada catatan tiada RPH / penangguhan PdPc
+              // Skip jika ada catatan tiada RPH / penangguhan PdP
               if (hasNoRphNote(col)) {
                 skipCount++;
                 continue;
@@ -12085,7 +12109,7 @@
 
             // Notifikasi untuk hasil keseluruhan
             if (successCount > 0) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'success',
                 title: 'Jana AI Selesai!',
                 html: `<div style="text-align: left;">
@@ -12201,7 +12225,7 @@
         // DIKEMASKINI: Handle Save Day (Disable UI)
         const handleSaveDay = (colIndex, options = {}) => {
           if (isArchived) {
-            Swal.fire('Sesi Arkib', 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', 'info');
+            fireOverlaySafeSwal({ title: 'Sesi Arkib', text: 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', icon: 'info' });
             return;
           }
           const col = options.overrideCol || dayColumns[colIndex];
@@ -12234,12 +12258,12 @@
                     if (res && res.success === false) {
                       const errMsg = res.message || res.error || 'Gagal mempadam data.';
                       console.warn('apiSimpanRPH (delete):', errMsg);
-                      Swal.fire('Ralat Padam RPH', errMsg, 'error');
+                      fireOverlaySafeSwal({ title: 'Ralat Padam RPH', text: errMsg, icon: 'error' });
                       return;
                     }
 
                     if (res && res.success) {
-                      Swal.fire({
+                      fireOverlaySafeSwal({
                         icon: 'success',
                         title: 'Berjaya',
                         text: 'Data dipadam.',
@@ -12267,8 +12291,8 @@
                         isDelete: true,
                       });
 
-                      // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
-                      if (window.google && window.google.script && window.google.script.run) {
+                      // Cetus flush simpanan kekal ke Google Sheet hanya jika apiSimpanRPHFast belum menyimpannya secara segerak
+                      if (!res.durable && !res.flushedInline && window.google && window.google.script && window.google.script.run) {
                         google.script.run
                           .withSuccessHandler(flushRes => {
                             if (flushRes && flushRes.success) {
@@ -12293,7 +12317,7 @@
                     dispatch({ type: 'SET_IS_SAVING', payload: false });
                     const errMsg = error && error.message ? String(error.message) : String(error) || 'Ralat rangkaian';
                     console.error('apiSimpanRPHFast (delete) failed:', errMsg, error);
-                    Swal.fire('Ralat Padam RPH', errMsg, 'error');
+                    fireOverlaySafeSwal({ title: 'Ralat Padam RPH', text: errMsg, icon: 'error' });
                   })
                   .apiSimpanRPHFast(JSON.stringify([payloadEntry]), activeSesiRef.current || activeSesi);
               };
@@ -12340,6 +12364,7 @@
                             );
                           }
                           dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
+                          flushPendingTrashFiles();
                           broadcastSlotUpdate({
                             type: 'RPH_SLOT_DELETED',
                             entryId: deletedId,
@@ -12349,8 +12374,8 @@
                             isDelete: true,
                           });
 
-                          // Cetus flush simpanan kekal ke Google Sheet di latar belakang
-                          if (window.google && window.google.script && window.google.script.run) {
+                          // Cetus flush simpanan kekal ke Google Sheet hanya jika apiSimpanRPHFast belum menyimpannya secara segerak
+                          if (!res?.durable && !res?.flushedInline && window.google && window.google.script && window.google.script.run) {
                             google.script.run
                               .withSuccessHandler(flushRes => {
                                 if (flushRes && flushRes.success) {
@@ -12361,13 +12386,6 @@
                                 }
                               })
                               .withFailureHandler(err => {
-                                if (
-                                  deleteContextSeq !== contextSwitchSeqRef.current ||
-                                  deleteSesi !== (activeSesiRef.current || activeSesi)
-                                ) {
-                                  reject(new Error('Konteks bertukar semasa pemadaman RPH.'));
-                                  return;
-                                }
                                 console.warn('Background RPH flush pending retry:', err);
                               })
                               .apiFlushPendingRphToSheet(activeSesiRef.current || activeSesi);
@@ -12383,7 +12401,7 @@
                   },
                 }).then(res => {
                   if (res && res.isConfirmed) {
-                    Swal.fire({
+                    fireOverlaySafeSwal({
                       icon: 'success',
                       title: 'Berjaya',
                       text: 'Data dipadam.',
@@ -12399,7 +12417,7 @@
             }
             // Jika data baru dan kosong -> Abaikan (Jangan simpan)
             else {
-              Swal.fire('Info', 'Tiada data untuk disimpan.', 'info');
+              fireOverlaySafeSwal({ title: 'Info', text: 'Tiada data untuk disimpan.', icon: 'info' });
               dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
               return;
             }
@@ -12445,8 +12463,8 @@
                 saveSesi !== (activeSesiRef.current || activeSesi)
               ) return;
               dispatch({ type: 'SET_IS_SAVING', payload: false }); // Enable UI back
-              if (res.success) {
-                Swal.fire({
+              if (res && res.success) {
+                fireOverlaySafeSwal({
                   icon: 'success',
                   title: 'Berjaya',
                   text: res.message,
@@ -12501,6 +12519,7 @@
                   } catch (e) { }
                 }
                 dispatch({ type: 'CLEAR_UNSAVED_CHANGE', payload: colIndex });
+                flushPendingTrashFiles();
 
                 // Siarkan ke tab/tetingkap lain (cth: nRPH_Rekod.html)
                 broadcastSlotUpdate({
@@ -12522,8 +12541,8 @@
                   isDelete: false,
                 });
 
-                // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
-                if (window.google && window.google.script && window.google.script.run) {
+                // Cetus flush simpanan kekal ke Google Sheet hanya jika apiSimpanRPHFast belum menyimpannya secara segerak
+                if (!res.durable && !res.flushedInline && window.google && window.google.script && window.google.script.run) {
                   google.script.run
                     .withSuccessHandler(flushRes => {
                       if (flushRes && flushRes.success) {
@@ -12539,7 +12558,7 @@
                     .apiFlushPendingRphToSheet(activeSesiRef.current || activeSesi);
                 }
               } else {
-                Swal.fire('Ralat', res.message, 'error');
+                fireOverlaySafeSwal({ title: 'Ralat', text: (res && res.message) || 'Gagal menyimpan RPH.', icon: 'error' });
               }
             })
             .withFailureHandler(error => {
@@ -12560,7 +12579,7 @@
           (options = {}) => {
             if (isArchived) {
               if (!options.silentNoChanges && !options.suppressToast) {
-                Swal.fire('Sesi Arkib', 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', 'info');
+                fireOverlaySafeSwal({ title: 'Sesi Arkib', text: 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', icon: 'info' });
               }
               return Promise.resolve({ success: false, message: 'Sesi arkib (baca sahaja).' });
             }
@@ -12618,7 +12637,7 @@
 
             if (entriesToSave.length === 0) {
               if (!silentNoChanges) {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'info',
                   title: 'Info',
                   text: 'Tiada perubahan untuk disimpan.',
@@ -12661,7 +12680,7 @@
                   }
                   if (res && res.success) {
                     if (!options.suppressToast) {
-                      Swal.fire({
+                      fireOverlaySafeSwal({
                         icon: 'success',
                         title: 'Berjaya',
                         text: res.message || 'Semua entri RPH berjaya disimpan.',
@@ -12811,8 +12830,8 @@
                       }
                     });
 
-                    // Cetus flush simpanan kekal ke Google Sheet di latar belakang (tanpa menyekat UI)
-                    if (window.google && window.google.script && window.google.script.run) {
+                    // Cetus flush simpanan kekal ke Google Sheet hanya jika apiSimpanRPHFast belum menyimpannya secara segerak
+                    if (!res.durable && !res.flushedInline && window.google && window.google.script && window.google.script.run) {
                       google.script.run
                         .withSuccessHandler(flushRes => {
                           if (flushRes && flushRes.success) {
@@ -13134,7 +13153,7 @@
                   const colMatched = currentCols[matchedColIdx];
                   const dateText = colMatched.date || colMatched.fullDate || targetDate || '';
                   const subjText = data.subject ? ` (${data.subject})` : '';
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'info',
                     title: 'Entri Dipadam',
                     text: `Entri RPH${subjText} bagi tarikh ${dateText} telah dipadam dari Rekod. Paparan dikosongkan.`,
@@ -13266,8 +13285,16 @@
                 if (syncData && syncData.week === selectedWeek) {
                   console.log('Multi-tab sync: Pengesanan simpanan dari tab lain bagi minggu:', syncData.week);
                   if (window.google && window.google.script) {
+                    const reqSeq = contextSwitchSeqRef.current;
+                    const reqSesi = curSesi;
+                    const reqWeek = selectedWeek;
                     google.script.run
                       .withSuccessHandler(res => {
+                        if (
+                          reqSeq !== contextSwitchSeqRef.current ||
+                          reqSesi !== String(activeSesiRef.current || activeSesi || '').trim() ||
+                          reqWeek !== selectedWeek
+                        ) return;
                         if (res && res.success && res.notModified === false && Array.isArray(res.rphEntries)) {
                           const safeEntries = filterOutDeletedEntries(res.rphEntries);
                           rphDataRef.current = safeEntries;
@@ -13344,8 +13371,16 @@
               const now = Date.now();
               if (now - lastFocusCheck > 8000) {
                 lastFocusCheck = now;
+                const reqSeq = contextSwitchSeqRef.current;
+                const reqSesi = String(activeSesiRef.current || activeSesi || '').trim();
+                const reqWeek = selectedWeek;
                 google.script.run
                   .withSuccessHandler(res => {
+                    if (
+                      reqSeq !== contextSwitchSeqRef.current ||
+                      reqSesi !== String(activeSesiRef.current || activeSesi || '').trim() ||
+                      reqWeek !== selectedWeek
+                    ) return;
                     if (res && res.success && res.notModified === false && Array.isArray(res.rphEntries)) {
                       const safeEntries = filterOutDeletedEntries(res.rphEntries);
                       rphDataRef.current = safeEntries;
@@ -13389,6 +13424,7 @@
             showImmediateLoading({
               title: 'Menukar Minggu...',
               html: 'Mengambil jadual waktu dan rekod RPH bagi minggu baharu...',
+              delayMs: 400,
               timeoutMs: 30000,
               onTimeout: () => { },
             });
@@ -13604,7 +13640,7 @@
           if (!nextSesi || nextSesi === currentSesi) return;
 
           if (isProcessingAnyRef.current) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Sistem Sedang Memproses',
               text: 'Sila tunggu sehingga operasi semasa selesai sebelum menukar sesi.',
@@ -13647,6 +13683,7 @@
           showImmediateLoading({
             title: `Menukar Sesi ke ${nextSesi}...`,
             html: 'Memuatkan jadual waktu dan rekod RPH sesi pilihan ke cache pantas...',
+            delayMs: 400,
             timeoutMs: 45000,
             onTimeout: () => { },
           });
@@ -13690,11 +13727,10 @@
             ]);
 
             if (ctx && ctx.success === false) {
-              if (requestSeq === contextSwitchSeqRef.current) {
-                try {
-                  await runGASPromise('apiSwitchSession', [currentSesi, 'entri']);
-                } catch (_) { }
-              }
+              if (requestSeq !== contextSwitchSeqRef.current) return;
+              try {
+                await runGASPromise('apiSwitchSession', [currentSesi, 'entri']);
+              } catch (_) { }
               closeLoadingDialog();
               fireOverlaySafeSwal({
                 icon: 'error',
@@ -13747,7 +13783,7 @@
             );
 
             closeLoadingDialog();
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'success',
               title: `Sesi aktif: ${resolvedSesi}`,
               toast: true,
@@ -13794,8 +13830,16 @@
 
             // Semakan segerak di latar belakang secara senyap (non-blocking) untuk kes multi-sesi pelayar berbeza
             if (window.google && window.google.script && selectedWeek) {
+              const reqSeq = contextSwitchSeqRef.current;
+              const reqSesi = String(activeSesiRef.current || activeSesi || '').trim();
+              const reqWeek = selectedWeek;
               google.script.run
                 .withSuccessHandler(res => {
+                  if (
+                    reqSeq !== contextSwitchSeqRef.current ||
+                    reqSesi !== String(activeSesiRef.current || activeSesi || '').trim() ||
+                    reqWeek !== selectedWeek
+                  ) return;
                   if (res && res.success && res.notModified === false && Array.isArray(res.rphEntries)) {
                     console.log('Multi-session sync: Kemas kini data RPH diterima dari sesi lain');
                     const safeEntries = filterOutDeletedEntries(res.rphEntries);
@@ -13936,7 +13980,7 @@
             google.script.run
               .withSuccessHandler(res => {
                 if (!res || res.success === false) {
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'warning',
                     title: 'Perhatian',
                     text: res && res.message ? res.message : 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
@@ -13946,7 +13990,7 @@
                     showConfirmButton: false,
                   });
                 } else {
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'success',
                     title: 'Berjaya',
                     text: 'Perkara RPH yang khusus bagi mata pelajaran dan kelas ini berjaya disimpan.',
@@ -13958,7 +14002,7 @@
                 }
               })
               .withFailureHandler(() => {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'warning',
                   title: 'Perhatian',
                   text: 'Gagal menyimpan Perkara RPH yang khusus ke jadual.',
@@ -14010,7 +14054,7 @@
           });
 
           if (!hasRealContent) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Tiada Kandungan',
               text: 'Sila masukkan kandungan sebelum menterjemah.',
@@ -14266,7 +14310,7 @@
           });
 
           if (!hasRealContent) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Tiada Kandungan',
               text: 'Tiada kandungan RPH (tidak termasuk rekod PBD dan Kehadiran) untuk disalin.',
@@ -14299,7 +14343,7 @@
           try {
             localStorage.setItem('nRPH_clipboard_hari', JSON.stringify(dataToCopy));
           } catch (e) { }
-          Swal.fire({
+          fireOverlaySafeSwal({
             title: 'Disalin!',
             text: 'Kandungan RPH disalin (tidak termasuk rekod PBD dan Kehadiran).',
             icon: 'success',
@@ -14311,7 +14355,7 @@
         };
         const handlePasteDay = async targetColIndex => {
           if (isArchived) {
-            Swal.fire('Sesi Arkib', 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', 'info');
+            fireOverlaySafeSwal({ title: 'Sesi Arkib', text: 'Sesi ini adalah arkib (baca sahaja). Pengubahsuaian tidak dibenarkan.', icon: 'info' });
             return;
           }
           let activeClipboard = clipboardData;
@@ -14322,12 +14366,12 @@
             } catch (e) { }
           }
           if (!activeClipboard) {
-            Swal.fire({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' });
+            fireOverlaySafeSwal({ icon: 'error', title: 'Tiada Data', text: 'Sila salin dahulu.' });
             return;
           }
           const currentSubject = classOptions.find(opt => opt.id === selectedClassId)?.subject;
           if (activeClipboard.mata_pelajaran !== currentSubject) {
-            Swal.fire({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` });
+            fireOverlaySafeSwal({ icon: 'error', title: 'Ralat Mata Pelajaran', text: `Mata pelajaran tidak sepadan.` });
             return;
           }
 
@@ -14357,7 +14401,7 @@
               const cloneRes = await runGASPromise('apiCloneRphImagesForSession', [sourceSesi, targetSesi, imageFileIds]);
               closeLoadingDialog();
               if (!cloneRes || cloneRes.success === false) {
-                Swal.fire('Gagal Klon Imej', (cloneRes && (cloneRes.message || cloneRes.error)) || 'Gagal menyalin imej merentas sesi.', 'error');
+                fireOverlaySafeSwal({ title: 'Gagal Klon Imej', text: (cloneRes && (cloneRes.message || cloneRes.error)) || 'Gagal menyalin imej merentas sesi.', icon: 'error' });
                 return;
               }
               fileIdMap = cloneRes.mapping && typeof cloneRes.mapping === 'object' ? cloneRes.mapping : {};
@@ -14373,7 +14417,7 @@
               }
             } catch (cloneErr) {
               closeLoadingDialog();
-              Swal.fire('Ralat Klon Imej', (cloneErr && cloneErr.message) || 'Gagal menyalin imej merentas sesi.', 'error');
+              fireOverlaySafeSwal({ title: 'Ralat Klon Imej', text: (cloneErr && cloneErr.message) || 'Gagal menyalin imej merentas sesi.', icon: 'error' });
               return;
             }
           }
@@ -14446,7 +14490,7 @@
                 : [];
 
           if (!rawList || rawList.length === 0) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Tiada Ketetapan MP',
               text: `Tiada senarai perkara_rph ditetapkan bagi mata pelajaran dan ${ARAS_KELAS.toLowerCase()} ini dalam MataPelajaran.`,
@@ -14471,7 +14515,7 @@
           });
 
           if (toAdd.length === 0) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Lengkap',
               text: 'Semua perkara ketetapan MP sudah wujud dalam sidebar.',
@@ -14515,7 +14559,7 @@
         const confirmDeleteRows = () => {
           if (sidebarRows.some(r => r.checked)) dispatch({ type: 'SET_SHOW_DELETE_MODAL', payload: true });
           else
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Info',
               text: 'Sila pilih baris terlebih dahulu.',
@@ -14742,7 +14786,7 @@
         const handleDownloadSingle = colIndex => {
           const data = prepareRphData([colIndex]);
           if (data.length === 0) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Tiada Data',
               text: 'Entri RPH kosong atau mempunyai catatan pengecualian.',
@@ -14762,7 +14806,7 @@
           const allIndices = dayColumns.map((_, i) => i);
           const data = prepareRphData(allIndices);
           if (data.length === 0) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Tiada Data',
               text: 'Tiada entri RPH yang sah untuk dicetak atau disimpan.',
@@ -15013,7 +15057,7 @@
         const toggleSidebarPbdRole = (rowId, targetRole) => {
           if (isArchived || isProcessingAny) return;
           if (weekHasExistingPbdRecord) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'info',
               title: 'Tag [SPr] / [PBD] Dikunci',
               text: 'Rekod PBD telah wujud bagi minggu ini. Padam rekod PBD berkaitan dalam modul nizom Pentaksiran terlebih dahulu jika anda ingin mengubah tag ini.',
@@ -15031,7 +15075,7 @@
           if (targetRole === 'SPr') {
             if (currentRole === 'SPr') {
               if (hasPbdRow) {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'warning',
                   title: 'Petak PBD Aktif',
                   text: 'Sila buang tanda "PBD" pada petak berkaitan terlebih dahulu sebelum membuang tanda "SPr".',
@@ -15045,7 +15089,7 @@
               return;
             }
             if (currentRole === 'PBD') {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'info',
                 title: 'Petak Sama',
                 text: 'Satu petak Perkara tidak boleh ditandakan sebagai SPr dan PBD secara serentak.',
@@ -15063,7 +15107,7 @@
           if (targetRole === 'PBD') {
             if (currentRole !== 'PBD') {
               if (!hasSpRow) {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'warning',
                   title: 'Perlu Petak Standard Prestasi [SPr]',
                   text: 'Sila tandakan satu petak Perkara sebagai "SPr" terlebih dahulu sebelum menandakan "PBD".',
@@ -15072,7 +15116,7 @@
                 return;
               }
               if (currentRole === 'SPr') {
-                Swal.fire({
+                fireOverlaySafeSwal({
                   icon: 'info',
                   title: 'Petak Sama',
                   text: 'Petak Perkara yang sama tidak boleh ditandakan sebagai SPr dan PBD serentak.',
@@ -15111,7 +15155,7 @@
               return;
             }
 
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'question',
               title: 'Buang Penandaan [PBD]?',
               text: 'Terdapat rekod PBD yang telah disimpan untuk petak ini. Pilih tindakan anda:',
@@ -15266,12 +15310,12 @@
           const col = (dayColumnsRef.current || dayColumns)[colIndex];
           if (!col) return;
           if (!col.rphId) {
-            Swal.fire('Simpan RPH Dahulu', 'Simpan hari RPH ini sekali sebelum membuka PBD supaya rekod pentaksiran dapat dipautkan.', 'info');
+            fireOverlaySafeSwal({ title: 'Simpan RPH Dahulu', text: 'Simpan hari RPH ini sekali sebelum membuka PBD supaya rekod pentaksiran dapat dipautkan.', icon: 'info' });
             return;
           }
           const spRow = (sidebarRows || []).find(r => r && r.pbdRole === 'SPr');
           if (!spRow) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Petak SPr Tiada',
               html: 'Sila tandakan satu petak Perkara sebagai "SPr" (Standard Prestasi) terlebih dahulu.',
@@ -15291,7 +15335,7 @@
             : { items: [], detectedTps: [], hasValidTp: false };
 
           if (!parsedSp.hasValidTp) {
-            Swal.fire({
+            fireOverlaySafeSwal({
               icon: 'warning',
               title: 'Tiada TP Dikesan dalam SPr',
               html:
@@ -15383,7 +15427,7 @@
           const col = baseCols[colIndex];
           if (!col || hasNoRphNote(col) || isProcessingAny) return;
           if (!col.rphId) {
-            Swal.fire('Simpan RPH Dahulu', 'Simpan hari RPH ini sekali sebelum membuka kehadiran supaya rekod murid dapat dipautkan.', 'info');
+            fireOverlaySafeSwal({ title: 'Simpan RPH Dahulu', text: 'Simpan hari RPH ini sekali sebelum membuka kehadiran supaya rekod murid dapat dipautkan.', icon: 'info' });
             return;
           }
           const currentClass = classOptions.find(c => c.id === selectedClassId) || currentClassOption || {};
@@ -15424,7 +15468,7 @@
 
           if (!(window.google && window.google.script && window.google.script.run)) {
             setSavingKehadiranSlotKey('');
-            Swal.fire('Ralat Pelayan', 'Persekitaran Google Apps Script tidak tersedia untuk menyimpan kehadiran.', 'error');
+            fireOverlaySafeSwal({ title: 'Ralat Pelayan', text: 'Persekitaran Google Apps Script tidak tersedia untuk menyimpan kehadiran.', icon: 'error' });
             return;
           }
 
@@ -15432,11 +15476,7 @@
             .withSuccessHandler(saveRes => {
               if (!saveRes || !saveRes.success) {
                 setSavingKehadiranSlotKey('');
-                Swal.fire(
-                  'Gagal Simpan Kehadiran',
-                  (saveRes && saveRes.message) || 'Tidak dapat menyimpan rekod kehadiran.',
-                  'error',
-                );
+                fireOverlaySafeSwal({ title: 'Gagal Simpan Kehadiran', text: (saveRes && saveRes.message) || 'Tidak dapat menyimpan rekod kehadiran.', icon: 'error' });
                 return;
               }
 
@@ -15501,7 +15541,7 @@
                 .withSuccessHandler(syncRes => {
                   setSavingKehadiranSlotKey('');
                   const isSynced = syncRes && syncRes.mode === 'immediate';
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'success',
                     title: isSynced ? 'Kehadiran Disimpan & Disegerakkan' : 'Kehadiran Disimpan',
                     text:
@@ -15515,7 +15555,7 @@
                 })
                 .withFailureHandler(() => {
                   setSavingKehadiranSlotKey('');
-                  Swal.fire({
+                  fireOverlaySafeSwal({
                     icon: 'success',
                     title: 'Kehadiran Disimpan',
                     text: 'Disimpan di Sheet Peribadi (penyelarasan akan dicuba semula secara automatik).',
@@ -15529,11 +15569,7 @@
             })
             .withFailureHandler(err => {
               setSavingKehadiranSlotKey('');
-              Swal.fire(
-                'Gagal Simpan Kehadiran',
-                (err && err.message) || 'Ralat pelayan semasa menyimpan kehadiran.',
-                'error',
-              );
+              fireOverlaySafeSwal({ title: 'Gagal Simpan Kehadiran', text: (err && err.message) || 'Ralat pelayan semasa menyimpan kehadiran.', icon: 'error' });
             })
             .apiSaveKehadiranRecord(JSON.stringify(payload), sesiVal);
         };
@@ -16010,7 +16046,7 @@
                 : '';
 
             if (report.totalAdded > 0) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'success',
                 title: 'Disalin ke RPH!',
                 text: `${report.totalAdded} item ditambah ke ${changedColIndices.length} kolum hari${report.totalSkippedDupes > 0 ? ` (${report.totalSkippedDupes} pendua dielakkan)` : ''}${unmatchedNote}.`,
@@ -16022,7 +16058,7 @@
               return true;
             }
             if (report.totalSkippedDupes > 0) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'info',
                 title: 'Sudah Wujud',
                 text: `Semua ${report.totalSkippedDupes} item RPT sudah wujud dalam kolum hari sasaran.`,
@@ -16034,7 +16070,7 @@
               return true;
             }
             if (report.skippedNoRph.length > 0) {
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'info',
                 title: 'Dilangkau',
                 text: 'Kolum hari sasaran mempunyai catatan Tiada RPH / Penangguhan.',
@@ -16357,7 +16393,7 @@
                 unsavedPatch[idx] = true;
               });
               dispatch({ type: 'UPDATE_UNSAVED_CHANGES', payload: unsavedPatch });
-              Swal.fire({
+              fireOverlaySafeSwal({
                 icon: 'success',
                 title: 'Draf AI Dikemas Kini',
                 text: `${report.totalAdded} item ditulis ke ${changedColIndices.length} kolum hari (belum disimpan).`,
@@ -17118,7 +17154,7 @@
                           type="button"
                           onClick=${() => !(isProcessingAny || isArchived) && openNoRphModalForCol(colIndex)}
                           disabled=${isProcessingAny || isArchived}
-                          title="Klik untuk lihat atau ubah Catatan Tiada RPH / Penangguhan PdPc"
+                          title="Klik untuk lihat atau ubah Catatan Tiada RPH / Penangguhan PdP"
                           className=${`w-full text-[11px] font-bold text-center py-1 px-2 border-t transition-colors cursor-pointer disabled:cursor-not-allowed ${noRphInfo.mode === 'penangguhan' ?
                     'bg-amber-100 hover:bg-amber-200/80 text-amber-800 border-amber-200'
                     : 'bg-red-100 hover:bg-red-200/80 text-red-600 border-red-200'

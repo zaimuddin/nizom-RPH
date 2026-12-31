@@ -1,3 +1,6 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
 <!DOCTYPE html>
 <html lang="ms">
 
@@ -482,7 +485,7 @@
         return window.fireOverlaySafeSwal(opts);
       }
       if (window.Swal && typeof window.Swal.fire === 'function') {
-        return window.Swal.fire(opts);
+        return fireOverlaySafeSwal(opts);
       }
       return Promise.resolve({ isConfirmed: false });
     };
@@ -1007,8 +1010,19 @@
       // Muatkan bootstrap sesi (kelas, murid, minggu, bulan)
       const loadBootstrap = useCallback((targetSesi, forceRefresh = false) => {
         dispatch({ type: 'BOOT_START' });
+        window.showImmediateLoading?.({
+          title: forceRefresh
+            ? 'Menyegar Data Murid...'
+            : '<span style="font-size: 0.75em; font-weight: 500; opacity: 0.85; display: block; line-height: 1.25;">Memulakan</span><span style="font-size: 1.05em; font-weight: 700; display: block; margin-top: 4px;">nizom Rekod Murid...</span>',
+          html: forceRefresh
+            ? 'Mengambil semula senarai kelas, murid dan takwim terkini daripada pelayan...'
+            : 'Mengesahkan akaun dan memuatkan direktori murid...',
+          delayMs: forceRefresh ? 0 : 400,
+          timeoutMs: 35000,
+        });
         callGasFunction('apiGetRekodMuridBootstrap', targetSesi, Boolean(forceRefresh))
           .then((res) => {
+            window.closeLoadingDialog?.();
             if (!isMountedRef.current) return;
             if (res?.success && res.data) {
               dispatch({ type: 'BOOT_SUCCESS', payload: res.data });
@@ -1017,6 +1031,7 @@
             }
           })
           .catch((err) => {
+            window.closeLoadingDialog?.();
             if (!isMountedRef.current) return;
             dispatch({ type: 'BOOT_ERROR', payload: err?.message || String(err) });
           });
@@ -1157,6 +1172,17 @@
         const clean = String(targetSesi || '').trim();
         if (!clean || clean === state.activeSesi) return;
         dispatch({ type: 'SET_SESI_SWITCHING', payload: true });
+        window.showImmediateLoading?.({
+          title: `Menukar Sesi ke ${clean}...`,
+          html: 'Mengesahkan akses sesi dan menyediakan direktori murid...',
+          delayMs: 400,
+          timeoutMs: 45000,
+          onTimeout: () => {
+            if (isMountedRef.current) {
+              dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
+            }
+          },
+        });
         callGasFunction('apiSwitchSession', clean, 'rekodmurid')
           .then((res) => {
             if (!isMountedRef.current) return;
@@ -1167,6 +1193,7 @@
               }
               dispatch({ type: 'CHANGE_SESSION', payload: { sesi: clean } });
             } else {
+              window.closeLoadingDialog?.();
               dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
               fireSwal({
                 title: 'Pertukaran Sesi Gagal',
@@ -1176,6 +1203,7 @@
             }
           })
           .catch((err) => {
+            window.closeLoadingDialog?.();
             if (!isMountedRef.current) return;
             dispatch({ type: 'SET_SESI_SWITCHING', payload: false });
             fireSwal({
@@ -1286,10 +1314,12 @@
         let h = 0;
         let th = 0;
         let anomali = 0;
+        let ktCount = 0;
         const thBySubject = {};
         const subjectsSet = new Set();
         periodPdp.forEach((r) => {
           if (r.mata_pelajaran) subjectsSet.add(r.mata_pelajaran);
+          if (r.is_kelas_tambahan) ktCount++;
           if (r.status === 'H') h++;
           else if (r.status === 'TH') {
             th++;
@@ -1301,7 +1331,7 @@
         const pct = total > 0 ? Math.round((h / total) * 1000) / 10 : null;
         const topThSubjects = Object.entries(thBySubject).sort((a, b) => b[1] - a[1]).slice(0, 3);
         const subjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ms'));
-        return { total, h, th, anomali, pct, topThSubjects, subjects };
+        return { total, h, th, anomali, ktCount, pct, topThSubjects, subjects };
       }, [periodPdp]);
 
       const statsPbd = useMemo(() => {
@@ -1397,10 +1427,11 @@
         const list = periodPdp.filter((r) => {
           if (qf === 'H' && r.status !== 'H') return false;
           if (qf === 'TH' && r.status !== 'TH') return false;
+          if (qf === 'KT' && !r.is_kelas_tambahan) return false;
           if (qf === 'ANOMALI' && !r.is_anomali) return false;
           if (sf && r.mata_pelajaran !== sf) return false;
           if (!q) return true;
-          const hay = `${r.hari} ${r.tarikh_pdp} ${formatDisplayDate(r.tarikh_pdp)} ${r.mata_pelajaran} ${r.masa} ${r.guru_nama} ${r.kelas} ${r.status} ${r.status === 'H' ? 'hadir' : 'tidak hadir'} ${r.is_anomali ? 'anomali ponteng' : ''}`.toLowerCase();
+          const hay = `${r.hari} ${r.tarikh_pdp} ${formatDisplayDate(r.tarikh_pdp)} ${r.mata_pelajaran} ${r.tajuk_sesi || ''} ${r.is_kelas_tambahan ? 'kelas tambahan kt' : ''} ${r.masa} ${r.guru_nama} ${r.kelas} ${r.status} ${r.status === 'H' ? 'hadir' : 'tidak hadir'} ${r.is_anomali ? 'anomali ponteng' : ''}`.toLowerCase();
           return hay.includes(q);
         });
 
@@ -1521,12 +1552,14 @@
             r.kelas,
           ]);
         } else if (state.activeTab === 'kehadiran_pdp') {
-          headers = ['Bil', 'Hari', 'Tarikh', 'Mata Pelajaran', 'Masa', 'Guru Mata Pelajaran', 'Status', 'Anomali Ponteng Slot', 'Kelas'];
+          headers = ['Bil', 'Hari', 'Tarikh', 'Mata Pelajaran', 'Jenis Sesi', 'Tajuk Sesi', 'Masa', 'Guru Mata Pelajaran', 'Status', 'Anomali Ponteng Slot', 'Kelas'];
           rows = filteredPdp.map((r, idx) => [
             idx + 1,
             r.hari,
             formatDisplayDate(r.tarikh_pdp),
             r.mata_pelajaran,
+            r.is_kelas_tambahan ? 'Kelas Tambahan' : 'PdP',
+            r.tajuk_sesi || '',
             r.masa,
             r.guru_nama,
             r.status,
@@ -1612,7 +1645,7 @@
               <td class="c">${i + 1}</td>
               <td>${escapeHtml(r.hari)}</td>
               <td class="c">${escapeHtml(formatDisplayDate(r.tarikh_pdp))}</td>
-              <td>${escapeHtml(r.mata_pelajaran)}</td>
+              <td>${escapeHtml(r.mata_pelajaran)}${r.is_kelas_tambahan ? ' <span style="display:inline-block;padding:1px 5px;border-radius:4px;background:#fef3c7;color:#92400e;font-size:9px;font-weight:700;">Kelas Tambahan</span>' : ''}${r.tajuk_sesi ? `<div style="font-size:9.5px;color:#92400e;">${escapeHtml(r.tajuk_sesi)}</div>` : ''}</td>
               <td class="c">${escapeHtml(r.masa)}</td>
               <td>${escapeHtml(r.guru_nama)}</td>
               <td class="c"><span class="badge ${r.status === 'H' ? 'bh' : 'bth'}">${escapeHtml(r.status)}</span>${r.is_anomali ? ' <span class="banom">Anomali</span>' : ''}</td>
@@ -2384,6 +2417,7 @@
                               { key: 'SEMUA', label: `Semua (${statsPdp.total})` },
                               { key: 'H', label: `H (${statsPdp.h})` },
                               { key: 'TH', label: `TH (${statsPdp.th})` },
+                              ...(statsPdp.ktCount > 0 ? [{ key: 'KT', label: `Kelas Tambahan (${statsPdp.ktCount})` }] : []),
                               ...(statsPdp.anomali > 0 ? [{ key: 'ANOMALI', label: `Anomali Ponteng (${statsPdp.anomali})` }] : []),
                             ].map(
                               (pill) => html`
@@ -2449,7 +2483,17 @@
                                               <td className="py-2.5 px-3 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
                                               <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.hari || '-'}</td>
                                               <td className="py-2.5 px-3 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">${formatDisplayDate(r.tarikh_pdp)}</td>
-                                              <td className="py-2.5 px-3 font-bold text-slate-900">${r.mata_pelajaran || '-'}</td>
+                                              <td className="py-2.5 px-3 font-bold text-slate-900">
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                  <span>${r.mata_pelajaran || '-'}</span>
+                                                  ${r.is_kelas_tambahan && html`
+                                                    <span className="rm-kt-pill px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                                                      Kelas Tambahan
+                                                    </span>
+                                                  `}
+                                                </div>
+                                                ${r.tajuk_sesi && html`<div className="text-[11px] font-semibold text-amber-800 mt-0.5">${r.tajuk_sesi}</div>`}
+                                              </td>
                                               <td className="py-2.5 px-3 text-center text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">${r.masa || '-'}</td>
                                               <td className="py-2.5 px-3 text-xs sm:text-sm text-slate-700">${r.guru_nama || '-'}</td>
                                               <td className="py-2.5 px-3 text-center whitespace-nowrap">
@@ -2583,7 +2627,17 @@
                                             <tr key=${`${r.id}-${idx}`}>
                                               <td className="py-2.5 px-3 text-center text-xs font-bold text-slate-500 tabular-nums">${idx + 1}</td>
                                               <td className="py-2.5 px-3 text-center font-semibold text-slate-800 tabular-nums whitespace-nowrap">${formatDisplayDate(r.tarikh)}</td>
-                                              <td className="py-2.5 px-3 font-bold text-slate-900">${r.mata_pelajaran || '-'}</td>
+                                              <td className="py-2.5 px-3 font-bold text-slate-900">
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                  <span>${r.mata_pelajaran || '-'}</span>
+                                                  ${r.is_kelas_tambahan && html`
+                                                    <span className="rm-kt-pill px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                                                      Kelas Tambahan
+                                                    </span>
+                                                  `}
+                                                </div>
+                                                ${r.tajuk_sesi && html`<div className="text-[11px] font-semibold text-amber-800 mt-0.5">${r.tajuk_sesi}</div>`}
+                                              </td>
                                               <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                                 <span className=${getTpBadgeClass(r.tp)}>${r.tp}</span>
                                               </td>
