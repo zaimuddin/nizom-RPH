@@ -16413,7 +16413,7 @@
           triggerBuiltinAiGenerate: async (params = {}, signal) => {
             if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
             if (isArchived) return { error: 'Sesi ini berstatus arkib (baca sahaja).' };
-            if (isProcessingAnyRef.current) return { error: 'Proses AI atau simpanan lain sedang berjalan.' };
+            if (isProcessingAnyRef.current) return { error: 'Ekstrak AI atau simpanan lain sedang berjalan.' };
             const scope = params.scope === 'all' ? 'all' : 'day';
             if (scope === 'all') {
               await handleGenerateAIAll();

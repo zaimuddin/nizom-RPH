@@ -1,0 +1,422 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nizom_gh_pages_theme');
+        if (saved === 'light' || saved === 'dark') {
+          var m = document.querySelector('meta[name="color-scheme"]');
+          if (m) m.content = saved;
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>Panduan Pengurusan Aplikasi — nizom RPH</title>
+  <meta name="description" content="Penerangan tersusun bagi setiap kumpulan dan 11 tab dalam modul Pengurusan Aplikasi nizom RPH termasuk guru, bahasa, AI, takwim cuti, Sheet Murid, Waktu PdP, diagnostik dan sandaran." />
+  <meta property="og:title" content="Panduan Pengurusan Aplikasi — nizom RPH" />
+  <meta property="og:image" content="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="icon" type="image/png" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="apple-touch-icon" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="panduan.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand" aria-label="Kembali ke laman utama nizom RPH">
+        <img src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Logo nizom RPH" />
+        <span>nizom <span class="accent">RPH</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi dokumentasi">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="../index.html">Laman Utama</a></li>
+          <li><a href="../pemasangan/PanduanPemasangan.html">Pemasangan</a></li>
+          <li><a href="PanduanUrusnizom.html" aria-current="page">Pengurusan Aplikasi</a></li>
+          <li><a href="PanduanGuru.html">Panduan Guru</a></li>
+          <li><a href="PanduanPanitia.html">Panduan Panitia</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Tukar tema cerah atau gelap" title="Tukar Tema">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Buka menu navigasi" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="../index.html">nizom RPH</a>
+        <span>/</span>
+        <span>Panduan Pengurusan Aplikasi</span>
+      </div>
+      <h1>Panduan Pengurusan Aplikasi (Pengurus Sekolah)</h1>
+      <p>Penerangan terperinci dan tersusun bagi setiap bahagian dalam modul <strong>Pengurusan Aplikasi</strong> yang disusun kepada <strong>2 kumpulan utama</strong> dengan <strong>11 tab</strong>: <em>Pengurusan Sistem Global</em> (5 tab) dan <em>Pengurusan Sesi Persekolahan</em> (6 tab), termasuk pengurusan <strong>Sheet Murid</strong>, <strong>Waktu PdP</strong> serta <strong>Sandaran &amp; Pemulihan</strong>.</p>
+      <div class="badge-row">
+        <span class="pill pill-primary">Khusus untuk Pengurus Aplikasi</span>
+        <span class="pill">2 Kumpulan · 11 Tab</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container doc-layout">
+    <!-- Sidebar TOC -->
+    <aside class="toc" aria-label="Isi kandungan halaman">
+      <div class="toc-title">Isi Kandungan</div>
+      <ul>
+        <li><a href="#pengenalan">Susun Atur 2 Kumpulan</a></li>
+        <li><a href="#kumpulan-global">A. Pengurusan Sistem Global (5 Tab)</a></li>
+        <li><a class="toc-sub" href="#tab-guru-utama">1. Pengurusan Guru Utama</a></li>
+        <li><a class="toc-sub" href="#tab-tetapan-sistem">2. Tetapan Sistem</a></li>
+        <li><a class="toc-sub" href="#tab-bahasa-perkara">3. Bahasa &amp; Perkara</a></li>
+        <li><a class="toc-sub" href="#tab-ai">4. Kecerdasan Buatan</a></li>
+        <li><a class="toc-sub" href="#tab-diagnostik-sistem">5. Diagnostik Sistem</a></li>
+        <li><a href="#kumpulan-sesi">B. Pengurusan Sesi Persekolahan (6 Tab)</a></li>
+        <li><a class="toc-sub" href="#header-sesi">Header Tetap &amp; Tetapan Sesi</a></li>
+        <li><a class="toc-sub" href="#tab-cuti">1. Kalendar Cuti</a></li>
+        <li><a class="toc-sub" href="#tab-guru-sesi">2. Guru Sesi</a></li>
+        <li><a class="toc-sub" href="#tab-kelas">3. Kelas &amp; Sheet Murid</a></li>
+        <li><a class="toc-sub" href="#tab-waktu-pdp">4. Waktu PdP</a></li>
+        <li><a class="toc-sub" href="#tab-diagnostik-sesi">5. Diagnostik Sesi</a></li>
+        <li><a class="toc-sub" href="#tab-sandaran">6. Sandaran &amp; Pemulihan</a></li>
+        <li><a href="#import-murid">C. Import Pukal &amp; Urus Murid</a></li>
+      </ul>
+    </aside>
+
+    <!-- Kandungan Utama -->
+    <main class="doc-content">
+      <!-- Pengenalan -->
+      <section id="pengenalan" class="doc-section">
+        <span class="part-badge teal">Gambaran Keseluruhan</span>
+        <h2>Susun Atur Modul Pengurusan Aplikasi</h2>
+        <p>Modul <strong>Pengurusan Aplikasi</strong> hanya boleh dibuka oleh pengguna berperanan <strong>Pengurus Aplikasi</strong>. Pada bahagian atas skrin, anda akan melihat bar pemilih bagi <strong>2 kumpulan utama</strong> yang memisahkan tetapan menyeluruh sekolah daripada rekod tahunan:</p>
+        <ul>
+          <li><strong>Pengurusan Sistem Global (5 Tab)</strong> — Mengurus maklumat merentas semua tahun persekolahan dalam <strong>Sheet Sistem</strong>: direktori induk guru, profil sekolah, bahasa &amp; konsep Perkara RPH, tetapan kecerdasan buatan (AI), serta diagnostik &amp; kemas kini sistem.</li>
+          <li><strong>Pengurusan Sesi Persekolahan (6 Tab)</strong> — Mengurus data tahunan bagi sesi persekolahan tertentu dalam <strong>Sheet Sesi</strong>, <strong>Sheet Peribadi Guru</strong> dan <strong>Sheet Murid</strong>: takwim cuti, pendaftaran guru sesi, kelas &amp; murid, Waktu PdP, diagnostik sesi, serta sandaran &amp; pemulihan.</li>
+        </ul>
+
+        <div class="callout">
+          <strong class="c-title">Senarai Semak Pasca-Pemasangan</strong>
+          Bagi pemasangan baharu, sepanduk <strong>Senarai Semak Pasca-Pemasangan</strong> akan muncul di bahagian atas untuk membawa anda terus ke dua langkah terpenting: <strong>1. Tambah Direktori Induk Guru</strong> dan <strong>2. Tetapkan Kunci API AI</strong>.
+        </div>
+
+        <figure class="img-slot">
+          <img src="img/urus-01-utama.png" alt="Paparan utama modul Pengurusan Aplikasi dengan 2 kumpulan tab" style="width:100%;display:block;" />
+          <figcaption>Rajah 1: Bar mod atas yang memisahkan Pengurusan Sesi Persekolahan dan Pengurusan Sistem Global.</figcaption>
+        </figure>
+      </section>
+
+      <!-- Kumpulan A: Pengurusan Sistem Global -->
+      <section id="kumpulan-global" class="doc-section">
+        <span class="part-badge">Kumpulan A · 5 Tab</span>
+        <h2>Pengurusan Sistem Global</h2>
+        <p>Semua tetapan di bawah kumpulan ini disimpan dalam <strong>Sheet Sistem</strong> dan terpakai bagi keseluruhan aplikasi merentas semua tahun persekolahan.</p>
+
+        <!-- Tab A1 -->
+        <h3 id="tab-guru-utama">Tab 1: Pengurusan Guru Utama</h3>
+        <p>Pusat direktori induk semua warga pendidik dan pentadbir sekolah. Bahagian atas memaparkan 4 kad ringkasan (<strong>Jumlah Guru Induk</strong>, <strong>Berstatus Aktif</strong>, <strong>Tidak Aktif / Berpindah</strong>, <strong>Pengesah &amp; Pentadbir</strong>) beserta carian dan penapis peranan.</p>
+        <ul>
+          <li><strong>Daftar Guru Baharu</strong>: Klik butang <strong>Daftar Guru Baharu</strong>, masukkan <em>Nama Penuh</em> dan <em>Alamat Emel Rasmi</em>. Tandakan pilihan <strong>Masukkan terus ke Sesi Semasa</strong> sekiranya mahu sistem terus menjana <strong>Sheet Peribadi Guru</strong> dan folder Google Drive guru tersebut dalam sesi semasa.</li>
+          <li><strong>Menetapkan 4 Peranan Akses</strong>: Pada jadual direktori, anda boleh menanda terus kotak peranan <strong>Pengesah</strong>, <strong>Pentadbir</strong>, <strong>Pengurus</strong>, atau <strong>Pelawat</strong> (akses baca sahaja ke Pemantauan — memilih Pelawat akan mengosongkan 3 peranan lain secara automatik), kemudian klik <strong>Simpan Perubahan</strong> pada bar terapung di bahagian bawah. Sistem turut melindungi Pengurus Aplikasi tunggal agar tidak dinyahaktifkan atau dipadam secara tidak sengaja.</li>
+          <li><strong>Sunting Profil Guru</strong>: Klik <strong>Sunting</strong> untuk mengubah Nama Penuh, Panggilan, Sapaan, Jawatan dan peranan guru.</li>
+          <li><strong>Nyahaktifkan Guru Berpindah / Bersara</strong>: Klik <strong>Nyahaktif</strong> untuk membuka tetingkap <strong>Nyahaktifkan Guru &amp; Tetapkan Tarikh Akhir</strong>. Tetapkan <em>Tarikh Akhir Status Aktif</em> (jadual guru dipendekkan hingga tarikh itu dan semua rekod diselaraskan penuh ke <strong>Sheet Sesi</strong>), pilih sesi yang terlibat, dan tentukan polisi akses fail peribadi (disyorkan: <em>Turunkan kepada Baca Sahaja / Viewer</em>). Rekod sejarah lama guru tetap selamat.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-02-guru-utama.png" alt="Tab Pengurusan Guru Utama dan modal Daftar Guru Baharu" style="width:100%;display:block;" />
+          <figcaption>Rajah 2: Direktori Induk Guru untuk mendaftar guru baharu, menetapkan peranan dan mengurus status aktif guru.</figcaption>
+        </figure>
+
+        <!-- Tab A2 -->
+        <h3 id="tab-tetapan-sistem">Tab 2: Tetapan Sistem</h3>
+        <p>Mengurus identiti rasmi sekolah, logo dan pautan sumber bersama dalam <strong>Sheet Sistem</strong>:</p>
+        <ul>
+          <li><strong>Identiti Sekolah</strong>: Kemas kini <strong>Nama Sekolah</strong>, <strong>Emel Rasmi Sekolah</strong> (digunakan sebagai penerima lalai emel dokumen RPH), dan <strong>Aras Kelas Sekolah</strong> (<em>Tingkatan</em> bagi Sekolah Menengah atau <em>Tahun</em> bagi Sekolah Rendah).</li>
+          <li><strong>Logo Rasmi Sekolah</strong>: Klik <strong>Muat Naik Logo</strong> / <strong>Tukar Logo</strong> (PNG/JPG sehingga 10MB) dan laraskan bingkai melalui modal <strong>Potong / Selaraskan Logo Sekolah</strong>. Logo ini akan terpapar pada kepala surat cetakan laporan sekolah.</li>
+          <li><strong>Perakam Suara Luaran &amp; Sambungan Pembantu Pelayar</strong>: Tetapkan pautan perakam suara luaran (dengan butang <strong>Set Lalai</strong>) dan pilihan semakan mikrofon dalaman, serta suis pilihan untuk mengaktifkan sambungan pembantu pelayar dalam halaman Penulisan RPH jika diperlukan.</li>
+          <li><strong>Pautan Rujukan &amp; Aset Bersama</strong>: Menyediakan pautan buka terus bagi Logo Sekolah, Templat Gabungan RPH, Folder PerkaraRPH, Folder FotoGuru, dan butang salin 1-klik bagi pautan <strong>Sheet Sistem</strong> serta pautan aplikasi web guru.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-03-tetapan-sistem.png" alt="Tab Tetapan Sistem dan modal pemotong logo sekolah" style="width:100%;display:block;" />
+          <figcaption>Rajah 3: Pengurusan maklumat rasmi sekolah, logo dan pautan sumber bersama.</figcaption>
+        </figure>
+
+        <!-- Tab A3 -->
+        <h3 id="tab-bahasa-perkara">Tab 3: Bahasa &amp; Perkara</h3>
+        <p>Mengawal bahasa penulisan RPH yang ditawarkan kepada guru serta matriks istilah konsep <strong>Perkara RPH</strong>:</p>
+        <ul>
+          <li><strong>Bahasa Penulisan RPH Aktif Sekolah (13 Bahasa)</strong>: Aktifkan bahasa yang digunakan di sekolah anda — Bahasa Melayu (teras, sentiasa aktif), Jawi (kanan-ke-kiri), Bahasa Arab (kanan-ke-kiri), Bahasa Inggeris, Bahasa Cina, Bahasa Tamil, Iban, Kadazandusun, Semai, Perancis, Jepun, Jerman dan Korea. Tersedia butang pantas <strong>Aktifkan Semua (13)</strong> dan <strong>Teras KPM (6)</strong>. RPH lama dalam bahasa yang dinyahaktifkan tetap kekal selamat dipaparkan.</li>
+          <li><strong>Matriks Konsep Perkara RPH (29 Konsep Lalai)</strong>: Susun semula urutan menggunakan anak panah naik/turun, tapis lajur aktif sahaja atau papar semua 13 bahasa, sunting istilah bagi setiap bahasa, atau klik <strong>Tambah Konsep Baharu</strong>. Di dalam modal suntingan konsep, tersedia butang <strong>Auto-Terjemah AI (Gemini)</strong> untuk mengisi padanan istilah dalam bahasa lain secara automatik.</li>
+          <li>Klik <strong>Simpan ke BahasaPerkara</strong> selepas selesai (atau <strong>Pulihkan Lalai Sistem</strong> jika ingin kembali kepada tetapan asal).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-04-bahasa-perkara.png" alt="Tab Bahasa dan Perkara RPH dengan matriks 13 bahasa" style="width:100%;display:block;" />
+          <figcaption>Rajah 4: Pengaktifan bahasa RPH sekolah dan penyelenggaraan matriks 29 konsep Perkara RPH.</figcaption>
+        </figure>
+
+        <!-- Tab A4 -->
+        <h3 id="tab-ai">Tab 4: Kecerdasan Buatan</h3>
+        <p>Mengurus kunci API percuma Google Gemini, pemilihan model AI dan 8 templat arahan (gesaan) AI sekolah:</p>
+        <ul>
+          <li><strong>Senarai Kunci API Gemini &amp; Panduan Google AI Studio</strong>: Di panel kiri, tampal satu atau beberapa Kunci API Gemini (satu kunci setiap baris — sistem menggilir kunci secara automatik jika had penggunaan harian dicapai). Di panel kanan, disediakan <strong>Panduan 5 Langkah Dapatkan Kunci API</strong> berserta pautan terus <strong>Buka Google AI Studio API Keys</strong>. Selepas memasukkan kunci, klik <strong>Muat Senarai Model Gemini</strong>.</li>
+          <li><strong>Penetapan 4 Model Mengikut Kegunaan</strong>:
+            <ol>
+              <li><em>Model 1</em>: Penjanaan draf, terjemahan &amp; penggabungan teks RPH.</li>
+              <li><em>Model 2</em>: Pengekstrakan butiran dokumen kurikulum DSKP di modul Panitia.</li>
+              <li><em>Model 3</em>: Penukaran rakaman suara guru kepada teks (transkripsi).</li>
+              <li><em>Model 4</em>: Perbualan suara dua hala secara langsung (Gemini 4 Live).</li>
+            </ol>
+          </li>
+          <li><strong>Pengurusan 8 Gesaan AI Berpusat</strong>: Semua 8 arahan AI dikunci secara lalai bagi melindungi struktur asal. Anda boleh menambah <strong>Arahan Tambahan (Pilihan)</strong> mengikut keperluan sekolah (contoh: gaya format penulisan sekolah), atau klik <strong>Sunting Gesaan</strong> untuk mengubah suai sepenuhnya dan klik <strong>Pulih Lalai</strong> bila-bila masa. Akhir sekali, klik <strong>Simpan Tetapan AI</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-05-kecerdasan-buatan.png" alt="Tab Kecerdasan Buatan dengan panduan Google AI Studio dan 4 model Gemini" style="width:100%;display:block;" />
+          <figcaption>Rajah 5: Persediaan Kunci API Google AI Studio, pemilihan 4 model Gemini dan pengurusan 8 gesaan AI.</figcaption>
+        </figure>
+
+        <!-- Tab A5 -->
+        <h3 id="tab-diagnostik-sistem">Tab 5: Diagnostik Sistem</h3>
+        <p>Pusat pemeriksaan kesihatan keseluruhan aplikasi, penyelarasan pasca-kemas kini dan semakan versi terkini:</p>
+        <ul>
+          <li><strong>Buka Bestari Pemasangan (7/7)</strong>: Butang di penjuru atas untuk menyemak semula senarai semak kesihatan pemasangan sekolah pada bila-bila masa.</li>
+          <li><strong>Semak Status Sambungan &amp; 5 Butang Penyenggaraan</strong>:
+            <ol>
+              <li><strong>Imbas &amp; Pulih Struktur Sesi</strong> — Mengimbas folder Google Drive sekolah bagi mengesan semula semua fail/folder sesi dan templat.</li>
+              <li><strong>Selaras Pautan Deployment</strong> — Menyelaraskan semula pautan aplikasi web sekolah.</li>
+              <li><strong>Segar Semua Cache Sistem</strong> — Menyegarkan paparan maklumat sekolah, takwim sesi, mata pelajaran dan profil guru.</li>
+              <li><strong>Proses Semua Queue</strong> — Melangsaikan semua tugasan tertunda (penghantaran RPH, penyelarasan kalendar dan emel laporan) secara serta-merta.</li>
+              <li><strong>Selaras Sistem Pasca-Kemas Kini</strong> — Menjalankan penyelarasan penuh sekaligus sejurus selesai kemas kini versi baharu.</li>
+            </ol>
+          </li>
+          <li><strong>Versi &amp; Kemas Kini Kod</strong>: Memaparkan versi semasa berbanding versi terkini, nota keluaran baharu, butang <strong>Semak Kemas Kini Sekarang</strong>, pautan <strong>Muat Turun <code>bestari_nizom_rph.exe</code></strong>, serta butang <strong>Muat Turun <code>tetapan-nizom-rph.json</code></strong> (amat berguna sekiranya fail tetapan asal di komputer hilang).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-06-diagnostik-sistem.png" alt="Tab Diagnostik Sistem dengan butang penyenggaraan dan semakan kemas kini" style="width:100%;display:block;" />
+          <figcaption>Rajah 6: Pusat diagnostik sistem, penyelarasan pasca-kemas kini dan pemantauan versi terkini.</figcaption>
+        </figure>
+      </section>
+
+      <!-- Kumpulan B: Pengurusan Sesi Persekolahan -->
+      <section id="kumpulan-sesi" class="doc-section">
+        <span class="part-badge">Kumpulan B · 6 Tab</span>
+        <h2>Pengurusan Sesi Persekolahan</h2>
+        <p>Semua tab dalam kumpulan ini beroperasi ke atas sesi persekolahan yang dipilih pada bar atas (contoh: <em>Sesi 2026</em> atau <em>Sesi 2027</em>).</p>
+
+        <!-- Header Tetap Sesi -->
+        <h3 id="header-sesi">Header Tetap Sesi &amp; Modal Tetapan Sesi</h3>
+        <p>Di atas kesemua 6 tab sesi, terdapat <strong>Header Tetap Sesi</strong> yang memaparkan 4 maklumat ringkas (<em>Tempoh Persekolahan</em>, <em>Cuti Mingguan</em>, <em>Guru Berdaftar</em>, <em>Ketepatan Masa RPH</em>), pautan pantas ke <strong>Sheet Sesi</strong>, <strong>Sheet Murid</strong> dan <strong>Folder Sesi</strong>, serta kawalan berikut:</p>
+        <ul>
+          <li><strong>Sesi Diurus</strong>: Dropdown untuk bertukar antara sesi persekolahan yang ada (bertanda <em>(Semasa)</em> atau <em>[Arkib]</em>).</li>
+          <li><strong>Sesi Baharu</strong>: Membuka modal <strong>Wujudkan Sesi Persekolahan Baharu</strong> bagi mencipta <strong>Sheet Sesi</strong> dan folder tahunan baharu lengkap dengan tarikh mula/akhir, cuti hujung minggu dan pilihan menjadikannya sesi semasa.</li>
+          <li><strong>Jadikan Sesi Semasa</strong>: Menetapkan sesi aktif yang dipilih sebagai sesi lalai apabila guru log masuk.</li>
+          <li><strong>Tetapan Sesi</strong>: Membuka modal <strong>Tetapan Sesi Persekolahan</strong> untuk menukar status <strong>Aktif</strong> atau <strong>Arkib (Baca Sahaja)</strong>, melaras hari cuti hujung minggu dan tarikh persekolahan, serta menetapkan <strong>Kaedah Pengiraan Ketepatan Masa Penghantaran RPH</strong> (3 pilihan: <em>Sebelum Minggu Berikutnya Bermula</em>, <em>Bilangan Hari Selepas Tarikh RPH</em>, atau <em>Sebelum Minggu Persekolahan Semasa Bermula</em> + bilangan hari tambahan).</li>
+          <li><strong>Menu Lanjut (<code>⋮</code>)</strong>: Menyegarkan senarai sesi, <strong>Tukar Nama Sesi</strong> atau <strong>Padam Sesi Kosong</strong> (aktif hanya jika sesi belum ada rekod; memadam sesi kosong tidak menyentuh <strong>Sheet Murid</strong>).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-07-header-tetapan-sesi.png" alt="Header Tetap Sesi dan Modal Tetapan Sesi Persekolahan" style="width:100%;display:block;" />
+          <figcaption>Rajah 7: Header Tetap Sesi dan modal pengurusan tarikh persekolahan, status arkib serta kaedah ketepatan masa RPH.</figcaption>
+        </figure>
+
+        <!-- Tab B1: Kalendar Cuti -->
+        <h3 id="tab-cuti">Tab 1: Kalendar Cuti</h3>
+        <p>Mengurus takwim cuti umum, cuti penggal dan hari ganti sekolah dalam <strong>Sheet Sesi</strong> agar pengiraan nombor minggu persekolahan (M1 hingga akhir tahun) tepat di semua modul:</p>
+        <ul>
+          <li>Klik <strong>Tambah Rekod Cuti</strong>, isikan <strong>Tarikh Mula</strong>, <strong>Tarikh Akhir</strong> (biarkan kosong jika cuti 1 hari), dan <strong>Keterangan Cuti</strong> (contoh: <em>Cuti Hari Raya Aidilfitri</em>).</li>
+          <li>Bagi cuti 1 hari yang mempunyai sekolah ganti, isi ruangan <strong>Tarikh Ganti</strong> (wajib jatuh pada hari cuti hujung minggu dalam tempoh sesi).</li>
+          <li>Sistem menyemak secara automatik sekiranya ada tarikh di luar julat persekolahan atau bertindih sebelum anda menekan <strong>Simpan &amp; Kemaskini</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-08-kalendar-cuti.png" alt="Tab Kalendar Cuti persekolahan sesi" style="width:100%;display:block;" />
+          <figcaption>Rajah 8: Penyenggaraan takwim cuti dan hari ganti sekolah bagi sesuatu sesi.</figcaption>
+        </figure>
+
+        <!-- Tab B2: Guru Sesi -->
+        <h3 id="tab-guru-sesi">Tab 2: Guru Sesi</h3>
+        <p>Mendaftarkan guru aktif daripada Direktori Induk ke dalam sesi persekolahan ini serta menjana <strong>Sheet Peribadi Guru</strong> dan folder Google Drive peribadi bagi setiap guru:</p>
+        <ul>
+          <li><strong>Bawa Masuk Guru ke Sesi</strong>: Klik butang ini untuk memilih guru aktif yang belum menyertai sesi ini. Untuk sesi tahun baharu, gunakan pintasan <strong>Ikut Senarai Sesi Ini</strong> bagi menyalin pemilihan guru daripada sesi lepas dengan pantas, lalu klik <strong>Bawa Masuk &amp; Jana Fail</strong>.</li>
+          <li><strong>Jana Semua Fail Guru</strong>: Sekiranya ada guru yang belum lengkap <strong>Sheet Peribadi Guru</strong>, klik butang ini untuk menjanakannya secara berkelompok.</li>
+          <li><strong>Tindakan Setiap Baris Guru</strong>: Buka terus <strong>Sheet</strong> (Sheet Peribadi Guru) atau <strong>Folder</strong> peribadi guru, <strong>Sunting</strong> profil/peranan, <strong>Nyahaktif / Aktifkan Semula</strong>, jalankan penyelarasan manual <strong>Jadual</strong> atau <strong>RPH &amp; PBD</strong> guru ke <strong>Sheet Sesi</strong>, atau keluarkan guru daripada sesi (hanya jika tiada rekod lagi).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-09-guru-sesi.png" alt="Tab Guru Sesi dan modal Bawa Masuk Guru ke Sesi" style="width:100%;display:block;" />
+          <figcaption>Rajah 9: Pengurusan pendaftaran guru sesi dan penjanaan Sheet Peribadi Guru.</figcaption>
+        </figure>
+
+        <!-- Tab B3: Kelas & Sheet Murid -->
+        <h3 id="tab-kelas">Tab 3: Kelas &amp; Penyambungan Sheet Murid</h3>
+        <p>Mengurus senarai kelas sesi dan menghubungkan <strong>Sheet Murid</strong> berasingan bagi sesi persekolahan berkenaan:</p>
+        <ul>
+          <li><strong>Persediaan Sheet Murid (Kali Pertama)</strong>: Pilih salah satu daripada 2 pilihan:
+            <ol>
+              <li><strong>Wujudkan Sheet Murid Baharu</strong> — Mencipta fail Google Sheet baharu khusus untuk senarai kelas &amp; murid sesi ini secara automatik.</li>
+              <li><strong>Pautkan Google Sheet Sedia Ada</strong> — Tampal pautan (URL) atau ID fail Google Sheet murid sedia ada sekolah (pastikan akaun pemilik sistem mempunyai akses <em>Editor</em>), klik <strong>Semak &amp; Pautkan</strong>, semak pratonton jumlah kelas/murid yang dikesan, lalu sahkan.</li>
+            </ol>
+          </li>
+          <li><strong>Tambah &amp; Kemas Kini Kelas</strong>: Setelah <strong>Sheet Murid</strong> disambungkan, pengurus boleh menambah kelas baharu terus melalui borang <strong>Tambah Kelas Baharu</strong> (termasuk menetapkan <em>Nama Guru Kelas</em> dengan cadangan nama guru), menyunting nama kelas atau guru kelas secara terus dalam jadual, atau memadam kelas yang masih kosong (0 murid).</li>
+          <li><strong>Pautan Pantas Pengurusan Murid</strong>: Klik pintasan terus ke <strong>Pengurusan Murid &amp; Kelas</strong> di modul <em>Kehadiran</em> atau <em>Pentaksiran</em> untuk memasukkan nama murid secara individu atau import pukal (lihat <a href="#import-murid">Bahagian C</a> di bawah).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-10-kelas-sheet-murid.png" alt="Tab Kelas dan skrin persediaan Sheet Murid" style="width:100%;display:block;" />
+          <figcaption>Rajah 10: Menyambungkan Sheet Murid dan mengurus senarai kelas serta guru kelas.</figcaption>
+        </figure>
+
+        <!-- Tab B4: Waktu PdP -->
+        <h3 id="tab-waktu-pdp">Tab 4: Waktu PdP</h3>
+        <p>Menetapkan satu atau lebih <strong>Set Waktu PdP</strong> sekolah (contoh: <em>Waktu Biasa</em>, <em>Jadual Khamis</em>, <em>Jadual Bulan Ramadan</em>) dalam <strong>Sheet Sesi</strong>. Julat masa ini dipaparkan secara automatik pada Jadual, Penulisan RPH, Rekod, Pemantauan, Kehadiran dan menjana peringatan tepat <strong>10 minit sebelum kelas</strong> dalam Google Calendar PdP guru.</p>
+        <ul>
+          <li><strong>Cipta atau Import Set</strong>: Klik <strong>Wujudkan Set Pertama</strong> / <strong>Set Baharu</strong>, klik <strong>Duplikat Set</strong> untuk menyalin set sedia ada bagi ubah suai pantas, atau klik <strong>Import dari Sesi Lain</strong> untuk menyalin terus set Waktu PdP daripada tahun lepas.</li>
+          <li><strong>Isi Sehingga 20 Slot Masa (<code>Masa 1</code> – <code>Masa 20</code>)</strong>: Pilih <strong>Waktu Bermula</strong> (antara 5:00 AM hingga 7:00 PM; gandaan 5 minit atau ketepatan 1 minit) dan <strong>Tempoh</strong> (<code>10m</code> hingga <code>50m</code>). Waktu tamat dikira automatik.</li>
+          <li><strong>Butang Pantas <code>+ Sambung</code></strong>: Klik <strong>+ Sambung</strong> untuk mengisi slot masa berikutnya secara automatik bermula tepat pada waktu tamat slot sebelumnya dengan tempoh yang sama.</li>
+          <li><strong>Pengesanan Waktu Rehat &amp; Pertindihan</strong>: Jika terdapat jarak masa antara dua slot, label kuning <em>Waktu Selang</em> (waktu rehat) muncul secara automatik. Sebarang pertindihan masa ditandakan merah sebelum anda klik <strong>Simpan Tetapan</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-11-waktu-pdp.png" alt="Tab Waktu PdP dengan 20 slot masa dan pengesanan waktu selang" style="width:100%;display:block;" />
+          <figcaption>Rajah 11: Penyusunan Set Waktu PdP sekolah dengan pengiraan waktu tamat dan waktu rehat automatik.</figcaption>
+        </figure>
+
+        <!-- Tab B5: Diagnostik Sesi -->
+        <h3 id="tab-diagnostik-sesi">Tab 5: Diagnostik Sesi</h3>
+        <p>Pusat semakan integriti fail, penyelarasan data guru secara pukal, dan kawalan jadual automatik Google Calendar PdP bagi sesi dipilih:</p>
+        <ul>
+          <li><strong>Audit &amp; Pemetaan Fail Guru Sesi</strong>:
+            <ul>
+              <li><strong>Imbas Fail &amp; Folder Guru Sesi</strong> — Memadankan semula folder dan <strong>Sheet Peribadi Guru</strong> dalam Folder Sesi.</li>
+              <li><strong>Audit Kebenaran Fail Sheet Sesi</strong> — Memastikan tiada editor tidak berkenaan pada <strong>Sheet Sistem</strong> dan <strong>Sheet Sesi</strong>.</li>
+              <li><strong>Audit Perkongsian Sheet Peribadi</strong> — Memastikan setiap guru aktif hanya mempunyai akses Editor kepada <strong>Sheet Peribadi Guru</strong> miliknya sendiri.</li>
+            </ul>
+          </li>
+          <li><strong>Penyegerakan Data Pukal Semua Guru</strong>: Dua butang khusus — <strong>Segerakkan Jadual Semua Guru</strong> dan <strong>Segerakkan RPH &amp; PBD Semua Guru</strong> (turut menyelaraskan rekod Kehadiran) dari semua <strong>Sheet Peribadi Guru</strong> ke <strong>Sheet Sesi</strong>.</li>
+          <li><strong>Penyegerakan Berkala Google Calendar PdP Guru</strong>: Memaparkan bilangan guru yang melanggan, mengaktifkan atau menyahaktifkan penjadualan automatik (<em>Mingguan: Ahad 9:00 malam</em> &amp; <em>Harian RPH: 5:00 pagi</em>), serta butang <strong>Segerak Kalendar Semua Guru</strong> secara manual.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-12-diagnostik-sesi.png" alt="Tab Diagnostik Sesi dengan butang audit fail, segerak pukal dan Google Calendar" style="width:100%;display:block;" />
+          <figcaption>Rajah 12: Panel audit kebenaran fail, penyelarasan pukal dan penjadualan Google Calendar PdP sesi.</figcaption>
+        </figure>
+
+        <!-- Tab B6: Sandaran & Pemulihan -->
+        <h3 id="tab-sandaran">Tab 6: Sandaran &amp; Pemulihan</h3>
+        <p>Melindungi data tahunan sekolah daripada kehilangan tidak dijangka melalui salinan sandaran berkala ke Google Drive serta <strong>3 mod pemulihan</strong>:</p>
+        <ul>
+          <li><strong>Folder Sasaran Sandaran (Sehingga 5 Folder)</strong>: Anda boleh mendaftar sehingga 5 folder Google Drive (termasuk folder di akaun Google lain milik sekolah/pentadbir). Ikuti <strong>Panduan Perkongsian Folder</strong> — kongsikan folder kepada emel Pemilik <strong>Sheet Sistem</strong> sebagai <strong>Editor</strong>, tampal URL/ID folder dan klik <strong>Semak &amp; Tambah Folder</strong>.</li>
+          <li><strong>Jadual Sandaran Automatik &amp; Had Salinan</strong>: Aktifkan sandaran berkala sama ada secara <strong>Harian</strong> (setiap 1 hingga 30 hari) atau <strong>Mingguan</strong> (pilih hari Isnin–Ahad), pilih tetingkap jam pelaksanaan, tetapkan jumlah maksimum salinan disimpan bagi setiap folder (<code>1–60</code> salinan, pratetap <code>7</code>, <code>14</code>, <code>30</code>), dan aktifkan notifikasi emel jika sandaran gagal. Butang <strong>Sandar Sekarang</strong> membolehkan sandaran manual bila-bila masa (termasuk pada sesi arkib).</li>
+          <li><strong>Log 25 Larian Terkini</strong>: Memaparkan tarikh, pencetus (<em>Jadual Automatik</em> / <em>Manual</em> / <em>Pra-Pulih Keselamatan</em>), status dan nama fail sandaran.</li>
+          <li><strong>Modal Pemulihan Data Sheet Sesi (3 Mod Pemulihan)</strong> — Klik <strong>Pulihkan Data Sheet Sesi</strong>, pilih folder &amp; fail sandaran, klik <strong>Periksa Fail</strong> untuk melihat perbandingan bilangan rekod, kemudian pilih mod yang sesuai:
+            <ol>
+              <li><strong>Mod 1: Pulih Penuh Fail</strong> — Digunakan jika fail <strong>Sheet Sesi</strong> terpadam sepenuhnya atau rosak teruk. Fail sedia ada (jika masih ada) tidak dipadam sebaliknya dinamakan semula sebagai salinan keselamatan pra-pulih sebelum fail baharu dibina.</li>
+              <li><strong>Mod 2: Pulih Lembaran Terpilih</strong> — Memulihkan lembaran tertentu sahaja (seperti Jadual, RPH, RPT, PBD, Kehadiran atau Cuti) sama ada secara <em>Gabung Rekod Hilang Sahaja (Selamat)</em> atau <em>Ganti Penuh Isi Tab</em>, dengan salinan pra-sandaran keselamatan automatik. <strong>Sheet Murid</strong> kekal berasingan dan tidak disentuh.</li>
+              <li><strong>Mod 3: Sheet Peribadi Guru</strong> — Mengimbas semua guru sesi untuk mengesan <strong>Sheet Peribadi Guru</strong> atau folder yang hilang, helaian tidak lengkap atau akses terputus, lalu memulihkan semula fail dan datanya (sama ada daripada fail sandaran atau daripada <strong>Sheet Sesi</strong> terkini) secara individu atau berkelompok.</li>
+            </ol>
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <img src="img/urus-13-sandaran-pemulihan.png" alt="Tab Sandaran dan Pemulihan Sesi serta Modal 3 Mod Pemulihan" style="width:100%;display:block;" />
+          <figcaption>Rajah 13: Tetapan sandaran berkala ke folder Google Drive dan tetingkap 3 mod pemulihan data.</figcaption>
+        </figure>
+      </section>
+
+      <!-- Bahagian C: Import Pukal & Pengurusan Murid -->
+      <section id="import-murid" class="doc-section">
+        <span class="part-badge teal">Perkongsian Modul Kehadiran &amp; Pentaksiran</span>
+        <h2>Pengurusan Murid &amp; Import Pukal (Sheet Murid)</h2>
+        <p>Selepas <strong>Sheet Murid</strong> disambungkan pada tab <strong>Kelas</strong>, pentadbir atau guru boleh mengurus senarai penuh murid melalui tab <strong>Pengurusan Murid &amp; Kelas</strong> di dalam modul <strong>Kehadiran</strong> atau <strong>Pentaksiran (PBD)</strong>.</p>
+
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span><h4>Kemasukan Individu</h4></div>
+            <p>Isikan <strong>Nama Murid</strong>, <strong>Kelas</strong> (terdapat cadangan kelas sedia ada), <strong>MyKad / No. ID</strong> (automatik diformat dan mengagak jantina daripada digit akhir), <strong>Jantina</strong>, dan <strong>Emel Murid (Pilihan)</strong> untuk penghantaran laporan Kehadiran &amp; PBD serta jemputan Google Classroom. Tekan <code>Enter</code> atau klik <strong>Tambah Murid</strong>.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span><h4>Import Pukal (Excel / CSV / TSV / MOEIS)</h4></div>
+            <p>Buka tab <strong>Import Pukal (Excel / CSV)</strong>. Muat naik fail (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.tsv</code>), muat turun templat rasmi, atau tampal terus data daripada Excel/MOEIS. Klik <strong>Semak &amp; Pratonton</strong>:</p>
+            <ul>
+              <li>Sistem mengenali susunan lajur secara automatik (Nama, Kelas, MyKad/ID, Jantina, Emel Murid).</li>
+              <li>MyKad 11 digit yang terpotong sifar awal oleh Excel dipulihkan secara automatik dengan penanda <strong>DIPULIHKAN</strong>; jika diformat saintifik oleh Excel, sistem memberi amaran supaya menukar format lajur kepada <em>Text</em>.</li>
+              <li>Semak ringkasan baris <strong>SAH</strong>, <strong>DIPULIHKAN</strong>, <strong>PENDUA</strong> dan <strong>RALAT</strong>, kemudian klik <strong>Import Baris Sah</strong>.</li>
+            </ul>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span><h4>Kemas Kini, Pindah Kelas, Padam &amp; Eksport</h4></div>
+            <p>Pada bahagian <strong>Pengurusan Senarai Kelas &amp; Murid Sedia Ada</strong>, pilih kelas di panel kiri untuk melihat semua murid aktif di panel kanan:</p>
+            <ul>
+              <li>Tandakan <strong>1 murid</strong> dan klik <strong>Kemaskini</strong> untuk mengemas kini maklumat atau <strong>Padam nama</strong> (menandakan murid <em>Tidak Aktif</em> tanpa memadam sejarah kehadiran &amp; PBD lama).</li>
+              <li>Tandakan <strong>1 atau beberapa murid</strong> dan klik <strong>Pindah kelas ke...</strong> untuk memindahkan kelas mereka sambil mengekalkan rekod sejarah kelas terdahulu.</li>
+              <li>Gunakan butang <strong>CSV</strong> atau <strong>Excel</strong> untuk mengeksport senarai yang selamat dibuka dalam Excel tanpa merosakkan nombor MyKad.</li>
+            </ul>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <img src="img/urus-14-import-urus-murid.png" alt="Antaramuka Import Pukal Murid dan Pengurusan Senarai Kelas" style="width:100%;display:block;" />
+          <figcaption>Rajah 14: Import pukal pintar daripada Excel/CSV/MOEIS dan pengurusan pindah kelas murid.</figcaption>
+        </figure>
+
+        <div class="next-grid">
+          <a class="next-card" href="../pemasangan/PanduanPemasangan.html">
+            <span class="nc-title">&larr; Panduan Pemasangan &amp; Kemas Kini</span>
+            <span class="nc-desc">Kembali ke panduan pemasangan desktop, Bestari Dalam Talian dan kemas kini versi.</span>
+          </a>
+          <a class="next-card" href="PanduanGuru.html">
+            <span class="nc-title">Panduan Lengkap Guru &rarr;</span>
+            <span class="nc-desc">Langkah lengkap guru biasa bagi Jadual Waktu, Penulisan RPH dan Rekod RPH.</span>
+          </a>
+          <a class="next-card" href="PanduanPanitia.html">
+            <span class="nc-title">Panduan Pengurusan Panitia &rarr;</span>
+            <span class="nc-desc">Penerangan kesemua 5 tab Panitia serta kaitannya dengan Penulisan RPH.</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="container footer-inner">
+      <p>
+        <span class="footer-line-1">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank" rel="noopener noreferrer" class="footer-telegram-link">SolusiBestariGuru</a></span>
+        <span class="footer-line-2">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank" rel="noopener noreferrer" class="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di Malaysia.</span>
+        <span class="footer-line-3">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran &amp; Bahasa Arab, SMK Padang Pak Amat, Pasir Puteh, Kelantan)</span>
+      </p>
+    </div>
+  </footer>
+
+  <script src="panduan.js"></script>
+</body>
+</html>

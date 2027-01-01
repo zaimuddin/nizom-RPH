@@ -1,0 +1,594 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
+<!DOCTYPE html>
+<html lang="ms">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nizom_gh_pages_theme');
+        if (saved === 'light' || saved === 'dark') {
+          var m = document.querySelector('meta[name="color-scheme"]');
+          if (m) m.content = saved;
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <title>Panduan Pengurusan Panitia &amp; Kaitannya Dengan Penulisan RPH — nizom RPH</title>
+  <meta name="description"
+    content="Penerangan lengkap bagi kesemua 5 tab modul Panitia nizom RPH (Pilih MP, Perkara RPH, RPT, Analisis RPH dan Analisis PBD) serta kaitannya secara langsung dengan halaman Penulisan RPH guru." />
+  <meta property="og:title" content="Panduan Pengurusan Panitia — nizom RPH" />
+  <meta property="og:image" content="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="icon" type="image/png" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="apple-touch-icon" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="panduan.css" />
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand" aria-label="Kembali ke laman utama nizom RPH">
+        <img src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Logo nizom RPH" />
+        <span>nizom <span class="accent">RPH</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi dokumentasi">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="../index.html">Laman Utama</a></li>
+          <li><a href="../pemasangan/PanduanPemasangan.html">Pemasangan</a></li>
+          <li><a href="PanduanUrusnizom.html">Pengurusan Aplikasi</a></li>
+          <li><a href="PanduanGuru.html">Panduan Guru</a></li>
+          <li><a href="PanduanPanitia.html" aria-current="page">Panduan Panitia</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Tukar tema cerah atau gelap"
+          title="Tukar Tema">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Buka menu navigasi"
+          aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="../index.html">nizom RPH</a>
+        <span>/</span>
+        <span>Panduan Pengurusan Panitia</span>
+      </div>
+      <h1>Panduan Pengurusan Panitia &amp; Kaitannya Dengan Penulisan RPH</h1>
+      <p>Penerangan tersusun bagi kesemua <strong>5 tab utama</strong> dalam modul <strong>Panitia</strong> (<em>Pilih
+          MP</em>, <em>Perkara RPH</em>, <em>RPT</em>, <em>Analisis RPH</em> dan <em>Analisis PBD</em>), beserta
+        penjelasan tepat bagaimana setiap tetapan Panitia terus memudahkan kerja guru di halaman <strong>Penulisan
+          RPH</strong>.</p>
+      <div class="badge-row">
+        <span class="pill pill-primary">5 Tab Utama Panitia</span>
+        <span class="pill pill-success">Terhubung Terus Ke Penulisan RPH</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container doc-layout">
+    <!-- Sidebar TOC -->
+    <aside class="toc" aria-label="Isi kandungan halaman">
+      <div class="toc-title">Isi Kandungan</div>
+      <ul>
+        <li><a href="#pengenalan-panitia">Peranan Modul Panitia</a></li>
+        <li><a href="#tab-1-mp">Tab 1: Pilih MP</a></li>
+        <li><a href="#tab-2-perkara">Tab 2: Perkara RPH</a></li>
+        <li><a class="toc-sub" href="#perkara-aras">Susun Aras &amp; Pustaka Seret-Lepas</a></li>
+        <li><a class="toc-sub" href="#perkara-editor">Ruang Kerja Editor Butiran (4 Mod)</a></li>
+        <li><a href="#tab-3-rpt">Tab 3: RPT</a></li>
+        <li><a href="#tab-4-analisis-rph">Tab 4: Analisis RPH</a></li>
+        <li><a href="#tab-5-analisis-pbd">Tab 5: Analisis PBD</a></li>
+        <li><a href="#kaitan-entri">Kaitan Panitia Dengan Penulisan RPH</a></li>
+        <li><a href="#ringkasan-pantau">Ringkasan Modul Pemantauan</a></li>
+      </ul>
+    </aside>
+
+    <!-- Kandungan Utama -->
+    <main class="doc-content">
+      <!-- Pengenalan -->
+      <section id="pengenalan-panitia" class="doc-section">
+        <span class="part-badge teal">Gambaran Keseluruhan</span>
+        <h2>Peranan Modul Panitia Dalam nizom RPH</h2>
+        <p>Modul <strong>Panitia</strong> menjadi pusat rujukan kurikulum sekolah. Maklumat mata pelajaran dan struktur
+          <strong>Perkara RPH</strong> disimpan secara kekal merentas tahun di dalam <strong>Sheet Sistem</strong>,
+          manakala <strong>RPT</strong> mingguan disimpan mengikut tahun di dalam <strong>Sheet Sesi</strong>. Sebaik
+          sahaja satu mata pelajaran dipilih, bar navigasi <strong>5 tab utama</strong> akan dipaparkan: <strong>Pilih
+            MP</strong>, <strong>Perkara RPH</strong>, <strong>RPT</strong>, <strong>Analisis RPH</strong>, dan
+          <strong>Analisis PBD</strong>.
+        </p>
+      </section>
+
+      <!-- TAB 1: PILIH MP -->
+      <section id="tab-1-mp" class="doc-section">
+        <span class="part-badge">Tab 1</span>
+        <h2>Pilih MP (Senarai Mata Pelajaran)</h2>
+        <p>Halaman pembukaan modul Panitia untuk memilih mata pelajaran yang ingin diurus atau menambah mata pelajaran
+          baharu bagi sekolah:</p>
+        <ul>
+          <li><strong>Tambah Mata Pelajaran</strong>: Taip nama mata pelajaran baharu (menyokong tulisan biasa serta
+            tulisan Arab/Jawi kanan-ke-kiri) lalu klik <strong>Tambah Mata Pelajaran</strong>.</li>
+          <li><strong>Pilih &amp; Urus Mata Pelajaran Aktif</strong>: Klik nama mana-mana mata pelajaran untuk terus
+            masuk ke tab <strong>Perkara RPH</strong>. Pentadbir/pengurus yang berkuasa juga boleh menyunting nama
+            subjek secara sebaris atau menyahaktifkannya.</li>
+          <li><strong>Panel Mata Pelajaran Tidak Aktif</strong>: Mata pelajaran yang tidak lagi ditawarkan pada tahun
+            semasa tidak dipadam sepenuhnya bagi menjaga rujukan rekod sesi lama; ia boleh dibuka semula atau diaktifkan
+            semula bila-bila masa melalui butang <strong>Aktifkan</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-01-pilih-mp.png" alt="Tab Pilih MP dalam modul Panitia" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #1 — Tab 1: Pilih MP</div>
+            <div class="img-slot-hint">Tangkap layar senarai pil Mata Pelajaran aktif, kotak Tambah Mata Pelajaran, dan
+              panel boleh lipat Mata Pelajaran Tidak Aktif.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-01-pilih-mp.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 1: Halaman Pilih MP untuk memilih, menambah atau mengaktifkan semula mata pelajaran sekolah.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- TAB 2: PERKARA RPH -->
+      <section id="tab-2-perkara" class="doc-section">
+        <span class="part-badge">Tab 2</span>
+        <h2>Perkara RPH &amp; Ruang Kerja Editor Butiran</h2>
+        <p>Tab ini menentukan bentuk dan isi pilihan kurikulum bagi setiap <strong>Tingkatan / Tahun</strong> di bawah
+          mata pelajaran yang dipilih. Ia mempunyai dua bahagian kerja utama:</p>
+
+        <h3 id="perkara-aras">2.1 Menyusun Kad Aras Kelas &amp; Pustaka Seret-Lepas</h3>
+        <ul>
+          <li><strong>Kad Aras Kelas (Panel Kiri)</strong>: Klik butang <strong>Tambah Pantas</strong> (cth.
+            <em>Tingkatan 1..5</em> atau <em>Tahun 1..6</em>) atau <strong>Tambah Ruangan Aras</strong> untuk mewujudkan
+            kad bagi setiap aras. Pada setiap kad, pilih <strong>Bahasa RPH</strong> yang sesuai (contoh: Bahasa Melayu,
+            Bahasa Arab, Bahasa Inggeris, Jawi, dll.), salin susunan daripada aras lain melalui butang
+            <strong>Salin</strong>, susun kedudukan kad, dan klik <strong>Simpan</strong>.
+          </li>
+          <li><strong>Pustaka Perkara RPH (Panel Kanan)</strong>: Gunakan kotak carian atau togol <em>Aktif Sahaja /
+              Papar Semua</em>, kemudian <strong>seret &amp; lepaskan</strong> perkara yang dikehendaki (contoh: Tema,
+            Tajuk, Standard Kandungan, Standard Pembelajaran, Standard Prestasi, Objektif, Aktiviti, BBM, EMK, PAK-21,
+            KBAT, PBD, Refleksi) terus ke dalam kad aras di sebelah kiri. Anda juga boleh menambah perkara tersuai
+            melalui kotak <strong>Tambah perkara RPH unik...</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-02-perkara-rph.png" alt="Tab Perkara RPH dengan kad aras kelas dan pustaka seret-lepas" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #2 — Tab 2: Perkara RPH (Kad Aras &amp; Pustaka Seret-Lepas)
+            </div>
+            <div class="img-slot-hint">Tangkap layar kad Tingkatan/Tahun di panel kiri (beserta pemilih Bahasa RPH &amp;
+              status Fail Butiran) dan senarai seret-lepas Perkara RPH di panel kanan.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-02-perkara-rph.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 2: Menetapkan bahasa dan susunan Perkara RPH bagi setiap Tingkatan atau Tahun.</figcaption>
+        </figure>
+
+        <h3 id="perkara-editor">2.2 Ruang Kerja Editor Butiran Perkara RPH (4 Mod Dalaman)</h3>
+        <p>Pada kotak status fail butiran di dalam setiap kad aras, klik untuk membuka <strong>Ruang Kerja Editor
+            Butiran</strong>. Di sinilah Panitia membina senarai pilihan pantas kurikulum (DSKP) supaya guru tidak perlu
+          menaip semula SK, SP, SPr dan sebagainya. Ruang kerja ini dilengkapi <strong>4 mod dalaman</strong>:</p>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span>
+              <h4>Mod <code>Editor Butiran</code> (Muat Naik DSKP &amp; Ekstrak AI)</h4>
+            </div>
+            <p>Anda boleh terus memuat naik dokumen kurikulum melalui <strong>Muat Naik Sumber</strong>
+              (<code>.pdf</code>, <code>.docx</code>, <code>.html</code>, <code>.md</code>, <code>.txt</code>), kemudian
+              klik <strong>Ekstrak AI</strong> untuk mengekstrak senarai Tajuk, SK, SP, SPr dan lain-lain secara
+              automatik (tersedia juga togol <em>Ekstrak Teks</em> serta butang <em>Salin Gesaan</em>). Anda boleh
+              menambah, memadam, menyusun atau menambah kategori baharu melalui <strong>Tambah Perkara RPH
+                Tersuai</strong>, lalu klik <strong>Simpan Butiran</strong> (<code>Ctrl+S</code>).</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span>
+              <h4>Mod <code>Katalog GitHub</code> (Muat Turun Sedia Ada)</h4>
+            </div>
+            <p>Jika fail butiran belum wujud, sepanduk pintar turut mengesan <strong>Padanan Tepat</strong> daripada
+              koleksi rasmi <strong>Katalog PerkaraRPH</strong>. Di mod ini, anda boleh mencari mata pelajaran &amp;
+              tingkatan/tahun yang sudah siap disediakan oleh komuniti, lalu memilih <strong>Pratonton &amp;
+                Gabung</strong> atau <strong>Ganti Draf Terus</strong>.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span>
+              <h4>Mod <code>Banding &amp; Gabung</code></h4>
+            </div>
+            <p>Membandingkan 2 lajur bersebelahan antara sumber masuk (daripada Katalog GitHub, fail komputer, atau
+              hasil Ekstrak AI) dengan butiran sedia ada anda. Pilih mod <strong>Tambah</strong> atau
+              <strong>Ganti</strong>, tapis item baharu sahaja, dan tandakan item tertentu untuk digabungkan dengan
+              selamat tanpa merosakkan butiran lama.
+            </p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">4</span>
+              <h4>Mod <code>Kelompokkan</code></h4>
+            </div>
+            <p>Memecahkan senarai item yang panjang dan rata menjadi kumpulan bertajuk secara automatik supaya mudah
+              dipilih oleh guru! Menyediakan dua pilihan: <strong>Cara Teks Awalan</strong> (mengelompokkan mengikut
+              bilangan huruf/kod awalan seperti <code>1.1</code>, <code>1.2</code>) atau <strong>Cara Lanjutan</strong>
+              bagi corak kod khusus.</p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-03-editor-butiran.png" alt="Ruang Kerja Editor Butiran Perkara RPH dengan 4 mod dalaman" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #3 — Ruang Kerja Editor Butiran (DSKP, Katalog GitHub, Gabung
+              &amp; Kelompokkan)</div>
+            <div class="img-slot-hint">Tangkap layar Ruang Kerja Editor Butiran yang memaparkan toolbar <em>Muat Naik
+                Sumber / Ekstrak AI / Katalog GitHub / Gabung Butiran / Simpan Butiran</em> dan susunan item kurikulum.
+            </div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-03-editor-butiran.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 3: Penyediaan butiran pilihan kurikulum melalui muat naik DSKP, AI atau Katalog GitHub.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- TAB 3: RPT -->
+      <section id="tab-3-rpt" class="doc-section">
+        <span class="part-badge">Tab 3</span>
+        <h2>RPT (Rancangan Pengajaran Tahunan)</h2>
+        <p>Menyusun perancangan pengajaran bagi <strong>semua minggu persekolahan</strong> dalam sesi aktif (disimpan
+          dalam <strong>Sheet Sesi</strong>) supaya semua guru mata pelajaran berkongsi satu RPT yang seragam:</p>
+        <ul>
+          <li><strong>Pilih Aras &amp; Kolum Perkara</strong>: Pilih Tingkatan/Tahun yang ingin diisi, kemudian pilih
+            lajur perkara yang ingin dipaparkan dalam jadual RPT (anda boleh menyusun kedudukan lajur Kiri/Kanan serta
+            melaraskan <em>Lebar Kolum</em>, <em>Saiz Fon</em> dan <strong>Mod Fokus</strong> untuk ruang paparan luas).
+          </li>
+          <li><strong>Isi Setiap Minggu (M1 hingga Akhir Tahun)</strong>: Pada kolum <strong>SENARAI MINGGU</strong>,
+            tetapkan <strong>Status Minggu</strong> (<em>PdP</em>, <em>Ulangkaji</em>, <em>Peperiksaan</em>, atau
+            <em>Program Sekolah</em>) dan tambah <strong>Catatan Panitia</strong> jika perlu. Di dalam sel perkara,
+            pilih terus daripada butiran kurikulum yang dibina di Tab 2, taip teks atau lampirkan imej.
+          </li>
+          <li><strong>Alat Penyusunan Pantas</strong>: Gunakan butang <strong>Salin &darr;</strong> untuk menyalin isi
+            minggu ke minggu berikutnya, <strong>Anjak +1</strong> / <strong>Anjak -1</strong> apabila takwim berubah,
+            lompat terus ke <strong>Minggu Semasa</strong>, dan klik <strong>Simpan RPT</strong> (<code>Ctrl+S</code>).
+          </li>
+          <li><strong>Salin Sesi Lepas</strong>: Pada awal tahun baharu, klik <strong>Salin Sesi Lepas</strong> untuk
+            menyalin RPT daripada sesi tahun sebelumnya (pilih sama ada subjek &amp; aras semasa sahaja atau semua
+            subjek/aras, serta pilihan kekalkan minggu sedia ada atau tulis ganti).</li>
+          <li><strong>Muat Turun PDF</strong>: Membuka pratonton cetakan RPT rasmi A4 (Potret/Lanskap, semua minggu atau
+            julat tertentu, saiz fon serta pilihan Catatan, Metadata dan ruangan Tandatangan).</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-04-rpt.png" alt="Tab RPT mingguan dengan bar kemajuan, catatan panitia dan Salin Sesi Lepas" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #4 — Tab 3: Jadual RPT Mingguan</div>
+            <div class="img-slot-hint">Tangkap layar jadual RPT (bar kemajuan Liputan RPT, butang <em>Muat Turun PDF /
+                Salin Sesi Lepas / Simpan RPT</em>, Status Minggu, Catatan Panitia dan tindakan <em>Salin / Anjak</em>).
+            </div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-04-rpt.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 4: Penyediaan RPT mingguan yang boleh disalin terus daripada sesi lepas dan dieksport ke
+            PDF.</figcaption>
+        </figure>
+      </section>
+
+      <!-- TAB 4: ANALISIS RPH -->
+      <section id="tab-4-analisis-rph" class="doc-section">
+        <span class="part-badge">Tab 4</span>
+        <h2>Analisis RPH Panitia</h2>
+        <p>Memberikan gambaran menyeluruh pelaksanaan kurikulum berdasarkan semua RPH yang telah ditulis oleh guru mata
+          pelajaran dalam sesi berkenaan. Bar penapis melekat di bahagian atas membolehkan tapisan mengikut <em>Julat
+            Minggu</em>, <em>Tingkatan/Tahun</em>, <em>Kelas</em>, <em>Guru</em> dan <em>Status Pengesahan</em>.</p>
+
+        <ul>
+          <li><strong>Sub-Tab 1 — Papan Pemuka &amp; Garis Masa</strong>: 4 kad KPI (PdP Terlaksana &amp; Kepatuhan,
+            Liputan Kurikulum SK/SP/SPr, Indeks Pembelajaran Bermakna, Skop Kelas &amp; Guru), graf interaktif <em>Garis
+              Masa Mingguan</em> (klik bar minggu untuk perincian SK/SP dan punca penangguhan), 4 kad <em>Sorotan Pantas
+              PLC</em>, serta jadual prestasi mengikut kelas dan guru panitia.</li>
+          <li><strong>Sub-Tab 2 — Liputan Kurikulum</strong>: Membandingkan RPH sebenar guru dengan katalog DSKP dan RPT
+            panitia. Menyediakan tab <em>SK / SP / SPr / Tajuk</em>, penapis (<em>Telah Diajar</em>, <em>Belum Diajar /
+              Jurang</em>, <em>Kerap Diulang</em>, <em>Tidak Seragam Antara Kelas</em>), <strong>Matriks Peta
+              Haba</strong> (<em>Kelas &times; Item</em> atau <em>Minggu &times; Item</em>), dan garis masa keselarasan
+            RPT berbanding RPH.</li>
+          <li><strong>Sub-Tab 3 — Pedagogi &amp; Fokus PLC</strong>: Papan pencetus agenda PLC automatik, carta radar
+            <em>Dimensi Pembelajaran Bermakna</em>, kepelbagaian pedagogi (PAK-21, KBAT, Strategi PdP, EMK, BBM termasuk
+            cadangan kaedah yang belum diteroka), analisis cabaran/penangguhan PdP, serta penjelajah aktiviti bermakna,
+            refleksi dan intervensi.
+          </li>
+          <li><strong>Tetapan Analisis &amp; 4 Templat Cetakan A4</strong>: Klik <strong>Tetapan Analisis</strong> untuk
+            memetakan tajuk Perkara RPH tersuai dan menyesuaikan dimensi Pembelajaran Bermakna bagi mata pelajaran anda.
+            Klik <strong>Cetak Laporan (A4)</strong> untuk mencetak 4 laporan rasmi (<em>Eksekutif</em>, <em>Liputan
+              Kurikulum &amp; Pivot</em>, <em>Pedagogi &amp; Fokus PLC</em>, atau <em>Ringkasan Kelas &amp; Guru</em>).
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-05-analisis-rph.png" alt="Tab Analisis RPH Panitia dengan 3 sub-tab dan peta haba liputan kurikulum" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #5 — Tab 4: Analisis RPH Panitia</div>
+            <div class="img-slot-hint">Tangkap layar papan pemuka Analisis RPH (4 kad KPI, graf garis masa, sub-tab
+              Liputan Kurikulum Peta Haba atau Pedagogi &amp; Fokus PLC).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-05-analisis-rph.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 5: Analisis RPH panitia untuk menyemak liputan kurikulum, ketakseragaman kelas dan fokus
+            perbincangan PLC.</figcaption>
+        </figure>
+      </section>
+
+      <!-- TAB 5: ANALISIS PBD -->
+      <section id="tab-5-analisis-pbd" class="doc-section">
+        <span class="part-badge">Tab 5</span>
+        <h2>Analisis PBD Panitia</h2>
+        <p>Menggabungkan data Pentaksiran Bilik Darjah semua guru mata pelajaran merentas kelas dan aras (murid bertanda
+          <em>Tidak Terlibat / TT</em> dikecualikan secara automatik daripada semua pengiraan):
+        </p>
+        <ul>
+          <li><strong>Sub-Tab 1 — Papan Pemuka Analisis</strong>: Penapis mengikut Aras, Kelas, Guru, Tempoh, pilihan
+            <strong>Mod Kiraan</strong> (<em>TP Dominan</em>, <em>TP Terkini</em> atau <em>Entri SPr</em>) serta togol
+            sembunyi/papar No. MyKad. Memaparkan 4 kad KPI (Murid Ditaksir, Kadar MTM TP3–TP6, Intervensi TP1–TP2 &amp;
+            Tercicir TD, Cemerlang TP5–TP6 &amp; Purata TP), carta komposisi TP &amp; perbandingan kelas, senarai
+            <strong>Murid Perlu Intervensi</strong> (<em>Kritikal TP1</em>, <em>Dominan TP2</em>, <em>Merosot
+              Terkini</em>, <em>Tercicir TD</em>), dan trend kemajuan berkala.
+          </li>
+          <li><strong>Sub-Tab 2 — Senarai &amp; Analisis Murid</strong>: Jadual terperinci pencapaian setiap murid
+            mengikut kelas pilihan panitia (boleh dibuka terus daripada klik kad intervensi pada Sub-Tab 1).</li>
+          <li><strong>3 Templat Cetakan Rasmi A4</strong>: <em>Laporan Papan Pemuka Analisis PBD</em>, <em>Borang
+              Intervensi (A4)</em> dengan ruangan tindakan pemulihan, dan <em>Jadual Analisis Murid mengikut Kelas</em>.
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-06-analisis-pbd.png" alt="Tab Analisis PBD Panitia dengan graf TP dan senarai murid intervensi" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #6 — Tab 5: Analisis PBD Panitia</div>
+            <div class="img-slot-hint">Tangkap layar Papan Pemuka Analisis PBD (4 kad KPI, carta komposisi TP1–TP6,
+              senarai Murid Perlu Intervensi &amp; butang Cetak Borang Intervensi).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-06-analisis-pbd.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 6: Analisis pencapaian PBD peringkat panitia bagi mengenal pasti murid memerlukan
+            intervensi.</figcaption>
+        </figure>
+      </section>
+
+      <!-- KAITAN PANITIA DENGAN PENULISAN RPH -->
+      <section id="kaitan-entri" class="doc-section">
+        <span class="part-badge teal">Hubungan Langsung</span>
+        <h2>Bagaimana Modul Panitia Berhubung Dengan Penulisan RPH Guru</h2>
+        <p>Segala persediaan yang dibuat oleh Ketua Panitia di modul <strong>Panitia</strong> akan terus mengalir dan
+          mempermudah penulisan setiap guru mata pelajaran di modul <strong>Penulisan RPH</strong> — guru tidak perlu
+          menyalin semula DSKP atau menyusun templat sendiri. Berikut ialah <strong>5 perkaitan langsung</strong> antara
+          kedua-dua modul:</p>
+
+        <div class="table-wrap" tabindex="0" role="region"
+          aria-label="Jadual perkaitan langsung antara modul Panitia dan Penulisan RPH">
+          <table>
+            <thead>
+              <tr>
+                <th>Tetapan di Modul Panitia</th>
+                <th>Kesan Langsung di Halaman Penulisan RPH Guru</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="tab-name">1. Bahasa RPH (Tab 2)</th>
+                <td>Apabila guru membuka kelas baharu pada sesuatu minggu, bahasa penulisan dan arah teks (termasuk
+                  tulisan kanan-ke-kiri bagi Bahasa Arab &amp; Jawi) serta nama hari kolum ditetapkan secara automatik
+                  mengikut tetapan Panitia.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">2. Susunan Perkara RPH (Tab 2)</th>
+                <td>Baris <strong>PERKARA</strong> di lajur kiri Penulisan RPH dibina secara automatik mengikut senarai
+                  yang disusun oleh Panitia (termasuk pengesanan automatik baris Standard Prestasi dan PBD). Guru juga
+                  boleh menyelaraskan semula baris melalui butang <strong>KETETAPAN MP</strong>.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">3. Butiran Kurikulum (Editor Butiran)</th>
+                <td>Semua senarai Tajuk, SK, SP, SPr, PAK-21, KBAT, EMK dan BBM yang diekstrak daripada DSKP atau dimuat
+                  turun dari Katalog GitHub muncul terus di dalam menu <strong>Pilih &amp; Tambah (+)</strong> pada
+                  setiap sel Penulisan RPH, lengkap dengan kumpulan tajuk daripada mod <em>Kelompokkan</em>.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">4. RPT Mingguan &amp; Catatan Panitia (Tab 3)</th>
+                <td>Apabila guru menekan butang <strong>RPT</strong> di Penulisan RPH, tetingkap terapung
+                  <strong>PANDUAN RPT</strong> memaparkan isi RPT minggu tersebut beserta <em>Catatan Panitia</em>. Guru
+                  boleh menekan <strong>Salin Semua</strong> atau <strong>Ke RPH</strong> untuk menyalin terus teks dan
+                  imej ke ruangan RPH hari berkenaan tanpa perlu menaip semula.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">5. Tetapan Analisis (Tab 4)</th>
+                <td>Setiap RPH yang disimpan dan dihantar oleh guru dari Penulisan RPH dan Rekod akan dibaca semula oleh
+                  <strong>Analisis RPH Panitia</strong>, dibandingkan dengan katalog DSKP serta RPT, dan dikelaskan
+                  mengikut pemetaan tersuai Panitia bagi laporan mesyuarat serta PLC.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-07-kaitan-entri.png" alt="Ilustrasi kaitan butiran Panitia dan RPT dengan Penulisan RPH guru" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #7 — Kaitan Terus Panitia Dengan Penulisan RPH</div>
+            <div class="img-slot-hint">Tangkap layar contoh menu <em>Pilih &amp; Tambah</em> (memaparkan butiran
+              kurikulum dari Panitia) atau tetingkap <em>PANDUAN RPT</em> yang sedang menyalin terus ke sel Penulisan
+              RPH.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-07-kaitan-entri.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 7: Contoh butiran kurikulum dan RPT Panitia yang terus tersedia kepada guru semasa menulis
+            RPH.</figcaption>
+        </figure>
+      </section>
+
+      <!-- RINGKASAN MODUL PEMANTAUAN -->
+      <section id="ringkasan-pantau" class="doc-section">
+        <span class="part-badge">Untuk Pengesah, Pentadbir &amp; Pelawat</span>
+        <h2>Ringkasan Modul Pemantauan &amp; Pengesahan RPH</h2>
+        <p>Bagi Ketua Panitia, Pengesah RPH dan Pentadbir Sekolah yang diberi peranan pemantauan, modul
+          <strong>Pemantauan</strong> menyediakan 3 paparan utama:
+        </p>
+        <div class="card-grid-2">
+          <div class="mini-card">
+            <h4>1. Paparan Minggu Ini &amp; Pengesahan</h4>
+            <p>Menyemak grid RPH mingguan semua guru, menapis mengikut Mata Pelajaran, Tingkatan/Tahun atau Guru,
+              mengesahkan RPH secara <strong>tunggal</strong> atau <strong>pukal (Sahkan Semua RPH)</strong>, serta
+              membuka <strong>Dokumen RPH Minggu Ini (2 Tab)</strong> untuk cetak/PDF atau emel.</p>
+          </div>
+          <div class="mini-card">
+            <h4>2. Statistik &amp; 3. Analisis Pemantauan</h4>
+            <p>Jadual statistik pematuhan merentas pelbagai minggu dan papan pemuka <strong>Analisis Pemantauan</strong>
+              (4 sub-tab: <em>Ringkasan Eksekutif</em>, <em>Prestasi Guru &amp; Audit Refleksi</em> dengan butang salin
+              peringatan WhatsApp, <em>Mata Pelajaran/Kelas</em>, dan <em>Kualiti PdP, Penangguhan &amp; Ketepatan
+                Masa</em>) beserta 4 templat cetakan PDF A4.</p>
+          </div>
+        </div>
+        <div class="callout">
+          <strong class="c-title">Mod Pelawat (Baca Sahaja)</strong>
+          Pemantau luar yang didaftarkan dengan peranan <strong>Pelawat</strong> hanya boleh melihat paparan, statistik,
+          analisis dan memuat turun PDF RPH tanpa keizinan menyunting, mengesahkan RPH, menghantar emel atau membuka
+          modul Rekod Murid.
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/panitia-08-pemantauan.png" alt="Paparan modul Pemantauan dan Analisis Pemantauan RPH" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #8 — Modul Pemantauan &amp; Pengesahan RPH</div>
+            <div class="img-slot-hint">Tangkap layar paparan mingguan Pemantauan (kad guru &amp; pengesahan pukal) dan
+              papan pemuka Analisis Pemantauan.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/panitia-08-pemantauan.png</code></div>
+          </div>
+          <figcaption>Rajah 8: Pemantauan penghantaran, pengesahan RPH dan analisis pematuhan peringkat sekolah.
+          </figcaption>
+        </figure>
+
+        <div class="next-grid">
+          <a class="next-card" href="../pemasangan/PanduanPemasangan.html">
+            <span class="nc-title">&larr; Panduan Pemasangan</span>
+            <span class="nc-desc">Langkah pemasangan baharu dan kemas kini versi sekolah.</span>
+          </a>
+          <a class="next-card" href="PanduanUrusnizom.html">
+            <span class="nc-title">Panduan Pengurusan Aplikasi &rarr;</span>
+            <span class="nc-desc">Penerangan kesemua 11 tab pentadbiran sistem dan sesi.</span>
+          </a>
+          <a class="next-card" href="PanduanGuru.html">
+            <span class="nc-title">Panduan Lengkap Guru &rarr;</span>
+            <span class="nc-desc">Aliran kerja penuh guru dari Jadual, Penulisan RPH hingga Rekod.</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="container footer-inner">
+      <p>
+        <span class="footer-line-1">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank"
+            rel="noopener noreferrer" class="footer-telegram-link">SolusiBestariGuru</a></span>
+        <span class="footer-line-2">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank"
+            rel="noopener noreferrer" class="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di
+          Malaysia.</span>
+        <span class="footer-line-3">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran &amp; Bahasa Arab, SMK Padang
+          Pak Amat, Pasir Puteh, Kelantan)</span>
+      </p>
+    </div>
+  </footer>
+
+  <script src="panduan.js"></script>
+</body>
+
+</html>

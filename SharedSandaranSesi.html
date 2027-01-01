@@ -651,7 +651,7 @@
         });
       };
 
-      // Mod 2: Pulih Terpilih Tabsheet
+      // Mod 2: Pulih Lembaran Terpilih
       const selectedTabPlans = useMemo(() => {
         return Object.keys(DATA_TAB_META)
           .filter(tabName => tabSelections[tabName] && tabSelections[tabName].selected)
@@ -1102,8 +1102,8 @@
                   },
                   {
                     key: 'tabs',
-                    title: 'Mod 2: Pulih Terpilih Tabsheet',
-                    sub: 'Gabung rekod hilang atau ganti isi tab tertentu',
+                    title: 'Mod 2: Pulih Lembaran Terpilih',
+                    sub: 'Gabung rekod hilang atau ganti isi lembaran tertentu',
                   },
                   {
                     key: 'personal',

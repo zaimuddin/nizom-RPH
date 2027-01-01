@@ -87,3 +87,4 @@ backups/
 !/pemasangan/img/
 /GitHub\ Workflows\ (GitHub\ Actions).md
 /versi.ps1
+.liveui.json

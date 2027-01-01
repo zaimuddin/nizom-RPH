@@ -49,6 +49,42 @@
       backdrop-filter: blur(12px);
     }
 
+    .urusnizom-btn-tetapan-sesi {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+      color: #ffffff;
+      border: 1px solid #0369a1;
+      box-shadow: 0 3px 10px -2px rgba(2, 132, 199, 0.45), 0 0 0 2px rgba(14, 165, 233, 0.16);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .urusnizom-btn-tetapan-sesi:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px -3px rgba(2, 132, 199, 0.55), 0 0 0 3px rgba(14, 165, 233, 0.24);
+    }
+
+    .urusnizom-btn-tetapan-sesi:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .urusnizom-btn-tetapan-sesi:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.45), 0 4px 12px -2px rgba(2, 132, 199, 0.5);
+    }
+
+    html[data-nizom-theme="gelap"] .urusnizom-btn-tetapan-sesi,
+    body.theme-gelap .urusnizom-btn-tetapan-sesi {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+      color: #ffffff;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 12px -2px rgba(14, 165, 233, 0.45), 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    html[data-nizom-theme="gelap"] .urusnizom-btn-tetapan-sesi:hover:not(:disabled),
+    body.theme-gelap .urusnizom-btn-tetapan-sesi:hover:not(:disabled) {
+      box-shadow: 0 6px 16px -2px rgba(14, 165, 233, 0.58), 0 0 0 3px rgba(56, 189, 248, 0.35);
+    }
+
     .urusnizom-no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
@@ -1231,11 +1267,17 @@
 
                   ${currentSess && html`
                     <div className="flex flex-wrap items-center gap-1.5">
-                      ${currentSess.isDefault && html`
-                        <span className="px-2 md:px-2.5 py-0.5 md:py-1 rounded-full text-[10px] md:text-[11px] font-bold bg-indigo-600 text-white shadow-sm">
-                          <span className="hidden md:inline">Sesi </span>Semasa
-                        </span>
-                      `}
+                      <button
+                        type="button"
+                        disabled=${!currentSess}
+                        onClick=${() => currentSess && openEditModal(currentSess)}
+                        title=${`Buka Tetapan Sesi ${currentSess.sesi || ''}`}
+                        className="urusnizom-btn-tetapan-sesi px-2.5 md:px-3.5 py-1 md:py-1.5 rounded-xl text-[11px] md:text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <${Icons.Sliders} />
+                        <span className="md:hidden">Tetapan</span>
+                        <span className="hidden md:inline">Tetapan Sesi</span>
+                      </button>
                       <span className=${`px-2 md:px-2.5 py-0.5 md:py-1 rounded-full text-[10px] md:text-[11px] font-bold border ${isArkib
               ? 'bg-amber-50 text-amber-800 border-amber-200'
               : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1291,17 +1333,6 @@
                     <${Icons.Plus} />
                     <span className="md:hidden">Baharu</span>
                     <span className="hidden md:inline">Sesi Baharu</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled=${!currentSess}
-                    onClick=${() => currentSess && openEditModal(currentSess)}
-                    className="flex-1 md:flex-none justify-center px-3 py-1.5 md:px-3.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    <${Icons.Sliders} />
-                    <span className="md:hidden">Tetapan</span>
-                    <span className="hidden md:inline">Tetapan Sesi</span>
                   </button>
 
                   ${currentSess && !currentSess.isDefault && !isArkib && html`
@@ -2151,7 +2182,7 @@
       }
 
       // --- MODAL SUNTING MAKLUMAT & PERANAN GURU (DIKONGSI) ---
-      function EditTeacherModal({ teacher, onClose, onSaved, onOpenDeactivate, onReactivate }) {
+      function EditTeacherModal({ teacher, teachers = [], onClose, onSaved, onOpenDeactivate, onReactivate }) {
         const [form, setForm] = useState({
           name: (teacher && teacher.name) || '',
           panggilan: (teacher && teacher.panggilan) || '',
@@ -2164,12 +2195,34 @@
         });
         const [saving, setSaving] = useState(false);
 
+        const isSoleActivePengurus = useMemo(() => {
+          if (!teacher || !Boolean(teacher.ia_pengurus_nizom) || !Boolean(teacher.aktif)) return false;
+          const list = Array.isArray(teachers) ? teachers : [];
+          if (list.length === 0) return false;
+          const targetEmail = String(teacher.email || '').trim().toLowerCase();
+          const otherActivePengurusCount = list.filter(
+            t =>
+              t &&
+              String(t.email || '').trim().toLowerCase() !== targetEmail &&
+              Boolean(t.ia_pengurus_nizom) &&
+              Boolean(t.aktif)
+          ).length;
+          return otherActivePengurusCount === 0;
+        }, [teacher, teachers]);
+
         if (!teacher) return null;
 
         const handleSubmit = async (e) => {
           e.preventDefault();
           if (!String(form.name || '').trim()) {
             Toast.fire({ icon: 'warning', title: 'Nama penuh guru wajib diisi.' });
+            return;
+          }
+          if (isSoleActivePengurus && (!form.ia_pengurus_nizom || form.ia_pelawat)) {
+            Toast.fire({
+              icon: 'warning',
+              title: 'Sekurang-kurangnya seorang Pengurus Aplikasi aktif mesti kekal wujud.',
+            });
             return;
           }
           setSaving(true);
@@ -2187,6 +2240,20 @@
         };
 
         const handleRoleToggle = (roleKey, checked) => {
+          if (isSoleActivePengurus && roleKey === 'ia_pengurus_nizom' && !checked) {
+            Toast.fire({
+              icon: 'warning',
+              title: 'Tidak boleh dibuang kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.',
+            });
+            return;
+          }
+          if (isSoleActivePengurus && roleKey === 'ia_pelawat' && checked) {
+            Toast.fire({
+              icon: 'warning',
+              title: 'Tidak boleh ditukar kepada Pelawat kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.',
+            });
+            return;
+          }
           setForm(p => {
             const next = { ...p, [roleKey]: checked };
             if (roleKey === 'ia_pelawat' && checked) {
@@ -2264,21 +2331,55 @@
 
                 <div className="border-t border-slate-100 pt-4">
                   <h4 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">Peranan Akses Sistem</h4>
+                  ${isSoleActivePengurus && html`
+                    <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] leading-relaxed">
+                      <strong>Pengurus Aplikasi Tunggal:</strong> Guru ini ialah satu-satunya Pengurus Aplikasi aktif. Peranan <strong>Pengurus Aplikasi</strong>, pilihan <strong>Pelawat</strong> dan tindakan penyahaktifan dikunci bagi memastikan sistem sentiasa mempunyai pentadbir aktif.
+                    </div>
+                  `}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    ${roleDefs.map(r => html`
-                      <label key=${r.key} className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50/60 cursor-pointer transition-colors">
-                        <input
-                          type="checkbox"
-                          checked=${form[r.key]}
-                          onChange=${e => handleRoleToggle(r.key, e.target.checked)}
-                          className="mt-0.5 rounded border-slate-300 text-indigo-600"
-                        />
-                        <div>
-                          <div className="text-xs font-bold text-slate-800">${r.label}</div>
-                          <div className="text-[11px] text-slate-500 leading-snug mt-0.5">${r.desc}</div>
-                        </div>
-                      </label>
-                    `)}
+                    ${roleDefs.map(r => {
+                      const isRoleLocked = isSoleActivePengurus && (r.key === 'ia_pengurus_nizom' || r.key === 'ia_pelawat');
+                      const lockTitle = !isRoleLocked
+                        ? ''
+                        : (r.key === 'ia_pengurus_nizom'
+                          ? 'Tidak boleh dibuang kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.'
+                          : 'Tidak boleh ditukar kepada Pelawat kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.');
+                      return html`
+                        <label
+                          key=${r.key}
+                          title=${lockTitle}
+                          className=${`flex items-start gap-2.5 p-3 rounded-xl border transition-colors ${isRoleLocked
+                            ? 'border-slate-200 bg-slate-100/80 opacity-70 cursor-not-allowed'
+                            : 'border-slate-200 hover:border-indigo-300 bg-slate-50/60 cursor-pointer'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled=${isRoleLocked}
+                            checked=${form[r.key]}
+                            onChange=${e => handleRoleToggle(r.key, e.target.checked)}
+                            className="mt-0.5 rounded border-slate-300 text-indigo-600 disabled:cursor-not-allowed"
+                          />
+                          <div>
+                            <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                              <span>${r.label}</span>
+                              ${isRoleLocked && html`
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                  Dikunci
+                                </span>
+                              `}
+                            </div>
+                            <div className="text-[11px] text-slate-500 leading-snug mt-0.5">${r.desc}</div>
+                            ${isRoleLocked && html`
+                              <div className="text-[10px] font-medium text-amber-700 mt-1">
+                                ${r.key === 'ia_pengurus_nizom'
+                                  ? 'Wajib kekal aktif sebagai Pengurus tunggal.'
+                                  : 'Tidak boleh dipilih bagi Pengurus tunggal.'}
+                              </div>
+                            `}
+                          </div>
+                        </label>
+                      `;
+                    })}
                   </div>
                 </div>
 
@@ -2291,15 +2392,19 @@
                     </div>
                     <p className="text-[11px] text-slate-500">
                       ${teacher.aktif
-            ? 'Penyahaktifan menetapkan tarikh akhir jadual dan menyelaraskan semua rekod guru.'
+            ? (isSoleActivePengurus
+              ? 'Tidak boleh dinyahaktifkan kerana beliau ialah satu-satunya Pengurus Aplikasi aktif. Lantik Pengurus Aplikasi baharu terlebih dahulu.'
+              : 'Penyahaktifan menetapkan tarikh akhir jadual dan menyelaraskan semua rekod guru.')
             : 'Pengaktifan semula memadamkan tarikh akhir aktif dan memulihkan akses sesi aktif.'}
                     </p>
                   </div>
                   ${teacher.aktif ? html`
                     <button
                       type="button"
-                      onClick=${() => { onClose(); onOpenDeactivate && onOpenDeactivate(teacher); }}
-                      className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex-shrink-0"
+                      disabled=${isSoleActivePengurus}
+                      title=${isSoleActivePengurus ? 'Tidak boleh dinyahaktifkan kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.' : 'Nyahaktifkan guru & tetapkan tarikh akhir'}
+                      onClick=${() => { if (isSoleActivePengurus) return; onClose(); onOpenDeactivate && onOpenDeactivate(teacher); }}
+                      className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-rose-50"
                     >
                       Nyahaktifkan Guru...
                     </button>
@@ -4176,7 +4281,7 @@
             Swal.fire({
               icon: 'warning',
               title: 'Kelas Masih Mempunyai Murid',
-              html: `<p class="text-sm">Kelas <strong>${escapeHtmlSafe(row.nama_kelas)}</strong> masih mempunyai <strong>${sCount} orang murid aktif</strong>.</p><p class="text-xs text-slate-500 mt-2">Sila pindahkan atau nyahaktifkan semua murid kelas ini melalui modul <strong>nizom Pentaksiran → Pengurusan Murid & Kelas</strong> terlebih dahulu.</p>`,
+              html: `<p class="text-sm">Kelas <strong>${escapeHtmlSafe(row.nama_kelas)}</strong> masih mempunyai <strong>${sCount} orang murid aktif</strong>.</p><p class="text-xs text-slate-500 mt-2">Sila pindahkan atau nyahaktifkan semua murid kelas ini melalui modul <strong>nizom Pentaksiran/Kehadiran → Pengurusan Murid & Kelas</strong> terlebih dahulu.</p>`,
               confirmButtonText: 'Faham',
               confirmButtonColor: '#d97706',
             });
@@ -4205,6 +4310,19 @@
             showErrorAlert('Gagal Memadam Kelas', err.message || 'Ralat tidak diketahui.');
           }
         };
+
+        const buildModuleKelasMuridUrl = useCallback((pageKey) => {
+          const switcher = window.nRphSessionSwitcher;
+          if (switcher && typeof switcher.buildSesiUrl === 'function') {
+            return switcher.buildSesiUrl(APP_URL, { page: pageKey, tab: 'kelas_murid' }, selectedAdminSesi);
+          }
+          const rawBase = String(APP_URL || '#').trim();
+          const sep = rawBase.includes('?') ? '&' : '?';
+          const sesiPart = selectedAdminSesi ? `&sesi=${encodeURIComponent(selectedAdminSesi)}` : '';
+          return `${rawBase}${sep}page=${encodeURIComponent(pageKey)}&tab=kelas_murid${sesiPart}`;
+        }, [selectedAdminSesi]);
+        const kehadiranMuridUrl = buildModuleKelasMuridUrl('kehadiran');
+        const pentaksiranMuridUrl = buildModuleKelasMuridUrl('pentaksiran');
 
         if (!loading && (!studentSheetConfigured || isChangingStudentSheet)) {
           return html`
@@ -4249,14 +4367,34 @@
             `}
 
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
                   <span className="p-2 rounded-xl bg-sky-50 text-sky-600"><${Icons.AcademicCap} /></span>
                   <span>Pengurusan Kelas — <span className="text-sky-600">Sesi ${selectedAdminSesi || '-'}</span></span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Tambah, sunting dan padam senarai kelas serta guru kelas bagi sesi ini. Pengurusan senarai murid diurus di modul <strong>nizom Pentaksiran</strong>.
+                  Tambah, sunting dan padam senarai kelas serta guru kelas bagi sesi ini. Pengurusan senarai murid diurus melalui tab <strong>Pengurusan Murid & Kelas</strong> di modul <strong>nizom Kehadiran</strong> atau <strong>nizom Pentaksiran</strong>.
                 </p>
+                <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                  <a
+                    href=${kehadiranMuridUrl}
+                    target="_top"
+                    title="Buka tab Pengurusan Murid & Kelas dalam nizom Kehadiran"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"
+                  >
+                    <span>nizom Kehadiran · Pengurusan Murid & Kelas</span>
+                    <${Icons.OpenLink} />
+                  </a>
+                  <a
+                    href=${pentaksiranMuridUrl}
+                    target="_top"
+                    title="Buka tab Pengurusan Murid & Kelas dalam nizom Pentaksiran"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-colors"
+                  >
+                    <span>nizom Pentaksiran · Pengurusan Murid & Kelas</span>
+                    <${Icons.OpenLink} />
+                  </a>
+                </div>
               </div>
               <button
                 type="button"
@@ -5776,7 +5914,7 @@
         const [uploadingLogo, setUploadingLogo] = useState(false);
         const DEFAULT_EXTRA_SETTINGS = {
           url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
-          semak_mikrofon_dalaman: true,
+          semak_mikrofon_dalaman: false,
           url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
           aktifkan_webmcp: false,
         };
@@ -6653,7 +6791,7 @@
             num: '1',
             badge: 'generateContent',
             title: 'Model 1: Penjanaan, Terjemahan & Gabung RPH',
-            usage: 'Digunakan dalam nRPH_Entri untuk menjana cadangan perkara RPH, terjemahan butiran, penggabungan teks mentah, serta janaan RPH daripada transkripsi suara & Gemini 4 Live.',
+            usage: 'Digunakan dalam nizom Penulisan RPH untuk menjana cadangan perkara RPH, terjemahan butiran, penggabungan teks mentah, serta janaan RPH daripada transkripsi suara & Gemini 4 Live.',
             guidance: 'Panduan: Disyorkan memilih model yang ringan atau lite (cth. gemini-flash-lite-latest) supaya proses pantas dan jimat kuota.',
             options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelRphTeks, [
               { id: 'gemini-flash-lite-latest', displayName: 'Gemini Flash Lite Latest' },
@@ -6665,11 +6803,11 @@
             num: '2',
             badge: 'generateContent',
             title: 'Model 2: Pengekstrakan Dokumen DSKP (Panitia)',
-            usage: 'Digunakan dalam nRPH_Panitia untuk membaca dokumen sumber DSKP (PDF/DOCX/XLSX/TXT) dan mengekstrak senarai pilihan Perkara RPH.',
+            usage: 'Digunakan dalam nizom Panitia RPH untuk membaca dokumen sumber DSKP (PDF/DOCX/XLSX/TXT) dan mengekstrak senarai pilihan Perkara RPH.',
             guidance: 'Panduan: Disyorkan memilih model yang lite atau flash (cth. gemini-flash-latest) untuk ketepatan struktur JSON daripada fail kurikulum.',
             options: buildDropdownOptions(roleCandidates.generateContent, modelsConfig.modelPanitiaDskp, [
-              { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
               { id: 'gemini-flash-lite-latest', displayName: 'Gemini Flash Lite Latest' },
+              { id: 'gemini-flash-latest', displayName: 'Gemini Flash Latest' },
             ]),
           },
           {
@@ -6677,7 +6815,7 @@
             num: '3',
             badge: 'generateContent (Transcribe)',
             title: 'Model 3: Transkripsi Rakaman Suara RPH',
-            usage: 'Digunakan dalam nRPH_Entri untuk menukar rakaman audio suara guru kepada transkripsi teks sebelum dijana menjadi butiran RPH.',
+            usage: 'Digunakan dalam nizom Penulisan RPH untuk menukar rakaman audio suara guru kepada transkripsi teks sebelum dijana menjadi butiran RPH.',
             guidance: 'Panduan: Disyorkan memilih model khusus transcribe (cth. gemini-3.5-transcribe) untuk ketepatan pengecaman pertuturan pelbagai bahasa.',
             options: buildDropdownOptions(roleCandidates.transcribeCandidates, modelsConfig.modelTranskripsi, [
               { id: 'gemini-3.5-transcribe', displayName: 'Gemini 3.5 Transcribe', isTranscribeSpecialist: true },
@@ -6689,7 +6827,7 @@
             num: '4',
             badge: 'bidiGenerateContent',
             title: 'Model 4: Perbualan Langsung Gemini 4 Live',
-            usage: 'Digunakan dalam modal Perakam Suara & Perakam Luaran bagi sesi perbualan suara dua hala WebSocket masa nyata dengan guru.',
+            usage: 'Digunakan dalam nizom Penulisan RPH (modal Perakam Suara/Perbualan Gemini Live) bagi sesi perbualan suara dua hala WebSocket masa nyata dengan guru.',
             guidance: 'Panduan: Disyorkan memilih model live (cth. gemini-4-live) daripada kumpulan bidiGenerateContent.',
             options: buildDropdownOptions(roleCandidates.bidiGenerateContent, modelsConfig.modelGeminiLive, [
               { id: 'gemini-4-live', displayName: 'Gemini 4 Live' },
@@ -9409,6 +9547,7 @@
             ${editingTeacher && html`
               <${EditTeacherModal}
                 teacher=${editingTeacher}
+                teachers=${teachers}
                 onClose=${() => setEditingTeacher(null)}
                 onSaved=${(email, patch) => dispatch({ type: 'OPTIMISTIC_UPDATE_TEACHER', payload: { email, patch } })}
                 onOpenDeactivate=${t => setDeactivatingTeacher(t)}

@@ -6160,7 +6160,7 @@
       const queryNorm = normalizePerkaraComparisonText(previewQuery);
       const isRtl = !!(languageMeta && languageMeta.dir === 'rtl');
       const originLabel = sourceOrigin === 'ai'
-        ? 'Hasil Proses AI'
+        ? 'Hasil Ekstrak AI'
         : sourceOrigin === 'github'
           ? 'Katalog GitHub'
           : sourceOrigin === 'local'
@@ -6986,7 +6986,7 @@
                       title="Ekstrak butiran RPH daripada dokumen sumber menggunakan Gemini AI (hasil dibandingkan dahulu jika JSON sudah berisi)"
                       className="panitia-toolbar-btn panitia-btn-ai">
                       <${IconSparkles} size=${13} />
-                      <span>Proses AI</span>
+                      <span>Ekstrak AI</span>
                     </button>
                     <button
                       type="button"
@@ -13222,7 +13222,7 @@
         }
 
         currentDraft[PANITIA_JSON_KEYS.OPTIONS] = nextOptions;
-        // Jika gabungan datang daripada Proses AI, kemas kini metadata tarikh ekstrak & fail sumber tanpa menimpa struktur lain
+        // Jika gabungan datang daripada Ekstrak AI, kemas kini metadata tarikh ekstrak & fail sumber tanpa menimpa struktur lain
         if (mergePerkaraSourceOrigin === 'ai' && mergePerkaraSourceBundle[PANITIA_JSON_KEYS.META]) {
           const prevMeta = (currentDraft[PANITIA_JSON_KEYS.META] && typeof currentDraft[PANITIA_JSON_KEYS.META] === 'object')
             ? { ...currentDraft[PANITIA_JSON_KEYS.META] }
@@ -13712,10 +13712,10 @@
               if (!localHasContent && payload.existingBundle) {
                 setPerkaraDraftForForm(formKey, payload.existingBundle);
               }
-              const srcName = `Hasil Proses AI (${(effectiveSourceMeta && effectiveSourceMeta.fileName) || 'dokumen'})`;
+              const srcName = `Hasil Ekstrak AI (${(effectiveSourceMeta && effectiveSourceMeta.fileName) || 'dokumen'})`;
               setPerkaraStatus(formKey, `Berjaya memproses fail (${modeLabel}, ${modelLabel}). Sila banding & pilih butiran AI yang hendak digabungkan.`);
               applyParsedMergeSource(srcName, payload.bundle, 'ai', baselineBundle);
-              fireToast('info', 'Hasil Proses AI sedia dibandingkan dengan JSON sedia ada.');
+              fireToast('info', 'Hasil Ekstrak AI sedia dibandingkan dengan JSON sedia ada.');
               return;
             }
 
@@ -13725,7 +13725,7 @@
             }
             setPerkaraWorkspaceMode('editor');
             setPerkaraStatus(formKey, `Berjaya memproses fail (${modeLabel}) menggunakan ${modelLabel}. Sila semak draf dan klik Simpan Butiran untuk menyimpan ke Drive.`);
-            fireToast('success', 'Hasil Proses AI dimuatkan ke draf. Sila semak & simpan.');
+            fireToast('success', 'Hasil Ekstrak AI dimuatkan ke draf. Sila semak & simpan.');
           },
           (err) => {
             if (!isMountedRef.current || selectedSubjectRef.current !== reqSubject) return;

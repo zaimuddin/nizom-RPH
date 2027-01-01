@@ -280,6 +280,7 @@
     data-id-logo-sekolah="<?= typeof idLogoSekolah !== 'undefined' ? idLogoSekolah : '' ?>"
     data-active-sesi="<?= typeof activeSesi !== 'undefined' ? activeSesi : '' ?>"
     data-sesi-semasa="<?= typeof sesiSemasa !== 'undefined' ? sesiSemasa : '' ?>"
+    data-route-params="<?= encodeURIComponent(typeof routeParams !== 'undefined' ? routeParams : '{}') ?>"
     data-user-json="<?= encodeURIComponent(typeof jsonUserData !== 'undefined' ? jsonUserData : '{}') ?>"
     style="display: none"></div>
 
@@ -408,6 +409,18 @@
       const INITIAL_SESI = (configEl && configEl.getAttribute('data-active-sesi')) || '';
       const INITIAL_SESI_SEMASA = (configEl && configEl.getAttribute('data-sesi-semasa')) || '';
 
+      let ROUTE_PARAMS = {};
+      try {
+        const rawRoute = configEl ? configEl.getAttribute('data-route-params') : '';
+        if (rawRoute) ROUTE_PARAMS = JSON.parse(decodeURIComponent(rawRoute)) || {};
+      } catch (e) {
+        ROUTE_PARAMS = {};
+      }
+      const VALID_TABS = ['pbd', 'analisis', 'kelas_murid'];
+      const INITIAL_TAB = VALID_TABS.includes(String(ROUTE_PARAMS.tab || '').toLowerCase())
+        ? String(ROUTE_PARAMS.tab).toLowerCase()
+        : 'pbd';
+
       let BOOTSTRAP_USER = null;
       try {
         const encodedUser = (configEl && configEl.getAttribute('data-user-json')) || '';
@@ -512,8 +525,8 @@
         senaraiSesi: (BOOTSTRAP_USER && BOOTSTRAP_USER.senarai_sesi) || [],
         sesiMetaMap: (BOOTSTRAP_USER && BOOTSTRAP_USER.sesi_meta_map) || {},
         tetapanSesi: (BOOTSTRAP_USER && BOOTSTRAP_USER.tetapan_sesi) || {},
-        activeTab: 'pbd',
-        visitedKelasMurid: false,
+        activeTab: INITIAL_TAB,
+        visitedKelasMurid: INITIAL_TAB === 'kelas_murid',
         records: [],
         pendingSyncIds: [],
         classStudentsMap: {},

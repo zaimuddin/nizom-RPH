@@ -1897,13 +1897,51 @@
       const dayNames = ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT', 'SABTU'];
       const timeSlots = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
-      const DEFAULT_DAY_GROUPS = [
-        { id: '1', dayName: 'AHAD', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '2', dayName: 'ISNIN', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '3', dayName: 'SELASA', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '4', dayName: 'RABU', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] },
-        { id: '5', dayName: 'KHAMIS', idSetWaktu: '', entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }] }
-      ];
+      const parseWeekendDaySet = (hariCutiRaw) => {
+        const weekendSet = new Set();
+        const raw = String(hariCutiRaw || '').trim().toUpperCase();
+        if (!raw) return weekendSet;
+        raw.split(/[,;/|]+/).forEach((part) => {
+          const d = part.trim();
+          if (dayNames.includes(d)) weekendSet.add(d);
+        });
+        return weekendSet;
+      };
+
+      const getDefaultWorkingDays = (hariCutiRaw) => {
+        const weekendSet = parseWeekendDaySet(hariCutiRaw);
+        const hasJumaat = weekendSet.has('JUMAAT');
+        const hasSabtu = weekendSet.has('SABTU');
+        const hasAhad = weekendSet.has('AHAD');
+
+        // Jika 'Jumaat, Sabtu' -> kad hari Ahad hingga Khamis
+        if (hasJumaat && hasSabtu && !hasAhad) {
+          return ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS'];
+        }
+        // Jika 'Sabtu, Ahad' -> kad hari Isnin hingga Jumaat
+        if (hasSabtu && hasAhad && !hasJumaat) {
+          return ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT'];
+        }
+        // Konfigurasi hari cuti minggu lain yang sah -> semua hari bekerja selain hari cuti
+        if (weekendSet.size > 0 && weekendSet.size < dayNames.length) {
+          return dayNames.filter((d) => !weekendSet.has(d));
+        }
+        // Sandaran lalai jika hari_cuti_minggu belum ditetapkan
+        return ['AHAD', 'ISNIN', 'SELASA', 'RABU', 'KHAMIS'];
+      };
+
+      const buildDefaultDayGroups = (hariCutiRaw, idBase) => {
+        const workingDays = getDefaultWorkingDays(hariCutiRaw);
+        const base = typeof idBase === 'number' && Number.isFinite(idBase) ? idBase : 1;
+        return workingDays.map((dayName, idx) => ({
+          id: String(base + idx),
+          dayName,
+          idSetWaktu: '',
+          entries: [{ jadualId: undefined, timeSlot: [], subject: '', class: '' }]
+        }));
+      };
+
+      const DEFAULT_DAY_GROUPS = buildDefaultDayGroups('JUMAAT, SABTU', 1);
 
       class ErrorBoundary extends React.Component {
         constructor(props) {
@@ -6302,11 +6340,18 @@
           }).apiSimpanJadualFast(JSON.stringify(payload), activeSesiRef.current || activeSesi);
         };
 
+        const getCurrentHariCutiMinggu = (overrideHariCuti) => {
+          if (overrideHariCuti !== undefined && overrideHariCuti !== null && String(overrideHariCuti).trim() !== '') {
+            return String(overrideHariCuti);
+          }
+          return (tetapanSesi && tetapanSesi.hari_cuti_minggu)
+            || (userData && userData.tetapan_sesi && userData.tetapan_sesi.hari_cuti_minggu)
+            || (userData && userData.hari_cuti_minggu)
+            || '';
+        };
+
         const resetToNewSchedule = () => {
-          const newGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
-          // Generate unique IDs for new groups
-          const timestamp = Date.now();
-          newGroups.forEach((g, i) => g.id = String(timestamp + i));
+          const newGroups = buildDefaultDayGroups(getCurrentHariCutiMinggu(), Date.now());
 
           setDayGroups(newGroups);
           setScheduleName("");
@@ -6590,7 +6635,7 @@
 
             if (!Array.isArray(rawData) || rawData.length === 0) {
               console.warn('Empty schedule data, resetting to defaults');
-              const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+              const emptyGroups = buildDefaultDayGroups(getCurrentHariCutiMinggu(), Date.now());
               setDayGroups(emptyGroups);
               updateInitialSnapshot(emptyGroups, result.scheduleName || "", result.startDate || "", result.endDate || "");
               return;
@@ -6645,7 +6690,7 @@
 
             if (newDayGroups.length === 0) {
               console.warn('No valid day groups created, using defaults');
-              const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+              const emptyGroups = buildDefaultDayGroups(getCurrentHariCutiMinggu(), Date.now());
               setDayGroups(emptyGroups);
               updateInitialSnapshot(emptyGroups, result.scheduleName || "", result.startDate || "", result.endDate || "");
             } else {
@@ -6687,13 +6732,13 @@
               confirmButtonColor: '#ef4444'
             });
             // Reset to safe defaults
-            const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+            const emptyGroups = buildDefaultDayGroups(getCurrentHariCutiMinggu(), Date.now());
             setDayGroups(emptyGroups);
           }
         };
 
         // Muat data jadual & pilihan dropdown bagi sesi tertentu
-        const loadSessionScheduleData = (targetSesi, schoolStartOverride) => {
+        const loadSessionScheduleData = (targetSesi, schoolStartOverride, hariCutiOverride) => {
           const cleanSesi = String(targetSesi || activeSesiRef.current || '').trim();
           if (!window.google || !window.google.script) {
             setIsLoadingContent(false);
@@ -6737,7 +6782,7 @@
                   refreshIntegrationCards(cleanSesi, result.scheduleName);
                 }).apiCanEditEndDate(result.scheduleName, cleanSesi);
               } else {
-                const emptyGroups = JSON.parse(JSON.stringify(DEFAULT_DAY_GROUPS));
+                const emptyGroups = buildDefaultDayGroups(getCurrentHariCutiMinggu(hariCutiOverride), Date.now());
                 setDayGroups(emptyGroups);
                 setScheduleName('');
                 setStartDate('');
@@ -6801,7 +6846,11 @@
                   SESSION_UTILS.updateUrlSesi('jadual', res.sesi);
                 }
                 setShowSenaraiModal(false);
-                loadSessionScheduleData(res.sesi, (res.tetapanSesi && res.tetapanSesi.tarikh_mula_persekolahan) || '');
+                loadSessionScheduleData(
+                  res.sesi,
+                  (res.tetapanSesi && res.tetapanSesi.tarikh_mula_persekolahan) || '',
+                  (res.tetapanSesi && res.tetapanSesi.hari_cuti_minggu) || res.hari_cuti_minggu || undefined
+                );
               })
               .withFailureHandler((err) => {
                 sessionDispatch({ type: 'SET_SESI_SWITCHING', payload: false });
@@ -6940,7 +6989,15 @@
                             refreshIntegrationCards(resolvedSesi, result.scheduleName);
                           }).apiCanEditEndDate(result.scheduleName, resolvedSesi);
                         } else {
-                          // No existing schedule, calculate min start date
+                          // No existing schedule, use default days from hari_cuti_minggu and calculate min start date
+                          const emptyGroups = buildDefaultDayGroups(
+                            (user.tetapan_sesi && user.tetapan_sesi.hari_cuti_minggu) || user.hari_cuti_minggu || '',
+                            Date.now()
+                          );
+                          setDayGroups(emptyGroups);
+                          setIsExistingSchedule(false);
+                          setCanEditEndDate(true);
+                          updateInitialSnapshot(emptyGroups, '', '', '');
                           const summary = safeReadJadualSummary(resolvedSesi);
                           const minDate = calculateMinStartDateForNew(summary, user.tetapan_sesi?.tarikh_mula_persekolahan || user.tarikh_mula_persekolahan);
                           setMinStartDate(minDate);

@@ -7,8 +7,8 @@
  * aplikasi pemasangan bestari_nizom_rph.exe, dan paparan antaramuka Web App.
  */
 
-const NIZOM_APP_VERSION = '2.6.1';
-const NIZOM_BUILD_DATE = '2026-12-31';
+const NIZOM_APP_VERSION = '2.6.2';
+const NIZOM_BUILD_DATE = '2027-01-01';
 const NIZOM_SCHEMA_VERSION = 3;
 const NIZOM_GITHUB_REPO_DEFAULT = 'zaimuddin/nizom-RPH';
 

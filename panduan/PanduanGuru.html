@@ -1,0 +1,826 @@
+<!-- Copyright 2025-2027 Zaimuddin Hassan & Contributors -->
+<!-- Use of this source code is governed by a CC BY-NC-SA license that can be -->
+<!-- found in the LICENSE file. -->
+<!DOCTYPE html>
+<html lang="ms">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nizom_gh_pages_theme');
+        if (saved === 'light' || saved === 'dark') {
+          var m = document.querySelector('meta[name="color-scheme"]');
+          if (m) m.content = saved;
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <title>Panduan Lengkap Guru (Jadual, Penulisan &amp; Rekod) — nizom RPH</title>
+  <meta name="description"
+    content="Langkah penggunaan lengkap bagi guru biasa dalam nizom RPH bermula dari Jadual Waktu, Penulisan RPH (13 bahasa, AI, Suara Live, RPT, PBD &amp; Kehadiran) hingga Rekod, cetakan PDF dan penghantaran emel." />
+  <meta property="og:title" content="Panduan Lengkap Guru — nizom RPH" />
+  <meta property="og:image" content="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="icon" type="image/png" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="apple-touch-icon" href="https://zaimuddin.github.io/nizom-RPH/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="panduan.css" />
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand" aria-label="Kembali ke laman utama nizom RPH">
+        <img src="https://zaimuddin.github.io/nizom-RPH/favicon.png" alt="Logo nizom RPH" />
+        <span>nizom <span class="accent">RPH</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi dokumentasi">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="../index.html">Laman Utama</a></li>
+          <li><a href="../pemasangan/PanduanPemasangan.html">Pemasangan</a></li>
+          <li><a href="PanduanUrusnizom.html">Pengurusan Aplikasi</a></li>
+          <li><a href="PanduanGuru.html" aria-current="page">Panduan Guru</a></li>
+          <li><a href="PanduanPanitia.html">Panduan Panitia</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Tukar tema cerah atau gelap"
+          title="Tukar Tema">
+          <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Buka menu navigasi"
+          aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="../index.html">nizom RPH</a>
+        <span>/</span>
+        <span>Panduan Lengkap Guru</span>
+      </div>
+      <h1>Panduan Lengkap Guru: Jadual &rarr; Penulisan RPH &rarr; Rekod</h1>
+      <p>Ikuti aliran kerja harian dan mingguan yang lengkap bagi guru biasa dalam <strong>nizom RPH</strong> — bermula
+        daripada menyediakan <strong>Jadual Waktu</strong>, menulis RPH di <strong>Penulisan RPH</strong> (lengkap
+        dengan bantuan AI, Rakaman Suara, Panduan RPT, PBD &amp; Kehadiran), sehinggalah menyemak, menghantar dan
+        mencetak RPH melalui <strong>Rekod</strong>.</p>
+      <div class="badge-row">
+        <span class="pill pill-primary">Aliran Kerja 3 Langkah Teras</span>
+        <span class="pill pill-success">Mesra Desktop &amp; Telefon Pintar</span>
+        <span class="pill">Slot tangkap layar sedia diisi</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="container doc-layout">
+    <!-- Sidebar TOC -->
+    <aside class="toc" aria-label="Isi kandungan halaman">
+      <div class="toc-title">Isi Kandungan</div>
+      <ul>
+        <li><a href="#aliran-guru">Aliran Kerja Ringkas Guru</a></li>
+        <li><a href="#bahagian-1">1. Modul Jadual</a></li>
+        <li><a class="toc-sub" href="#jadual-cipta">Cipta &amp; Susun Slot Waktu</a></li>
+        <li><a class="toc-sub" href="#jadual-versi">Versi Jadual &amp; Duplikasi</a></li>
+        <li><a class="toc-sub" href="#jadual-cal-gc">Google Calendar &amp; Classroom</a></li>
+        <li><a href="#bahagian-2">2. Modul Penulisan RPH</a></li>
+        <li><a class="toc-sub" href="#entri-tulis">Pilih Minggu, Bahasa &amp; Menulis</a></li>
+        <li><a class="toc-sub" href="#entri-rpt">Salin RPT &amp; Lampiran Imej</a></li>
+        <li><a class="toc-sub" href="#entri-tangguh">Catatan Tiada RPH / Penangguhan</a></li>
+        <li><a class="toc-sub" href="#entri-ai">Bantuan AI &amp; Rakaman Suara Live</a></li>
+        <li><a class="toc-sub" href="#entri-pbd-hadir">Catatan Pantas PBD &amp; Kehadiran</a></li>
+        <li><a href="#bahagian-3">3. Modul Rekod RPH</a></li>
+        <li><a class="toc-sub" href="#rekod-hantar">Semak &amp; Hantar Mingguan</a></li>
+        <li><a class="toc-sub" href="#rekod-yatim">Selesaikan RPH Yatim &amp; Duplikasi</a></li>
+        <li><a class="toc-sub" href="#rekod-dokumen">Dokumen RPH, PDF &amp; Emel</a></li>
+        <li><a href="#bahagian-4">4. Modul Sokongan Guru Lain</a></li>
+      </ul>
+    </aside>
+
+    <!-- Kandungan Utama -->
+    <main class="doc-content">
+      <!-- Pengenalan Aliran Kerja -->
+      <section id="aliran-guru" class="doc-section">
+        <span class="part-badge teal">Permulaan Pantas</span>
+        <h2>Aliran Kerja Ringkas Guru</h2>
+        <p>Log masuk ke pautan aplikasi web sekolah menggunakan akaun Google/DELIMa anda, semak <strong>sesi
+            persekolahan</strong> di bahagian atas skrin (dan kemas kini panggilan/foto/tema di <strong>Profil
+            Guru</strong> jika perlu), kemudian ikuti tiga langkah utama ini:</p>
+        <div class="card-grid-2">
+          <div class="mini-card">
+            <h4>Langkah 1: Sediakan Jadual</h4>
+            <p>Bina jadual waktu mengajar anda sekali sahaja pada awal penggal (atau bila ada pindaan jadual) di modul
+              <strong>Jadual</strong>. Rekod disimpan dalam <strong>Sheet Peribadi Guru</strong> dan diselaraskan ke
+              <strong>Sheet Sesi</strong>.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>Langkah 2: Tulis RPH Harian</h4>
+            <p>Buka <strong>Penulisan RPH</strong>. Hari dan kelas anda akan muncul secara automatik mengikut jadual.
+              Tulis RPH dengan bantuan pilihan kurikulum, RPT, AI, suara, PBD dan kehadiran, lalu simpan.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Langkah 3: Semak &amp; Hantar di Rekod</h4>
+            <p>Buka <strong>Rekod</strong> untuk melihat keseluruhan RPH minggu tersebut, hantar ke <strong>Sheet
+                Sesi</strong> untuk semakan pengesah, jana Google Doc / PDF / Word, atau hantar salinan PDF melalui
+              emel.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Sesi Lepas (Mod Arkib)</h4>
+            <p>Anda masih boleh bertukar ke sesi tahun lepas melalui penukar sesi di bahagian atas untuk merujuk,
+              mencetak PDF atau menyalin RPH lama (termasuk imej) ke sesi aktif sekarang.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAHAGIAN 1: JADUAL -->
+      <section id="bahagian-1" class="doc-section">
+        <span class="part-badge">Bahagian 1</span>
+        <h2>Menyusun Jadual Waktu (Modul Jadual)</h2>
+        <p>Sebelum menulis RPH, sediakan jadual waktu anda dalam modul <strong>Jadual</strong>. Semua slot mata
+          pelajaran dan kelas di sini akan menentukan hari serta ruangan RPH yang muncul di modul <strong>Penulisan
+            RPH</strong>.</p>
+
+        <h3 id="jadual-cipta">1.1 Langkah Mencipta Jadual &amp; Mengisi Slot Kelas</h3>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span>
+              <h4>Masukkan Nama Jadual &amp; Tarikh Kuat Kuasa</h4>
+            </div>
+            <p>Pada bahagian atas halaman, isikan <strong>Nama Jadual</strong> (contoh: <em>Jadual Edisi 1</em>) dan
+              pilih tarikh <strong>Bermula</strong> (wajib). Medan <strong>Berakhir</strong> boleh dibiarkan kosong jika
+              jadual itu berkuat kuasa sehingga hujung tahun atau sehingga wujud jadual baharu kelak.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span>
+              <h4>Pilih Mata Pelajaran, Kelas &amp; Masa Pada Setiap Kad Hari</h4>
+            </div>
+            <p>Setiap hari persekolahan dipaparkan sebagai satu kad berwarna (anda boleh menyusun semula turutan hari
+              menggunakan anak panah naik/turun atau menambah hari baharu melalui butang <strong>+ Hari
+                Baharu</strong>). Pada setiap baris slot:</p>
+            <ul>
+              <li>Pilih <strong>Mata Pelajaran</strong> daripada senarai sekolah.</li>
+              <li>Pilih <strong>Kelas</strong> — anda boleh memilih <strong>lebih daripada satu kelas</strong> dalam
+                satu slot jika mengajar <em>Kelas Bergabung</em>.</li>
+              <li>Pilih <strong>Masa</strong> (nombor slot 1 hingga 20). Klik <strong>+ Mata Pelajaran</strong> untuk
+                menambah waktu mengajar seterusnya pada hari tersebut. Kotak <strong>Jumlah Masa</strong> di bahagian
+                atas mengira jumlah waktu mengajar seminggu secara langsung.</li>
+            </ul>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span>
+              <h4>Pilih Set Waktu PdP (Jika Sekolah Menyediakannya)</h4>
+            </div>
+            <p>Di bahagian bawah setiap kad hari, klik dropdown <strong>Set Waktu PdP</strong> untuk memilih jadual masa
+              sekolah bagi hari tersebut (contoh: <em>Waktu Biasa</em> atau <em>Jadual Khamis</em>). Jika sama untuk
+              semua hari, klik butang salin <strong>Semua Hari</strong>. Sistem akan memaparkan julat jam kelas secara
+              automatik serta menandakan waktu rehat.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">4</span>
+              <h4>Semak Pertindihan &amp; Klik Simpan</h4>
+            </div>
+            <p>Jika dua baris pada hari yang sama bertindih kelas dan masa bagi mata pelajaran yang sama, sistem
+              menandakannya dengan bingkai merah <strong>Duplikasi</strong>. Betulkan jika ada, kemudian klik butang
+              <strong>Simpan</strong> di bar bawah.
+            </p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-01-jadual-utama.png" alt="Paparan utama editor Jadual Waktu guru" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #1 — Halaman Utama Modul Jadual</div>
+            <div class="img-slot-hint">Tangkap layar editor Jadual yang memaparkan bar <em>Duplikasi / Nama Jadual /
+                Jumlah Masa</em>, tarikh <em>Bermula &amp; Berakhir</em>, kad hari berwarna, pilihan <em>Set Waktu
+                PdP</em> dan bar bawah <em>Baharu / Senarai Jadual / Simpan</em>.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-01-jadual-utama.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 1: Antaramuka penyediaan jadual waktu guru bersama pilihan Set Waktu PdP.</figcaption>
+        </figure>
+
+        <h3 id="jadual-versi">1.2 Mengurus Pindaan Jadual, Duplikasi &amp; Senarai Jadual Waktu</h3>
+        <ul>
+          <li><strong>Bila Jadual Berubah di Pertengahan Tahun (Butang <code>Duplikasi</code>)</strong>: Jangan ubah
+            tarikh atau timpa jadual lama yang sudah mempunyai RPH! Sebaliknya, buka jadual semasa dan klik butang
+            <strong>Duplikasi</strong> di penjuru kiri atas. Semua slot akan disalin kepada jadual baharu — anda hanya
+            perlu menamakan versi baharu (contoh: <em>Jadual Edisi 2</em>), tetapkan <em>Tarikh Bermula</em> baharu,
+            buat pindaan kecil dan klik <strong>Simpan</strong>.
+          </li>
+          <li><strong>Modal <code>Senarai Jadual Waktu</code></strong>: Klik <strong>Senarai Jadual</strong> di bar
+            bawah untuk melihat semua versi jadual anda beserta bilangan RPH yang terpaut pada setiap jadual. Klik
+            mana-mana jadual untuk menyunting nama atau tarikh kuat kuasanya (sistem mengesan automatik jika ada
+            <em>Pertindihan Julat Tarikh</em>), klik <strong>Buka</strong> untuk menyunting slot,
+            <strong>Kemaskini</strong> untuk menyimpan perubahan tarikh secara pukal, atau <strong>Padam</strong> (jika
+            jadual mempunyai RPH, anda boleh memilih sama ada mahu memadam RPH tersebut atau membiarkannya sebagai
+            <em>RPH Yatim</em> untuk disambung ke jadual lain di modul Rekod).
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-02-senarai-jadual.png" alt="Modal Senarai Jadual Waktu dan semakan pertindihan tarikh" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #2 — Modal Senarai Jadual Waktu</div>
+            <div class="img-slot-hint">Tangkap layar modal <em>Senarai Jadual Waktu</em> yang memaparkan beberapa versi
+              jadual, tarikh kuat kuasa, bilangan RPH terpaut dan butang <em>Buka / Kemaskini / Tutup</em>.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-02-senarai-jadual.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 2: Mengurus berbilang versi jadual dan menyemak pertindihan tarikh dalam modal Senarai
+            Jadual Waktu.</figcaption>
+        </figure>
+
+        <h3 id="jadual-cal-gc">1.3 Integrasi Google Calendar PdP &amp; Google Classroom</h3>
+        <p>Di bawah butang <strong>+ Hari Baharu</strong>, terdapat 2 kad kemudahan tambahan yang menjimatkan masa guru:
+        </p>
+        <ul>
+          <li><strong>Google Calendar PdP (Peringatan 10 Minit Sebelum Kelas)</strong>: Klik <strong>Langgan
+              Kalendar</strong> lalu tekan <strong>Langgan Google Calendar (1-Klik)</strong>. Sistem akan mencipta
+            kalendar PdP khusus untuk anda, menyegerakkan jadual minggu semasa dan minggu hadapan (termasuk cuti, hari
+            ganti dan ringkasan RPH jika sudah ditulis), serta menghidupkan peringatan 10 minit sebelum kelas bermula
+            (pastikan Set Waktu PdP dipilih bagi setiap hari). Setelah dilanggan, anda boleh klik <strong>Urus &amp;
+              Segerak</strong> untuk menyegerak manual, membuka Google Calendar atau menyahlanggan.</li>
+          <li><strong>Google Classroom (Janaan Kendiri &amp; Jemputan Murid)</strong>: Klik <strong>Jana / Urus
+              GC</strong> (pastikan jadual telah disimpan dahulu). Tandakan kelas yang ingin diwujudkan Google
+            Classroom:
+            <ul>
+              <li>Jika satu slot ialah <em>Kelas Bergabung</em>, anda boleh klik <strong>Pecah Kelas</strong> untuk
+                menjana Google Classroom berasingan bagi setiap kelas (atau <strong>Gabung Semula</strong>).</li>
+              <li>Anda boleh memilih <strong>Co-Teacher</strong> daripada senarai guru sesi dan menanda <strong>Jemput
+                  murid kelas</strong> terus daripada senarai murid beremel dalam <strong>Sheet Murid</strong>, kemudian
+                klik <strong>Jana Google Classroom</strong>.</li>
+              <li>Bagi kelas yang sudah dijana, klik <strong>+ Murid</strong> untuk melihat status setiap murid
+                (<em>Sudah Sertai</em>, <em>Dijemput</em>, <em>Belum</em>, <em>Tiada Emel</em>) dan menjemput murid
+                baharu bila-bila masa, klik <strong>+ Co-Teacher</strong>, salin kod kelas, atau klik <strong>Buka
+                  GC</strong>.</li>
+            </ul>
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-03-calendar-classroom.png" alt="Modal Google Calendar PdP dan Modal Janaan Kendiri Google Classroom" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #3 — Modal Google Calendar PdP &amp; Google Classroom</div>
+            <div class="img-slot-hint">Tangkap layar modal <em>Langganan Google Calendar PdP</em> (peringatan 10m) dan
+              modal <em>Janaan Kendiri Google Classroom</em> termasuk laci <em>+ Murid</em> dari Sheet Murid.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-03-calendar-classroom.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 3: Langganan 1-klik Google Calendar PdP dan pengurusan janaan Google Classroom beserta
+            jemputan murid.</figcaption>
+        </figure>
+      </section>
+
+      <!-- BAHAGIAN 2: PENULISAN RPH -->
+      <section id="bahagian-2" class="doc-section">
+        <span class="part-badge">Bahagian 2</span>
+        <h2>Menulis RPH Harian &amp; Mingguan (Modul Penulisan RPH)</h2>
+        <p>Setelah jadual disimpan, buka modul <strong>Penulisan RPH</strong>. Paparan jadual menyusun lajur
+          <strong>PERKARA</strong> di sebelah kiri dan kolum setiap <strong>Hari</strong> mengajar bagi minggu tersebut
+          di sebelah kanan (pada telefon pintar, ia bertukar automatik kepada panel lipat yang mudah ditekan).
+        </p>
+
+        <h3 id="entri-tulis">2.1 Memilih Minggu, Subjek/Kelas, Bahasa &amp; Menulis Butiran</h3>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span>
+              <h4>Pilih Minggu, Mata Pelajaran &amp; Kelas, dan Bahasa Penulisan</h4>
+            </div>
+            <p>Pada bar atas, pilih <strong>MINGGU</strong> (klik ikon kalendar untuk kembali pantas ke <em>Minggu
+                Semasa</em>), kemudian pilih pasangan <strong>Mata Pelajaran &amp; Kelas</strong>. Hari mengajar anda
+              pada minggu itu akan terpapar secara automatik (termasuk tanda <em>Hari Ganti Persekolahan</em> jika ada).
+            </p>
+            <p>Pilih bahasa penulisan pada dropdown <strong>Bahasa</strong> (menyokong <strong>13 bahasa</strong>
+              termasuk tulisan kanan-ke-kiri bagi <strong>Jawi</strong> dan <strong>Bahasa Arab</strong>). Biasanya
+              bahasa dan baris <em>PERKARA</em> telah ditetapkan secara automatik mengikut tetapan Panitia mata
+              pelajaran tersebut.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span>
+              <h4>Susun Baris PERKARA (Jika Perlu)</h4>
+            </div>
+            <p>Klik ikon <strong>+</strong> pada tajuk <strong>PERKARA</strong> untuk menambah baris baharu, memasukkan
+              semula semua perkara ketetapan Panitia melalui butang <strong>KETETAPAN MP</strong>, atau menambah kotak
+              kosong. Klik ikon pensel (<strong>Mod Ubah Perkara</strong>) untuk menaikkan, menurunkan, mengubah label
+              atau memadam baris yang tidak diperlukan.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span>
+              <h4>Tambah Butiran Kurikulum, Taip &amp; Seret-Lepas</h4>
+            </div>
+            <p>Pada mana-mana sel di bawah kolum hari, klik ikon <strong>+</strong> di penjuru kanan atas sel untuk
+              membuka menu <strong>Pilih &amp; Tambah</strong>:</p>
+            <ul>
+              <li>Pilih butiran kurikulum (seperti Tema, Tajuk, SK, SP, SPr, PAK-21, KBAT, BBM) yang telah disediakan
+                oleh Panitia, kemudian klik tanda semak <strong>Sahkan Pilihan</strong>.</li>
+              <li>Klik ikon kotak teks untuk menambah kotak taip kosong, atau terus sunting mana-mana item teks yang
+                telah dimasukkan.</li>
+              <li>Anda boleh <strong>menyeret &amp; melepaskan</strong> mana-mana item untuk menyusun semula turutan di
+                dalam sel yang sama, atau menyeretnya ke hari lain untuk menyalin item tersebut.</li>
+            </ul>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">4</span>
+              <h4>Simpan RPH Anda</h4>
+            </div>
+            <p>Sel yang mempunyai perubahan belum disimpan akan bertukar latar kuning cair. Klik ikon disket
+              <strong>Simpan Hari Ini</strong> di penjuru kiri atas kolum hari (atau butang <strong>Simpan
+                Semua</strong> di penjuru kiri bawah jadual) untuk menyimpan ke <strong>Sheet Peribadi Guru</strong>.
+              Jika RPH itu sudah pernah dihantar sebelum ini, perubahan baharu turut diselaraskan ke <strong>Sheet
+                Sesi</strong>.
+            </p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-04-entri-utama.png" alt="Paparan utama modul Penulisan RPH dan menu Pilih dan Tambah" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #4 — Halaman Utama Penulisan RPH &amp; Menu Pilih &amp;
+              Tambah</div>
+            <div class="img-slot-hint">Tangkap layar grid Penulisan RPH (bar Minggu, Subjek/Kelas, Bahasa, lajur
+              PERKARA, kolum hari) serta menu terapung <em>Pilih &amp; Tambah</em> di dalam sel.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-04-entri-utama.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 4: Ruang kerja Penulisan RPH dengan pilihan butiran kurikulum terus daripada Panitia.
+          </figcaption>
+        </figure>
+
+        <h3 id="entri-rpt">2.2 Menyalin Terus Dari Panduan RPT &amp; Melampirkan Imej</h3>
+        <ul>
+          <li><strong>Panduan RPT &amp; Salin Terus Ke RPH</strong>: Klik butang <strong>RPT</strong> pada bar atas
+            untuk membuka tetingkap terapung <strong>PANDUAN RPT</strong> (boleh diseret dan dilipat). Ia memaparkan
+            rancangan minggu berkenaan beserta <em>Catatan Panitia</em>. Klik <strong>Salin Semua</strong> untuk
+            menyalin semua bahagian RPT yang sepadan ke kolum RPH anda (semua hari atau hari tertentu), atau klik
+            <strong>Ke RPH</strong> pada satu bahagian tertentu sahaja.
+          </li>
+          <li><strong>Lampiran Imej &amp; Pemotong Gambar</strong>: Pada menu <strong>+</strong> sel, klik ikon imej
+            (<strong>Tambah Item Imej</strong>) untuk membuka <strong>Editor Imej RPH</strong>. Pilih gambar dari
+            komputer atau tekan <code>Ctrl+V</code> untuk menampal tangkap layar terus daripada papan keratan, potong
+            bahagian yang dikehendaki, lalu klik <strong>Simpan Imej</strong>.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-05-rpt-imej.png" alt="Modal Panduan RPT terapung dan Editor Imej RPH" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #5 — Tetingkap Panduan RPT &amp; Editor Imej RPH</div>
+            <div class="img-slot-hint">Tangkap layar tetingkap terapung <em>PANDUAN RPT</em> (menunjukkan butang
+              <em>Salin Semua</em> &amp; <em>Ke RPH</em>) serta modal <em>Editor Imej RPH</em>.
+            </div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-05-rpt-imej.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 5: Menyalin kandungan RPT terus ke RPH dan memotong lampiran imej di dalam sel.</figcaption>
+        </figure>
+
+        <h3 id="entri-tangguh">2.3 Catatan Tiada RPH / Penangguhan PdP</h3>
+        <p>Jika PdP tidak dapat dijalankan pada sesuatu hari (contoh: cuti sakit, tugasan luar, minggu pertama, atau
+          kejohanan sukan sekolah), klik ikon memo <strong>Catatan Tiada RPH / Penangguhan PdP</strong> di penjuru kanan
+          atas kolum hari:</p>
+        <ul>
+          <li>Pilih antara <strong>Catatan Tiada RPH</strong> (<em>Guru Tidak Hadir</em>, <em>Tugasan Luar</em>,
+            <em>Minggu Pertama</em>, atau <em>Catatan Lain</em>) atau <strong>Penangguhan PdP</strong> (nyatakan nama
+            peristiwa).
+          </li>
+          <li>Anda juga boleh melampirkan fail <strong>Dokumentasi</strong> pilihan (PDF/DOCX atau imej JPG/PNG sehingga
+            15MB) sebagai bukti, kemudian klik <strong>OK</strong> dan simpan hari tersebut.</li>
+          <li>Hari bertanda catatan/penangguhan dikira lengkap dalam statistik mingguan tetapi dikecualikan daripada
+            cetakan gabungan Dokumen RPH. Anda boleh klik <strong>Batal 'Catatan/Penangguhan' (Ada RPH)</strong>
+            bila-bila masa jika ingin menulis RPH semula.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-06-catatan-penangguhan.png" alt="Modal Catatan Tiada RPH dan Penangguhan PdP" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #6 — Modal Catatan Tiada RPH / Penangguhan PdP</div>
+            <div class="img-slot-hint">Tangkap layar modal pilihan <em>Catatan Tiada RPH</em>, <em>Penangguhan PdP</em>
+              dan ruangan muat naik <em>Dokumentasi</em> (PDF/DOCX/Imej).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-06-catatan-penangguhan.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 6: Merekod sebab tiada RPH atau penangguhan PdP bersama dokumen bukti sokongan.</figcaption>
+        </figure>
+
+        <h3 id="entri-ai">2.4 Bantuan AI, Rakaman Suara Live &amp; Salin/Tampal</h3>
+        <p>Di bahagian bawah setiap kolum hari terdapat <strong>7 butang pantas</strong> (beserta 3 butang
+          <strong>SEMUA</strong> di penjuru kiri bawah untuk Jana AI semua hari, Cetak/PDF semua hari, dan Simpan semua
+          hari):
+        </p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Jadual 7 butang tindakan bawah kolum hari">
+          <table>
+            <thead>
+              <tr>
+                <th>Butang</th>
+                <th>Kegunaan &amp; Cara Guna</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="tab-name">Jana</th>
+                <td>Isi sekurang-kurangnya <strong>2 baris perkara</strong> (contoh: Tajuk dan SP) sebagai asas,
+                  kemudian klik <strong>Jana</strong>. AI akan mencadangkan draf bagi baris-baris lain yang masih kosong
+                  dalam bahasa pilihan anda.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">Terjemah / Batal</th>
+                <td>Tukar bahasa pada bar atas lalu klik <strong>Terjemah</strong> untuk menterjemah teks hari tersebut
+                  (imej dikekalkan). Klik <strong>Batal</strong> jika mahu mengembalikan teks asal serta-merta.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">Gabung</th>
+                <td>Membuka modal <strong>Gabung Butiran RPH Dari Sumber Lain</strong>. Tampal teks RPH mentah daripada
+                  nota atau fail lama (sehingga 6,000 aksara) dan klik <strong>Proses Gabung</strong> — AI akan
+                  menyusunnya ke dalam baris <em>PERKARA</em> yang tepat secara automatik.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">Rakam</th>
+                <td>Membuka modal <strong>Rakaman Suara &amp; Gemini 4 Live</strong> lengkap dengan soalan panduan di
+                  panel kiri. Anda boleh memilih <strong>Mula Perbualan Gemini Live</strong> (berbual suara dua hala
+                  secara langsung; bagi subjek bahasa lain ia bermula dalam bahasa sasaran dan sedia bertukar ke Bahasa
+                  Melayu Malaysia, kemudian semak ringkasan transkripsi dan klik <strong>Jana RPH</strong>), ATAU
+                  menggunakan <strong>Rakaman Suara Biasa</strong> sehingga 3 minit (rekod, jeda, dengar semula dan
+                  hantar untuk janaan RPH). Jika mikrofon disekat, gunakan butang <strong>Buka di Tetingkap
+                    Luaran</strong>.</td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">Salin &amp; Tampal</th>
+                <td>Menyalin semua teks &amp; imej satu hari (tidak termasuk rekod PBD/Kehadiran) untuk ditampal ke hari
+                  lain bagi mata pelajaran yang sama. <strong>Hebatnya:</strong> anda juga boleh menyalin RPH daripada
+                  <strong>Sesi Arkib tahun lepas</strong> dan menampalnya ke sesi aktif — imej akan disalin secara
+                  automatik!
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="tab-name">Padam</th>
+                <td>Klik pertama memaparkan kotak tanda pada setiap item dalam hari itu; tandakan item yang ingin
+                  dibuang, kemudian klik <strong>Padam</strong> sekali lagi untuk membuangnya serentak.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-07-ai-suara-live.png" alt="Modal Gabung Teks RPH dan Modal Rakaman Suara Gemini 4 Live" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #7 — Modal Rakaman Suara &amp; Gemini 4 Live (serta Modal
+              Gabung)</div>
+            <div class="img-slot-hint">Tangkap layar modal <em>Rakaman Suara &amp; Gemini 4 Live</em> (panel soalan
+              panduan di kiri, panel Perbualan Gemini Live di kanan atas &amp; perakam 3 minit di kanan bawah).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-07-ai-suara-live.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 7: Membina draf RPH melalui Perbualan Langsung Gemini 4 Live atau rakaman suara 3 minit.
+          </figcaption>
+        </figure>
+
+        <h3 id="entri-pbd-hadir">2.5 Modal Catatan Pantas PBD &amp; Kehadiran Murid Dari Penulisan RPH</h3>
+        <p>Guru tidak perlu bertukar halaman untuk merekod PBD dan Kehadiran bagi slot kelas yang sedang diajar:</p>
+        <ul>
+          <li><strong>Rekod PBD Terus Dari RPH</strong>: Pastikan RPH hari tersebut telah disimpan sekali, satu baris
+            ditanda sebagai <strong>SPr</strong> (mengandungi tahap <code>TP1</code>–<code>TP6</code>) dan satu baris
+            ditanda <strong>PBD</strong>. Klik butang <strong>Penetapan Tahap Penguasaan</strong> pada sel PBD. Pilih
+            nama murid di panel kiri, klik butang <strong>TP1–TP6</strong> atau <strong>TT (Tidak Terlibat)</strong> di
+            panel kanan (pilihan <em>TT</em> dikongsi bersama Kehadiran dan diingat untuk hari seterusnya; murid yang
+            tidak ditetapkan direkod sebagai <strong>TD — Tidak Ditaksir</strong>), lalu klik <strong>Simpan Tahap
+              Penguasaan</strong>.</li>
+          <li><strong>Rekod Kehadiran Terus Dari RPH</strong>: Klik ikon <strong>Rekod Kehadiran Murid</strong> di
+            penjuru kanan bawah header kolum hari. Dalam modal <strong>Rekod Kehadiran</strong> (disusun 2 lajur
+            <em>Lelaki</em> &amp; <em>Perempuan</em>), pilih tab <strong>Tanda Tidak Hadir</strong> (lalai — semua
+            dianggap hadir, klik murid tidak hadir sahaja), <strong>Tanda Hadir</strong>, atau <strong>Tidak Terlibat
+              (TT)</strong>. Jika ada murid tidak hadir, klik butang <strong>Sebab</strong> di bahagian bawah untuk
+            merekod alasan (daripada senarai cadangan atau <em>Simpanan Saya</em>), kemudian klik
+            <strong>Simpan</strong>.
+          </li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-08-modal-pbd-kehadiran.png" alt="Modal Penetapan Tahap Penguasaan PBD dan Modal Rekod Kehadiran Murid" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #8 — Modal Pantas PBD &amp; Modal Pantas Kehadiran</div>
+            <div class="img-slot-hint">Tangkap layar modal <em>Penetapan Tahap Penguasaan</em> (senarai murid, TP1–TP6,
+              TT) dan modal <em>Rekod Kehadiran</em> (3 tab &amp; panel Sebab Tidak Hadir).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-08-modal-pbd-kehadiran.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 8: Merekod tahap penguasaan PBD dan kehadiran murid terus dari halaman Penulisan RPH.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- BAHAGIAN 3: REKOD RPH -->
+      <section id="bahagian-3" class="doc-section">
+        <span class="part-badge">Bahagian 3</span>
+        <h2>Menyemak, Menghantar &amp; Mencetak RPH (Modul Rekod)</h2>
+        <p>Selepas selesai menulis RPH minggu berkenaan, buka modul <strong>Rekod</strong> untuk menyemak kelengkapan
+          semua kelas, menghantarnya ke <strong>Sheet Sesi</strong> agar boleh dilihat oleh Pengesah RPH, serta menjana
+          dokumen cetakan atau PDF.</p>
+
+        <h3 id="rekod-hantar">3.1 Menyemak Sejarah Mingguan &amp; Menghantar RPH Ke Sheet Sesi</h3>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">1</span>
+              <h4>Tapis &amp; Semak Kelengkapan Mingguan</h4>
+            </div>
+            <p>Gunakan 3 penapis di bahagian atas — <strong>Mata Pelajaran</strong>, <strong>Kelas</strong> dan
+              <strong>Jadual</strong> — jika ingin memfokuskan rekod tertentu. Setiap baris minggu memaparkan bar
+              kemajuan (<em>Selesai</em>), kad berwarna bagi RPH yang telah siap (beserta ikon semak hijau jika sudah
+              <em>Disahkan</em>), kad berbingkai putus-putus bagi RPH yang <em>Belum Ditulis</em> (klik ikon pensel
+              untuk terus membukanya di <strong>Penulisan RPH</strong>), kad cuti sekolah, dan lajur <strong>RINGKASAN
+                MINGGUAN</strong> di sebelah kanan.
+            </p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">2</span>
+              <h4>Hantar &amp; Pantau Status Penyelarasan Minggu</h4>
+            </div>
+            <p>Pada lajur kiri <strong>SENARAI MINGGU</strong>, klik butang <strong>Hantar RPH Minggu Ini</strong>.
+              Sistem menyemak perbandingan kandungan terkini daripada <strong>Sheet Peribadi Guru</strong> dan
+              menghantar perubahan terus ke <strong>Sheet Sesi</strong> sehingga status bertukar kepada <strong>Semua
+                Telah Segerak</strong> beserta tarikh dan masa penyelarasan terkini.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-head"><span class="step-num">3</span>
+              <h4>Semak, Sunting, Salin atau Cetak Satu RPH</h4>
+            </div>
+            <p>Klik mana-mana kad RPH yang telah siap untuk membuka tetingkap paparan penuh. Anda boleh melihat status
+              pengesahan (<em>Disahkan oleh...</em> atau <em>Belum Disahkan</em>) serta menggunakan 4 ikon tindakan di
+              penjuru kanan atas: <strong>Padam</strong>, <strong>Salin</strong> (untuk ditampal ke hari lain),
+              <strong>Sunting</strong> (buka terus di Penulisan RPH), atau <strong>Cetak</strong> (simpan PDF satu
+              helaian A4).
+            </p>
+          </div>
+        </div>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-09-rekod-utama.png" alt="Paparan utama jadual mingguan modul Rekod RPH" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #9 — Halaman Utama Modul Rekod RPH</div>
+            <div class="img-slot-hint">Tangkap layar jadual sejarah mingguan Rekod (3 penapis atas, kad RPH Selesai
+              &amp; RPH Yatim, butang <em>Hantar RPH Minggu Ini</em> / <em>Semua Telah Segerak</em>, butang <em>Dokumen
+                RPH Minggu Ini</em>, dan lajur Ringkasan Mingguan).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-09-rekod-utama.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 9: Jadual sejarah RPH mingguan bersama kawalan penghantaran dan ringkasan kelengkapan.
+          </figcaption>
+        </figure>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-10-rekod-paparan-rph.png" alt="Modal paparan penuh satu RPH dengan 4 butang tindakan" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #10 — Modal Paparan Penuh Kad RPH</div>
+            <div class="img-slot-hint">Tangkap layar tetingkap paparan satu RPH yang menunjukkan 4 ikon atas (Padam,
+              Salin, Sunting, Cetak), kandungan Perkara RPH dan status pengesahan di footer.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-10-rekod-paparan-rph.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 10: Paparan penuh kandungan satu RPH bersama tindakan pantas sunting dan cetak.</figcaption>
+        </figure>
+
+        <h3 id="rekod-yatim">3.2 Menyelesaikan RPH Yatim &amp; Konflik Duplikasi</h3>
+        <p><strong>RPH Yatim</strong> berlaku sekiranya anda memadam jadual lama atau mengubah tarikh kuat kuasa jadual
+          sehingga terdapat RPH yang tidak lagi memiliki rujukan jadual yang sah. Apabila ini berlaku, butang kuning
+          <strong>RPH Yatim</strong> akan muncul di bahagian atas kanan halaman Rekod:
+        </p>
+        <ol>
+          <li>Klik butang <strong>RPH Yatim</strong> untuk membuka tetingkap <strong>Entri RPH Yatim</strong> (susun
+            atur 2 panel).</li>
+          <li>Pilih satu entri di panel kiri, semak isinya melalui <strong>Lihat Kandungan RPH</strong> jika perlu,
+            kemudian pilih jadual baharu yang sepadan pada dropdown <strong>Tetapkan Jadual Baharu</strong> (jika tarikh
+            berada di luar julat jadual baharu, betulkan tarikh pada medan tarikh yang dibuka) dan klik <strong>Tetapkan
+              Jadual</strong> — atau pilih <strong>Padam</strong> jika entri itu tidak lagi diperlukan.</li>
+          <li>Setelah menanda satu atau beberapa entri, klik <strong>Mulakan Kemaskini</strong>. Jika berlaku
+            pertindihan dengan RPH sedia ada, dialog <strong>Konflik Duplikasi</strong> akan muncul memberi 3 pilihan
+            selamat: <em>Gunakan entri yatim ini</em>, <em>Gunakan entri sedia ada</em>, atau <em>Langkau entri
+              ini</em>.</li>
+        </ol>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-11-rph-yatim.png" alt="Modal Entri RPH Yatim dan dialog Konflik Duplikasi" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #11 — Modal Entri RPH Yatim</div>
+            <div class="img-slot-hint">Tangkap layar tetingkap 2 panel <em>Entri RPH Yatim</em> dengan pilihan jadual
+              baharu dan butang <em>Mulakan Kemaskini</em>.</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-11-rph-yatim.png</code>
+            </div>
+          </div>
+          <figcaption>Rajah 11: Menyambung semula RPH Yatim ke jadual yang sah atau memadamkannya dengan selamat.
+          </figcaption>
+        </figure>
+
+        <h3 id="rekod-dokumen">3.3 Menjana Dokumen RPH Minggu Ini (Google Doc, PDF, Word &amp; Emel)</h3>
+        <p>Pada baris mana-mana minggu yang mempunyai sekurang-kurangnya satu RPH lengkap (hari bertanda penangguhan
+          atau catatan tiada RPH dikecualikan secara automatik), klik butang <strong>Dokumen RPH Minggu Ini</strong>
+          untuk membuka modal <strong>2 Tab</strong>:</p>
+        <ul>
+          <li><strong>Tab 1: Dokumen &amp; Muat Turun</strong> — Klik <strong>Buka Google Doc</strong> untuk menyemak
+            atau menyunting fail gabungan RPH dalam tab baharu, muat turun terus fail <strong>Dokumen PDF
+              (.pdf)</strong> atau <strong>Microsoft Word (.docx)</strong>, atau klik <strong>Jana Semula
+              Dokumen</strong> jika ada suntingan baharu yang ingin dikemas kini serta-merta.</li>
+          <li><strong>Tab 2: Hantar Emel</strong> *(untuk sesi aktif)* — Pilih penerima emel (<strong>Emel
+              Sekolah</strong>, <strong>Emel Guru Pemilik</strong>, dan/atau <strong>Emel Lain / Salinan</strong>),
+            semak teks <strong>Mesej Emel</strong> yang telah dipra-isi, lalu klik <strong>Hantar Emel (PDF)</strong>
+            untuk menghantar salinan PDF RPH mingguan secara terus.</li>
+        </ul>
+
+        <figure class="img-slot">
+          <!-- Gantikan dengan: <img src="img/guru-12-modal-dokumen-rph.png" alt="Modal 2 Tab Dokumen RPH Minggu Ini: Muat Turun dan Hantar Emel" style="width:100%;display:block;" /> -->
+          <div class="img-slot-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <div class="img-slot-label">Slot Tangkap Layar #12 — Modal 2-Tab Dokumen RPH Minggu Ini</div>
+            <div class="img-slot-hint">Tangkap layar Tab 1 (<em>Dokumen &amp; Muat Turun</em>: Google Doc, PDF, Word)
+              dan Tab 2 (<em>Hantar Emel</em>: pilihan penerima &amp; butang Hantar Emel PDF).</div>
+            <div class="img-slot-file">Fail imej yang akan saya sediakan nanti:
+              <code>panduan/img/guru-12-modal-dokumen-rph.png</code></div>
+          </div>
+          <figcaption>Rajah 12: Menjana Google Doc, memuat turun PDF/Word dan menghantar salinan PDF melalui emel.
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- BAHAGIAN 4: RINGKASAN MODUL GURU LAIN -->
+      <section id="bahagian-4" class="doc-section">
+        <span class="part-badge teal">Modul Sokongan Guru</span>
+        <h2>Ringkasan Modul Lain Untuk Guru</h2>
+        <p>Selain tiga modul teras di atas, guru turut mempunyai akses kepada empat modul pelengkap berikut daripada
+          <strong>Papan Pemuka Utama</strong>:
+        </p>
+        <div class="card-grid-2">
+          <div class="mini-card">
+            <h4>Profil Guru</h4>
+            <p>Kemas kini panggilan, jawatan, sapaan, muat naik &amp; potong foto profil, tukar <strong>Tema Cerah /
+                Tema Gelap</strong> serta buka terus <strong>Sheet Peribadi Guru</strong> atau segarkan data sesi.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Pentaksiran (PBD)</h4>
+            <p>Urus senarai rekod PBD (TP1–TP6, TD, TT), hantar rekod PBD ke <strong>Sheet Sesi</strong>, lihat
+              <strong>Analisis PBD</strong> dengan penapis minggu berbilang pilihan, cetak A4, dan hantar emel laporan
+              PBD kepada murid.
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>Kehadiran Murid</h4>
+            <p>Rekod kehadiran PdP, Jadual Ganti dan Kelas Tambahan, lihat <strong>Papan Pemuka Kehadiran</strong>
+              (termasuk status <em>Muktamad</em> harian dan <em>Matriks &amp; Keciciran Kehadiran Sekolah</em>), cetak
+              analisis dan hantar emel laporan kehadiran.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Rekod Murid</h4>
+            <p>Semak profil lengkap seseorang murid dalam 4 tab bersepadu: <em>Kehadiran Sekolah</em>, <em>Kehadiran
+                Kelas PdP</em> (berserta amaran anomali ponteng slot), <em>PBD</em> dan <em>Pelaporan Emel</em> —
+              lengkap dengan cetak PDF &amp; eksport CSV.</p>
+          </div>
+        </div>
+
+        <div class="next-grid">
+          <a class="next-card" href="../pemasangan/PanduanPemasangan.html">
+            <span class="nc-title">&larr; Panduan Pemasangan</span>
+            <span class="nc-desc">Rujukan pemasangan baharu dan kemas kini aplikasi sekolah.</span>
+          </a>
+          <a class="next-card" href="PanduanUrusnizom.html">
+            <span class="nc-title">Panduan Pengurusan Aplikasi &rarr;</span>
+            <span class="nc-desc">Penerangan kesemua 11 tab pentadbiran sistem dan sesi.</span>
+          </a>
+          <a class="next-card" href="PanduanPanitia.html">
+            <span class="nc-title">Panduan Pengurusan Panitia &rarr;</span>
+            <span class="nc-desc">Lihat bagaimana tetapan Panitia memudahkan Penulisan RPH guru.</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="container footer-inner">
+      <p>
+        <span class="footer-line-1">CC BY-NC-SA 4.0 2025-2027 <a href="https://t.me/solusibestariguru" target="_blank"
+            rel="noopener noreferrer" class="footer-telegram-link">SolusiBestariGuru</a></span>
+        <span class="footer-line-2">Aplikasi <a href="https://github.com/zaimuddin/nizom-RPH" target="_blank"
+            rel="noopener noreferrer" class="footer-repo-link">nizom RPH</a> ini percuma untuk semua sekolah di
+          Malaysia.</span>
+        <span class="footer-line-3">Dibangunkan oleh Ustaz Zaimuddin Hassan (Guru Al-Quran &amp; Bahasa Arab, SMK Padang
+          Pak Amat, Pasir Puteh, Kelantan)</span>
+      </p>
+    </div>
+  </footer>
+
+  <script src="panduan.js"></script>
+</body>
+
+</html>
