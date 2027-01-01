@@ -768,9 +768,9 @@
         `;
       }
 
-      function StatusCheckbox({ checked, onChange, colorInfo = 'bg-indigo-600 border-indigo-600', disabled = false, isDirty = false }) {
+      function StatusCheckbox({ checked, onChange, colorInfo = 'bg-indigo-600 border-indigo-600', disabled = false, isDirty = false, title = '' }) {
         return html`
-          <label className=${`checkbox-wrapper inline-flex items-center ${isDirty ? 'is-dirty' : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+          <label title=${title} className=${`checkbox-wrapper inline-flex items-center ${isDirty ? 'is-dirty' : ''} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
             <input type="checkbox" className="hidden" checked=${checked || false} disabled=${disabled} onChange=${onChange} />
             <div className=${`w-5 h-5 rounded border border-slate-300 flex items-center justify-center ${checked ? colorInfo : 'bg-white'}`}>
               <${Icons.Check} />
@@ -3587,6 +3587,15 @@
             Toast.fire({ icon: 'warning', title: 'Sekurang-kurangnya seorang Pengurus Aplikasi aktif mesti kekal wujud.' });
             return;
           }
+          if (field === 'ia_pelawat' && newVal && Boolean(teacherObj?.ia_pengurus_nizom)) {
+            Toast.fire({
+              icon: 'warning',
+              title: teacherObj?.aktif && pengurusCount <= 1
+                ? 'Tidak boleh ditukar kepada Pelawat kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.'
+                : 'Tidak boleh dipilih bagi Pengurus Aplikasi. Buang peranan Pengurus terlebih dahulu.',
+            });
+            return;
+          }
           if (teacherObj && !originalRolesRef.current[email]) {
             originalRolesRef.current[email] = {
               ia_pengesah_rph: Boolean(teacherObj.ia_pengesah_rph),
@@ -3947,13 +3956,25 @@
                           ${roleColumns.map(col => {
             const origObj = originalRolesRef.current[t.email];
             const isDirtyCell = Boolean(changes[t.email] && origObj && Boolean(t[col.key]) !== Boolean(origObj[col.key]));
-            const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif) && pengurusCount <= 1;
+            const isPengurus = Boolean(t.ia_pengurus_nizom);
+            const isSoleActivePengurusRow = isPengurus && Boolean(t.aktif) && pengurusCount <= 1;
+            const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && isSoleActivePengurusRow;
+            const isLockedPelawatForPengurus = col.key === 'ia_pelawat' && isPengurus;
+            const isCellDisabled = isLockedLastPengurus || isLockedPelawatForPengurus;
+            const cellTitle = isLockedLastPengurus
+              ? 'Tidak boleh dibuang kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.'
+              : (isLockedPelawatForPengurus
+                ? (isSoleActivePengurusRow
+                  ? 'Tidak boleh ditukar kepada Pelawat kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.'
+                  : 'Tidak boleh dipilih bagi Pengurus Aplikasi. Buang peranan Pengurus terlebih dahulu.')
+                : '');
             return html`
                               <td key=${col.key} className="p-3.5 text-center">
                                 <${StatusCheckbox}
                                   checked=${t[col.key]}
-                                  disabled=${isLockedLastPengurus}
+                                  disabled=${isCellDisabled}
                                   isDirty=${isDirtyCell}
+                                  title=${cellTitle}
                                   onChange=${e => handleRoleChange(t.email, col.key, e.target.checked)}
                                   colorInfo=${col.color}
                                 />
@@ -9321,7 +9342,7 @@
               ${SETUP_BOOTSTRAP && SETUP_BOOTSTRAP.nonCriticalWarning && html`
                 <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs text-amber-950 shadow-sm">
                   <div>
-                    <span className="font-extrabold">Perhatian Kesediaan Sistem:</span>{' '}
+                    <span className="font-extrabold">Perhatian Kesediaan Sistem:</span>${' '}
                     Sebahagian pautan atau aset asas Google Drive belum lengkap. Anda masih boleh menggunakan Urusnizom seperti biasa atau semak melalui Bestari Pemasangan.
                   </div>
                   <button
