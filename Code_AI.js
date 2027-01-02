@@ -382,7 +382,7 @@ function normalizeGeminiModelId_(modelName) {
 function getDefaultTetapanTambahanNizom_() {
   return {
     url_perakam_suara: DEFAULT_URL_PERAKAM_SUARA,
-    semak_mikrofon_dalaman: true,
+    semak_mikrofon_dalaman: false,
     url_webmcp_bridge: DEFAULT_URL_WEBMCP_BRIDGE,
     aktifkan_webmcp: false,
   };

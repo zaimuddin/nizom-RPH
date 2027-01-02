@@ -1564,6 +1564,7 @@
       teacherSubjects,
       teacherClasses,
       teacherScheduleSlots,
+      subjectConfig,
       waktuSets,
       classStudentsGenderMap,
       isArchived,
@@ -1750,6 +1751,57 @@
         return Object.keys(s).sort((a, b) => a.localeCompare(b, 'ms', { sensitivity: 'base' }));
       }, [teacherScheduleSlots, teacherSubjects]);
 
+      const createJadualAllClasses = useMemo(() => {
+        const s = {};
+        (teacherScheduleSlots || []).forEach((sl) => {
+          if (sl && sl.kelas) {
+            s[String(sl.kelas).trim()] = true;
+          }
+        });
+        return Object.keys(s).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      }, [teacherScheduleSlots]);
+
+      const createOtherClasses = useMemo(() => {
+        const jadualKeySet = new Set(createJadualAllClasses.map((c) => c.trim().toLowerCase()));
+        const map = {};
+        (classOptions || []).forEach((c) => {
+          const clean = String(c || '').trim();
+          if (!clean) return;
+          const k = clean.toLowerCase();
+          if (jadualKeySet.has(k) || map[k]) return;
+          map[k] = clean;
+        });
+        Object.keys(classStudentsGenderMap || {}).forEach((rawKey) => {
+          const entry = classStudentsGenderMap[rawKey];
+          const clean = String((entry && entry.nama_kelas) || rawKey || '').trim();
+          if (!clean) return;
+          const k = clean.toLowerCase();
+          if (jadualKeySet.has(k) || map[k]) return;
+          map[k] = clean;
+        });
+        return Object.values(map).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+      }, [createJadualAllClasses, classOptions, classStudentsGenderMap]);
+
+      const createOtherSubjects = useMemo(() => {
+        const jadualKeySet = new Set(createJadualSubjects.map((mp) => mp.trim().toLowerCase()));
+        const map = {};
+        const addIfOther = (rawMp) => {
+          const clean = String(rawMp || '').trim();
+          if (!clean || isJadualGantiSubject(clean)) return;
+          const k = clean.toLowerCase();
+          if (jadualKeySet.has(k) || map[k]) return;
+          map[k] = clean;
+        };
+        Object.keys(subjectConfig || {}).forEach((cfgKey) => {
+          const namePart = String(cfgKey || '').split('|')[0];
+          addIfOther(namePart);
+        });
+        (records || []).forEach((rec) => {
+          if (rec && rec.mata_pelajaran) addIfOther(rec.mata_pelajaran);
+        });
+        return Object.values(map).sort((a, b) => a.localeCompare(b, 'ms', { sensitivity: 'base' }));
+      }, [createJadualSubjects, subjectConfig, records]);
+
       const createClassOptions = useMemo(() => {
         if (createForm.mode === 'GANTI') return classOptions;
         const mpNorm = String(createForm.mata_pelajaran || '').trim().toLowerCase();
@@ -1922,11 +1974,34 @@
       const handleToggleCreateKelasTambahan = (nextVal) => {
         const enableKt = Boolean(nextVal);
         autoFilledSlotKeyRef.current = '';
-        setCreateForm((p) => ({
-          ...p,
-          is_kelas_tambahan: enableKt,
-          masaSlots: enableKt ? [] : p.masaSlots,
-        }));
+        setCreateForm((p) => {
+          if (enableKt) {
+            return {
+              ...p,
+              is_kelas_tambahan: true,
+              masaSlots: [],
+            };
+          }
+          // Apabila kembali ke PdP Jadual biasa, selaraskan semula MP & kelas dengan jadual guru jika sebelum ini dipilih dari luar jadual
+          const validMp = createJadualSubjects.includes(p.mata_pelajaran)
+            ? p.mata_pelajaran
+            : (createJadualSubjects[0] || '');
+          const mpNorm = String(validMp || '').trim().toLowerCase();
+          const pairedClasses = Array.from(
+            new Set(
+              (teacherScheduleSlots || [])
+                .filter((sl) => sl && sl.kelas && (!mpNorm || String(sl.mata_pelajaran || '').trim().toLowerCase() === mpNorm))
+                .map((sl) => String(sl.kelas).trim()),
+            ),
+          ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+          return {
+            ...p,
+            is_kelas_tambahan: false,
+            mata_pelajaran: validMp,
+            kelas: pairedClasses.includes(p.kelas) ? p.kelas : (pairedClasses[0] || ''),
+            masaSlots: [],
+          };
+        });
       };
 
       const handleKtStartChange = (nextStartMin) => {
@@ -1963,6 +2038,14 @@
 
       const handleCreateSubjectChange = (nextMp) => {
         autoFilledSlotKeyRef.current = '';
+        if (createForm.mode === 'JADUAL' && createForm.is_kelas_tambahan) {
+          setCreateForm((p) => ({
+            ...p,
+            mata_pelajaran: nextMp,
+            masaSlots: [],
+          }));
+          return;
+        }
         const mpNorm = String(nextMp || '').trim().toLowerCase();
         const pairedClasses = Array.from(
           new Set(
@@ -2569,7 +2652,10 @@
                       </div>
 
                       <div>
-                        <label className="block font-bold text-slate-700 mb-1.5">Kelas <span className="text-rose-500">*</span></label>
+                        <label className="block font-bold text-slate-700 mb-1.5">
+                          Kelas <span className="text-rose-500">*</span>
+                          ${isCreateKtMode && html`<span className="ml-1 text-[10.5px] font-semibold text-amber-700">(Jadual / Lain)</span>`}
+                        </label>
                         <select
                           required
                           value=${createForm.kelas}
@@ -2580,7 +2666,20 @@
                           className="kehadiran-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 cursor-pointer transition-all"
                         >
                           <option value="">-- Pilih Kelas --</option>
-                          ${createClassOptions.map((c) => html`<option key=${c} value=${c}>${c}</option>`)}
+                          ${isCreateKtMode
+              ? html`
+                                ${createJadualAllClasses.length > 0 && html`
+                                  <optgroup label="Kelas Mengikut Jadual Anda">
+                                    ${createJadualAllClasses.map((c) => html`<option key=${`j_${c}`} value=${c}>${c}</option>`)}
+                                  </optgroup>
+                                `}
+                                ${createOtherClasses.length > 0 && html`
+                                  <optgroup label="Kelas Lain">
+                                    ${createOtherClasses.map((c) => html`<option key=${`o_${c}`} value=${c}>${c}</option>`)}
+                                  </optgroup>
+                                `}
+                              `
+              : createClassOptions.map((c) => html`<option key=${c} value=${c}>${c}</option>`)}
                         </select>
                       </div>
                     </div>
@@ -2588,7 +2687,11 @@
                     ${createForm.mode === 'JADUAL' &&
             html`
                       <div>
-                        <label className="block font-bold text-slate-700 mb-1.5">Mata Pelajaran (Jadual Anda) <span className="text-rose-500">*</span></label>
+                        <label className="block font-bold text-slate-700 mb-1.5">
+                          ${isCreateKtMode
+              ? html`Mata Pelajaran <span className="text-rose-500">*</span><span className="ml-1 text-[10.5px] font-semibold text-amber-700">(Jadual / Lain)</span>`
+              : html`Mata Pelajaran (Jadual Anda) <span className="text-rose-500">*</span>`}
+                        </label>
                         <select
                           required
                           value=${createForm.mata_pelajaran}
@@ -2596,10 +2699,25 @@
                           className="kehadiran-select w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 cursor-pointer transition-all"
                         >
                           <option value="">-- Pilih Mata Pelajaran --</option>
-                          ${createJadualSubjects.map((s) => html`<option key=${s} value=${s}>${s}</option>`)}
+                          ${isCreateKtMode
+              ? html`
+                                ${createJadualSubjects.length > 0 && html`
+                                  <optgroup label="Mata Pelajaran Mengikut Jadual Anda">
+                                    ${createJadualSubjects.map((s) => html`<option key=${`jm_${s}`} value=${s}>${s}</option>`)}
+                                  </optgroup>
+                                `}
+                                ${createOtherSubjects.length > 0 && html`
+                                  <optgroup label="Mata Pelajaran Lain">
+                                    ${createOtherSubjects.map((s) => html`<option key=${`om_${s}`} value=${s}>${s}</option>`)}
+                                  </optgroup>
+                                `}
+                              `
+              : createJadualSubjects.map((s) => html`<option key=${s} value=${s}>${s}</option>`)}
                         </select>
-                        ${createJadualSubjects.length === 0 &&
-              html`<p className="text-[11px] text-amber-600 mt-1 font-medium">Tiada mata pelajaran ditemui dalam jadual anda bagi sesi ini. Sila guna mod Jadual Ganti.</p>`}
+                        ${!isCreateKtMode && createJadualSubjects.length === 0 &&
+              html`<p className="text-[11px] text-amber-600 mt-1 font-medium">Tiada mata pelajaran ditemui dalam jadual anda bagi sesi ini. Sila guna mod Jadual Ganti atau hidupkan suis Kelas Tambahan.</p>`}
+                        ${isCreateKtMode && createJadualSubjects.length === 0 && createOtherSubjects.length === 0 &&
+              html`<p className="text-[11px] text-amber-600 mt-1 font-medium">Tiada mata pelajaran ditemui dalam jadual atau katalog sekolah bagi sesi ini.</p>`}
                       </div>
                     `}
 
@@ -9755,6 +9873,7 @@
       teacherSubjects: [],
       teacherClasses: [],
       teacherScheduleSlots: [],
+      subjectConfig: {},
       waktuSets: [],
       weeks: [],
       dashboardLoading: false,
@@ -9828,6 +9947,7 @@
             teacherSubjects: Array.isArray(b.teacherSubjects) ? b.teacherSubjects : [],
             teacherClasses: Array.isArray(b.teacherClasses) ? b.teacherClasses : [],
             teacherScheduleSlots: Array.isArray(b.teacherScheduleSlots) ? b.teacherScheduleSlots : [],
+            subjectConfig: b.subjectConfig && typeof b.subjectConfig === 'object' ? b.subjectConfig : {},
             waktuSets: Array.isArray(b.waktuSets) ? b.waktuSets : [],
             weeks: Array.isArray(b.weeks) ? b.weeks : [],
           };
@@ -10536,7 +10656,7 @@
               <p className="text-sm text-slate-600 mb-4">Hanya guru berdaftar dan berstatus aktif dibenarkan mengakses modul nizom Kehadiran.</p>
               <a
                 href=${APP_URL}
-                target="_top"
+                target=${window.nRphNav && typeof window.nRphNav.getLinkTarget === 'function' ? window.nRphNav.getLinkTarget() : '_top'}
                 className="inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white border border-rose-700"
               >
                 Kembali ke Portal Utama
@@ -10595,7 +10715,11 @@
           const profilUrl = SESSION_UTILS.buildSesiUrl
             ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, state.activeSesi)
             : `${URL_PROFIL}${state.activeSesi ? `&sesi=${encodeURIComponent(state.activeSesi)}` : ''}`;
-          window.top.location.href = profilUrl;
+          if (window.nRphNav && typeof window.nRphNav.navigateTo === 'function') {
+            window.nRphNav.navigateTo(profilUrl);
+          } else {
+            window.top.location.href = profilUrl;
+          }
         }}
                     className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer"
                   >
@@ -10660,7 +10784,11 @@
           const profilUrl = SESSION_UTILS.buildSesiUrl
             ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, state.activeSesi)
             : `${URL_PROFIL}${state.activeSesi ? `&sesi=${encodeURIComponent(state.activeSesi)}` : ''}`;
-          window.top.location.href = profilUrl;
+          if (window.nRphNav && typeof window.nRphNav.navigateTo === 'function') {
+            window.nRphNav.navigateTo(profilUrl);
+          } else {
+            window.top.location.href = profilUrl;
+          }
         }}
                 className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer"
               >
@@ -10703,6 +10831,7 @@
                       teacherSubjects=${state.teacherSubjects}
                       teacherClasses=${state.teacherClasses}
                       teacherScheduleSlots=${state.teacherScheduleSlots}
+                      subjectConfig=${state.subjectConfig}
                       waktuSets=${state.waktuSets}
                       classStudentsGenderMap=${state.classStudentsGenderMap}
                       isArchived=${state.isArchived}

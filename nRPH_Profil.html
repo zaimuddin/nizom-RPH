@@ -1650,10 +1650,14 @@
                     <button
                       type="button"
                       onClick=${() => {
-                  try {
-                    window.top.location.reload();
-                  } catch (e) {
-                    window.location.reload();
+                  if (window.nRphNav && typeof window.nRphNav.reloadPage === 'function') {
+                    window.nRphNav.reloadPage();
+                  } else {
+                    try {
+                      window.top.location.reload();
+                    } catch (e) {
+                      window.location.reload();
+                    }
                   }
                 }}
                       className="profil-btn-primary"

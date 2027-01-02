@@ -161,6 +161,415 @@ function runRefreshAllUserCachesAsAdmin() {
   }
 }
 
+/**
+ * Fungsi pemulihan kecemasan untuk dijalankan terus dalam GAS Editor oleh pemilik skrip.
+ * TIDAK memanggil ensurePengurusNizomAccess_() supaya boleh dijalankan walaupun akaun terkunci
+ * oleh ScriptProperties / cache lama yang tidak sepadan.
+ *
+ * Tindakan:
+ * 1. Mengesahkan capaian ke Sheet Sistem (parameter pilihan / container-bound / MASTER_SHEET_ID lama)
+ *    SEBELUM memadam sebarang ScriptProperties.
+ * 2. Menghapuskan SEMUA ScriptProperties sedia ada (deleteAllProperties()).
+ * 3. Mengosongkan semua kunci ScriptCache, UserCache (ACTIVE_SESI), dan cache memori per-eksekusi.
+ * 4. Membaca semula Sheet Sistem (TetapanAsas, peta_sesi, BahasaPerkara, MataPelajaran, AIPrompt, SenaraiGuru)
+ *    termasuk imbas & pulih peta_sesi bagi Sheet Sesi manual dalam folder induk yang sama.
+ * 5. Membaca semula SEMUA Sheet Sesi (TetapanSesi, SenaraiGSGuru, KalendarCuti, minggu, hari ganti, kelas).
+ * 6. Menyemak status akaun pemilik/pengurus semasa daripada data SenaraiGuru yang baru dibina.
+ *
+ * @param {string} [masterSheetIdOverride] - Pilihan: ID Sheet Sistem jika projek standalone atau mahu tukar sasaran.
+ * @returns {object} Laporan terperinci hasil reset & bina semula.
+ */
+function runResetAllPropertiesDanCacheDariSheet(masterSheetIdOverride) {
+  const laporan = {
+    success: false,
+    tarikhMasa: new Date().toISOString(),
+    masterSheetId: '',
+    masterSheetName: '',
+    jumlahPropLamaDipadam: 0,
+    kunciBukanDariSheetDipadam: [],
+    jumlahKunciCacheDibuang: 0,
+    sesiDiproses: [],
+    sesiRalat: {},
+    amaran: [],
+    pemulihanPetaSesi: null,
+    penggunaDisegar: null,
+    statusAkaunPemilik: null,
+    urlPenting: {},
+    error: null,
+  };
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const semuaPropLama = props.getProperties() || {};
+    const senaraiKunciLama = Object.keys(semuaPropLama);
+    const masterSheetIdSebelum = String(semuaPropLama.MASTER_SHEET_ID || '').trim();
+
+    // 1. Kenal pasti & sahkan Sheet Sistem SEBELUM memadam ScriptProperties
+    let idSasaran = String(masterSheetIdOverride || '').trim();
+    if (!idSasaran) {
+      try {
+        const activeSs = SpreadsheetApp.getActiveSpreadsheet();
+        if (activeSs) idSasaran = activeSs.getId();
+      } catch (activeErr) {}
+    }
+    if (!idSasaran) {
+      idSasaran = masterSheetIdSebelum;
+    }
+    if (!idSasaran) {
+      throw new Error(
+        'ID Sheet Sistem (MASTER_SHEET_ID) tidak dapat dikesan. Jika projek ini bukan container-bound, panggil fungsi ini dengan menghantar ID Sheet Sistem: runResetAllPropertiesDanCacheDariSheet("ID_SHEET_SISTEM").',
+      );
+    }
+
+    const ssSistem = SpreadsheetApp.openById(idSasaran);
+    if (!ssSistem.getSheetByName('TetapanAsas')) {
+      throw new Error(
+        `Fail "${ssSistem.getName()}" (${idSasaran}) tidak mengandungi lembaran TetapanAsas. Pemadaman ScriptProperties dibatalkan.`,
+      );
+    }
+    laporan.masterSheetId = ssSistem.getId();
+    laporan.masterSheetName = ssSistem.getName();
+
+    // Rekod kunci bukan daripada Sheet (untuk makluman pemilik selepas dipadam)
+    const awalanBolehBinaSemula = ['CACHE_', 'GS_GURU_MAP_', 'TEACHER_NAMES_MAP_BIG', 'AI_GESAAN_MAP_JSON'];
+    const kunciBolehBinaSemula = new Set([
+      'MASTER_SHEET_ID',
+      'NAMA_SEKOLAH',
+      'EMEL_SEKOLAH',
+      'ID_LOGO_SEKOLAH',
+      'ARAS_KELAS',
+      'SENARAI_SESI',
+      'SESI_SEMASA',
+      'SESI_REGISTRY_MAP',
+      'ID_DOC_TEMPLATE_RPH',
+      'ID_FOLDER_PERKARA_RPH',
+      'ID_FOLDER_FOTO_GURU',
+      'GAS_URL',
+      'UI_WEBAPP_URL',
+      'OWNER_RELAY_WEBAPP_URL',
+      'NIZOM_GITHUB_REPO',
+      'BAHASA_RPH_AKTIF',
+      'GEMINI_MODELS_CONFIG',
+      'TETAPAN_TAMBAHAN_NIZOM',
+      'TEACHER_NAMES_MAP',
+      'AI_PROMPT_GENERATE',
+      'AI_PROMPT_TRANSLATE',
+      'AI_PROMPT_MERGE',
+      'AI_PROMPT_PANITIA_PERKARA',
+      'CACHE_VERSION',
+      'CACHE_KEY_MIGRATION_VERSION',
+      'CACHE_KEY_MIGRATION_AT',
+    ]);
+    laporan.kunciBukanDariSheetDipadam = senaraiKunciLama
+      .filter(k => {
+        if (kunciBolehBinaSemula.has(k)) return false;
+        return !awalanBolehBinaSemula.some(prefix => k.startsWith(prefix));
+      })
+      .sort();
+
+    // Kumpul calon kunci ScriptCache daripada ScriptProperties lama + kunci teras sistem
+    const setKunciCache = new Set([
+      typeof CACHE_KEY_SYSTEM_INFO !== 'undefined' ? CACHE_KEY_SYSTEM_INFO : 'system_info',
+      typeof SESI_REGISTRY_CACHE_KEY !== 'undefined' ? SESI_REGISTRY_CACHE_KEY : 'sesi_registry_map',
+      typeof CACHE_KEY_LANG_PERKARA !== 'undefined' ? CACHE_KEY_LANG_PERKARA : 'LANG_PERKARA_CFG_V1',
+      typeof CACHE_KEY_SUBJECT_CONFIG !== 'undefined' ? CACHE_KEY_SUBJECT_CONFIG : 'subject_config',
+      typeof CACHE_KEY_SUBJECT_CONFIG_INACTIVE !== 'undefined' ?
+        CACHE_KEY_SUBJECT_CONFIG_INACTIVE
+      : 'subject_config_inactive',
+      typeof OWNER_RELAY_URL_CACHE_KEY !== 'undefined' ? OWNER_RELAY_URL_CACHE_KEY : 'owner_relay_webapp_url',
+      typeof SESI_META_MAP_CLIENT_CACHE_KEY !== 'undefined' ? SESI_META_MAP_CLIENT_CACHE_KEY : 'sesi_meta_map_client',
+      typeof AI_MODELS_CFG_CACHE_KEY !== 'undefined' ? AI_MODELS_CFG_CACHE_KEY : 'AI_MODELS_CFG_V1',
+      typeof AI_MODELS_CATALOG_CACHE_KEY !== 'undefined' ? AI_MODELS_CATALOG_CACHE_KEY : 'AI_MODELS_CATALOG_V1',
+      typeof AI_GESAAN_CFG_CACHE_KEY !== 'undefined' ? AI_GESAAN_CFG_CACHE_KEY : 'AI_GESAAN_CFG_V1',
+      typeof GEMINI_KEY_INDEX_CACHE_KEY !== 'undefined' ? GEMINI_KEY_INDEX_CACHE_KEY : 'GEMINI_CURRENT_KEY_INDEX',
+      'GITHUB_RELEASE_INFO_V1',
+      'PANITIA_GH_PERKARA_CATALOG_V2',
+    ]);
+
+    senaraiKunciLama.forEach(k => {
+      if (k.startsWith('CACHE_')) {
+        let base = k.slice('CACHE_'.length);
+        setKunciCache.add(base);
+        if (base.endsWith('_META')) {
+          base = base.slice(0, -'_META'.length);
+          setKunciCache.add(base);
+        }
+        const mChunk = base.match(/^(.*)_\d+$/);
+        if (mChunk && mChunk[1]) setKunciCache.add(mChunk[1]);
+      } else if (k.startsWith('GS_GURU_MAP_')) {
+        let base = k;
+        if (base.endsWith('_META')) base = base.slice(0, -'_META'.length);
+        const mChunk = base.match(/^(GS_GURU_MAP_.+)_\d+$/);
+        if (mChunk && mChunk[1]) base = mChunk[1];
+        setKunciCache.add(base);
+      }
+    });
+
+    // 2. Hapuskan SEMUA ScriptProperties sedia ada dan ikat semula MASTER_SHEET_ID
+    props.deleteAllProperties();
+    laporan.jumlahPropLamaDipadam = senaraiKunciLama.length;
+    props.setProperty('MASTER_SHEET_ID', ssSistem.getId());
+
+    // 3. Kosongkan cache memori per-eksekusi, ScriptCache, dan UserCache
+    if (typeof __MEM_SYSTEM_INFO__ !== 'undefined') __MEM_SYSTEM_INFO__ = null;
+    if (typeof __MEM_SESI_REGISTRY__ !== 'undefined') __MEM_SESI_REGISTRY__ = null;
+    if (typeof __MEM_SESI_INFO__ !== 'undefined' && __MEM_SESI_INFO__) {
+      Object.keys(__MEM_SESI_INFO__).forEach(k => delete __MEM_SESI_INFO__[k]);
+    }
+    if (typeof __MEM_GS_GURU__ !== 'undefined' && __MEM_GS_GURU__) {
+      Object.keys(__MEM_GS_GURU__).forEach(k => delete __MEM_GS_GURU__[k]);
+    }
+    if (typeof __MEM_SESSION_CACHE__ !== 'undefined' && __MEM_SESSION_CACHE__) {
+      Object.keys(__MEM_SESSION_CACHE__).forEach(k => delete __MEM_SESSION_CACHE__[k]);
+    }
+    if (typeof __MEM_HYDRATE_IN_FLIGHT__ !== 'undefined' && __MEM_HYDRATE_IN_FLIGHT__) {
+      Object.keys(__MEM_HYDRATE_IN_FLIGHT__).forEach(k => delete __MEM_HYDRATE_IN_FLIGHT__[k]);
+    }
+    if (typeof __MEM_HYDRATE_DONE__ !== 'undefined' && __MEM_HYDRATE_DONE__) {
+      Object.keys(__MEM_HYDRATE_DONE__).forEach(k => delete __MEM_HYDRATE_DONE__[k]);
+    }
+
+    const scriptCache = CacheService.getScriptCache();
+    const senaraiKunciCache = Array.from(setKunciCache).filter(Boolean);
+    for (let i = 0; i < senaraiKunciCache.length; i += 50) {
+      try {
+        scriptCache.removeAll(senaraiKunciCache.slice(i, i + 50));
+      } catch (rmErr) {
+        laporan.amaran.push(`Sebahagian ScriptCache gagal dibuang: ${rmErr.message}`);
+      }
+    }
+    laporan.jumlahKunciCacheDibuang = senaraiKunciCache.length;
+
+    try {
+      const userCache = CacheService.getUserCache();
+      userCache.remove(typeof USER_ACTIVE_SESI_CACHE_KEY !== 'undefined' ? USER_ACTIVE_SESI_CACHE_KEY : 'ACTIVE_SESI');
+    } catch (ucErr) {}
+
+    // 4. Imbas & pulih peta_sesi (auto-kesan Sheet Sesi RPH-<sesi> & MURID-<sesi> yang dibuat manual)
+    if (typeof scanAndRepairPetaSesiAsOwner_ === 'function') {
+      try {
+        laporan.pemulihanPetaSesi = scanAndRepairPetaSesiAsOwner_({});
+      } catch (scanErr) {
+        laporan.amaran.push(`Imbasan automatik peta_sesi gagal (guna nilai sedia ada dalam TetapanAsas): ${scanErr.message}`);
+      }
+    }
+
+    // 5. Baca semula semua data Sheet Sistem
+    const sysInfo = loadSystemInfoFromSheet_();
+    robustCacheSet_(CACHE_KEY_SYSTEM_INFO, sysInfo, CACHE_TTL_SECONDS);
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') {
+      invalidateSesiMetaMapClientCache_();
+    }
+    laporan.urlPenting = {
+      gas_url: sysInfo.gas_url || '',
+      webapp_url: sysInfo.webapp_url || '',
+      owner_relay_url: sysInfo.owner_relay_url || '',
+      sesi_semasa: sysInfo.sesi_semasa || '',
+      senarai_sesi: sysInfo.senarai_sesi || [],
+    };
+    if (!sysInfo.owner_relay_url) {
+      laporan.amaran.push('owner_relay_url kosong dalam TetapanAsas. Sila lengkapkan URL Owner Relay jika diperlukan.');
+    }
+    if (!sysInfo.webapp_url) {
+      laporan.amaran.push('webapp_url kosong dalam TetapanAsas. Sila lengkapkan URL UI Web App jika diperlukan.');
+    }
+
+    try {
+      const langPerkaraCfg = loadLanguagePerkaraConfigFromSheet_();
+      robustCacheSet_(CACHE_KEY_LANG_PERKARA, langPerkaraCfg, CACHE_TTL_SECONDS);
+    } catch (lpErr) {
+      laporan.amaran.push(`Gagal membaca BahasaPerkara: ${lpErr.message}`);
+    }
+
+    try {
+      const mpSplit = loadMataPelajaranSplitFromSheet_();
+      robustCacheSet_(CACHE_KEY_SUBJECT_CONFIG, mpSplit.active, CACHE_TTL_SECONDS);
+      robustCacheSet_(CACHE_KEY_SUBJECT_CONFIG_INACTIVE, mpSplit.inactive, CACHE_TTL_SECONDS);
+    } catch (mpErr) {
+      laporan.amaran.push(`Gagal membaca MataPelajaran: ${mpErr.message}`);
+    }
+
+    // Baca semula konfigurasi model AI & gesaan AI daripada Sheet Sistem (AIPrompt)
+    try {
+      if (typeof getConfiguredGeminiModels_ === 'function') {
+        const aiModels = getConfiguredGeminiModels_();
+        scriptCache.put(AI_MODELS_CFG_CACHE_KEY, JSON.stringify(aiModels), AI_CONFIG_CACHE_TTL_SECONDS);
+      }
+      if (
+        typeof getSheetAIPrompt === 'function' &&
+        typeof mergeGesaanMapWithDefaults_ === 'function' &&
+        typeof syncGesaanMapToRuntimeStores_ === 'function'
+      ) {
+        const shAi = getSheetAIPrompt();
+        const rowsAi = shAi.getDataRange().getValues();
+        const sheetGesaanMap = {};
+        for (let r = 1; r < rowsAi.length; r++) {
+          const kod = String(rowsAi[r][0] || '').trim();
+          if (!kod) continue;
+          sheetGesaanMap[kod] = {
+            gesaanUtama: String(rowsAi[r][2] || ''),
+            arahanTambahan: String(rowsAi[r][3] || ''),
+          };
+        }
+        syncGesaanMapToRuntimeStores_(mergeGesaanMapWithDefaults_(sheetGesaanMap));
+      }
+    } catch (aiErr) {
+      laporan.amaran.push(`Gagal menyegarkan konfigurasi AI / AIPrompt: ${aiErr.message}`);
+    }
+
+    // Bina senarai penuh semua sesi (senarai_sesi + peta_sesi)
+    const setSesi = new Set();
+    (Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : []).forEach(s => {
+      const clean = String(s || '').trim();
+      if (clean) setSesi.add(clean);
+    });
+    const petaSesi = sysInfo.peta_sesi && typeof sysInfo.peta_sesi === 'object' ? sysInfo.peta_sesi : {};
+    Object.keys(petaSesi).forEach(s => {
+      const clean = String(s || '').trim();
+      if (clean) setSesi.add(clean);
+    });
+    const senaraiSesiPenuh = Array.from(setSesi);
+
+    // 6. Baca semula SenaraiGuru & bina semula semua cache pengguna (guna sesi utama jika ada; semua sesi diproses di langkah 7)
+    const sesiUtamaUntukGuru =
+      sysInfo.sesi_semasa && petaSesi[sysInfo.sesi_semasa]?.s ? sysInfo.sesi_semasa : senaraiSesiPenuh.find(s => petaSesi[s]?.s) || '';
+    if (typeof refreshAllUserCaches === 'function') {
+      laporan.penggunaDisegar = refreshAllUserCaches(sesiUtamaUntukGuru || undefined);
+      if (laporan.penggunaDisegar && laporan.penggunaDisegar.success === false) {
+        laporan.amaran.push(`refreshAllUserCaches melaporkan ralat: ${laporan.penggunaDisegar.error || 'tidak diketahui'}`);
+      }
+    }
+
+    // 7. Baca semula SEMUA Sheet Sesi yang dipetakan
+    senaraiSesiPenuh.forEach(sKey => {
+      const entry = petaSesi[sKey];
+      if (!entry || !entry.s) {
+        laporan.amaran.push(`Sesi "${sKey}" tiada ID Sheet Sesi (peta_sesi.${sKey}.s kosong) — dilangkau.`);
+        return;
+      }
+      const ralatSesi = [];
+      const infoItem = { sesi: sKey, idSheetSesi: entry.s, idSheetMurid: '', ok: true };
+
+      // Buang kunci cache sesi sebelum bina semula
+      try {
+        scriptCache.removeAll([
+          `${CACHE_KEY_SESI_INFO_PREFIX}${sKey}`,
+          `${GS_GURU_CACHE_PREFIX}${sKey}`,
+          getSessionCacheKey_(CACHE_KEY_CALENDAR_WEEKS, sKey),
+          getSessionCacheKey_(CACHE_KEY_REPLACEMENT_DAYS, sKey),
+          getSessionCacheKey_(CACHE_KEY_CLASS_LIST, sKey),
+          getSessionCacheKey_(CACHE_KEY_CUTI_LIST, sKey),
+          getSessionCacheKey_('jadual_dropdown_options', sKey),
+          `${HYDRATE_COOLDOWN_PREFIX}${sKey}`,
+        ]);
+      } catch (rmSesiErr) {}
+
+      try {
+        const sesiInfo = loadSessionInfoFromSheet_(sKey);
+        robustCacheSet_(`${CACHE_KEY_SESI_INFO_PREFIX}${sKey}`, sesiInfo, CACHE_TTL_SECONDS);
+        infoItem.idSheetMurid = sesiInfo.id_gsheet_sesi_murid || '';
+      } catch (e1) {
+        ralatSesi.push(`TetapanSesi: ${e1.message}`);
+      }
+
+      try {
+        loadSessionGsGuruFromSheet_(sKey);
+      } catch (e2) {
+        ralatSesi.push(`SenaraiGSGuru: ${e2.message}`);
+      }
+
+      try {
+        const calendarWeeks = generateCalendarWeeks(true, sKey);
+        sessionCacheSet_(CACHE_KEY_CALENDAR_WEEKS, sKey, calendarWeeks, CACHE_TTL_SECONDS);
+      } catch (e3) {
+        ralatSesi.push(`MingguKalendar: ${e3.message}`);
+      }
+
+      try {
+        const replacementDays = loadReplacementDaysFromSheet(sKey);
+        sessionCacheSet_(CACHE_KEY_REPLACEMENT_DAYS, sKey, replacementDays, CACHE_TTL_SECONDS);
+      } catch (e4) {
+        ralatSesi.push(`HariGanti: ${e4.message}`);
+      }
+
+      try {
+        const classList = loadClassListFromSheet(sKey);
+        sessionCacheSet_(CACHE_KEY_CLASS_LIST, sKey, classList, CACHE_TTL_SECONDS);
+      } catch (e5) {
+        ralatSesi.push(`SenaraiKelas: ${e5.message}`);
+      }
+
+      try {
+        const cutiList = loadCutiListFromSheet(sKey);
+        sessionCacheSet_(CACHE_KEY_CUTI_LIST, sKey, cutiList, CACHE_TTL_SECONDS);
+      } catch (e6) {
+        ralatSesi.push(`KalendarCuti: ${e6.message}`);
+      }
+
+      if (ralatSesi.length > 0) {
+        infoItem.ok = false;
+        laporan.sesiRalat[sKey] = ralatSesi;
+      }
+      laporan.sesiDiproses.push(infoItem);
+    });
+
+    // 8. Kemas kini penanda versi cache & migrasi
+    const capVersi = String(Date.now());
+    props.setProperty('CACHE_VERSION', capVersi);
+    if (typeof CACHE_KEY_MIGRATION_FLAG !== 'undefined' && typeof CACHE_KEY_MIGRATION_VERSION !== 'undefined') {
+      props.setProperty(CACHE_KEY_MIGRATION_FLAG, CACHE_KEY_MIGRATION_VERSION);
+      props.setProperty('CACHE_KEY_MIGRATION_AT', new Date().toISOString());
+    }
+
+    // 9. Semak status akaun pemilik/editor dalam SenaraiGuru selepas reset
+    const emelPemilik = String(
+      Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '',
+    )
+      .trim()
+      .toLowerCase();
+    if (emelPemilik) {
+      const profilPemilik = loadUserInfoFromSheet(emelPemilik);
+      laporan.statusAkaunPemilik = {
+        emel: emelPemilik,
+        authorized: Boolean(profilPemilik && profilPemilik.authorized),
+        aktif: Boolean(profilPemilik && profilPemilik.aktif),
+        ia_pengurus_nizom: Boolean(profilPemilik && profilPemilik.ia_pengurus_nizom),
+        ia_pentadbir_sekolah: Boolean(profilPemilik && profilPemilik.ia_pentadbir_sekolah),
+        ia_pengesah_rph: Boolean(profilPemilik && profilPemilik.ia_pengesah_rph),
+        ia_pelawat: Boolean(profilPemilik && profilPemilik.ia_pelawat),
+      };
+      if (!laporan.statusAkaunPemilik.authorized) {
+        laporan.amaran.push(
+          `Akaun pemilik (${emelPemilik}) tidak ditemui dalam lembaran SenaraiGuru (Lajur A).`,
+        );
+      } else if (!laporan.statusAkaunPemilik.aktif) {
+        laporan.amaran.push(
+          `Akaun pemilik (${emelPemilik}) berstatus TIDAK AKTIF dalam lembaran SenaraiGuru. Pastikan Lajur L (aktif) mengandungi nilai tepat "ya".`,
+        );
+      } else if (!laporan.statusAkaunPemilik.ia_pengurus_nizom) {
+        laporan.amaran.push(
+          `Akaun pemilik (${emelPemilik}) belum ditandakan sebagai Pengurus nizom. Pastikan Lajur I (ia_pengurus_nizom) mengandungi nilai "ya".`,
+        );
+      }
+    }
+
+    if (laporan.kunciBukanDariSheetDipadam.length > 0) {
+      laporan.amaran.push(
+        `Kunci bukan daripada Sheet telah dipadam (${laporan.kunciBukanDariSheetDipadam.length}): ${laporan.kunciBukanDariSheetDipadam.join(', ')}. Sila tetapkan semula dalam Urusnizom jika diperlukan (cth: Kunci API Gemini, jadual sandaran/kalendar).`,
+      );
+    }
+
+    laporan.success = true;
+  } catch (error) {
+    laporan.success = false;
+    laporan.error = error && error.message ? error.message : String(error);
+  }
+
+  Logger.log('=== LAPORAN RESET SCRIPTPROPERTIES & CACHE ===');
+  Logger.log(JSON.stringify(laporan, null, 2));
+  return laporan;
+}
+
 function runSetupQueueSystemCompleteAsAdmin() {
   try {
     ensurePengurusNizomAccess_();
@@ -3617,7 +4026,7 @@ function getSchoolSettingsAsOwner_() {
         parseTetapanTambahanNizom_(sysInfo.tetapan_tambahan_nizom)
       : {
           url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
-          semak_mikrofon_dalaman: true,
+          semak_mikrofon_dalaman: false,
           url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
           aktifkan_webmcp: false,
         },

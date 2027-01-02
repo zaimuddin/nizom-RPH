@@ -1548,7 +1548,7 @@
                 </div>
                 <div
                   title="Buka Profil Guru"
-                  onClick=${() => window.top.location.href = urlProfil}
+                  onClick=${() => (window.nRphNav ? window.nRphNav.navigateTo(urlProfil) : (window.top.location.href = urlProfil))}
                   className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
                   ${displayPhotoUrl ? html`
                     <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />
@@ -1579,7 +1579,7 @@
                   </div>
                   <div
                     title="Buka Profil Guru"
-                    onClick=${() => window.top.location.href = urlProfil}
+                    onClick=${() => (window.nRphNav ? window.nRphNav.navigateTo(urlProfil) : (window.top.location.href = urlProfil))}
                     className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
                     ${displayPhotoUrl ? html`
                       <img src=${displayPhotoUrl} alt="User" className="w-full h-full object-cover" />

@@ -131,9 +131,10 @@ function binaHtmlPanduanTetapanSemulaOAuth_(konteks) {
 
   const safeAppUrl = /^https?:\/\//i.test(appUrl) ? appUrl : '';
   const actionBtn =
-    safeAppUrl ? `<a class="btn-retry" href="${escapeHtml_(safeAppUrl)}" target="_top">Buka Semula nizom RPH</a>`
+    safeAppUrl ?
+      `<a id="btnRetryNizom" class="btn-retry" href="${escapeHtml_(safeAppUrl)}" target="_top">Buka Semula nizom RPH</a>`
     : isWebApp ?
-      '<button class="btn-retry" type="button" onclick="window.top.location.reload()">Muat Semula Aplikasi</button>'
+      '<button id="btnReloadNizom" class="btn-retry" type="button" onclick="muatSemulaOAuthNizom()">Muat Semula Aplikasi</button>'
     : '<button class="btn-retry" type="button" onclick="google.script.host.close()">Tutup &amp; Cuba Semula</button>';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8" />
@@ -185,6 +186,39 @@ h2{margin:0;font-size:17px;font-weight:800;color:#b91c1c;line-height:1.35;}
     </div>
   </div>
 </div>
+<script>
+(function () {
+  var terbenam = false;
+  try {
+    if (window.self !== window.top && window.parent && window.parent.parent && window.parent.parent !== window.top) {
+      terbenam = true;
+    } else if (window.location && window.location.ancestorOrigins && window.location.ancestorOrigins.length > 0) {
+      var asalTeratas = String(window.location.ancestorOrigins[window.location.ancestorOrigins.length - 1] || '').toLowerCase();
+      if (asalTeratas && asalTeratas !== 'https://script.google.com') terbenam = true;
+    }
+  } catch (e) {
+    terbenam = true;
+  }
+  if (terbenam) {
+    var btnRetry = document.getElementById('btnRetryNizom');
+    if (btnRetry) {
+      btnRetry.setAttribute('target', '_blank');
+      btnRetry.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
+  window.muatSemulaOAuthNizom = function () {
+    if (terbenam) {
+      window.location.reload();
+      return;
+    }
+    try {
+      window.top.location.reload();
+    } catch (e) {
+      window.location.reload();
+    }
+  };
+})();
+</script>
 </body></html>`;
 }
 
@@ -577,7 +611,7 @@ function siapkanTabsheetTetapanAsas_(ss, pilihanAwal) {
         String(existingMap.tetapan_tambahan_nizom || '').trim() ||
         JSON.stringify({
           url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
-          semak_mikrofon_dalaman: true,
+          semak_mikrofon_dalaman: false,
           url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
           aktifkan_webmcp: false,
         }),

@@ -14226,7 +14226,11 @@
                     title="Buka Profil Guru"
                     onClick=${() => {
                       const profilUrl = SESSION_UTILS.buildSesiUrl ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, activeSesi) : `${URL_PROFIL}${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
-                      window.top.location.href = profilUrl;
+                      if (window.nRphNav && typeof window.nRphNav.navigateTo === 'function') {
+                        window.nRphNav.navigateTo(profilUrl);
+                      } else {
+                        window.top.location.href = profilUrl;
+                      }
                     }}
                     className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
                     ${displayPhotoUrl
@@ -14259,7 +14263,11 @@
                   title="Buka Profil Guru"
                   onClick=${() => {
                     const profilUrl = SESSION_UTILS.buildSesiUrl ? SESSION_UTILS.buildSesiUrl(URL_PROFIL, {}, activeSesi) : `${URL_PROFIL}${activeSesi ? '&sesi=' + encodeURIComponent(activeSesi) : ''}`;
-                    window.top.location.href = profilUrl;
+                    if (window.nRphNav && typeof window.nRphNav.navigateTo === 'function') {
+                      window.nRphNav.navigateTo(profilUrl);
+                    } else {
+                      window.top.location.href = profilUrl;
+                    }
                   }}
                   className="profile-avatar-box h-9 w-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer">
                   ${displayPhotoUrl

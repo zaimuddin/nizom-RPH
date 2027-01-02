@@ -518,6 +518,401 @@
         }
       };
 
+      // --- PEMBANTU PAPARAN HASIL DIAGNOSTIK BERSTRUKTUR ---
+      const MAINTENANCE_STEP_LABELS = {
+        repairSystemStructure: 'Imbas & Pulih Struktur Sesi',
+        repairPetaSesi: 'Imbas & Pulih Struktur Sesi',
+        syncUiDeployment: 'Selaras Pautan Web App Guru',
+        syncOwnerRelay: 'Selaras Pautan Pelayan Pemilik',
+        refreshCoreCaches: 'Segar Cache Teras Sistem',
+        refreshUserCaches: 'Segar Cache Pengguna',
+        auditPermissions: 'Audit Kebenaran Fail Induk',
+        auditPrivateSheetsSharing: 'Audit Perkongsian Sheet Peribadi',
+        processQueuesAfterSetup: 'Proses Semua Giliran Sistem',
+        processQueues: 'Proses Semua Giliran Sistem',
+      };
+
+      const formatDiagnosticTimestamp = (isoOrDate) => {
+        try {
+          const d = isoOrDate ? new Date(isoOrDate) : new Date();
+          return d.toLocaleString('ms-MY', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+        } catch (e) {
+          return new Date().toLocaleTimeString('ms-MY');
+        }
+      };
+
+      const summarizeDiagnosticStepResult = (resObj) => {
+        if (!resObj || typeof resObj !== 'object') return '';
+        const directMsg = String(resObj.message || resObj.data?.message || '').trim();
+        if (directMsg) return directMsg;
+        const payload = (resObj.data && typeof resObj.data === 'object') ? resObj.data : resObj;
+        const bits = [];
+        if (Array.isArray(payload.senarai_sesi)) bits.push(`${payload.senarai_sesi.length} sesi dipetakan`);
+        if (typeof payload.processed === 'number') bits.push(`${payload.processed} diproses`);
+        if (typeof payload.totalTeachers === 'number') bits.push(`${payload.totalTeachers} guru disemak`);
+        if (typeof payload.removedCount === 'number') bits.push(`${payload.removedCount} editor disahkan`);
+        if (typeof payload.processedSheets === 'number') bits.push(`${payload.processedSheets} fail diproses`);
+        if (payload.deploymentId) bits.push(`ID: ${String(payload.deploymentId).slice(0, 18)}…`);
+        return bits.join(' · ');
+      };
+
+      const formatDiagnosticReportPlainText = (report) => {
+        if (!report) return '';
+        const lines = [];
+        lines.push(`=== ${report.title || 'Laporan Diagnostik nizom RPH'} ===`);
+        if (report.timestamp) lines.push(`Masa: ${report.timestamp}`);
+        if (report.summary) lines.push(`Ringkasan: ${report.summary}`);
+        if (Array.isArray(report.badges) && report.badges.length > 0) {
+          lines.push(`Status: ${report.badges.map(b => b.label).join(' | ')}`);
+        }
+        if (Array.isArray(report.metrics) && report.metrics.length > 0) {
+          lines.push('');
+          lines.push('[Metrik]');
+          report.metrics.forEach(m => lines.push(`- ${m.label}: ${m.value}`));
+        }
+        if (Array.isArray(report.kvRows) && report.kvRows.length > 0) {
+          lines.push('');
+          lines.push('[Butiran Konfigurasi]');
+          report.kvRows.forEach(r => lines.push(`- ${r.label}: ${r.value || '-'}`));
+        }
+        if (Array.isArray(report.steps) && report.steps.length > 0) {
+          lines.push('');
+          lines.push('[Keputusan Langkah]');
+          report.steps.forEach(s => {
+            const flag = s.ok ? 'BERJAYA' : 'GAGAL';
+            lines.push(`- [${flag}] ${s.label}${s.detail ? ` — ${s.detail}` : ''}`);
+          });
+        }
+        if (Array.isArray(report.warnings) && report.warnings.length > 0) {
+          lines.push('');
+          lines.push('[Amaran]');
+          report.warnings.forEach(w => lines.push(`- ${w}`));
+        }
+        if (Array.isArray(report.errors) && report.errors.length > 0) {
+          lines.push('');
+          lines.push('[Ralat]');
+          report.errors.forEach(er => lines.push(`- ${er}`));
+        }
+        return lines.join('\n');
+      };
+
+      const buildDiagnosticReportSwalHtml = (report) => {
+        const badges = Array.isArray(report.badges) ? report.badges : [];
+        const metrics = Array.isArray(report.metrics) ? report.metrics : [];
+        const kvRows = Array.isArray(report.kvRows) ? report.kvRows : [];
+        const steps = Array.isArray(report.steps) ? report.steps : [];
+        const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+        const errors = Array.isArray(report.errors) ? report.errors : [];
+
+        const toneToClass = (tone) => {
+          if (tone === 'ok') return 'urusnizom-diag-pill-ok';
+          if (tone === 'warn') return 'urusnizom-diag-pill-warn';
+          if (tone === 'err') return 'urusnizom-diag-pill-err';
+          return 'urusnizom-diag-pill-info';
+        };
+
+        const badgesHtml = badges.length > 0
+          ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              ${badges.map(b => `<span class="${toneToClass(b.tone)}" style="display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;">${escapeHtmlSafe(b.label)}</span>`).join('')}
+            </div>`
+          : '';
+
+        const metricsHtml = metrics.length > 0
+          ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
+              ${metrics.map(m => `
+                <div class="urusnizom-diag-kv-box" style="padding:8px 10px;">
+                  <div style="font-size:10px;font-weight:700;text-transform:uppercase;opacity:0.75;">${escapeHtmlSafe(m.label)}</div>
+                  <div style="font-size:14px;font-weight:800;margin-top:2px;">${escapeHtmlSafe(String(m.value ?? '-'))}</div>
+                </div>
+              `).join('')}
+            </div>`
+          : '';
+
+        const kvHtml = kvRows.length > 0
+          ? `<div class="urusnizom-diag-kv-box" style="padding:10px 12px;margin-bottom:12px;">
+              <div style="display:grid;gap:8px;">
+                ${kvRows.map((r, idx) => {
+                  const valText = String(r.value || '-');
+                  const canCopy = Boolean(r.copyable && valText && valText !== '-');
+                  return `
+                    <div style="display:flex;flex-direction:column;gap:3px;${idx > 0 ? 'padding-top:8px;border-top:1px solid rgba(148,163,184,0.22);' : ''}">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span style="font-size:11px;font-weight:700;opacity:0.8;">${escapeHtmlSafe(r.label)}</span>
+                        ${canCopy ? `<button type="button" data-diag-copy-idx="${idx}" class="urusnizom-copy-btn" style="padding:2px 8px;border-radius:6px;border:1px solid;font-size:10px;font-weight:700;cursor:pointer;">Salin</button>` : ''}
+                      </div>
+                      <div class="${r.mono ? 'urusnizom-diag-code' : ''}" style="${r.mono ? 'padding:4px 8px;border-radius:6px;font-family:monospace;font-size:11px;word-break:break-all;' : 'font-size:12px;font-weight:600;word-break:break-word;'}">${escapeHtmlSafe(valText)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>`
+          : '';
+
+        const stepsHtml = steps.length > 0
+          ? `<div class="urusnizom-diag-kv-box" style="padding:10px 12px;margin-bottom:12px;">
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;opacity:0.75;margin-bottom:6px;">Keputusan Langkah</div>
+              <div style="display:grid;gap:6px;">
+                ${steps.map(s => `
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:12px;">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-weight:700;">${escapeHtmlSafe(s.label)}</div>
+                      ${s.detail ? `<div style="font-size:11px;opacity:0.82;margin-top:1px;">${escapeHtmlSafe(s.detail)}</div>` : ''}
+                    </div>
+                    <span class="${s.ok ? 'urusnizom-diag-pill-ok' : 'urusnizom-diag-pill-err'}" style="flex-shrink:0;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:800;">
+                      ${s.ok ? 'Berjaya' : 'Gagal'}
+                    </span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>`
+          : '';
+
+        const warningsHtml = warnings.length > 0
+          ? `<div class="urusnizom-diag-warn-box" style="padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:12px;">
+              <div style="font-weight:800;margin-bottom:4px;">Catatan & Amaran (${warnings.length})</div>
+              <ul style="margin:0;padding-left:18px;max-height:130px;overflow-y:auto;">
+                ${warnings.map(w => `<li style="margin-bottom:3px;">${escapeHtmlSafe(w)}</li>`).join('')}
+              </ul>
+            </div>`
+          : '';
+
+        const errorsHtml = errors.length > 0
+          ? `<div class="urusnizom-diag-err-box" style="padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:12px;">
+              <div style="font-weight:800;margin-bottom:4px;">Ralat (${errors.length})</div>
+              <ul style="margin:0;padding-left:18px;max-height:150px;overflow-y:auto;">
+                ${errors.map(er => `<li style="margin-bottom:3px;">${escapeHtmlSafe(er)}</li>`).join('')}
+              </ul>
+            </div>`
+          : '';
+
+        return `<div style="text-align:left;font-size:13px;line-height:1.5;">
+          ${report.summary ? `<p style="margin:0 0 10px 0;font-weight:600;">${escapeHtmlSafe(report.summary)}</p>` : ''}
+          ${badgesHtml}
+          ${metricsHtml}
+          ${kvHtml}
+          ${stepsHtml}
+          ${warningsHtml}
+          ${errorsHtml}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.22);margin-top:6px;">
+            <span style="font-size:11px;opacity:0.7;">Direkodkan: ${escapeHtmlSafe(report.timestamp || formatDiagnosticTimestamp())}</span>
+            <button type="button" data-diag-copy-report="1" class="urusnizom-copy-btn" style="padding:5px 10px;border-radius:8px;border:1px solid;font-size:11px;font-weight:700;cursor:pointer;">
+              Salin Ringkasan Diagnostik
+            </button>
+          </div>
+        </div>`;
+      };
+
+      const showDiagnosticReportModal = (report) => {
+        if (!report) return;
+        const icon = report.status === 'error'
+          ? 'error'
+          : (report.status === 'warn' ? 'warning' : (report.status === 'info' ? 'info' : 'success'));
+        if (!SWAL_READY) {
+          Toast.fire({ icon, title: report.summary || report.title || 'Diagnostik selesai.' });
+          return;
+        }
+        const fireFn = window.fireOverlaySafeSwal || Swal.fire.bind(Swal);
+        fireFn({
+          icon,
+          title: report.title || 'Hasil Diagnostik',
+          html: buildDiagnosticReportSwalHtml(report),
+          confirmButtonText: 'Tutup',
+          width: 680,
+          didOpen: (modal) => {
+            if (modal) modal.style.zIndex = '10001';
+            if (!modal) return;
+            const copyReportBtn = modal.querySelector('[data-diag-copy-report]');
+            if (copyReportBtn) {
+              copyReportBtn.addEventListener('click', async () => {
+                const ok = await copyTextSafe(formatDiagnosticReportPlainText(report));
+                if (ok) {
+                  copyReportBtn.textContent = 'Ringkasan Disalin!';
+                  copyReportBtn.classList.add('is-copied');
+                  setTimeout(() => {
+                    copyReportBtn.textContent = 'Salin Ringkasan Diagnostik';
+                    copyReportBtn.classList.remove('is-copied');
+                  }, 1800);
+                }
+              });
+            }
+            const kvRows = Array.isArray(report.kvRows) ? report.kvRows : [];
+            modal.querySelectorAll('[data-diag-copy-idx]').forEach(btn => {
+              btn.addEventListener('click', async () => {
+                const idx = Number(btn.getAttribute('data-diag-copy-idx'));
+                const row = kvRows[idx];
+                if (!row) return;
+                const ok = await copyTextSafe(row.value);
+                if (ok) {
+                  btn.textContent = 'Disalin!';
+                  btn.classList.add('is-copied');
+                  setTimeout(() => {
+                    btn.textContent = 'Salin';
+                    btn.classList.remove('is-copied');
+                  }, 1500);
+                }
+              });
+            });
+          },
+        });
+      };
+
+      function DiagnosticResultInlineCard({ report, onClear }) {
+        const [copiedKey, setCopiedKey] = useState('');
+        if (!report) return null;
+
+        const handleCopy = async (key, val) => {
+          const ok = await copyTextSafe(val);
+          if (ok) {
+            setCopiedKey(key);
+            setTimeout(() => setCopiedKey(prev => (prev === key ? '' : prev)), 1800);
+          } else {
+            Toast.fire({ icon: 'warning', title: 'Gagal menyalin ke papan keratan.' });
+          }
+        };
+
+        const toneClass = (tone) => {
+          if (tone === 'ok') return 'urusnizom-diag-pill-ok';
+          if (tone === 'warn') return 'urusnizom-diag-pill-warn';
+          if (tone === 'err') return 'urusnizom-diag-pill-err';
+          return 'urusnizom-diag-pill-info';
+        };
+
+        const statusLabel = report.status === 'error'
+          ? 'Ralat'
+          : (report.status === 'warn' ? 'Dengan Amaran' : (report.status === 'info' ? 'Maklumat' : 'Berjaya'));
+        const statusTone = report.status === 'error' ? 'err' : (report.status === 'warn' ? 'warn' : (report.status === 'info' ? 'info' : 'ok'));
+
+        return html`
+          <div className="urusnizom-diag-result-card p-4 sm:p-5 space-y-4 animate-fade-in">
+            <div className="urusnizom-diag-result-header pb-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className=${`${toneClass(statusTone)} px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase`}>
+                    ${statusLabel}
+                  </span>
+                  <h4 className="text-sm font-extrabold truncate">${report.title}</h4>
+                </div>
+                ${report.summary && html`
+                  <p className="text-xs mt-1.5 leading-relaxed opacity-90">${report.summary}</p>
+                `}
+                <div className="text-[10px] opacity-70 mt-1">Keputusan terakhir · ${report.timestamp}</div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick=${() => handleCopy('summary', formatDiagnosticReportPlainText(report))}
+                  className=${`urusnizom-copy-btn px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${copiedKey === 'summary' ? 'is-copied' : ''}`}
+                >
+                  ${copiedKey === 'summary' ? '✓ Ringkasan Disalin' : 'Salin Ringkasan Diagnostik'}
+                </button>
+                ${typeof onClear === 'function' && html`
+                  <button
+                    type="button"
+                    onClick=${onClear}
+                    className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-[11px] font-bold"
+                    title="Tutup paparan keputusan terakhir"
+                  >
+                    ✕
+                  </button>
+                `}
+              </div>
+            </div>
+
+            ${Array.isArray(report.badges) && report.badges.length > 0 && html`
+              <div className="flex flex-wrap gap-1.5">
+                ${report.badges.map((b, idx) => html`
+                  <span key=${idx} className=${`${toneClass(b.tone)} px-2.5 py-0.5 rounded-full text-[11px] font-bold`}>
+                    ${b.label}
+                  </span>
+                `)}
+              </div>
+            `}
+
+            ${Array.isArray(report.metrics) && report.metrics.length > 0 && html`
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                ${report.metrics.map((m, idx) => html`
+                  <div key=${idx} className="urusnizom-diag-kv-box p-3">
+                    <div className="text-[10px] font-bold uppercase opacity-70">${m.label}</div>
+                    <div className="text-sm font-black mt-0.5">${String(m.value ?? '-')}</div>
+                  </div>
+                `)}
+              </div>
+            `}
+
+            ${Array.isArray(report.kvRows) && report.kvRows.length > 0 && html`
+              <div className="urusnizom-diag-kv-box p-3.5 space-y-2.5">
+                ${report.kvRows.map((r, idx) => {
+                  const valText = String(r.value || '-');
+                  const canCopy = Boolean(r.copyable && valText && valText !== '-');
+                  const keyId = `kv_${idx}`;
+                  return html`
+                    <div key=${idx} className=${`space-y-1 ${idx > 0 ? 'pt-2.5 border-t border-slate-200/60' : ''}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold opacity-75">${r.label}</span>
+                        ${canCopy && html`
+                          <button
+                            type="button"
+                            onClick=${() => handleCopy(keyId, valText)}
+                            className=${`urusnizom-copy-btn px-2 py-0.5 rounded-md border text-[10px] font-bold ${copiedKey === keyId ? 'is-copied' : ''}`}
+                          >
+                            ${copiedKey === keyId ? 'Disalin!' : 'Salin'}
+                          </button>
+                        `}
+                      </div>
+                      <div className=${r.mono ? 'urusnizom-diag-code px-2.5 py-1.5 rounded-lg font-mono text-[11px] break-all' : 'text-xs font-semibold break-words'}>
+                        ${valText}
+                      </div>
+                    </div>
+                  `;
+                })}
+              </div>
+            `}
+
+            ${Array.isArray(report.steps) && report.steps.length > 0 && html`
+              <div className="urusnizom-diag-kv-box p-3.5 space-y-2">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">Keputusan Langkah</div>
+                ${report.steps.map((s, idx) => html`
+                  <div key=${idx} className="flex items-start justify-between gap-2 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold">${s.label}</div>
+                      ${s.detail && html`<div className="text-[11px] opacity-80 mt-0.5">${s.detail}</div>`}
+                    </div>
+                    <span className=${`${s.ok ? 'urusnizom-diag-pill-ok' : 'urusnizom-diag-pill-err'} px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0`}>
+                      ${s.ok ? 'Berjaya' : 'Gagal'}
+                    </span>
+                  </div>
+                `)}
+              </div>
+            `}
+
+            ${Array.isArray(report.warnings) && report.warnings.length > 0 && html`
+              <div className="urusnizom-diag-warn-box p-3 rounded-xl text-xs space-y-1">
+                <div className="font-extrabold">Catatan & Amaran (${report.warnings.length})</div>
+                <ul className="list-disc pl-4 space-y-0.5 max-h-32 overflow-y-auto">
+                  ${report.warnings.map((w, i) => html`<li key=${i}>${w}</li>`)}
+                </ul>
+              </div>
+            `}
+
+            ${Array.isArray(report.errors) && report.errors.length > 0 && html`
+              <div className="urusnizom-diag-err-box p-3 rounded-xl text-xs space-y-1">
+                <div className="font-extrabold">Ralat (${report.errors.length})</div>
+                <ul className="list-disc pl-4 space-y-0.5 max-h-36 overflow-y-auto">
+                  ${report.errors.map((er, i) => html`<li key=${i}>${er}</li>`)}
+                </ul>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
       const showErrorAlert = (title, errorMsg, guidanceHtml = '') => {
         if (!SWAL_READY) {
           alert(`${title}: ${errorMsg}`);
@@ -2812,7 +3207,12 @@
         const candidates = useMemo(() => {
           return (teachers || [])
             .filter(t => t.aktif && !(t.inSession || t.gsheet_id || t.folder_id))
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ms-MY'));
+            .sort((a, b) => {
+              const aPend = a._pendingStatus ? 0 : 1;
+              const bPend = b._pendingStatus ? 0 : 1;
+              if (aPend !== bPend) return aPend - bPend;
+              return (a.name || '').localeCompare(b.name || '', 'ms-MY');
+            });
         }, [teachers]);
 
         const filteredCandidates = useMemo(() => {
@@ -3169,7 +3569,12 @@
         const sessionTeachers = useMemo(() => {
           return (teachers || [])
             .filter(t => t.inSession || t.gsheet_id || t.folder_id)
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ms-MY'));
+            .sort((a, b) => {
+              const aPend = a._pendingStatus ? 0 : 1;
+              const bPend = b._pendingStatus ? 0 : 1;
+              if (aPend !== bPend) return aPend - bPend;
+              return (a.name || '').localeCompare(b.name || '', 'ms-MY');
+            });
         }, [teachers]);
 
         const isIncomplete = (t) => !t.gsheet_id || !t.folder_id;
@@ -3340,7 +3745,7 @@
             </div>
 
             <!-- Jadual Guru Sesi -->
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="urusnizom-sticky-table-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               ${loading ? html`
                 <div className="p-10 text-center text-slate-400 animate-pulse text-sm">Memuatkan senarai guru sesi ${selectedAdminSesi}...</div>
               ` : filtered.length === 0 ? html`
@@ -3362,9 +3767,9 @@
                   `}
                 </div>
               ` : html`
-                <div className="overflow-x-auto">
+                <div className="urusnizom-sticky-table-scroll overflow-x-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-slate-50 text-[11px] uppercase text-slate-500 font-extrabold tracking-wider border-b border-slate-200">
+                    <thead className="urusnizom-sticky-thead bg-slate-50 text-[11px] uppercase text-slate-500 font-extrabold tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="p-3.5 w-10 text-center">#</th>
                         <th className="p-3.5 min-w-[220px]">Guru</th>
@@ -3533,8 +3938,12 @@
         teachers = [],
         loading = false,
         sesiSemasa = '',
+        selectedAdminSesi = '',
         onRefreshTeachers,
         onOptimisticUpdateTeacher,
+        onOptimisticAddTeacher,
+        onOptimisticRemoveTeacher,
+        onBgActivityChange,
         onOpenEditTeacher,
         onOpenDeactivateTeacher,
         onReactivateTeacher,
@@ -3545,8 +3954,246 @@
         const [changes, setChanges] = useState({});
         const [processingBatch, setProcessingBatch] = useState(false);
         const [showRegisterModal, setShowRegisterModal] = useState(false);
+        const [registerMode, setRegisterMode] = useState('single'); // 'single' | 'bulk'
         const [registerForm, setRegisterForm] = useState({ name: '', email: '', includeInCurrentSession: true });
+        const [bulkRegisterText, setBulkRegisterText] = useState('');
+        const [registerQueue, setRegisterQueue] = useState([]);
+        const [isRegisterProcessing, setIsRegisterProcessing] = useState(false);
+        const [registerBgErrors, setRegisterBgErrors] = useState([]);
+        const registerBatchStatsRef = useRef({ total: 0, success: 0, fail: 0, hadSessionInfra: false });
         const originalRolesRef = useRef({});
+        const isMountedRef = useRef(true);
+
+        useEffect(() => {
+          isMountedRef.current = true;
+          return () => { isMountedRef.current = false; };
+        }, []);
+
+        const pendingRegisterCount = registerQueue.length;
+
+        useEffect(() => {
+          if (typeof onBgActivityChange === 'function') {
+            onBgActivityChange(
+              pendingRegisterCount,
+              pendingRegisterCount > 1
+                ? `Mendaftarkan ${pendingRegisterCount} guru di latar belakang...`
+                : 'Mendaftarkan guru baharu di latar belakang...'
+            );
+          }
+          return () => {
+            if (typeof onBgActivityChange === 'function' && pendingRegisterCount === 0) {
+              onBgActivityChange(0, '');
+            }
+          };
+        }, [pendingRegisterCount, onBgActivityChange]);
+
+        // Pekerja giliran bersiri di latar belakang bagi pendaftaran guru baharu (tunggal & pukal)
+        useEffect(() => {
+          if (isRegisterProcessing) return;
+          if (registerQueue.length === 0) {
+            const st = registerBatchStatsRef.current;
+            if (st.total > 0) {
+              if (st.success > 0 && st.fail === 0) {
+                Toast.fire({
+                  icon: 'success',
+                  title: st.total === 1
+                    ? 'Guru baharu berjaya didaftarkan.'
+                    : `${st.success} guru baharu berjaya didaftarkan.`,
+                });
+              } else if (st.success > 0 && st.fail > 0) {
+                Toast.fire({
+                  icon: 'warning',
+                  title: `${st.success} guru berjaya didaftarkan, ${st.fail} gagal. Semak senarai ralat.`,
+                });
+              }
+              if (st.hadSessionInfra && typeof onInfraChanged === 'function') {
+                onInfraChanged();
+              }
+              registerBatchStatsRef.current = { total: 0, success: 0, fail: 0, hadSessionInfra: false };
+            }
+            return;
+          }
+
+          const task = registerQueue[0];
+          setIsRegisterProcessing(true);
+
+          (async () => {
+            try {
+              const res = await callOwnerRelay('REGISTER_TEACHER', {
+                name: task.name,
+                email: task.email,
+                sesi: task.includeInSession ? task.sesi : '',
+                includeInCurrentSession: task.includeInSession,
+              });
+              if (!isMountedRef.current) return;
+              const d = (res && res.data) || {};
+              const srvTeacher = d.teacher || null;
+              const includedSesi = String(d.sesi || (task.includeInSession ? task.sesi : '')).trim();
+              const isSameAdminSesi = Boolean(d.includedInSession && includedSesi && includedSesi === String(selectedAdminSesi || '').trim());
+              const infraObj = d.infra || {};
+
+              const finalizedPatch = srvTeacher
+                ? {
+                  ...srvTeacher,
+                  inSession: isSameAdminSesi,
+                  gsheet_id: isSameAdminSesi ? (srvTeacher.gsheet_id || infraObj.sheetId || '') : '',
+                  folder_id: isSameAdminSesi ? (srvTeacher.folder_id || infraObj.folderId || '') : '',
+                  _pendingStatus: '',
+                }
+                : {
+                  name: task.name,
+                  email: task.email,
+                  aktif: true,
+                  inSession: isSameAdminSesi,
+                  gsheet_id: isSameAdminSesi ? (infraObj.sheetId || '') : '',
+                  folder_id: isSameAdminSesi ? (infraObj.folderId || '') : '',
+                  active_sessions: d.includedInSession && includedSesi
+                    ? [{ sesi: includedSesi, complete: Boolean(infraObj.sheetId && infraObj.folderId), tarikh_tamat_sesi: '' }]
+                    : [],
+                  _pendingStatus: '',
+                };
+
+              if (typeof onOptimisticUpdateTeacher === 'function') {
+                onOptimisticUpdateTeacher(task.email, finalizedPatch);
+              }
+              registerBatchStatsRef.current.success += 1;
+              if (d.includedInSession) registerBatchStatsRef.current.hadSessionInfra = true;
+            } catch (err) {
+              if (!isMountedRef.current) return;
+              // Rollback baris optimistik yang gagal
+              if (typeof onOptimisticRemoveTeacher === 'function') {
+                onOptimisticRemoveTeacher(task.email);
+              }
+              registerBatchStatsRef.current.fail += 1;
+              setRegisterBgErrors(prev => [
+                {
+                  id: `${task.email}_${Date.now()}`,
+                  name: task.name,
+                  email: task.email,
+                  includeInSession: task.includeInSession,
+                  sesi: task.sesi,
+                  error: (err && err.message) || 'Ralat mendaftarkan guru baharu.',
+                },
+                ...prev.filter(item => item.email !== task.email),
+              ]);
+            } finally {
+              if (isMountedRef.current) {
+                setRegisterQueue(prev => prev.slice(1));
+                setIsRegisterProcessing(false);
+              }
+            }
+          })();
+        }, [registerQueue, isRegisterProcessing, selectedAdminSesi, onOptimisticUpdateTeacher, onOptimisticRemoveTeacher, onInfraChanged]);
+
+        const enqueueTeacherRegistrations = useCallback((entries, includeInSession) => {
+          const cleanSesi = includeInSession ? String(sesiSemasa || '').trim() : '';
+          const existingEmails = new Set(
+            (teachers || []).map(t => String(t.email || '').trim().toLowerCase()).filter(Boolean)
+          );
+          registerQueue.forEach(q => existingEmails.add(String(q.email || '').trim().toLowerCase()));
+
+          const validTasks = [];
+          const skippedReasons = [];
+
+          entries.forEach(entry => {
+            const name = String(entry.name || '').replace(/\s+/g, ' ').trim();
+            const email = String(entry.email || '').trim().toLowerCase();
+            if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+              skippedReasons.push(`Format tidak sah: "${entry.raw || `${name} / ${email}`}"`);
+              return;
+            }
+            if (existingEmails.has(email)) {
+              skippedReasons.push(`Sudah wujud dalam senarai: ${email}`);
+              return;
+            }
+            existingEmails.add(email);
+            validTasks.push({
+              name,
+              email,
+              includeInSession: Boolean(includeInSession && cleanSesi),
+              sesi: cleanSesi,
+            });
+          });
+
+          if (validTasks.length === 0) {
+            Toast.fire({
+              icon: 'warning',
+              title: skippedReasons[0] || 'Tiada rekod guru sah untuk didaftarkan.',
+            });
+            return false;
+          }
+
+          validTasks.forEach(task => {
+            if (typeof onOptimisticAddTeacher === 'function') {
+              onOptimisticAddTeacher({
+                email: task.email,
+                name: task.name,
+                panggilan: 'Cikgu',
+                jawatan: 'Guru',
+                sapaan: 'Hai',
+                id_foto: '',
+                ia_pengesah_rph: false,
+                ia_pentadbir_sekolah: false,
+                ia_pengurus_nizom: false,
+                ia_pelawat: false,
+                tema_ui: 'cerah',
+                aktif: true,
+                tarikh_akhir_aktif: '',
+                inSession: false,
+                gsheet_id: '',
+                folder_id: '',
+                tarikh_tamat_sesi: '',
+                active_sessions: [],
+                _pendingStatus: task.includeInSession
+                  ? `Menjana fail sesi ${task.sesi}...`
+                  : 'Mendaftar...',
+              });
+            }
+          });
+
+          registerBatchStatsRef.current.total += validTasks.length;
+          setRegisterBgErrors(prev => prev.filter(errItem => !validTasks.some(t => t.email === errItem.email)));
+          setRegisterQueue(prev => [...prev, ...validTasks]);
+
+          if (skippedReasons.length > 0) {
+            Toast.fire({
+              icon: 'info',
+              title: `${validTasks.length} guru dimasukkan ke giliran latar belakang (${skippedReasons.length} baris diabaikan).`,
+            });
+          } else {
+            Toast.fire({
+              icon: 'info',
+              title: validTasks.length === 1
+                ? `Mendaftarkan ${validTasks[0].name} di latar belakang...`
+                : `Mendaftarkan ${validTasks.length} guru di latar belakang...`,
+            });
+          }
+          return true;
+        }, [teachers, registerQueue, sesiSemasa, onOptimisticAddTeacher]);
+
+        const parseBulkTeachersText = useCallback((rawText) => {
+          const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          return lines.map(line => {
+            const parts = line.includes('\t')
+              ? line.split('\t').map(p => p.trim()).filter(Boolean)
+              : line.split(/[,;|]/).map(p => p.trim()).filter(Boolean);
+            if (parts.length < 2) {
+              return { name: '', email: '', raw: line };
+            }
+            const emailIdx = parts.findIndex(p => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p));
+            if (emailIdx === -1) {
+              return { name: parts[0], email: parts[1], raw: line };
+            }
+            const email = parts[emailIdx];
+            const nameParts = parts.filter((_, idx) => idx !== emailIdx);
+            return { name: nameParts.join(' '), email, raw: line };
+          });
+        }, []);
+
+        const bulkPreviewCount = useMemo(() => {
+          if (registerMode !== 'bulk') return 0;
+          return parseBulkTeachersText(bulkRegisterText).filter(r => r.name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)).length;
+        }, [registerMode, bulkRegisterText, parseBulkTeachersText]);
 
         const pengurusCount = useMemo(
           () => teachers.filter(t => Boolean(t.ia_pengurus_nizom) && Boolean(t.aktif)).length,
@@ -3578,7 +4225,12 @@
                 (t.jawatan || '').toLowerCase().includes(q)
               );
             })
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ms-MY'));
+            .sort((a, b) => {
+              const aPend = a._pendingStatus ? 0 : 1;
+              const bPend = b._pendingStatus ? 0 : 1;
+              if (aPend !== bPend) return aPend - bPend;
+              return (a.name || '').localeCompare(b.name || '', 'ms-MY');
+            });
         }, [teachers, searchQuery, filterMode]);
 
         const handleRoleChange = (email, field, newVal) => {
@@ -3684,8 +4336,23 @@
           });
         };
 
-        const handleRegisterSubmit = async (e) => {
+        const handleRegisterSubmit = (e) => {
           e.preventDefault();
+          const includeInSession = Boolean(registerForm.includeInCurrentSession && sesiSemasa);
+          if (registerMode === 'bulk') {
+            const parsed = parseBulkTeachersText(bulkRegisterText);
+            if (parsed.length === 0) {
+              Toast.fire({ icon: 'warning', title: 'Sila tampal sekurang-kurangnya satu baris Nama & Emel.' });
+              return;
+            }
+            const ok = enqueueTeacherRegistrations(parsed, includeInSession);
+            if (ok) {
+              setShowRegisterModal(false);
+              setBulkRegisterText('');
+            }
+            return;
+          }
+
           const cleanName = String(registerForm.name || '').trim();
           const cleanEmail = String(registerForm.email || '').trim().toLowerCase();
           if (!cleanName || !cleanEmail) {
@@ -3693,32 +4360,17 @@
             return;
           }
 
-          const includeInSession = Boolean(registerForm.includeInCurrentSession && sesiSemasa);
-          setShowRegisterModal(false);
-          showBusyLoading(
-            'Mendaftarkan Guru Baharu...',
-            includeInSession
-              ? `Menyimpan rekod ke Direktori Induk & menjana fail peribadi bagi Sesi ${sesiSemasa}...`
-              : 'Menyimpan rekod ke Direktori Induk Guru...'
-          );
-
-          try {
-            const res = await callOwnerRelay('REGISTER_TEACHER', {
-              name: cleanName,
-              email: cleanEmail,
-              sesi: includeInSession ? sesiSemasa : '',
-              includeInCurrentSession: includeInSession,
-            });
-            closeLoadingDialog();
-            setRegisterForm({ name: '', email: '', includeInCurrentSession: true });
-            const d = (res && res.data) || {};
-            Toast.fire({ icon: 'success', title: d.message || 'Guru baharu berjaya didaftarkan.' });
-            if (onRefreshTeachers) await onRefreshTeachers(false);
-            if (includeInSession && onInfraChanged) onInfraChanged();
-          } catch (err) {
-            closeLoadingDialog();
-            showErrorAlert('Gagal Mendaftarkan Guru', err.message || 'Ralat mendaftarkan guru baharu.');
+          const ok = enqueueTeacherRegistrations([{ name: cleanName, email: cleanEmail }], includeInSession);
+          if (ok) {
+            setShowRegisterModal(false);
+            setRegisterForm(prev => ({ ...prev, name: '', email: '' }));
           }
+        };
+
+        const handleRetryRegisterError = (errItem) => {
+          if (!errItem) return;
+          setRegisterBgErrors(prev => prev.filter(x => x.id !== errItem.id));
+          enqueueTeacherRegistrations([{ name: errItem.name, email: errItem.email }], errItem.includeInSession);
         };
 
         const handleDelete = async (teacher) => {
@@ -3865,14 +4517,56 @@
               </div>
             </div>
 
+            <!-- Sepanduk Ralat Pendaftaran Latar Belakang (Tidak Menyekat) -->
+            ${registerBgErrors.length > 0 && html`
+              <div className="urusnizom-bg-error-banner rounded-2xl p-3.5 text-xs space-y-2 animate-fade-in">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold">Sebahagian pendaftaran guru latar belakang gagal (${registerBgErrors.length})</span>
+                  <button
+                    type="button"
+                    onClick=${() => setRegisterBgErrors([])}
+                    className="px-2 py-0.5 rounded-lg border border-rose-300 text-[11px] font-bold hover:bg-rose-100"
+                  >
+                    Tutup Semua
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  ${registerBgErrors.map(item => html`
+                    <div key=${item.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1.5 border-t border-rose-300/40">
+                      <div className="min-w-0">
+                        <span className="font-bold">${item.name}</span> <span className="font-mono opacity-85">(${item.email})</span>
+                        <span className="block text-[11px] opacity-90">${item.error}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick=${() => handleRetryRegisterError(item)}
+                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"
+                        >
+                          Cuba Semula
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => setRegisterBgErrors(prev => prev.filter(x => x.id !== item.id))}
+                          className="px-2 py-1 rounded-lg border border-rose-300 text-[11px] font-bold"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            `}
+
             <!-- Jadual Direktori Induk Guru -->
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div className="urusnizom-sticky-table-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
               ${loading ? html`
                 <div className="p-10 text-center text-slate-400 animate-pulse text-sm">Memuatkan Direktori Induk Guru...</div>
               ` : html`
-                <div className="overflow-x-auto">
+                <div className="urusnizom-sticky-table-scroll overflow-x-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-slate-50 text-[11px] uppercase text-slate-500 font-extrabold tracking-wider border-b border-slate-200">
+                    <thead className="urusnizom-sticky-thead bg-slate-50 text-[11px] uppercase text-slate-500 font-extrabold tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="p-3.5 w-10 text-center">#</th>
                         <th className="p-3.5 min-w-[210px]">Maklumat Guru</th>
@@ -3885,11 +4579,21 @@
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
-                      ${filteredTeachers.map((t, idx) => html`
-                        <tr key=${t.email} className=${`hover:bg-slate-50/80 transition-colors ${changes[t.email] ? 'bg-teal-50/30' : ''}`}>
+                      ${filteredTeachers.map((t, idx) => {
+            const isPendingRow = Boolean(t._pendingStatus);
+            return html`
+                        <tr key=${t.email} className=${`hover:bg-slate-50/80 transition-colors ${isPendingRow ? 'urusnizom-row-pending' : (changes[t.email] ? 'bg-teal-50/30' : '')}`}>
                           <td className="p-3.5 text-center text-slate-400 font-semibold">${idx + 1}</td>
                           <td className="p-3.5">
-                            <div className="font-bold text-slate-800 text-sm">${t.name}</div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-slate-800 text-sm">${t.name}</span>
+                              ${isPendingRow && html`
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-50 text-teal-800 border border-teal-300">
+                                  <span className="w-2.5 h-2.5 rounded-full border-2 border-teal-600 border-t-transparent animate-spin"></span>
+                                  <span>${t._pendingStatus}</span>
+                                </span>
+                              `}
+                            </div>
                             <div className="text-[11px] font-mono text-slate-500">${t.email}</div>
                             <div className="text-[11px] text-slate-400 mt-0.5">
                               ${t.jawatan || 'Guru'}${t.panggilan ? ` • ${t.panggilan}` : ''}${t.sapaan ? ` • "${t.sapaan}"` : ''}
@@ -3960,7 +4664,7 @@
             const isSoleActivePengurusRow = isPengurus && Boolean(t.aktif) && pengurusCount <= 1;
             const isLockedLastPengurus = col.key === 'ia_pengurus_nizom' && isSoleActivePengurusRow;
             const isLockedPelawatForPengurus = col.key === 'ia_pelawat' && isPengurus;
-            const isCellDisabled = isLockedLastPengurus || isLockedPelawatForPengurus;
+            const isCellDisabled = isPendingRow || isLockedLastPengurus || isLockedPelawatForPengurus;
             const cellTitle = isLockedLastPengurus
               ? 'Tidak boleh dibuang kerana beliau ialah satu-satunya Pengurus Aplikasi aktif.'
               : (isLockedPelawatForPengurus
@@ -3985,8 +4689,9 @@
                             <div className="urusnizom-row-actions inline-flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick=${() => onOpenEditTeacher && onOpenEditTeacher(t)}
-                                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 hover:text-teal-700 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1"
+                                disabled=${isPendingRow}
+                                onClick=${() => !isPendingRow && onOpenEditTeacher && onOpenEditTeacher(t)}
+                                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-teal-50 hover:text-teal-700 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
                               >
                                 <${Icons.Pencil} />
                                 <span>Sunting</span>
@@ -3996,8 +4701,8 @@
             return html`
                                   <button
                                     type="button"
-                                    disabled=${isSolePengurus}
-                                    onClick=${() => !isSolePengurus && handleDelete(t)}
+                                    disabled=${isPendingRow || isSolePengurus}
+                                    onClick=${() => !isPendingRow && !isSolePengurus && handleDelete(t)}
                                     className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
                                     title=${isSolePengurus ? 'Tidak boleh dipadam kerana beliau ialah satu-satunya Pengurus Aplikasi' : 'Padam guru daripada Direktori Induk'}
                                   >
@@ -4008,71 +4713,127 @@
                             </div>
                           </td>
                         </tr>
-                      `)}
+                      `;
+          })}
                     </tbody>
                   </table>
                 </div>
               `}
             </div>
 
-            <!-- Modal Daftar Guru Baharu -->
-            ${showRegisterModal && html`
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4">
-                <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200" onClick=${e => e.stopPropagation()}>
-                  <div className="p-5 border-b border-slate-100 bg-teal-50/70 flex justify-between items-center">
-                    <div>
-                      <h3 className="font-bold text-base text-teal-950">Daftar Guru Baharu</h3>
-                      <p className="text-xs text-teal-800 mt-0.5">Semua guru baharu didaftarkan berstatus Aktif secara lalai.</p>
+            <!-- Modal Daftar Guru Baharu (Tunggal & Pukal) -->
+            ${showRegisterModal && (() => {
+              const registerModalEl = html`
+                <div
+                  className="fixed inset-0 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fade-in p-4"
+                  style=${{ zIndex: 1200 }}
+                  onClick=${() => setShowRegisterModal(false)}
+                >
+                  <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col" onClick=${e => e.stopPropagation()}>
+                    <div className="p-5 border-b border-slate-100 bg-teal-50/70 flex justify-between items-center shrink-0">
+                      <div>
+                        <h3 className="font-bold text-base text-teal-950">Daftar Guru Baharu</h3>
+                        <p className="text-xs text-teal-800 mt-0.5">Diproses di latar belakang tanpa menyekat jadual utama.</p>
+                      </div>
+                      <button type="button" onClick=${() => setShowRegisterModal(false)} className="text-slate-400 hover:text-slate-600"><${Icons.X} /></button>
                     </div>
-                    <button type="button" onClick=${() => setShowRegisterModal(false)} className="text-slate-400 hover:text-slate-600"><${Icons.X} /></button>
+                    <div className="px-6 pt-4 shrink-0">
+                      <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 w-full">
+                        <button
+                          type="button"
+                          onClick=${() => setRegisterMode('single')}
+                          className=${`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${registerMode === 'single' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+                        >
+                          Satu Guru
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => setRegisterMode('bulk')}
+                          className=${`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${registerMode === 'bulk' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+                        >
+                          Daftar Pukal (Excel / CSV)
+                        </button>
+                      </div>
+                    </div>
+                    <form onSubmit=${handleRegisterSubmit} className="p-6 pt-4 space-y-4 text-sm overflow-y-auto">
+                      ${registerMode === 'single' ? html`
+                        <label className="block">
+                          <span className="block text-xs font-bold text-slate-700 mb-1">Nama Penuh *</span>
+                          <input
+                            type="text"
+                            required
+                            value=${registerForm.name}
+                            onChange=${e => setRegisterForm(p => ({ ...p, name: e.target.value }))}
+                            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
+                            placeholder="cth. ZAIMUDDIN BIN HASSAN"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="block text-xs font-bold text-slate-700 mb-1">Alamat Emel Rasmi *</span>
+                          <input
+                            type="email"
+                            required
+                            value=${registerForm.email}
+                            onChange=${e => setRegisterForm(p => ({ ...p, email: e.target.value }))}
+                            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
+                            placeholder="g-xxxxxxxx@moe-dl.edu.my"
+                          />
+                        </label>
+                      ` : html`
+                        <label className="block">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-xs font-bold text-slate-700">Senarai Guru (Satu guru setiap baris) *</span>
+                            <span className="text-[11px] font-bold text-teal-700">${bulkPreviewCount} rekod sah dikesan</span>
+                          </div>
+                          <textarea
+                            rows="6"
+                            required
+                            value=${bulkRegisterText}
+                            onChange=${e => setBulkRegisterText(e.target.value)}
+                            className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-teal-500 outline-none"
+                            placeholder=${"ZAIMUDDIN BIN HASSAN, g-12345678@moe-dl.edu.my\nHASNIDA BINTI HASSAN, g-87654321@moe-dl.edu.my"}
+                          ></textarea>
+                          <div className="mt-1.5 text-[11px] text-slate-500 space-y-0.5 leading-relaxed">
+                            <div className="font-semibold text-slate-600">Format yang diterima (pilih salah satu):</div>
+                            <ul className="list-disc pl-4 space-y-0.5">
+                              <li><code>Nama Penuh, Emel</code> (cth. dipisahkan dengan koma)</li>
+                              <li><code>Emel, Nama Penuh</code> (susunan terbalik juga dikesan automatik)</li>
+                              <li>Tampal terus 2 lajur daripada <strong>Excel</strong> atau <strong>Google Sheets</strong></li>
+                            </ul>
+                          </div>
+                        </label>
+                      `}
+
+                      ${sesiSemasa && html`
+                        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked=${registerForm.includeInCurrentSession}
+                            onChange=${e => setRegisterForm(p => ({ ...p, includeInCurrentSession: e.target.checked }))}
+                            className="mt-0.5 rounded border-emerald-400 text-emerald-600"
+                          />
+                          <div className="text-xs">
+                            <div className="font-bold text-emerald-900">Cadangan: Masukkan terus ke Sesi Semasa (${sesiSemasa})</div>
+                            <div className="text-[11px] text-emerald-700 mt-0.5">Sistem akan terus menjana Google Sheet dan Folder Peribadi guru ini dalam Sesi ${sesiSemasa}. Nyahpilih jika mahu daftar ke Direktori Induk sahaja.</div>
+                          </div>
+                        </label>
+                      `}
+
+                      <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                        <button type="button" onClick=${() => setShowRegisterModal(false)} className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" className="px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-sm">
+                          ${registerMode === 'bulk' ? `Daftar ${bulkPreviewCount > 0 ? bulkPreviewCount + ' ' : ''}Guru` : 'Daftar Guru'}
+                        </button>
+                      </div>
+                    </form>
                   </div>
-                  <form onSubmit=${handleRegisterSubmit} className="p-6 space-y-4 text-sm">
-                    <label className="block">
-                      <span className="block text-xs font-bold text-slate-700 mb-1">Nama Penuh *</span>
-                      <input
-                        type="text"
-                        required
-                        value=${registerForm.name}
-                        onChange=${e => setRegisterForm(p => ({ ...p, name: e.target.value }))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
-                        placeholder="cth. ZAIMUDDIN BIN HASSAN"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="block text-xs font-bold text-slate-700 mb-1">Alamat Emel Rasmi *</span>
-                      <input
-                        type="email"
-                        required
-                        value=${registerForm.email}
-                        onChange=${e => setRegisterForm(p => ({ ...p, email: e.target.value }))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none"
-                        placeholder="g-xxxxxxxx@moe-dl.edu.my"
-                      />
-                    </label>
-
-                    ${sesiSemasa && html`
-                      <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked=${registerForm.includeInCurrentSession}
-                          onChange=${e => setRegisterForm(p => ({ ...p, includeInCurrentSession: e.target.checked }))}
-                          className="mt-0.5 rounded border-emerald-400 text-emerald-600"
-                        />
-                        <div className="text-xs">
-                          <div className="font-bold text-emerald-900">Cadangan: Masukkan terus ke Sesi Semasa (${sesiSemasa})</div>
-                          <div className="text-[11px] text-emerald-700 mt-0.5">Sistem akan terus menjana Google Sheet dan Folder Peribadi guru ini dalam Sesi ${sesiSemasa}. Nyahpilih jika mahu daftar ke Direktori Induk sahaja.</div>
-                        </div>
-                      </label>
-                    `}
-
-                    <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-                      <button type="button" onClick=${() => setShowRegisterModal(false)} className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
-                      <button type="submit" className="px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-sm">Daftar Guru</button>
-                    </div>
-                  </form>
                 </div>
-              </div>
-            `}
+              `;
+              const RD = window.ReactDOM;
+              return (RD && typeof RD.createPortal === 'function' && document.body)
+                ? RD.createPortal(registerModalEl, document.body)
+                : registerModalEl;
+            })()}
 
             <!-- Bar Simpan Perubahan Peranan Terapung -->
             ${changedCount > 0 && html`
@@ -4149,13 +4910,104 @@
               teachers,
             };
           }
+          case 'OPTIMISTIC_ADD_CLASSES': {
+            const rowsToAdd = Array.isArray(action.payload) ? action.payload : [];
+            if (rowsToAdd.length === 0) return state;
+            return {
+              ...state,
+              kelasList: [...rowsToAdd, ...state.kelasList],
+            };
+          }
+          case 'COMMIT_ADD_CLASS': {
+            const { tempId, serverRow, fallbackName } = action.payload || {};
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                if (r._tempId === tempId) {
+                  return serverRow
+                    ? { ...serverRow, _pendingOp: '', _tempId: '' }
+                    : { ...r, nama_kelas: fallbackName || r.nama_kelas, _pendingOp: '', _tempId: '' };
+                }
+                return r;
+              }),
+            };
+          }
+          case 'ROLLBACK_ADD_CLASS': {
+            const tempId = action.payload;
+            return {
+              ...state,
+              kelasList: state.kelasList.filter(r => r._tempId !== tempId),
+            };
+          }
+          case 'OPTIMISTIC_UPDATE_CLASS': {
+            const { rowKey, nama_kelas, nama_guru_kelas } = action.payload || {};
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                const k = r._tempId || r.id || r.nama_kelas;
+                if (k !== rowKey) return r;
+                return { ...r, nama_kelas, nama_guru_kelas, _pendingOp: 'update' };
+              }),
+            };
+          }
+          case 'COMMIT_UPDATE_CLASS': {
+            const { rowKey, serverRow, nama_kelas, nama_guru_kelas } = action.payload || {};
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                const k = r._tempId || r.id || r.nama_kelas;
+                if (k !== rowKey && r.nama_kelas !== nama_kelas) return r;
+                return serverRow
+                  ? { ...serverRow, _pendingOp: '' }
+                  : { ...r, nama_kelas, nama_guru_kelas, _pendingOp: '' };
+              }),
+            };
+          }
+          case 'ROLLBACK_UPDATE_CLASS': {
+            const { rowKey, prevRow } = action.payload || {};
+            if (!prevRow) return state;
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                const k = r._tempId || r.id || r.nama_kelas;
+                return k === rowKey ? { ...prevRow, _pendingOp: '' } : r;
+              }),
+            };
+          }
+          case 'MARK_DELETE_CLASS': {
+            const rowKey = action.payload;
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                const k = r._tempId || r.id || r.nama_kelas;
+                return k === rowKey ? { ...r, _pendingOp: 'delete' } : r;
+              }),
+            };
+          }
+          case 'COMMIT_DELETE_CLASS': {
+            const rowKey = action.payload;
+            return {
+              ...state,
+              kelasList: state.kelasList.filter(r => (r._tempId || r.id || r.nama_kelas) !== rowKey),
+            };
+          }
+          case 'ROLLBACK_DELETE_CLASS': {
+            const rowKey = action.payload;
+            return {
+              ...state,
+              kelasList: state.kelasList.map(r => {
+                const k = r._tempId || r.id || r.nama_kelas;
+                return k === rowKey ? { ...r, _pendingOp: '' } : r;
+              }),
+            };
+          }
           case 'SET_FIELD':
             return { ...state, [action.field]: action.value };
           case 'START_EDIT': {
             const row = action.payload || {};
             return {
               ...state,
-              editingId: row.id || row.nama_kelas || '',
+              editingId: row._tempId || row.id || row.nama_kelas || '',
               editOldNamaKelas: row.nama_kelas || '',
               editNamaKelas: row.nama_kelas || '',
               editGuruKelas: row.nama_guru_kelas || '',
@@ -4170,7 +5022,7 @@
         }
       }
 
-      function ClassManager({ selectedAdminSesi, onStudentSheetChanged }) {
+      function ClassManager({ selectedAdminSesi, onStudentSheetChanged, onBgActivityChange }) {
         const [state, dispatch] = useReducer(classCrudReducer, initialClassCrudState);
         const {
           loading, saving, statusSesi, studentSheetConfigured, studentSheetStatus, studentSheetError, studentSheetInfo,
@@ -4179,14 +5031,41 @@
         } = state;
         const isArchived = statusSesi === 'arkib';
         const [isChangingStudentSheet, setIsChangingStudentSheet] = useState(false);
+        const [classBgQueue, setClassBgQueue] = useState([]);
+        const [isClassBgProcessing, setIsClassBgProcessing] = useState(false);
+        const [classBgErrors, setClassBgErrors] = useState([]);
+        const classBatchStatsRef = useRef({ total: 0, success: 0, fail: 0, lastLabel: '' });
 
         const loadReqIdRef = useRef(0);
         const isMountedRef = useRef(true);
+        const activeSesiRef = useRef(selectedAdminSesi);
+
+        useEffect(() => {
+          activeSesiRef.current = selectedAdminSesi;
+        }, [selectedAdminSesi]);
 
         useEffect(() => {
           isMountedRef.current = true;
           return () => { isMountedRef.current = false; };
         }, []);
+
+        const pendingClassOps = classBgQueue.length;
+
+        useEffect(() => {
+          if (typeof onBgActivityChange === 'function') {
+            onBgActivityChange(
+              pendingClassOps,
+              pendingClassOps > 1
+                ? `Memproses ${pendingClassOps} perubahan kelas di latar belakang...`
+                : 'Menyimpan perubahan kelas di latar belakang...'
+            );
+          }
+          return () => {
+            if (typeof onBgActivityChange === 'function' && pendingClassOps === 0) {
+              onBgActivityChange(0, '');
+            }
+          };
+        }, [pendingClassOps, onBgActivityChange]);
 
         const loadKelasData = useCallback(async (targetSesi, showToast = false) => {
           const cleanSesi = String(targetSesi || '').trim();
@@ -4211,8 +5090,133 @@
         useEffect(() => {
           dispatch({ type: 'CANCEL_EDIT' });
           setIsChangingStudentSheet(false);
+          setClassBgErrors([]);
           loadKelasData(selectedAdminSesi, false);
         }, [selectedAdminSesi, loadKelasData]);
+
+        // Pekerja giliran bersiri di latar belakang bagi Tambah, Sunting & Padam Kelas
+        useEffect(() => {
+          if (isClassBgProcessing) return;
+          if (classBgQueue.length === 0) {
+            const st = classBatchStatsRef.current;
+            if (st.total > 0) {
+              if (st.success > 0 && st.fail === 0) {
+                Toast.fire({
+                  icon: 'success',
+                  title: st.total === 1
+                    ? (st.lastLabel || 'Perubahan kelas berjaya disimpan.')
+                    : `${st.success} operasi kelas berjaya disimpan.`,
+                });
+              } else if (st.success > 0 && st.fail > 0) {
+                Toast.fire({
+                  icon: 'warning',
+                  title: `${st.success} operasi kelas berjaya, ${st.fail} gagal. Semak senarai ralat.`,
+                });
+              }
+              classBatchStatsRef.current = { total: 0, success: 0, fail: 0, lastLabel: '' };
+            }
+            return;
+          }
+
+          const task = classBgQueue[0];
+          setIsClassBgProcessing(true);
+
+          (async () => {
+            try {
+              if (task.type === 'add') {
+                const res = await callOwnerRelay('ADMIN_ADD_CLASS', {
+                  sesi: task.sesi,
+                  nama_kelas: task.nama_kelas,
+                  nama_guru_kelas: task.nama_guru_kelas,
+                });
+                if (!isMountedRef.current) return;
+                const resp = (res && res.data) || {};
+                const srvList = (resp.data && (resp.data.kelasList || resp.data.kelasMurid)) || [];
+                const matched = Array.isArray(srvList)
+                  ? srvList.find(r => String(r.nama_kelas || '').trim().toUpperCase() === task.nama_kelas)
+                  : null;
+                if (activeSesiRef.current === task.sesi) {
+                  dispatch({
+                    type: 'COMMIT_ADD_CLASS',
+                    payload: { tempId: task.tempId, serverRow: matched, fallbackName: task.nama_kelas },
+                  });
+                }
+                classBatchStatsRef.current.success += 1;
+                classBatchStatsRef.current.lastLabel = resp.message || `Kelas ${task.nama_kelas} berjaya ditambah.`;
+              } else if (task.type === 'update') {
+                const res = await callOwnerRelay('ADMIN_UPDATE_CLASS', {
+                  sesi: task.sesi,
+                  id: task.id || '',
+                  old_nama_kelas: task.old_nama_kelas,
+                  nama_kelas: task.nama_kelas,
+                  nama_guru_kelas: task.nama_guru_kelas,
+                });
+                if (!isMountedRef.current) return;
+                const resp = (res && res.data) || {};
+                const srvList = (resp.data && (resp.data.kelasList || resp.data.kelasMurid)) || [];
+                const matched = Array.isArray(srvList)
+                  ? srvList.find(r => (task.id && r.id === task.id) || String(r.nama_kelas || '').trim().toUpperCase() === task.nama_kelas)
+                  : null;
+                if (activeSesiRef.current === task.sesi) {
+                  dispatch({
+                    type: 'COMMIT_UPDATE_CLASS',
+                    payload: {
+                      rowKey: task.rowKey,
+                      serverRow: matched,
+                      nama_kelas: task.nama_kelas,
+                      nama_guru_kelas: task.nama_guru_kelas,
+                    },
+                  });
+                }
+                classBatchStatsRef.current.success += 1;
+                classBatchStatsRef.current.lastLabel = resp.message || `Maklumat kelas ${task.nama_kelas} dikemaskini.`;
+              } else if (task.type === 'delete') {
+                const res = await callOwnerRelay('ADMIN_DELETE_CLASS', {
+                  sesi: task.sesi,
+                  id: task.id || '',
+                  nama_kelas: task.nama_kelas,
+                });
+                if (!isMountedRef.current) return;
+                const resp = (res && res.data) || {};
+                if (activeSesiRef.current === task.sesi) {
+                  dispatch({ type: 'COMMIT_DELETE_CLASS', payload: task.rowKey });
+                }
+                classBatchStatsRef.current.success += 1;
+                classBatchStatsRef.current.lastLabel = resp.message || `Kelas ${task.nama_kelas} berjaya dipadam.`;
+              }
+            } catch (err) {
+              if (!isMountedRef.current) return;
+              // Rollback baris terlibat secara setempat
+              if (activeSesiRef.current === task.sesi) {
+                if (task.type === 'add') {
+                  dispatch({ type: 'ROLLBACK_ADD_CLASS', payload: task.tempId });
+                } else if (task.type === 'update') {
+                  dispatch({ type: 'ROLLBACK_UPDATE_CLASS', payload: { rowKey: task.rowKey, prevRow: task.prevRow } });
+                } else if (task.type === 'delete') {
+                  dispatch({ type: 'ROLLBACK_DELETE_CLASS', payload: task.rowKey });
+                }
+              }
+              classBatchStatsRef.current.fail += 1;
+              const opTitle = task.type === 'add'
+                ? `Tambah kelas "${task.nama_kelas}"`
+                : (task.type === 'update' ? `Sunting kelas "${task.nama_kelas}"` : `Padam kelas "${task.nama_kelas}"`);
+              setClassBgErrors(prev => [
+                {
+                  id: `cls_err_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  title: opTitle,
+                  error: (err && err.message) || 'Ralat tidak diketahui.',
+                  retryTask: task,
+                },
+                ...prev,
+              ]);
+            } finally {
+              if (isMountedRef.current) {
+                setClassBgQueue(prev => prev.slice(1));
+                setIsClassBgProcessing(false);
+              }
+            }
+          })();
+        }, [classBgQueue, isClassBgProcessing]);
 
         const teacherNameList = useMemo(() => {
           const seen = new Set();
@@ -4244,59 +5248,125 @@
 
         const totalStudents = useMemo(() => (kelasList || []).reduce((acc, row) => acc + getRowStudentCount(row), 0), [kelasList]);
 
-        const handleAddClass = async (e) => {
+        const parsedBulkClassNames = useMemo(() => {
+          const raw = String(newNamaKelas || '');
+          const seen = new Set();
+          const out = [];
+          raw.split(/[,;\n\r]+/).forEach(part => {
+            const clean = part.replace(/\s+/g, ' ').trim().toUpperCase();
+            if (!clean || seen.has(clean)) return;
+            seen.add(clean);
+            out.push(clean);
+          });
+          return out;
+        }, [newNamaKelas]);
+
+        const enqueueAddClasses = useCallback((classNames, guruKelasVal, targetSesi = selectedAdminSesi) => {
+          const existingSet = new Set(
+            (kelasList || []).map(r => String(r.nama_kelas || '').trim().toUpperCase()).filter(Boolean)
+          );
+          classBgQueue.forEach(t => {
+            if (t.type === 'add' && t.sesi === targetSesi) existingSet.add(t.nama_kelas);
+          });
+
+          const newOptimisticRows = [];
+          const tasks = [];
+          let skippedDup = 0;
+
+          classNames.forEach((nama, idx) => {
+            const clean = String(nama || '').replace(/\s+/g, ' ').trim().toUpperCase();
+            if (!clean) return;
+            if (existingSet.has(clean)) {
+              skippedDup += 1;
+              return;
+            }
+            existingSet.add(clean);
+            const tempId = `tmp_cls_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+            newOptimisticRows.push({
+              id: '',
+              _tempId: tempId,
+              nama_kelas: clean,
+              nama_guru_kelas: guruKelasVal,
+              studentCount: 0,
+              murid_murid: '',
+              _pendingOp: 'add',
+            });
+            tasks.push({
+              type: 'add',
+              sesi: targetSesi,
+              tempId,
+              nama_kelas: clean,
+              nama_guru_kelas: guruKelasVal,
+            });
+          });
+
+          if (tasks.length === 0) {
+            Toast.fire({
+              icon: 'warning',
+              title: skippedDup > 0 ? 'Nama kelas sudah wujud dalam senarai sesi ini.' : 'Sila masukkan nama kelas.',
+            });
+            return false;
+          }
+
+          dispatch({ type: 'OPTIMISTIC_ADD_CLASSES', payload: newOptimisticRows });
+          classBatchStatsRef.current.total += tasks.length;
+          setClassBgQueue(prev => [...prev, ...tasks]);
+          if (skippedDup > 0) {
+            Toast.fire({
+              icon: 'info',
+              title: `Menambah ${tasks.length} kelas di latar belakang (${skippedDup} pendua diabaikan).`,
+            });
+          }
+          return true;
+        }, [kelasList, classBgQueue, selectedAdminSesi]);
+
+        const handleAddClass = (e) => {
           if (e && e.preventDefault) e.preventDefault();
-          if (isArchived || saving) return;
-          const cleanKelas = String(newNamaKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
+          if (isArchived) return;
           const cleanGuru = String(newGuruKelas || '').replace(/\s+/g, ' ').trim();
-          if (!cleanKelas) {
+          if (parsedBulkClassNames.length === 0) {
             Toast.fire({ icon: 'warning', title: 'Sila masukkan nama kelas.' });
             return;
           }
-          dispatch({ type: 'SET_SAVING', payload: true });
-          try {
-            const res = await callOwnerRelay('ADMIN_ADD_CLASS', { sesi: selectedAdminSesi, nama_kelas: cleanKelas, nama_guru_kelas: cleanGuru });
-            const resp = (res && res.data) || {};
-            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
-            else dispatch({ type: 'SET_SAVING', payload: false });
+          const ok = enqueueAddClasses(parsedBulkClassNames, cleanGuru, selectedAdminSesi);
+          if (ok) {
             dispatch({ type: 'RESET_NEW_FORM' });
-            Toast.fire({ icon: 'success', title: resp.message || `Kelas ${cleanKelas} berjaya ditambah.` });
-          } catch (err) {
-            dispatch({ type: 'SET_SAVING', payload: false });
-            showErrorAlert('Gagal Menambah Kelas', err.message || 'Ralat tidak diketahui.');
           }
         };
 
-        const handleSaveEdit = async (row) => {
-          if (isArchived || saving) return;
+        const handleSaveEdit = (row) => {
+          if (isArchived) return;
           const cleanKelas = String(editNamaKelas || '').replace(/\s+/g, ' ').trim().toUpperCase();
           const cleanGuru = String(editGuruKelas || '').replace(/\s+/g, ' ').trim();
           if (!cleanKelas) {
             Toast.fire({ icon: 'warning', title: 'Nama kelas tidak boleh kosong.' });
             return;
           }
-          dispatch({ type: 'SET_SAVING', payload: true });
-          try {
-            const res = await callOwnerRelay('ADMIN_UPDATE_CLASS', {
+          const rowKey = row._tempId || row.id || row.nama_kelas;
+          const prevRow = { ...row };
+          dispatch({ type: 'CANCEL_EDIT' });
+          dispatch({
+            type: 'OPTIMISTIC_UPDATE_CLASS',
+            payload: { rowKey, nama_kelas: cleanKelas, nama_guru_kelas: cleanGuru },
+          });
+          classBatchStatsRef.current.total += 1;
+          setClassBgQueue(prev => [
+            ...prev,
+            {
+              type: 'update',
               sesi: selectedAdminSesi,
+              rowKey,
               id: row.id || '',
               old_nama_kelas: editOldNamaKelas || row.nama_kelas || '',
               nama_kelas: cleanKelas,
               nama_guru_kelas: cleanGuru,
-            });
-            const resp = (res && res.data) || {};
-            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
-            else dispatch({ type: 'SET_SAVING', payload: false });
-            dispatch({ type: 'CANCEL_EDIT' });
-            Toast.fire({ icon: 'success', title: resp.message || 'Maklumat kelas dikemaskini.' });
-          } catch (err) {
-            dispatch({ type: 'SET_SAVING', payload: false });
-            showErrorAlert('Gagal Mengemaskini Kelas', err.message || 'Ralat tidak diketahui.');
-          }
+              prevRow,
+            },
+          ]);
         };
 
         const handleDeleteClass = async (row) => {
-          if (isArchived || saving) return;
+          if (isArchived || row._pendingOp) return;
           const sCount = getRowStudentCount(row);
           if (sCount > 0) {
             Swal.fire({
@@ -4319,16 +5389,38 @@
             reverseButtons: true,
           });
           if (!confirmed.isConfirmed) return;
-          dispatch({ type: 'SET_SAVING', payload: true });
-          try {
-            const res = await callOwnerRelay('ADMIN_DELETE_CLASS', { sesi: selectedAdminSesi, id: row.id || '', nama_kelas: row.nama_kelas || '' });
-            const resp = (res && res.data) || {};
-            if (resp.data) dispatch({ type: 'SET_DATA', payload: resp.data });
-            else dispatch({ type: 'SET_SAVING', payload: false });
-            Toast.fire({ icon: 'success', title: resp.message || `Kelas ${row.nama_kelas} berjaya dipadam.` });
-          } catch (err) {
-            dispatch({ type: 'SET_SAVING', payload: false });
-            showErrorAlert('Gagal Memadam Kelas', err.message || 'Ralat tidak diketahui.');
+          const rowKey = row._tempId || row.id || row.nama_kelas;
+          dispatch({ type: 'MARK_DELETE_CLASS', payload: rowKey });
+          classBatchStatsRef.current.total += 1;
+          setClassBgQueue(prev => [
+            ...prev,
+            {
+              type: 'delete',
+              sesi: selectedAdminSesi,
+              rowKey,
+              id: row.id || '',
+              nama_kelas: row.nama_kelas || '',
+            },
+          ]);
+        };
+
+        const handleRetryClassError = (errItem) => {
+          if (!errItem || !errItem.retryTask) return;
+          setClassBgErrors(prev => prev.filter(x => x.id !== errItem.id));
+          const t = errItem.retryTask;
+          if (t.type === 'add') {
+            enqueueAddClasses([t.nama_kelas], t.nama_guru_kelas, t.sesi);
+          } else if (t.type === 'update') {
+            dispatch({
+              type: 'OPTIMISTIC_UPDATE_CLASS',
+              payload: { rowKey: t.rowKey, nama_kelas: t.nama_kelas, nama_guru_kelas: t.nama_guru_kelas },
+            });
+            classBatchStatsRef.current.total += 1;
+            setClassBgQueue(prev => [...prev, t]);
+          } else if (t.type === 'delete') {
+            dispatch({ type: 'MARK_DELETE_CLASS', payload: t.rowKey });
+            classBatchStatsRef.current.total += 1;
+            setClassBgQueue(prev => [...prev, t]);
           }
         };
 
@@ -4399,7 +5491,7 @@
                 <div className="flex flex-wrap items-center gap-2 mt-2.5">
                   <a
                     href=${kehadiranMuridUrl}
-                    target="_top"
+                    target=${window.nRphNav && typeof window.nRphNav.getLinkTarget === 'function' ? window.nRphNav.getLinkTarget() : '_top'}
                     title="Buka tab Pengurusan Murid & Kelas dalam nizom Kehadiran"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"
                   >
@@ -4408,7 +5500,7 @@
                   </a>
                   <a
                     href=${pentaksiranMuridUrl}
-                    target="_top"
+                    target=${window.nRphNav && typeof window.nRphNav.getLinkTarget === 'function' ? window.nRphNav.getLinkTarget() : '_top'}
                     title="Buka tab Pengurusan Murid & Kelas dalam nizom Pentaksiran"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-colors"
                   >
@@ -4419,7 +5511,7 @@
               </div>
               <button
                 type="button"
-                disabled=${loading || saving}
+                disabled=${loading || pendingClassOps > 0}
                 onClick=${() => loadKelasData(selectedAdminSesi, true)}
                 className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-colors disabled:opacity-50 self-start sm:self-auto"
               >
@@ -4429,30 +5521,35 @@
             </div>
 
             <form onSubmit=${handleAddClass} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h4 className="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
                   <${Icons.Plus} />
-                  <span>Tambah Kelas Baharu (Tanpa Perlu Senarai Murid)</span>
+                  <span>Tambah Kelas Baharu (Sokong Tambah Pukal)</span>
                 </h4>
+                ${parsedBulkClassNames.length > 1 && html`
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-300">
+                    ${parsedBulkClassNames.length} kelas akan ditambah di latar belakang
+                  </span>
+                `}
               </div>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-4">
-                  <label className="block text-xs font-bold text-slate-600 mb-1">Nama Kelas *</label>
+                <div className="md:col-span-5">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Nama Kelas * <span className="font-normal text-slate-400">(pisahkan dengan koma untuk pukal)</span></label>
                   <input
                     type="text"
-                    disabled=${isArchived || saving}
+                    disabled=${isArchived}
                     value=${newNamaKelas}
                     onChange=${e => dispatch({ type: 'SET_FIELD', field: 'newNamaKelas', value: e.target.value })}
-                    placeholder="cth. 1 EFEKTIF atau 3 ASPIRASI"
+                    placeholder="cth. 1 EFEKTIF atau 1 AMANAH, 1 BESTARI, 1 CERDIK"
                     className="w-full px-3 py-2 text-xs font-semibold uppercase rounded-xl border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 disabled:opacity-50"
                   />
                 </div>
-                <div className="md:col-span-5">
+                <div className="md:col-span-4">
                   <label className="block text-xs font-bold text-slate-600 mb-1">Nama Guru Kelas (Pilihan)</label>
                   <input
                     type="text"
                     list="urusnizom-guru-kelas-datalist"
-                    disabled=${isArchived || saving}
+                    disabled=${isArchived}
                     value=${newGuruKelas}
                     onChange=${e => dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: e.target.value })}
                     onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'newGuruKelas', value: '' }); } }}
@@ -4463,23 +5560,70 @@
                 <div className="md:col-span-3">
                   <button
                     type="submit"
-                    disabled=${isArchived || saving || !String(newNamaKelas || '').trim()}
+                    disabled=${isArchived || parsedBulkClassNames.length === 0}
                     className="w-full px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-45"
                   >
                     <${Icons.Plus} />
-                    <span>${saving ? 'Menyimpan...' : 'Tambah Kelas'}</span>
+                    <span>${parsedBulkClassNames.length > 1 ? `Tambah ${parsedBulkClassNames.length} Kelas` : 'Tambah Kelas'}</span>
                   </button>
                 </div>
               </div>
             </form>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            ${classBgErrors.length > 0 && html`
+              <div className="urusnizom-bg-error-banner rounded-2xl p-3.5 text-xs space-y-2 animate-fade-in">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold">Sebahagian operasi kelas latar belakang gagal (${classBgErrors.length})</span>
+                  <button
+                    type="button"
+                    onClick=${() => setClassBgErrors([])}
+                    className="px-2 py-0.5 rounded-lg border border-rose-300 text-[11px] font-bold hover:bg-rose-100"
+                  >
+                    Tutup Semua
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  ${classBgErrors.map(item => html`
+                    <div key=${item.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1.5 border-t border-rose-300/40">
+                      <div className="min-w-0">
+                        <span className="font-bold">${item.title}</span>
+                        <span className="block text-[11px] opacity-90">${item.error}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick=${() => handleRetryClassError(item)}
+                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold"
+                        >
+                          Cuba Semula
+                        </button>
+                        <button
+                          type="button"
+                          onClick=${() => setClassBgErrors(prev => prev.filter(x => x.id !== item.id))}
+                          className="px-2 py-1 rounded-lg border border-rose-300 text-[11px] font-bold"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            `}
+
+            <div className="urusnizom-sticky-table-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="text-sm font-extrabold text-slate-800">Senarai Kelas (${kelasList.length})</h4>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
                     ${totalStudents} murid aktif
                   </span>
+                  ${pendingClassOps > 0 && html`
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-300">
+                      <span className="w-2.5 h-2.5 rounded-full border-2 border-teal-600 border-t-transparent animate-spin"></span>
+                      <span>${pendingClassOps} sedang diproses</span>
+                    </span>
+                  `}
                 </div>
                 <input
                   type="search"
@@ -4495,9 +5639,9 @@
             : filteredClasses.length === 0
               ? html`<div className="p-10 text-center text-xs text-slate-500">Tiada kelas ditemui bagi sesi ini.</div>`
               : html`
-                    <div className="overflow-x-auto">
+                    <div className="urusnizom-sticky-table-scroll overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
-                        <thead>
+                        <thead className="urusnizom-sticky-thead">
                           <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                             <th className="px-4 py-3 w-12">Bil</th>
                             <th className="px-4 py-3">Nama Kelas</th>
@@ -4508,20 +5652,33 @@
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           ${filteredClasses.map((row, idx) => {
-                const rowKey = row.id || row.nama_kelas || String(idx);
+                const rowKey = row._tempId || row.id || row.nama_kelas || String(idx);
                 const isEditing = editingId === rowKey;
                 const sCount = getRowStudentCount(row);
+                const pendingOp = row._pendingOp || '';
+                const isDeletingRow = pendingOp === 'delete';
+                const isPendingRow = Boolean(pendingOp);
                 return html`
-                              <tr key=${rowKey} className="hover:bg-slate-50/70 transition-colors">
+                              <tr key=${rowKey} className=${`hover:bg-slate-50/70 transition-colors ${isDeletingRow ? 'urusnizom-row-deleting' : (isPendingRow ? 'urusnizom-row-pending' : '')}`}>
                                 <td className="px-4 py-2.5 text-slate-500 font-semibold">${idx + 1}</td>
                                 <td className="px-4 py-2.5 font-extrabold text-slate-800">
                                   ${isEditing
-                    ? html`<input type="text" disabled=${saving} value=${editNamaKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
-                    : row.nama_kelas}
+                    ? html`<input type="text" value=${editNamaKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editNamaKelas', value: e.target.value })} className="w-full max-w-[200px] px-2.5 py-1.5 text-xs font-bold uppercase rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    : html`
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span>${row.nama_kelas}</span>
+                          ${isPendingRow && html`
+                            <span className=${`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${isDeletingRow ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-teal-50 text-teal-800 border-teal-300'}`}>
+                              <span className=${`w-2.5 h-2.5 rounded-full border-2 border-t-transparent animate-spin ${isDeletingRow ? 'border-rose-600' : 'border-teal-600'}`}></span>
+                              <span>${isDeletingRow ? 'Memadam...' : 'Menyimpan...'}</span>
+                            </span>
+                          `}
+                        </div>
+                      `}
                                 </td>
                                 <td className="px-4 py-2.5 text-slate-700">
                                   ${isEditing
-                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" disabled=${saving} value=${editGuruKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
+                    ? html`<input type="text" list="urusnizom-guru-kelas-datalist" value=${editGuruKelas} onChange=${e => dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: e.target.value })} onKeyDown=${e => { if (e.key === 'Delete') { e.preventDefault(); dispatch({ type: 'SET_FIELD', field: 'editGuruKelas', value: '' }); } }} placeholder="Pilih atau taip nama guru kelas..." className="w-full max-w-[300px] px-2.5 py-1.5 text-xs rounded-lg border border-sky-400 bg-white text-slate-900" />`
                     : (row.nama_guru_kelas || html`<span className="text-slate-400 italic">Belum ditetapkan</span>`)}
                                 </td>
                                 <td className="px-4 py-2.5 text-center">
@@ -4532,17 +5689,17 @@
                                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
                                   ${isEditing ? html`
                                     <div className="inline-flex items-center gap-1.5">
-                                      <button type="button" disabled=${saving} onClick=${() => handleSaveEdit(row)} className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50">
+                                      <button type="button" onClick=${() => handleSaveEdit(row)} className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold inline-flex items-center gap-1">
                                         <${Icons.Save} /><span>Simpan</span>
                                       </button>
-                                      <button type="button" disabled=${saving} onClick=${() => dispatch({ type: 'CANCEL_EDIT' })} className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold">Batal</button>
+                                      <button type="button" onClick=${() => dispatch({ type: 'CANCEL_EDIT' })} className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold">Batal</button>
                                     </div>
                                   ` : html`
                                     <div className="inline-flex items-center gap-1.5">
-                                      <button type="button" disabled=${isArchived || saving} onClick=${() => dispatch({ type: 'START_EDIT', payload: row })} className="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45">
+                                      <button type="button" disabled=${isArchived || isPendingRow} onClick=${() => dispatch({ type: 'START_EDIT', payload: row })} className="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-45">
                                         <${Icons.Pencil} /><span>Sunting</span>
                                       </button>
-                                      <button type="button" disabled=${isArchived || saving} onClick=${() => handleDeleteClass(row)} className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-45">
+                                      <button type="button" disabled=${isArchived || isPendingRow} onClick=${() => handleDeleteClass(row)} className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-45">
                                         <${Icons.Trash} /><span>Padam</span>
                                       </button>
                                     </div>
@@ -5602,6 +6759,9 @@
         onAuditPermissions,
         onAuditPrivateSheets,
         handleBatchSyncAllTeachers,
+        lastSessionDiagReport,
+        onClearSessionDiagReport,
+        onRecordSessionDiagReport,
       }) {
         const [calStatus, setCalStatus] = useState(null);
         const [calLoading, setCalLoading] = useState(false);
@@ -5682,29 +6842,26 @@
               const d = (res && res.data) || {};
               const sum = d.summary || {};
               const noSub = !!d.noSubscribers || (sum.jumlah_langganan === 0);
-              const hasErr = (sum.ralat || 0) > 0 || (Array.isArray(d.errors) && d.errors.length > 0);
-              if (SWAL_READY) {
-                Swal.fire({
-                  icon: noSub ? 'info' : (hasErr ? 'warning' : 'success'),
-                  title: noSub
-                    ? 'Tiada Guru Melanggan'
-                    : (hasErr ? 'Penyegerakan Selesai Dengan Catatan' : 'Penyegerakan Kalendar Selesai'),
-                  html: `
-                    <div style="text-align: left; font-size: 13px; line-height: 1.6;">
-                      <p style="margin-bottom: 8px; font-weight: 600;">${escapeHtmlSafe(d.message || 'Operasi selesai.')}</p>
-                      ${hasErr && Array.isArray(d.errors) ? `
-                        <div style="padding: 8px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12px; max-height: 140px; overflow: auto;">
-                          <strong>Ralat (${d.errors.length}):</strong><br/>
-                          ${d.errors.slice(0, 5).map(e => `• ${escapeHtmlSafe(e)}`).join('<br/>')}
-                        </div>
-                      ` : ''}
-                    </div>
-                  `,
-                  confirmButtonText: 'OK',
-                  confirmButtonColor: '#4f46e5',
-                  didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-                });
-              }
+              const errList = Array.isArray(d.errors) ? d.errors.map(e => String(e)) : [];
+              const hasErr = (sum.ralat || 0) > 0 || errList.length > 0;
+              const report = {
+                id: `cal_${Date.now()}`,
+                timestamp: formatDiagnosticTimestamp(),
+                title: noSub
+                  ? `Penyegerakan Kalendar (${selectedAdminSesi}) — Tiada Langganan`
+                  : (hasErr ? `Penyegerakan Kalendar (${selectedAdminSesi}) Dengan Catatan` : `Penyegerakan Kalendar (${selectedAdminSesi}) Selesai`),
+                status: noSub ? 'info' : (hasErr ? 'warn' : 'ok'),
+                summary: d.message || 'Operasi penyegerakan kalendar selesai.',
+                metrics: [
+                  { label: 'Sesi', value: selectedAdminSesi || '-' },
+                  { label: 'Guru Melanggan', value: sum.jumlah_langganan ?? '-' },
+                  { label: 'Berjaya Diproses', value: sum.berjaya ?? sum.guru_diproses ?? '-' },
+                  { label: 'Bil. Ralat', value: sum.ralat ?? errList.length },
+                ],
+                warnings: hasErr ? errList : [],
+              };
+              if (typeof onRecordSessionDiagReport === 'function') onRecordSessionDiagReport(report);
+              showDiagnosticReportModal(report);
             },
           });
         };
@@ -5897,6 +7054,15 @@
                 </button>
               </div>
             </div>
+
+            ${lastSessionDiagReport && html`
+              <div className="border-t border-slate-200 pt-6">
+                <${DiagnosticResultInlineCard}
+                  report=${lastSessionDiagReport}
+                  onClear=${onClearSessionDiagReport}
+                />
+              </div>
+            `}
           </div>
         `;
       }
@@ -7509,6 +8675,8 @@
         handleOwnerRelayStatusCheck,
         handleRuntimeMaintenance,
         onOpenSetupWizard,
+        lastSystemDiagReport,
+        onClearSystemDiagReport,
       }) {
         return html`
           <div className="urusnizom-diagnostics-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in space-y-8">
@@ -7543,7 +8711,7 @@
               </div>
               <button
                 type="button"
-                onClick=${handleOwnerRelayStatusCheck}
+                onClick=${() => handleOwnerRelayStatusCheck(false)}
                 disabled=${ownerRelayLoading}
                 className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors disabled:opacity-60"
               >
@@ -7567,13 +8735,22 @@
                   ${maintenanceLoadingKey === 'refreshCaches' ? 'Menyegar...' : 'Segar Semua Cache Sistem'}
                 </button>
                 <button type="button" onClick=${() => handleRuntimeMaintenance('processQueues')} disabled=${!!maintenanceLoadingKey} className="urusnizom-diag-btn-indigo px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-indigo-300 text-indigo-800 bg-indigo-50 hover:bg-indigo-100 transition-colors disabled:opacity-60">
-                  ${maintenanceLoadingKey === 'processQueues' ? 'Memproses Queue...' : 'Proses Semua Queue'}
+                  ${maintenanceLoadingKey === 'processQueues' ? 'Memproses Giliran...' : 'Proses Semua Giliran'}
                 </button>
                 <button type="button" onClick=${() => handleRuntimeMaintenance('postRedeploy')} disabled=${!!maintenanceLoadingKey} className="urusnizom-diag-btn-rose px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors disabled:opacity-60">
                   ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Selaras Sistem Pasca-Kemas Kini'}
                 </button>
               </div>
             </div>
+
+            ${lastSystemDiagReport && html`
+              <div className="border-t border-slate-200 pt-6">
+                <${DiagnosticResultInlineCard}
+                  report=${lastSystemDiagReport}
+                  onClear=${onClearSystemDiagReport}
+                />
+              </div>
+            `}
 
             <${SystemUpdateSection} />
           </div>
@@ -8064,23 +9241,6 @@
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className=${`px-2.5 py-1 rounded-full text-[11px] font-bold border ${sheetExists
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            : 'bg-amber-50 text-amber-800 border-amber-200'
-          }`}>
-                    ${sheetExists ? 'Lembaran BahasaPerkara Aktif' : 'Menggunakan Lalai Sistem (Belum Dijana di Sheet)'}
-                  </span>
-                  ${sheetExists && sheetSistemUrl && html`
-                    <a
-                      href=${sheetSistemUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 text-xs font-bold text-cyan-700 transition-colors"
-                    >
-                      <${Icons.OpenLink} />
-                      <span>Buka BahasaPerkara</span>
-                    </a>
-                  `}
                   <button
                     type="button"
                     onClick=${() => loadAdminConfig(true)}
@@ -8660,9 +9820,39 @@
             };
           case 'OPTIMISTIC_UPDATE_TEACHER': {
             const { email, patch } = action.payload || {};
+            const targetEm = String(email || '').trim().toLowerCase();
             return {
               ...state,
-              teachers: state.teachers.map(t => (t.email === email ? { ...t, ...(patch || {}) } : t)),
+              teachers: state.teachers.map(t => (
+                String(t.email || '').trim().toLowerCase() === targetEm
+                  ? { ...t, ...(patch || {}) }
+                  : t
+              )),
+            };
+          }
+          case 'OPTIMISTIC_ADD_TEACHER': {
+            const item = action.payload;
+            if (!item || !item.email) return state;
+            const em = String(item.email).trim().toLowerCase();
+            const exists = state.teachers.some(t => String(t.email || '').trim().toLowerCase() === em);
+            if (exists) {
+              return {
+                ...state,
+                teachers: state.teachers.map(t => (
+                  String(t.email || '').trim().toLowerCase() === em ? { ...t, ...item } : t
+                )),
+              };
+            }
+            return {
+              ...state,
+              teachers: [item, ...state.teachers],
+            };
+          }
+          case 'OPTIMISTIC_REMOVE_TEACHER': {
+            const targetEm = String(action.payload || '').trim().toLowerCase();
+            return {
+              ...state,
+              teachers: state.teachers.filter(t => String(t.email || '').trim().toLowerCase() !== targetEm),
             };
           }
           case 'SET_OWNER_RELAY_DEBUG':
@@ -8715,9 +9905,47 @@
         const [deactivatingTeacher, setDeactivatingTeacher] = useState(null);
         const [showImportTeachersModal, setShowImportTeachersModal] = useState(false);
         const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
+        const [lastSystemDiagReport, setLastSystemDiagReport] = useState(null);
+        const [lastSessionDiagReport, setLastSessionDiagReport] = useState(null);
+        const [bgActivityMap, setBgActivityMap] = useState({});
         const sessionsReqIdRef = useRef(0);
         const teachersReqIdRef = useRef(0);
         const isMountedRef = useRef(true);
+
+        const reportBgActivity = useCallback((sourceKey, count, label) => {
+          setBgActivityMap(prev => {
+            const cleanCount = Number(count || 0);
+            if (cleanCount <= 0) {
+              if (!prev[sourceKey]) return prev;
+              const next = { ...prev };
+              delete next[sourceKey];
+              return next;
+            }
+            const cur = prev[sourceKey];
+            if (cur && cur.count === cleanCount && cur.label === label) return prev;
+            return { ...prev, [sourceKey]: { count: cleanCount, label: String(label || 'Memproses di latar belakang...') } };
+          });
+        }, []);
+
+        const totalBgOps = useMemo(
+          () => Object.values(bgActivityMap).reduce((sum, item) => sum + Number((item && item.count) || 0), 0),
+          [bgActivityMap]
+        );
+        const activeBgLabels = useMemo(
+          () => Object.values(bgActivityMap).map(item => item && item.label).filter(Boolean),
+          [bgActivityMap]
+        );
+
+        useEffect(() => {
+          if (totalBgOps <= 0) return undefined;
+          const handleBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = 'Masih terdapat operasi latar belakang yang sedang berjalan. Anda pasti mahu menutup halaman?';
+            return e.returnValue;
+          };
+          window.addEventListener('beforeunload', handleBeforeUnload);
+          return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+        }, [totalBgOps]);
 
         useEffect(() => {
           isMountedRef.current = true;
@@ -8840,9 +10068,26 @@
                   : ''}
               </div>`;
             },
-            onSuccess: async () => {
-              await loadTeachersData(false, selectedAdminSesi);
-              await refreshSessions(selectedAdminSesi);
+            onSuccess: () => {
+              const nextActiveSessions = Array.isArray(teacher.active_sessions)
+                ? teacher.active_sessions.map(s => {
+                  const sObj = (sessions || []).find(item => item.sesi === s.sesi);
+                  const isArch = sObj && sObj.status_sesi === 'arkib';
+                  return isArch ? s : { ...s, tarikh_tamat_sesi: '' };
+                })
+                : teacher.active_sessions;
+              dispatch({
+                type: 'OPTIMISTIC_UPDATE_TEACHER',
+                payload: {
+                  email: teacher.email,
+                  patch: {
+                    aktif: true,
+                    tarikh_akhir_aktif: '',
+                    tarikh_tamat_sesi: isCurrentSessionArchived ? teacher.tarikh_tamat_sesi : '',
+                    active_sessions: nextActiveSessions,
+                  },
+                },
+              });
             },
           });
         };
@@ -8855,25 +10100,23 @@
             const res = await callOwnerRelay('SCAN_SENARAI_GS_GURU', { sesi: cleanSesi });
             closeLoadingDialog();
             const d = (res && res.data) || {};
-            const warns = Array.isArray(d.warnings) ? d.warnings : [];
-            if (SWAL_READY) {
-              await Swal.fire({
-                icon: warns.length > 0 ? 'warning' : 'success',
-                title: `Imbasan Fail Guru Sesi (${cleanSesi}) Selesai`,
-                html: `<div class="text-left text-sm space-y-1.5">
-                  <p>${escapeHtmlSafe(d.message || 'Imbasan selesai.')}</p>
-                  <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs space-y-1 mt-2">
-                    <p>• Folder diimbas: <strong>${d.totalFoldersScanned ?? 0}</strong></p>
-                    <p>• Guru direkodkan: <strong>${d.totalTeachersRecorded ?? 0}</strong></p>
-                    <p>• Mempunyai Sheet Peribadi: <strong class="text-emerald-700">${d.matchedWithSheet ?? 0}</strong></p>
-                    <p>• Tiada Sheet Peribadi: <strong class="text-amber-700">${d.missingSheetCount ?? 0}</strong></p>
-                  </div>
-                  ${warns.length > 0 ? `<div class="mt-2 max-h-32 overflow-y-auto text-xs text-amber-800 bg-amber-50 p-2 rounded">${warns.map(w => `• ${escapeHtmlSafe(w)}`).join('<br/>')}</div>` : ''}
-                </div>`,
-                confirmButtonText: 'OK',
-                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-              });
-            }
+            const warns = Array.isArray(d.warnings) ? d.warnings.map(w => String(w)) : [];
+            const report = {
+              id: `scan_gs_${Date.now()}`,
+              timestamp: formatDiagnosticTimestamp(),
+              title: `Imbasan Fail Guru Sesi (${cleanSesi})`,
+              status: warns.length > 0 ? 'warn' : 'ok',
+              summary: d.message || 'Imbasan folder dan Sheet Peribadi guru selesai.',
+              metrics: [
+                { label: 'Folder Diimbas', value: d.totalFoldersScanned ?? 0 },
+                { label: 'Guru Direkodkan', value: d.totalTeachersRecorded ?? 0 },
+                { label: 'Ada Sheet Peribadi', value: d.matchedWithSheet ?? 0 },
+                { label: 'Tiada Sheet', value: d.missingSheetCount ?? 0 },
+              ],
+              warnings: warns,
+            };
+            setLastSessionDiagReport(report);
+            showDiagnosticReportModal(report);
             await refreshSessions(cleanSesi);
             await loadTeachersData(false, cleanSesi);
           } catch (err) {
@@ -8901,21 +10144,22 @@
             closeLoadingDialog();
             const auditData = (response && response.data) || {};
             const rpt = auditData.report || {};
-            if (SWAL_READY) {
-              Swal.fire({
-                title: 'Audit Selesai',
-                html: `<div class="text-left text-sm">
-                  <p class="mb-2">${escapeHtmlSafe(auditData.message || 'Audit selesai.')}</p>
-                  <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
-                    <p>• Sesi: <strong>${escapeHtmlSafe(rpt.sesi || cleanSesi)}</strong></p>
-                    <p>• Jumlah guru disemak: <strong>${rpt.totalTeachers ?? 0}</strong></p>
-                    <p>• Editor dinyahakses/disahkan: <strong>${rpt.removedCount ?? 0}</strong></p>
-                  </div>
-                </div>`,
-                icon: 'success',
-                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-              });
-            }
+            const errList = Array.isArray(rpt.errors) ? rpt.errors.map(e => String(e)) : [];
+            const report = {
+              id: `audit_perm_${Date.now()}`,
+              timestamp: formatDiagnosticTimestamp(),
+              title: `Audit Kebenaran Fail Induk (${rpt.sesi || cleanSesi})`,
+              status: errList.length > 0 ? 'warn' : 'ok',
+              summary: auditData.message || 'Audit kebenaran fail induk selesai.',
+              metrics: [
+                { label: 'Sesi', value: rpt.sesi || cleanSesi },
+                { label: 'Guru Disemak', value: rpt.totalTeachers ?? 0 },
+                { label: 'Editor Disahkan', value: rpt.removedCount ?? 0 },
+              ],
+              errors: errList,
+            };
+            setLastSessionDiagReport(report);
+            showDiagnosticReportModal(report);
           } catch (error) {
             closeLoadingDialog();
             Toast.fire({ icon: 'error', title: 'Ralat: ' + (error.message || 'Gagal audit.') });
@@ -8941,30 +10185,31 @@
             closeLoadingDialog();
             const auditData = (response && response.data) || {};
             const rpt = auditData.report || {};
-            if (SWAL_READY) {
-              Swal.fire({
-                title: `Audit Perkongsian (${cleanSesi}) Selesai`,
-                html: `<div class="text-left text-sm">
-                  <p class="mb-2">${escapeHtmlSafe(auditData.message || 'Audit selesai.')}</p>
-                  <div class="bg-slate-50 p-3 rounded text-xs space-y-1">
-                    <p>• Jumlah guru sesi: <strong>${rpt.totalTeachers ?? 0}</strong></p>
-                    <p>• Sheet diproses: <strong>${rpt.processedSheets ?? 0}</strong></p>
-                    <p>• Editor guru aktif ditambah: <strong>${rpt.addedTeacherEditor ?? 0}</strong></p>
-                    <p>• Guru tidak aktif/tamat dikecualikan: <strong>${rpt.skippedInactiveTeachers ?? 0}</strong></p>
-                    <p>• Editor asing dibuang: <strong>${rpt.removedOtherEditors ?? 0}</strong></p>
-                  </div>
-                </div>`,
-                icon: (rpt.errors && rpt.errors.length > 0) ? 'warning' : 'success',
-                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-              });
-            }
+            const errList = Array.isArray(rpt.errors) ? rpt.errors.map(e => String(e)) : [];
+            const report = {
+              id: `audit_priv_${Date.now()}`,
+              timestamp: formatDiagnosticTimestamp(),
+              title: `Audit Perkongsian Sheet Peribadi (${cleanSesi})`,
+              status: errList.length > 0 ? 'warn' : 'ok',
+              summary: auditData.message || 'Audit perkongsian Sheet Peribadi selesai.',
+              metrics: [
+                { label: 'Jumlah Guru Sesi', value: rpt.totalTeachers ?? 0 },
+                { label: 'Sheet Diproses', value: rpt.processedSheets ?? 0 },
+                { label: 'Editor Aktif Ditambah', value: rpt.addedTeacherEditor ?? 0 },
+                { label: 'Dikecualikan (Tidak Aktif)', value: rpt.skippedInactiveTeachers ?? 0 },
+                { label: 'Editor Asing Dibuang', value: rpt.removedOtherEditors ?? 0 },
+              ],
+              errors: errList,
+            };
+            setLastSessionDiagReport(report);
+            showDiagnosticReportModal(report);
           } catch (error) {
             closeLoadingDialog();
             Toast.fire({ icon: 'error', title: 'Ralat: ' + (error.message || 'Gagal audit perkongsian.') });
           }
         };
 
-        const handleOwnerRelayStatusCheck = async () => {
+        const handleOwnerRelayStatusCheck = async (silent = false) => {
           try {
             dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: true });
             const response = await callGasFunction('apiGetOwnerRelayStatus');
@@ -8972,7 +10217,7 @@
             if (response.success === false) {
               const errMsg = response.error || 'Gagal mendapatkan status pelayan pemilik.';
               if (/permission|access|requested/i.test(errMsg)) {
-                Toast.fire({ icon: 'warning', title: 'Status: Akses terbatas ke fail sistem utama.' });
+                if (!silent) Toast.fire({ icon: 'warning', title: 'Status: Akses terbatas ke fail sistem utama.' });
               } else {
                 throw new Error(errMsg);
               }
@@ -8980,30 +10225,37 @@
             }
             const status = response.data || {};
             dispatch({ type: 'SET_OWNER_RELAY_DEBUG', payload: !!status.debugEnabled });
-            const warningText = (status.warnings || []).length > 0
-              ? (status.warnings || []).map(w => escapeHtmlSafe(w)).join('<br/>• ')
-              : 'Tiada amaran.';
-            if (SWAL_READY) {
-              Swal.fire({
-                icon: 'info',
-                title: 'Status Pelayan Pemilik (Owner Relay)',
-                html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                  <p><strong>Terkonfigurasi:</strong> ${status.configured ? 'Ya' : 'Tidak'}</p>
-                  <p><strong>Pautan Sah:</strong> ${status.urlValid ? 'Ya' : 'Tidak'}</p>
-                  <p><strong>Mod Debug:</strong> ${status.debugEnabled ? 'AKTIF' : 'MATI'}</p>
-                  <p><strong>ID Deployment Pemilik:</strong> ${escapeHtmlSafe(status.deploymentId || '-')}</p>
-                  <p><strong>Pautan Pemilik:</strong> ${escapeHtmlSafe(status.url || '-')}</p>
-                  <p><strong>ID Deployment UI:</strong> ${escapeHtmlSafe(status.uiDeployment?.deploymentId || '-')}</p>
-                  <p><strong>Pautan UI:</strong> ${escapeHtmlSafe(status.uiDeployment?.url || '-')}</p>
-                  <p><strong>Amaran:</strong><br/>• ${warningText}</p>
-                </div>`,
-                confirmButtonText: 'Tutup',
-                width: 720,
-                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-              });
-            }
+            if (silent) return;
+
+            const warns = Array.isArray(status.warnings) ? status.warnings.map(w => String(w)).filter(Boolean) : [];
+            const isHealthy = Boolean(status.configured && status.urlValid && warns.length === 0);
+            const report = {
+              id: `relay_status_${Date.now()}`,
+              timestamp: formatDiagnosticTimestamp(),
+              title: 'Status Pelayan Pemilik (Owner Relay)',
+              status: !status.configured || !status.urlValid ? 'error' : (warns.length > 0 ? 'warn' : 'ok'),
+              summary: isHealthy
+                ? 'Pelayan Pemilik telah terkonfigurasi dengan sah dan sedia menerima operasi pentadbiran.'
+                : 'Terdapat tetapan atau amaran pada Pelayan Pemilik yang perlu disemak.',
+              badges: [
+                { label: status.configured ? 'Terkonfigurasi: Ya' : 'Terkonfigurasi: Tidak', tone: status.configured ? 'ok' : 'err' },
+                { label: status.urlValid ? 'Pautan Sah: Ya' : 'Pautan Sah: Tidak', tone: status.urlValid ? 'ok' : 'err' },
+                { label: status.debugEnabled ? 'Mod Debug: AKTIF' : 'Mod Debug: MATI', tone: status.debugEnabled ? 'warn' : 'info' },
+              ],
+              kvRows: [
+                { label: 'ID Deployment Pelayan Pemilik', value: status.deploymentId || '-', copyable: true, mono: true },
+                { label: 'Pautan Pelayan Pemilik (/exec)', value: status.url || '-', copyable: true, mono: true },
+                { label: 'ID Deployment UI Web App', value: status.uiDeployment?.deploymentId || '-', copyable: true, mono: true },
+                { label: 'Pautan UI Web App Guru (/exec)', value: status.uiDeployment?.url || '-', copyable: true, mono: true },
+              ],
+              warnings: warns,
+            };
+            setLastSystemDiagReport(report);
+            showDiagnosticReportModal(report);
           } catch (err) {
-            Toast.fire({ icon: 'error', title: err.message || 'Ralat semakan status pelayan.' });
+            if (!silent) {
+              Toast.fire({ icon: 'error', title: err.message || 'Ralat semakan status pelayan.' });
+            }
           } finally {
             dispatch({ type: 'SET_OWNER_RELAY_LOADING', payload: false });
           }
@@ -9140,46 +10392,38 @@
               if (!result) return;
               const hasErrors = (result.errors && result.errors.length > 0) || result.errorCount > 0;
               const isPartial = Boolean(result.stillPartial);
-              if (!SWAL_READY) {
-                Toast.fire({
-                  icon: hasErrors || isPartial ? 'warning' : 'success',
-                  title: `Penyelarasan ${syncTypeLabel} selesai (${result.successCount} berjaya, ${result.errorCount} gagal).`,
-                });
-                return;
-              }
-
-              const summaryHtml = (!isJadual && result.hasBreakdown)
-                ? `<div style="padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;margin-bottom:8px;">
-                    <div><strong>RPH:</strong> ${result.rphSuccessCount} guru berjaya (${result.totalRphSyncedRows} rekod)${result.rphErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.rphErrorCount}</span>` : ''}</div>
-                    <div style="margin-top:4px;"><strong>PBD:</strong> ${result.pbdSuccessCount} guru berjaya (${result.totalPbdSyncedRows} rekod)${result.pbdErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.pbdErrorCount}</span>` : ''}</div>
-                    ${result.hasKehadiranBreakdown ? `<div style="margin-top:4px;"><strong>Kehadiran:</strong> ${result.kehadiranSuccessCount} guru berjaya (${result.totalKehadiranSyncedRows} rekod)${result.kehadiranErrorCount > 0 ? ` | <span style="color:#b91c1c;">Gagal: ${result.kehadiranErrorCount}</span>` : ''}</div>` : ''}
-                  </div>`
-                : `<p><strong>Berjaya:</strong> ${result.successCount} guru${result.errorCount > 0 ? ` | <strong style="color:#b91c1c;">Gagal:</strong> ${result.errorCount} guru` : ''}</p>`;
-
-              const partialHtml = isPartial
-                ? `<div style="margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:12px;">Penyelarasan berhenti selepas had pusingan maksimum (${result.remainingCount} guru berbaki). Sila jalankan semula jika perlu.</div>`
-                : '';
-
-              const errorListHtml = (result.errors && result.errors.length > 0)
-                ? `<ul style="margin-top:8px;max-height:180px;overflow-y:auto;padding-left:18px;color:#b91c1c;font-size:12px;">${result.errors.map(e => `<li>[${escapeHtmlSafe(e.type || syncTypeLabel)}] ${escapeHtmlSafe(e.email || e.name)}: ${escapeHtmlSafe(e.error)}</li>`).join('')}</ul>`
-                : '';
-
-              const fireFn = window.fireOverlaySafeSwal || Swal.fire.bind(Swal);
-              fireFn({
-                icon: hasErrors || isPartial ? 'warning' : 'success',
+              const metrics = (!isJadual && result.hasBreakdown)
+                ? [
+                  { label: 'RPH Berjaya', value: `${result.rphSuccessCount} guru (${result.totalRphSyncedRows} rekod)` },
+                  { label: 'PBD Berjaya', value: `${result.pbdSuccessCount} guru (${result.totalPbdSyncedRows} rekod)` },
+                  ...(result.hasKehadiranBreakdown
+                    ? [{ label: 'Kehadiran Berjaya', value: `${result.kehadiranSuccessCount} guru (${result.totalKehadiranSyncedRows} rekod)` }]
+                    : []),
+                  { label: 'Gagal', value: `${result.errorCount} guru` },
+                ]
+                : [
+                  { label: 'Sesi', value: cleanSesi || '-' },
+                  { label: 'Berjaya', value: `${result.successCount} guru` },
+                  { label: 'Gagal', value: `${result.errorCount} guru` },
+                ];
+              const warnings = isPartial
+                ? [`Penyelarasan berhenti selepas had pusingan maksimum (${result.remainingCount} guru berbaki). Sila jalankan semula jika perlu.`]
+                : [];
+              const errors = (result.errors || []).map(e => `[${e.type || syncTypeLabel}] ${e.email || e.name}: ${e.error}`);
+              const report = {
+                id: `batch_sync_${Date.now()}`,
+                timestamp: formatDiagnosticTimestamp(),
                 title: hasErrors
-                  ? `Penyelarasan ${syncTypeLabel} Selesai Dengan Ralat`
-                  : isPartial
-                    ? `Penyelarasan ${syncTypeLabel} Selesai Sebahagian`
-                    : `Penyelarasan ${syncTypeLabel} Selesai`,
-                html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                  ${summaryHtml}
-                  ${partialHtml}
-                  ${errorListHtml}
-                </div>`,
-                confirmButtonText: hasErrors || isPartial ? 'Faham' : 'OK',
-                didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-              });
+                  ? `Penyelarasan ${syncTypeLabel} (${cleanSesi}) Selesai Dengan Ralat`
+                  : (isPartial ? `Penyelarasan ${syncTypeLabel} (${cleanSesi}) Selesai Sebahagian` : `Penyelarasan ${syncTypeLabel} (${cleanSesi}) Selesai`),
+                status: hasErrors || isPartial ? 'warn' : 'ok',
+                summary: `Penyelarasan ${syncTypeLabel} bagi Sesi ${cleanSesi || '-'} telah selesai (${result.successCount} berjaya, ${result.errorCount} gagal).`,
+                metrics,
+                warnings,
+                errors,
+              };
+              setLastSessionDiagReport(report);
+              showDiagnosticReportModal(report);
             },
           });
         };
@@ -9189,30 +10433,35 @@
           const modeMeta = {
             repairPetaSesi: {
               title: 'Imbas & Pulih Pemetaan Struktur Sesi?',
+              resultTitle: 'Imbasan & Pemulihan Struktur Sesi',
               text: 'Mengimbas folder induk Google Drive sekolah untuk mengesan semua fail sesi, folder sesi, templat dan folder sumber sistem.',
               btn: 'Ya, Imbas & Pulih',
               payload: { sesi: cleanSesi, repairSystemStructure: true, syncUiDeployment: false, syncOwnerRelay: false, refreshCoreCaches: false, refreshUserCaches: false, auditPermissions: false }
             },
             syncDeployment: {
               title: 'Selaraskan Pautan Deployment?',
+              resultTitle: 'Penyelarasan Pautan Deployment',
               text: 'Selaraskan ID dan pautan Web App utama serta Pelayan Pemilik ke dalam konfigurasi sistem.',
               btn: 'Ya, Selaraskan',
               payload: { sesi: cleanSesi, syncUiDeployment: true, syncOwnerRelay: true, refreshCoreCaches: false, refreshUserCaches: false, auditPermissions: false }
             },
             refreshCaches: {
               title: 'Segarkan Semua Cache Sistem?',
+              resultTitle: 'Penyegaran Cache Sistem',
               text: `Segarkan semua cache tetapan sekolah, takwim sesi (${cleanSesi || '-'}), mata pelajaran dan profil guru.`,
               btn: 'Ya, Segar Semula',
               payload: { sesi: cleanSesi, repairSystemStructure: true, syncUiDeployment: false, syncOwnerRelay: false, refreshCoreCaches: true, refreshUserCaches: true, auditPermissions: false }
             },
             processQueues: {
-              title: 'Proses Semua Penggiliran (Queue)?',
+              title: 'Proses Semua Penggiliran Sistem?',
+              resultTitle: 'Pemprosesan Semua Giliran Sistem',
               text: 'Menjalankan semua tugasan tertunda dalam giliran sistem (penyegerakan RPH, kalendar, notifikasi & laporan emel) secara manual sekarang.',
               btn: 'Ya, Proses Sekarang',
               payload: { sesi: cleanSesi, repairSystemStructure: false, syncUiDeployment: false, syncOwnerRelay: false, refreshCoreCaches: false, refreshUserCaches: false, auditPermissions: false, processQueuesAfterSetup: true }
             },
             postRedeploy: {
               title: 'Jalankan Penyelarasan Sistem Pasca-Kemas Kini?',
+              resultTitle: 'Penyelarasan Sistem Pasca-Kemas Kini',
               text: `Menjalankan imbasan struktur sesi, penyelarasan pautan deployment, penyegaran semua cache serta audit kebenaran fail sesi (${cleanSesi || '-'}).`,
               btn: 'Ya, Jalankan Penuh',
               payload: { sesi: cleanSesi, repairSystemStructure: true, syncUiDeployment: true, syncOwnerRelay: true, refreshCoreCaches: true, refreshUserCaches: true, auditPermissions: true, auditPrivateSheetsSharing: true }
@@ -9232,28 +10481,36 @@
                 if (!response || response.success === false) {
                   throw new Error((response && response.error) || 'Operasi gagal.');
                 }
-                const steps = (response.data && Array.isArray(response.data.steps)) ? response.data.steps : [];
-                const stepItemsHtml = steps.map(s => {
+                const rawSteps = (response.data && Array.isArray(response.data.steps)) ? response.data.steps : [];
+                const formattedSteps = rawSteps.map(s => {
                   const isOk = Boolean(s.result?.success);
-                  const icon = isOk ? '✅' : '⚠️';
-                  const note = (!isOk && s.result?.error) ? `<span style="display:block;color:#dc2626;font-size:11px;">${escapeHtmlSafe(s.result.error)}</span>` : '';
-                  return `<li style="margin-bottom:6px;"><strong>${icon} ${escapeHtmlSafe(s.step || 'Langkah')}:</strong> ${isOk ? 'Berjaya' : 'Gagal'}${note}</li>`;
-                }).join('');
-                if (SWAL_READY) {
-                  Swal.fire({
-                    icon: 'success',
-                    title: 'Penyenggaraan Selesai',
-                    html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                      <p style="margin-bottom:10px;color:#15803d;font-weight:600;">${escapeHtmlSafe(response.data?.message || 'Penyenggaraan sistem selesai.')}</p>
-                      ${steps.length > 0 ? `<ul style="list-style:none;padding-left:0;">${stepItemsHtml}</ul>` : ''}
-                    </div>`,
-                    confirmButtonText: 'Tutup',
-                    width: 560,
-                    didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
-                  });
-                }
+                  const stepCode = String(s.step || 'Langkah');
+                  const friendlyLabel = MAINTENANCE_STEP_LABELS[stepCode] || stepCode;
+                  const detail = isOk
+                    ? summarizeDiagnosticStepResult(s.result)
+                    : String(s.result?.error || 'Langkah gagal dilaksanakan.');
+                  return { label: friendlyLabel, ok: isOk, detail };
+                });
+                const okCount = formattedSteps.filter(s => s.ok).length;
+                const failSteps = formattedSteps.filter(s => !s.ok);
+                const report = {
+                  id: `maint_${mode}_${Date.now()}`,
+                  timestamp: formatDiagnosticTimestamp(),
+                  title: config.resultTitle || 'Penyenggaraan Sistem Selesai',
+                  status: failSteps.length > 0 ? 'warn' : 'ok',
+                  summary: response.data?.message || 'Penyenggaraan sistem berjaya diselesaikan.',
+                  metrics: [
+                    { label: 'Sesi Sasaran', value: cleanSesi || '-' },
+                    { label: 'Langkah Berjaya', value: `${okCount}/${formattedSteps.length}` },
+                    { label: 'Langkah Gagal', value: failSteps.length },
+                  ],
+                  steps: formattedSteps,
+                  errors: failSteps.map(f => `${f.label}: ${f.detail}`),
+                };
+                setLastSystemDiagReport(report);
+                showDiagnosticReportModal(report);
                 try {
-                  await handleOwnerRelayStatusCheck();
+                  await handleOwnerRelayStatusCheck(true);
                   if (mode === 'repairPetaSesi' || mode === 'postRedeploy' || mode === 'refreshCaches') {
                     await refreshSessions('', false);
                   }
@@ -9455,6 +10712,7 @@
                     <${ClassManager}
                       selectedAdminSesi=${selectedAdminSesi}
                       onStudentSheetChanged=${() => refreshSessions(selectedAdminSesi)}
+                      onBgActivityChange=${(count, label) => reportBgActivity('classes', count, label)}
                     />
                   `}
                 </div>
@@ -9478,6 +10736,9 @@
                       onAuditPermissions=${handleAuditPermissionsSession}
                       onAuditPrivateSheets=${handleAuditPrivateSheetsSession}
                       handleBatchSyncAllTeachers=${handleBatchSyncAllTeachers}
+                      lastSessionDiagReport=${lastSessionDiagReport}
+                      onClearSessionDiagReport=${() => setLastSessionDiagReport(null)}
+                      onRecordSessionDiagReport=${rep => setLastSessionDiagReport(rep)}
                     />
                   `}
                 </div>
@@ -9514,8 +10775,12 @@
                       teachers=${teachers}
                       loading=${teachersLoading}
                       sesiSemasa=${sesiSemasa}
+                      selectedAdminSesi=${selectedAdminSesi}
                       onRefreshTeachers=${(showBusy) => loadTeachersData(showBusy, selectedAdminSesi)}
                       onOptimisticUpdateTeacher=${(email, patch) => dispatch({ type: 'OPTIMISTIC_UPDATE_TEACHER', payload: { email, patch } })}
+                      onOptimisticAddTeacher=${(teacherObj) => dispatch({ type: 'OPTIMISTIC_ADD_TEACHER', payload: teacherObj })}
+                      onOptimisticRemoveTeacher=${(email) => dispatch({ type: 'OPTIMISTIC_REMOVE_TEACHER', payload: email })}
+                      onBgActivityChange=${(count, label) => reportBgActivity('masterTeachers', count, label)}
                       onOpenEditTeacher=${t => setEditingTeacher(t)}
                       onOpenDeactivateTeacher=${t => setDeactivatingTeacher(t)}
                       onReactivateTeacher=${handleReactivateTeacher}
@@ -9548,6 +10813,8 @@
                       handleOwnerRelayStatusCheck=${handleOwnerRelayStatusCheck}
                       handleRuntimeMaintenance=${handleRuntimeMaintenance}
                       onOpenSetupWizard=${() => setSetupMode('manual')}
+                      lastSystemDiagReport=${lastSystemDiagReport}
+                      onClearSystemDiagReport=${() => setLastSystemDiagReport(null)}
                     />
                   `}
                 </div>
@@ -9581,11 +10848,42 @@
                 teacher=${deactivatingTeacher}
                 sessions=${sessions}
                 onClose=${() => setDeactivatingTeacher(null)}
-                onCompleted=${async () => {
-              await loadTeachersData(false, selectedAdminSesi);
-              await refreshSessions(selectedAdminSesi);
-            }}
+                onCompleted=${(d) => {
+                  const cutoff = (d && d.tarikh_akhir_aktif) || '';
+                  const affected = new Set(Array.isArray(d && d.affectedSessions) ? d.affectedSessions : []);
+                  const prevSessions = Array.isArray(deactivatingTeacher.active_sessions) ? deactivatingTeacher.active_sessions : [];
+                  const nextActiveSessions = prevSessions.map(s => (
+                    affected.size === 0 || affected.has(s.sesi)
+                      ? { ...s, tarikh_tamat_sesi: cutoff || s.tarikh_tamat_sesi }
+                      : s
+                  ));
+                  dispatch({
+                    type: 'OPTIMISTIC_UPDATE_TEACHER',
+                    payload: {
+                      email: deactivatingTeacher.email,
+                      patch: {
+                        aktif: false,
+                        tarikh_akhir_aktif: cutoff,
+                        tarikh_tamat_sesi: (affected.size === 0 || affected.has(selectedAdminSesi))
+                          ? (cutoff || deactivatingTeacher.tarikh_tamat_sesi)
+                          : deactivatingTeacher.tarikh_tamat_sesi,
+                        active_sessions: nextActiveSessions,
+                      },
+                    },
+                  });
+                }}
               />
+            `}
+
+            ${totalBgOps > 0 && html`
+              <div className="urusnizom-bg-pill fixed bottom-5 right-5 z-40 px-4 py-2.5 rounded-full flex items-center gap-2.5 text-xs font-bold animate-fade-in">
+                <span className="w-3.5 h-3.5 rounded-full border-2 border-teal-400 border-t-transparent animate-spin shrink-0"></span>
+                <span>
+                  ${activeBgLabels.length === 1
+                    ? activeBgLabels[0]
+                    : `${totalBgOps} operasi latar belakang sedang berjalan...`}
+                </span>
+              </div>
             `}
 
             ${showImportTeachersModal && html`

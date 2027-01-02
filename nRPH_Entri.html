@@ -9337,7 +9337,7 @@
       const TETAPAN_TAMBAHAN_NIZOM = (() => {
         const defaults = {
           url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
-          semak_mikrofon_dalaman: true,
+          semak_mikrofon_dalaman: false,
           url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
           aktifkan_webmcp: false,
         };
@@ -9351,7 +9351,7 @@
         };
       })();
       const WEBMCP_ENABLED = TETAPAN_TAMBAHAN_NIZOM.aktifkan_webmcp === true;
-      const SEMAK_MIKROFON_DALAMAN = TETAPAN_TAMBAHAN_NIZOM.semak_mikrofon_dalaman !== false;
+      const SEMAK_MIKROFON_DALAMAN = TETAPAN_TAMBAHAN_NIZOM.semak_mikrofon_dalaman === true;
       const WEBMCP_BRIDGE_URL_DEFAULT = TETAPAN_TAMBAHAN_NIZOM.url_webmcp_bridge || 'https://zaimuddin.github.io/nizom-RPH/webmcp/';
       const WEBMCP_BRIDGE_URL_STORAGE_KEY = 'nRPH_webmcp_bridge_url';
       const WEBMCP_WRITE_MODES = ['merge', 'append', 'replace'];
@@ -12907,7 +12907,11 @@
 
             const performNavigation = () => {
               bypassBeforeUnloadRef.current = true;
-              window.top.location.href = href;
+              if (window.nRphNav && typeof window.nRphNav.navigateTo === 'function') {
+                window.nRphNav.navigateTo(href);
+              } else {
+                window.top.location.href = href;
+              }
             };
 
             if (!unsavedChangesRef.current || Object.keys(unsavedChangesRef.current).length === 0) {

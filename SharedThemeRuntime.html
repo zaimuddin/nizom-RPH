@@ -188,5 +188,109 @@
       toggleTheme,
       persistThemeToServer,
     };
+
+    // ── Utiliti Navigasi Selamat (Sokongan Mod Terbenam Google Sites / Iframe Luar) ──
+    const kesanModTerbenam = () => {
+      try {
+        if (global.self === global.top) {
+          return false;
+        }
+        // Web App GAS kendiri mempunyai tepat 2 lapisan induk: userHtmlFrame -> sandboxFrame -> top (script.google.com).
+        // Apabila dibenamkan dalam Google Sites atau laman luar, parent.parent tidak sama dengan window.top.
+        if (global.parent && global.parent.parent && global.parent.parent !== global.top) {
+          return true;
+        }
+        // Semakan tambahan untuk pelayar berasaskan Chromium / Safari melalui ancestorOrigins
+        const asalInduk = global.location && global.location.ancestorOrigins;
+        if (asalInduk && asalInduk.length > 0) {
+          const asalTeratas = String(asalInduk[asalInduk.length - 1] || '').toLowerCase();
+          if (asalTeratas && asalTeratas !== 'https://script.google.com') {
+            return true;
+          }
+        }
+        return false;
+      } catch (err) {
+        return true;
+      }
+    };
+
+    const modTerbenam = kesanModTerbenam();
+    const sasaranPautan = modTerbenam ? '_blank' : '_top';
+
+    const larasPautanTerbenam = () => {
+      if (!modTerbenam) return;
+      try {
+        const elemenBase = document.querySelector('base');
+        if (elemenBase) {
+          elemenBase.setAttribute('target', '_blank');
+        } else if (document.head) {
+          const baseBaharu = document.createElement('base');
+          baseBaharu.setAttribute('target', '_blank');
+          document.head.prepend(baseBaharu);
+        }
+      } catch (err) {
+        // Abaikan jika DOM head belum bersedia
+      }
+    };
+
+    larasPautanTerbenam();
+
+    if (modTerbenam) {
+      // Jaring keselamatan: pastikan mana-mana pautan <a target="_top"> yang dirender dinamik dibuka di tab baharu
+      document.addEventListener(
+        'click',
+        (event) => {
+          const pautan = event.target && typeof event.target.closest === 'function'
+            ? event.target.closest('a[href]')
+            : null;
+          if (!pautan) return;
+          const sasaranAsal = String(pautan.getAttribute('target') || '').trim().toLowerCase();
+          if (sasaranAsal === '_top') {
+            pautan.setAttribute('target', '_blank');
+            const nilaiRel = String(pautan.getAttribute('rel') || '').trim();
+            if (!/\bnoopener\b/i.test(nilaiRel)) {
+              pautan.setAttribute('rel', nilaiRel ? `${nilaiRel} noopener` : 'noopener');
+            }
+          }
+        },
+        true,
+      );
+    }
+
+    const bukaPautan = (url) => {
+      const urlBersih = String(url || '').trim();
+      if (!urlBersih || urlBersih === '#') return false;
+      if (modTerbenam) {
+        global.open(urlBersih, '_blank', 'noopener');
+        return true;
+      }
+      try {
+        global.top.location.href = urlBersih;
+        return true;
+      } catch (err) {
+        global.open(urlBersih, '_blank', 'noopener');
+        return true;
+      }
+    };
+
+    const muatSemulaHalaman = () => {
+      if (modTerbenam) {
+        global.location.reload();
+        return;
+      }
+      try {
+        global.top.location.reload();
+      } catch (err) {
+        global.location.reload();
+      }
+    };
+
+    global.nRphNav = {
+      isEmbedded: modTerbenam,
+      detectEmbedded: kesanModTerbenam,
+      getLinkTarget: () => sasaranPautan,
+      navigateTo: bukaPautan,
+      reloadPage: muatSemulaHalaman,
+    };
   })(window);
 </script>

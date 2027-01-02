@@ -162,7 +162,7 @@ function saveSchoolInfoAsOwner_(p) {
       parseTetapanTambahanNizom_(currentKv.tetapan_tambahan_nizom)
     : {
         url_perakam_suara: 'https://zaimuddin.github.io/nizom-RPH/perakam/',
-        semak_mikrofon_dalaman: true,
+        semak_mikrofon_dalaman: false,
         url_webmcp_bridge: 'https://zaimuddin.github.io/nizom-RPH/webmcp/',
         aktifkan_webmcp: false,
       };
@@ -2190,6 +2190,34 @@ function registerTeacherAsOwner_(payload) {
     }
 
     const included = Boolean(shouldIncludeInSession && infraResult?.sheetId);
+    const teacherObj = {
+      email: newEmail,
+      name: newName,
+      panggilan: 'Cikgu',
+      jawatan: 'Guru',
+      sapaan: 'Hai',
+      id_foto: '',
+      ia_pengesah_rph: false,
+      ia_pentadbir_sekolah: false,
+      ia_pengurus_nizom: false,
+      ia_pelawat: false,
+      tema_ui: 'cerah',
+      aktif: true,
+      tarikh_akhir_aktif: '',
+      inSession: included,
+      gsheet_id: (infraResult && infraResult.sheetId) || '',
+      folder_id: (infraResult && infraResult.folderId) || '',
+      tarikh_tamat_sesi: '',
+      active_sessions: included
+        ? [
+            {
+              sesi: targetSesi,
+              complete: Boolean(infraResult?.sheetId && infraResult?.folderId),
+              tarikh_tamat_sesi: '',
+            },
+          ]
+        : [],
+    };
     return {
       message:
         included ?
@@ -2198,6 +2226,7 @@ function registerTeacherAsOwner_(payload) {
       sesi: shouldIncludeInSession ? targetSesi : '',
       includedInSession: included,
       infra: infraResult,
+      teacher: teacherObj,
     };
   } finally {
     lock.releaseLock();

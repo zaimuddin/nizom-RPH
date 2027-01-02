@@ -67,8 +67,8 @@ TEKS
 --color-text-body: #cbd5e1;
 --color-text-secondary: #94a3b8;
 --color-text-muted: #94a3b8;
---color-text-subtle: #64748b;
---color-text-placeholder: #64748b;
+--color-text-subtle: #94a3b8;
+--color-text-placeholder: #94a3b8;
 --color-text-print-light: #f8fafc;
 --color-text-print-link: #93c5fd;
 --color-text-error: #f87171;
@@ -479,20 +479,20 @@ body.nizom-theme-scope [class~="bg-red-50"], body.nizom-theme-scope [class~="bg-
 [class~="bg-rose-50"], body.nizom-theme-scope [class~="bg-rose-100"], body.nizom-theme-scope [class~="bg-pink-50"] {
 background-color: var(--color-danger-soft) !important; }
 body.nizom-theme-scope [class~="bg-blue-500"], body.nizom-theme-scope [class~="bg-blue-600"], body.nizom-theme-scope
-[class~="bg-blue-700"] { background-color: var(--color-accent-blue) !important; }
+[class~="bg-blue-700"] { background-color: #2563eb !important; }
 body.nizom-theme-scope [class~="bg-indigo-300"], body.nizom-theme-scope [class~="bg-indigo-400"], body.nizom-theme-scope
 [class~="bg-indigo-500"], body.nizom-theme-scope [class~="bg-indigo-600"], body.nizom-theme-scope
-[class~="bg-indigo-700"] { background-color: var(--color-accent-indigo) !important; }
+[class~="bg-indigo-700"] { background-color: #4f46e5 !important; }
 body.nizom-theme-scope [class~="bg-purple-600"], body.nizom-theme-scope
-[class~="bg-purple-700"] { background-color: var(--color-accent-purple) !important; }
+[class~="bg-purple-700"] { background-color: #7c3aed !important; }
 body.nizom-theme-scope [class~="bg-fuchsia-600"], body.nizom-theme-scope [class~="bg-fuchsia-700"] { background-color:
-var(--color-accent-magenta) !important; }
-body.nizom-theme-scope [class~="bg-pink-500"] { background-color: var(--color-accent-pink) !important; }
+#a21caf !important; }
+body.nizom-theme-scope [class~="bg-pink-500"] { background-color: #db2777 !important; }
 body.nizom-theme-scope [class~="bg-green-600"], body.nizom-theme-scope [class~="bg-green-700"], body.nizom-theme-scope
 [class~="bg-emerald-500"], body.nizom-theme-scope [class~="bg-emerald-600"], body.nizom-theme-scope
-[class~="bg-emerald-700"] { background-color: var(--color-accent-success) !important; }
+[class~="bg-emerald-700"] { background-color: #047857 !important; }
 body.nizom-theme-scope [class~="bg-red-500"], body.nizom-theme-scope [class~="bg-red-600"], body.nizom-theme-scope
-[class~="bg-red-700"], body.nizom-theme-scope [class~="bg-rose-500"] { background-color: var(--color-accent-red)
+[class~="bg-red-700"], body.nizom-theme-scope [class~="bg-rose-500"] { background-color: #dc2626
 !important; }
 body.nizom-theme-scope [class~="text-gray-300"], body.nizom-theme-scope [class~="text-slate-300"] { color:
 var(--color-text-secondary) !important; }
@@ -2629,42 +2629,232 @@ body.page-urusnizom.nizom-theme-scope button[class~="bg-white"][class~="border-s
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel button[class~="bg-teal-50"],
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-teal {
   background-color: rgba(20, 184, 166, 0.16) !important;
-  border-color: rgba(45, 212, 191, 0.50) !important;
+  border: 1.5px solid rgba(45, 212, 191, 0.55) !important;
   color: #5eead4 !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel button[class~="bg-teal-50"]:hover:not(:disabled),
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-teal:hover:not(:disabled) {
   background-color: rgba(20, 184, 166, 0.28) !important;
-  border-color: rgba(94, 234, 212, 0.72) !important;
+  border-color: rgba(94, 234, 212, 0.78) !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-sky {
   background-color: rgba(14, 165, 233, 0.16) !important;
-  border-color: rgba(56, 189, 248, 0.50) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
   color: #7dd3fc !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-sky:hover:not(:disabled) {
   background-color: rgba(14, 165, 233, 0.28) !important;
-  border-color: rgba(125, 211, 252, 0.72) !important;
+  border-color: rgba(125, 211, 252, 0.78) !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-amber {
   background-color: rgba(245, 158, 11, 0.16) !important;
-  border-color: rgba(251, 191, 36, 0.50) !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.55) !important;
   color: #fcd34d !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-amber:hover:not(:disabled) {
   background-color: rgba(245, 158, 11, 0.28) !important;
-  border-color: rgba(253, 224, 71, 0.72) !important;
+  border-color: rgba(253, 224, 71, 0.78) !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-indigo {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+  border: 1.5px solid rgba(129, 140, 248, 0.58) !important;
+  color: #c7d2fe !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-indigo:hover:not(:disabled) {
+  background-color: rgba(99, 102, 241, 0.30) !important;
+  border-color: rgba(165, 180, 252, 0.80) !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel button[class~="bg-rose-50"],
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-rose {
   background-color: rgba(244, 63, 94, 0.16) !important;
-  border-color: rgba(251, 113, 133, 0.50) !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.55) !important;
   color: #fda4af !important;
 }
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel button[class~="bg-rose-50"]:hover:not(:disabled),
 body.page-urusnizom.nizom-theme-scope .urusnizom-diagnostics-panel .urusnizom-diag-btn-rose:hover:not(:disabled) {
   background-color: rgba(244, 63, 94, 0.28) !important;
-  border-color: rgba(253, 164, 175, 0.72) !important;
+  border-color: rgba(253, 164, 175, 0.78) !important;
+}
+
+/* Penyeragaman sempadan 1.5px jelas bagi semua butang/pautan berwarna pastel merentas 11 sub-tab Urusnizom (Tema Gelap) */
+body.page-urusnizom.nizom-theme-scope button[class~="bg-teal-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-teal-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(45, 212, 191, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-sky-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-sky-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-blue-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-blue-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-indigo-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-indigo-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(129, 140, 248, 0.58) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-violet-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-violet-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(167, 139, 250, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-purple-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-purple-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(192, 132, 252, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-fuchsia-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-fuchsia-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(232, 121, 249, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-emerald-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-emerald-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-amber-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-amber-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-rose-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-rose-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+}
+body.page-urusnizom.nizom-theme-scope button[class~="bg-cyan-50"]:not([class*="urusnizom-subtab-"]),
+body.page-urusnizom.nizom-theme-scope a[class~="bg-cyan-50"] {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-color: rgba(34, 211, 238, 0.55) !important;
+}
+
+/* Pengepala Jadual Terapung & Melekat di bawah header utama halaman (Urusnizom — Tema Gelap) */
+body.page-urusnizom.nizom-theme-scope .urusnizom-sticky-table-card {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sticky-table-scroll {
+  overflow-x: auto;
+  max-height: calc(100vh - 6.5rem);
+}
+body.page-urusnizom.nizom-theme-scope .urusnizom-sticky-thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #162235 !important;
+  color: #cbd5e1 !important;
+  box-shadow: inset 0 -1.5px 0 #334866, 0 6px 14px -6px rgba(2, 6, 23, 0.65);
+}
+@media (min-width: 1024px) {
+  body.page-urusnizom.nizom-theme-scope .urusnizom-sticky-table-scroll {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    max-height: none;
+  }
+  body.page-urusnizom.nizom-theme-scope .urusnizom-sticky-thead th {
+    top: 4rem;
+  }
+}
+
+/* Kad Hasil Diagnostik Berstruktur (Modal Swal & Sebaris) — Tema Gelap */
+:root[data-nizom-theme='gelap'] .urusnizom-diag-result-card,
+body.theme-gelap .urusnizom-diag-result-card {
+  background-color: #131d30 !important;
+  border: 1.5px solid #334866 !important;
+  border-radius: 1rem;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-result-header,
+body.theme-gelap .urusnizom-diag-result-header {
+  border-bottom: 1px solid #263650 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-pill-ok,
+body.theme-gelap .urusnizom-diag-pill-ok {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid rgba(52, 211, 153, 0.52) !important;
+  color: #a7f3d0 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-pill-warn,
+body.theme-gelap .urusnizom-diag-pill-warn {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+  border: 1px solid rgba(251, 191, 36, 0.52) !important;
+  color: #fde68a !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-pill-err,
+body.theme-gelap .urusnizom-diag-pill-err {
+  background-color: rgba(244, 63, 94, 0.22) !important;
+  border: 1px solid rgba(251, 113, 133, 0.52) !important;
+  color: #fecdd3 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-pill-info,
+body.theme-gelap .urusnizom-diag-pill-info {
+  background-color: rgba(14, 165, 233, 0.22) !important;
+  border: 1px solid rgba(56, 189, 248, 0.52) !important;
+  color: #bae6fd !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-kv-box,
+body.theme-gelap .urusnizom-diag-kv-box {
+  background-color: #0b1324 !important;
+  border: 1px solid #263650 !important;
+  border-radius: 0.75rem;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-code,
+body.theme-gelap .urusnizom-diag-code {
+  background-color: #0b1120 !important;
+  border: 1px solid #3b4f70 !important;
+  color: #7dd3fc !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-warn-box,
+body.theme-gelap .urusnizom-diag-warn-box {
+  background-color: rgba(120, 53, 15, 0.34) !important;
+  border: 1px solid rgba(251, 191, 36, 0.50) !important;
+  color: #fef3c7 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-diag-err-box,
+body.theme-gelap .urusnizom-diag-err-box {
+  background-color: rgba(136, 19, 55, 0.36) !important;
+  border: 1px solid rgba(251, 113, 133, 0.52) !important;
+  color: #ffe4e6 !important;
+}
+
+/* Pil Status Operasi Latar Belakang & Baris Optimistik — Tema Gelap */
+:root[data-nizom-theme='gelap'] .urusnizom-bg-pill,
+body.theme-gelap .urusnizom-bg-pill {
+  background-color: #162235 !important;
+  color: #f8fafc !important;
+  border: 1px solid #475f85 !important;
+  box-shadow: 0 14px 32px -10px rgba(2, 6, 23, 0.78) !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-bg-error-banner,
+body.theme-gelap .urusnizom-bg-error-banner {
+  background-color: rgba(136, 19, 55, 0.36) !important;
+  border: 1.5px solid rgba(251, 113, 133, 0.55) !important;
+  color: #ffe4e6 !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-row-pending,
+body.theme-gelap .urusnizom-row-pending {
+  background-color: rgba(15, 118, 110, 0.22) !important;
+}
+:root[data-nizom-theme='gelap'] .urusnizom-row-deleting,
+body.theme-gelap .urusnizom-row-deleting {
+  background-color: rgba(136, 19, 55, 0.24) !important;
+  opacity: 0.65;
 }
 /* Butang Tindakan Lanjut Sesi (3 dot), lencana nombor cuti, pil peranan Guru & butang tindakan baris jadual */
 body.page-urusnizom.nizom-theme-scope .urusnizom-more-menu-btn {
@@ -2982,6 +3172,418 @@ body.page-urusnizom.nizom-theme-scope .urusnizom-sandaran-modal code {
   color: #a5f3fc !important;
   padding: 1px 5px;
   border-radius: 4px;
+}
+
+/* 10.4.3 nRPH_Urusnizom — Bestari Pemasangan Dalam Talian (SharedBestariPemasangan) */
+:root[data-nizom-theme='gelap'] .bestari-web-shell,
+body.theme-gelap .bestari-web-shell {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-header,
+body.theme-gelap .bestari-web-header {
+  background-color: rgba(15, 23, 42, 0.96) !important;
+  border-bottom: 1px solid #263650 !important;
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-card,
+body.theme-gelap .bestari-web-card {
+  background-color: #0f172a !important;
+  border: 1px solid #263650 !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-soft,
+body.theme-gelap .bestari-web-soft {
+  background-color: #162235 !important;
+  border: 1px solid #334866 !important;
+  color: #e2e8f0 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-code,
+body.theme-gelap .bestari-web-code {
+  background-color: #0b1324 !important;
+  border: 1px solid #3b4f70 !important;
+  color: #7dd3fc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-input,
+body.theme-gelap .bestari-web-input {
+  color-scheme: dark;
+  background-color: #0b1324 !important;
+  border: 1px solid #3b4f70 !important;
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-input::placeholder,
+body.theme-gelap .bestari-web-input::placeholder {
+  color: #94a3b8 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-input:focus,
+body.theme-gelap .bestari-web-input:focus {
+  border-color: #2dd4bf !important;
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.28) !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-input option,
+body.theme-gelap .bestari-web-input option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-shell code:not(.bestari-web-code),
+body.theme-gelap .bestari-web-shell code:not(.bestari-web-code) {
+  background-color: #1e293b;
+  border: 1px solid #3b4f70;
+  color: #7dd3fc;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+:root[data-nizom-theme='gelap'] .bestari-muted,
+body.theme-gelap .bestari-muted {
+  color: #cbd5e1 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-sidebar-heading,
+body.theme-gelap .bestari-sidebar-heading {
+  color: #94a3b8 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-divider,
+body.theme-gelap .bestari-divider {
+  border-color: #263650 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-location-text,
+body.theme-gelap .bestari-location-text {
+  color: #5eead4 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-shell input[type="checkbox"],
+body.theme-gelap .bestari-web-shell input[type="checkbox"] {
+  accent-color: #6366f1;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-btn,
+body.theme-gelap .bestari-step-btn {
+  background-color: #131d30 !important;
+  border: 1px solid #263650 !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-btn:hover,
+body.theme-gelap .bestari-step-btn:hover {
+  background-color: #1e2d45 !important;
+  border-color: #475f85 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-num,
+body.theme-gelap .bestari-step-num {
+  background-color: #24324a !important;
+  color: #e2e8f0 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-sub,
+body.theme-gelap .bestari-step-sub {
+  color: #94a3b8 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-btn.active,
+body.theme-gelap .bestari-step-btn.active {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f766e 100%) !important;
+  border-color: rgba(94, 234, 212, 0.35) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-btn.active .bestari-step-num,
+body.theme-gelap .bestari-step-btn.active .bestari-step-num {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-step-btn.active .bestari-step-sub,
+body.theme-gelap .bestari-step-btn.active .bestari-step-sub {
+  color: #e2e8f0 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-badge-ok,
+body.theme-gelap .bestari-badge-ok {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid rgba(52, 211, 153, 0.50) !important;
+  color: #a7f3d0 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-badge-warn,
+body.theme-gelap .bestari-badge-warn {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+  border: 1px solid rgba(251, 191, 36, 0.52) !important;
+  color: #fde68a !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-badge-indigo,
+body.theme-gelap .bestari-badge-indigo {
+  background-color: rgba(99, 102, 241, 0.26) !important;
+  border: 1px solid rgba(129, 140, 248, 0.52) !important;
+  color: #e0e7ff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-tag-teal,
+body.theme-gelap .bestari-tag-teal {
+  background-color: rgba(20, 184, 166, 0.22) !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+  color: #99f6e4 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-tag-blue,
+body.theme-gelap .bestari-tag-blue {
+  background-color: rgba(59, 130, 246, 0.22) !important;
+  border: 1px solid rgba(96, 165, 250, 0.45) !important;
+  color: #bfdbfe !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-tag-indigo,
+body.theme-gelap .bestari-tag-indigo {
+  background-color: rgba(99, 102, 241, 0.24) !important;
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  color: #c7d2fe !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-tag-purple,
+body.theme-gelap .bestari-tag-purple {
+  background-color: rgba(168, 85, 247, 0.22) !important;
+  border: 1px solid rgba(192, 132, 252, 0.45) !important;
+  color: #e9d5ff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-tag-emerald,
+body.theme-gelap .bestari-tag-emerald {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
+  color: #a7f3d0 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-secondary,
+body.theme-gelap .bestari-btn-secondary {
+  background-color: #243246 !important;
+  border: 1px solid #475f85 !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-secondary:hover:not(:disabled),
+body.theme-gelap .bestari-btn-secondary:hover:not(:disabled) {
+  background-color: #334155 !important;
+  border-color: #64748b !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-copy,
+body.theme-gelap .bestari-btn-copy {
+  background-color: #243246 !important;
+  border: 1px solid #475f85 !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-copy:hover:not(:disabled),
+body.theme-gelap .bestari-btn-copy:hover:not(:disabled) {
+  background-color: #334866 !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-copy-dark,
+body.theme-gelap .bestari-btn-copy-dark {
+  background-color: #334155 !important;
+  border: 1px solid #64748b !important;
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-copy-dark:hover:not(:disabled),
+body.theme-gelap .bestari-btn-copy-dark:hover:not(:disabled) {
+  background-color: #475569 !important;
+  border-color: #94a3b8 !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-gradient,
+body.theme-gelap .bestari-btn-gradient {
+  background: linear-gradient(90deg, #0f766e 0%, #1d4ed8 100%) !important;
+  border: 1px solid rgba(94, 234, 212, 0.35) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-gradient:hover:not(:disabled),
+body.theme-gelap .bestari-btn-gradient:hover:not(:disabled) {
+  background: linear-gradient(90deg, #0d9488 0%, #2563eb 100%) !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-teal,
+body.theme-gelap .bestari-btn-teal {
+  background-color: #0f766e !important;
+  border: 1px solid rgba(45, 212, 191, 0.42) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-teal:hover:not(:disabled),
+body.theme-gelap .bestari-btn-teal:hover:not(:disabled) {
+  background-color: #115e59 !important;
+  border-color: rgba(94, 234, 212, 0.65) !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-teal-outline,
+body.theme-gelap .bestari-btn-teal-outline {
+  background-color: #112432 !important;
+  border: 1px solid rgba(45, 212, 191, 0.55) !important;
+  color: #99f6e4 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-teal-outline:hover:not(:disabled),
+body.theme-gelap .bestari-btn-teal-outline:hover:not(:disabled) {
+  background-color: rgba(15, 118, 110, 0.38) !important;
+  color: #f0fdfa !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-blue,
+body.theme-gelap .bestari-btn-blue {
+  background-color: #1d4ed8 !important;
+  border: 1px solid rgba(96, 165, 250, 0.45) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-blue:hover:not(:disabled),
+body.theme-gelap .bestari-btn-blue:hover:not(:disabled) {
+  background-color: #2563eb !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-indigo,
+body.theme-gelap .bestari-btn-indigo {
+  background-color: #4f46e5 !important;
+  border: 1px solid rgba(129, 140, 248, 0.48) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-indigo:hover:not(:disabled),
+body.theme-gelap .bestari-btn-indigo:hover:not(:disabled) {
+  background-color: #4338ca !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-purple,
+body.theme-gelap .bestari-btn-purple {
+  background-color: #7e22ce !important;
+  border: 1px solid rgba(192, 132, 252, 0.45) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-purple:hover:not(:disabled),
+body.theme-gelap .bestari-btn-purple:hover:not(:disabled) {
+  background-color: #6b21a8 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-emerald,
+body.theme-gelap .bestari-btn-emerald {
+  background-color: #047857 !important;
+  border: 1px solid rgba(52, 211, 153, 0.48) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-emerald:hover:not(:disabled),
+body.theme-gelap .bestari-btn-emerald:hover:not(:disabled) {
+  background-color: #065f46 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-amber,
+body.theme-gelap .bestari-btn-amber {
+  background-color: #b45309 !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #ffffff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-btn-amber:hover:not(:disabled),
+body.theme-gelap .bestari-btn-amber:hover:not(:disabled) {
+  background-color: #d97706 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-paste-box,
+body.theme-gelap .bestari-paste-box {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.24) 0%, rgba(14, 116, 144, 0.20) 55%, rgba(30, 64, 175, 0.22) 100%) !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+  color: #ccfbf1 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-paste-box code,
+body.theme-gelap .bestari-paste-box code {
+  background-color: #0b1324 !important;
+  border: 1px solid rgba(45, 212, 191, 0.52) !important;
+  color: #5eead4 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-manual-box,
+body.theme-gelap .bestari-manual-box {
+  background-color: rgba(120, 53, 15, 0.34) !important;
+  border: 1px solid rgba(251, 191, 36, 0.52) !important;
+  color: #fef3c7 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-manual-input,
+body.theme-gelap .bestari-manual-input {
+  background-color: #0b1324 !important;
+  border: 1px solid rgba(251, 191, 36, 0.55) !important;
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-manual-input::placeholder,
+body.theme-gelap .bestari-manual-input::placeholder {
+  color: #94a3b8 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-focus-note,
+body.theme-gelap .bestari-focus-note {
+  background-color: rgba(67, 56, 202, 0.26) !important;
+  border: 1px solid rgba(129, 140, 248, 0.48) !important;
+  color: #e0e7ff !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-loading,
+body.theme-gelap .bestari-alert-loading {
+  background-color: rgba(15, 118, 110, 0.26) !important;
+  border: 1px solid rgba(45, 212, 191, 0.48) !important;
+  color: #ccfbf1 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-success,
+:root[data-nizom-theme='gelap'] .bestari-auto-banner,
+body.theme-gelap .bestari-alert-success,
+body.theme-gelap .bestari-auto-banner {
+  background-color: rgba(6, 78, 59, 0.42) !important;
+  border: 1px solid rgba(52, 211, 153, 0.48) !important;
+  color: #d1fae5 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-warn,
+body.theme-gelap .bestari-alert-warn {
+  background-color: rgba(120, 53, 15, 0.36) !important;
+  border: 1px solid rgba(251, 191, 36, 0.50) !important;
+  color: #fef3c7 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-error,
+body.theme-gelap .bestari-alert-error {
+  background-color: rgba(136, 19, 55, 0.38) !important;
+  border: 1px solid rgba(251, 113, 133, 0.52) !important;
+  color: #ffe4e6 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-error a,
+body.theme-gelap .bestari-alert-error a {
+  color: #fecdd3 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-alert-error-sep,
+body.theme-gelap .bestari-alert-error-sep {
+  border-color: rgba(251, 113, 133, 0.42) !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-checklist-item.is-ok,
+body.theme-gelap .bestari-checklist-item.is-ok {
+  background-color: rgba(6, 78, 59, 0.38) !important;
+  border: 1px solid rgba(52, 211, 153, 0.46) !important;
+  color: #ecfdf5 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-checklist-item.is-ok .bestari-checklist-meta,
+body.theme-gelap .bestari-checklist-item.is-ok .bestari-checklist-meta {
+  color: #6ee7b7 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-checklist-item.is-pending,
+body.theme-gelap .bestari-checklist-item.is-pending {
+  background-color: rgba(120, 53, 15, 0.34) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #fef3c7 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-checklist-item.is-pending .bestari-checklist-meta,
+body.theme-gelap .bestari-checklist-item.is-pending .bestari-checklist-meta {
+  color: #fde68a !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-next-card.is-indigo,
+body.theme-gelap .bestari-next-card.is-indigo {
+  background: linear-gradient(135deg, rgba(67, 56, 202, 0.30) 0%, #131d30 100%) !important;
+  border: 1px solid rgba(129, 140, 248, 0.50) !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-next-card.is-indigo .bestari-next-meta,
+body.theme-gelap .bestari-next-card.is-indigo .bestari-next-meta {
+  color: #c7d2fe !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-next-card.is-teal,
+body.theme-gelap .bestari-next-card.is-teal {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.30) 0%, #131d30 100%) !important;
+  border: 1px solid rgba(45, 212, 191, 0.50) !important;
+  color: #f1f5f9 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-next-card.is-teal .bestari-next-meta-ok,
+body.theme-gelap .bestari-next-card.is-teal .bestari-next-meta-ok {
+  color: #6ee7b7 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-next-card.is-teal .bestari-next-meta-warn,
+body.theme-gelap .bestari-next-card.is-teal .bestari-next-meta-warn {
+  color: #fde68a !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-link-indigo,
+body.theme-gelap .bestari-link-indigo {
+  color: #a5b4fc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-link-indigo:hover,
+body.theme-gelap .bestari-link-indigo:hover {
+  color: #c7d2fe !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-link-muted,
+body.theme-gelap .bestari-link-muted {
+  color: #cbd5e1 !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-link-muted:hover,
+body.theme-gelap .bestari-link-muted:hover {
+  color: #f8fafc !important;
+}
+:root[data-nizom-theme='gelap'] .bestari-web-shell p,
+body.theme-gelap .bestari-web-shell p {
+  color: inherit;
 }
 
 /* 10.4.1 nRPH_Urusnizom — Tab Pengurusan Kelas & Murid */

@@ -1768,21 +1768,24 @@ function doGet(e) {
       if (userInfo.aktif) {
         template = HtmlService.createTemplateFromFile('nRPH_Panitia');
       } else {
-        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
+        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>')
+          .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     case 'pentaksiran':
       if (userInfo.aktif) {
         template = HtmlService.createTemplateFromFile('nRPH_Pentaksiran');
       } else {
-        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
+        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>')
+          .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     case 'kehadiran':
       if (userInfo.aktif) {
         template = HtmlService.createTemplateFromFile('nRPH_Kehadiran');
       } else {
-        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>');
+        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya pengguna aktif dibenarkan.</p>')
+          .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     case 'pantau':
@@ -1791,7 +1794,7 @@ function doGet(e) {
       } else {
         return HtmlService.createHtmlOutput(
           '<h1>Akses Ditolak</h1><p>Hanya Pengesah RPH, Pentadbir Sekolah, Pengurus nizom atau Pelawat dibenarkan.</p>',
-        );
+        ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     case 'rekod':
@@ -1803,7 +1806,7 @@ function doGet(e) {
       } else {
         return HtmlService.createHtmlOutput(
           '<h1>Akses Ditolak</h1><p>Hanya guru aktif (bukan pelawat) dibenarkan mengakses modul nizom Rekod Murid.</p>',
-        );
+        ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     case 'profil':
@@ -1813,7 +1816,8 @@ function doGet(e) {
       if (userInfo.ia_pengurus_nizom) {
         template = HtmlService.createTemplateFromFile('nRPH_Urusnizom');
       } else {
-        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya Pengurus nizom dibenarkan.</p>');
+        return HtmlService.createHtmlOutput('<h1>Akses Ditolak</h1><p>Hanya Pengurus nizom dibenarkan.</p>')
+          .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
       }
       break;
     default:
