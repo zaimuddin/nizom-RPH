@@ -315,16 +315,8 @@ function dapatkanInfoPemilikSheetSistem_(ssOptional) {
     /* noop */
   }
 
-  if (!email) {
-    try {
-      email = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
-        .trim()
-        .toLowerCase();
-    } catch (sessErr) {
-      /* noop */
-    }
-  }
-
+  // Jangan sesekali jatuh kembali kepada Session.getActiveUser()/getEffectiveUser()
+  // bagi mengelakkan pintasan kebenaran bootstrap apabila Sheet berada dalam Shared Drive.
   const localPart = email ? email.split('@')[0] : 'pengurus';
   const fallbackName = localPart
     .replace(/[._-]+/g, ' ')
@@ -349,7 +341,10 @@ function semakAdaPengurusAktifDalamSheet_(ss) {
   if (!ss) return false;
   const shGuru = ss.getSheetByName('SenaraiGuru');
   if (!shGuru || shGuru.getLastRow() <= 1) return false;
-  const numCols = Math.min(Math.max(shGuru.getLastColumn(), 12), 13);
+  const maxCols = shGuru.getMaxColumns();
+  if (maxCols < 12) return false;
+  const numCols = Math.min(Math.max(shGuru.getLastColumn(), 1), maxCols, 13);
+  if (numCols < 12) return false;
   const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, numCols).getValues();
   for (const row of rows) {
     const email = String(row[0] || '').trim();
@@ -390,7 +385,7 @@ function ensurePemilikAtauPengurusBootstrap_() {
 
   const activeEmail = (() => {
     try {
-      return String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
+      return String(Session.getActiveUser().getEmail() || '')
         .trim()
         .toLowerCase();
     } catch (e) {
@@ -778,31 +773,52 @@ function siapkanTabsheetSenaraiGuru_(ss, infoPemilik) {
 
   let disemaiPengurus = false;
   const pemilik = infoPemilik && typeof infoPemilik === 'object' ? infoPemilik : dapatkanInfoPemilikSheetSistem_(ss);
-  if (sheet.getLastRow() <= 1 && pemilik.email) {
-    const selamatGuru_ = v => {
-      if (typeof escapeSheetValue === 'function') return escapeSheetValue(v);
-      const s = String(v ?? '');
-      return /^[=+\-@]/.test(s) ? `'${s}` : s;
-    };
-    const barisPengurus = [
-      [
-        pemilik.email,
-        selamatGuru_(pemilik.name || 'Pengurus nizom'),
-        selamatGuru_(pemilik.panggilan || 'Cikgu'),
-        selamatGuru_(pemilik.jawatan || 'Pengurus nizom RPH'),
-        selamatGuru_(pemilik.sapaan || 'Assalamualaikum / Salam Sejahtera'),
-        '',
-        pemilik.ia_pengesah_rph ? 'ya' : '',
-        pemilik.ia_pentadbir_sekolah ? 'ya' : '',
-        'ya',
-        '',
-        'cerah',
-        'ya',
-        '',
-      ],
-    ];
-    tulisJulatSelamat_(sheet, 2, 1, barisPengurus);
-    disemaiPengurus = true;
+  const sudahAdaPengurus = semakAdaPengurusAktifDalamSheet_(ss);
+  if (!sudahAdaPengurus && pemilik.email) {
+    let dipromosi = false;
+    if (sheet.getLastRow() > 1) {
+      const existingEmails = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+      for (let i = 0; i < existingEmails.length; i++) {
+        const em = String(existingEmails[i][0] || '')
+          .trim()
+          .toLowerCase();
+        if (em === pemilik.email) {
+          const targetRow = i + 2;
+          sheet.getRange(targetRow, 9).setValue('ya');
+          sheet.getRange(targetRow, 12).setValue('ya');
+          dipromosi = true;
+          disemaiPengurus = true;
+          break;
+        }
+      }
+    }
+    if (!dipromosi) {
+      const selamatGuru_ = v => {
+        if (typeof escapeSheetValue === 'function') return escapeSheetValue(v);
+        const s = String(v ?? '');
+        return /^[=+\-@]/.test(s) ? `'${s}` : s;
+      };
+      const barisPengurus = [
+        [
+          pemilik.email,
+          selamatGuru_(pemilik.name || 'Pengurus nizom'),
+          selamatGuru_(pemilik.panggilan || 'Cikgu'),
+          selamatGuru_(pemilik.jawatan || 'Pengurus nizom RPH'),
+          selamatGuru_(pemilik.sapaan || 'Assalamualaikum / Salam Sejahtera'),
+          '',
+          pemilik.ia_pengesah_rph ? 'ya' : '',
+          pemilik.ia_pentadbir_sekolah ? 'ya' : '',
+          'ya',
+          '',
+          'cerah',
+          'ya',
+          '',
+        ],
+      ];
+      const nextRow = Math.max(sheet.getLastRow(), 1) + 1;
+      tulisJulatSelamat_(sheet, nextRow, 1, barisPengurus);
+      disemaiPengurus = true;
+    }
   }
 
   // Gaya, validasi & pemformatan bersyarat
@@ -1067,6 +1083,33 @@ function siapkanTabsheetBahasaPerkara_(ss) {
   }
 
   if (sheet) {
+    // Semai 29 konsep lalai jika lembaran sudah wujud tetapi masih kosong (hanya baris pengepala)
+    if (
+      sheet.getLastRow() <= 1 &&
+      typeof getDefaultBahasaPerkaraConcepts_ === 'function' &&
+      typeof ALL_SUPPORTED_LANGUAGE_CODES_ !== 'undefined'
+    ) {
+      try {
+        const defaults = getDefaultBahasaPerkaraConcepts_();
+        if (Array.isArray(defaults) && defaults.length > 0) {
+          const sanitizeCell_ =
+            typeof sanitizeLanguageConceptCellText_ === 'function' ?
+              sanitizeLanguageConceptCellText_
+            : v => String(v ?? '');
+          const seedRows = defaults.map((c, idx) => {
+            const row = [c.kod_konsep, idx + 1, c.aktif !== false];
+            ALL_SUPPORTED_LANGUAGE_CODES_.forEach(code => {
+              row.push(sanitizeCell_(c.labels?.[code] || ''));
+            });
+            row.push(sanitizeCell_((c.aliases || []).join('|')));
+            return row;
+          });
+          tulisJulatSelamat_(sheet, 2, 1, seedRows);
+        }
+      } catch (seedBpErr) {
+        Logger.log(`siapkanTabsheetBahasaPerkara_ amaran semai lalai: ${seedBpErr?.message || seedBpErr}`);
+      }
+    }
     try {
       sheet.setTabColor('#0891b2');
       sheet.setRowHeight(1, 36);
@@ -1219,6 +1262,12 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
     SpreadsheetApp.flush();
 
     try {
+      formatSemuaLembaranSheetSistem_(ss);
+    } catch (fmtSysErr) {
+      Logger.log(`inisialisasiSheetSistemLengkap_ amaran format akhir: ${fmtSysErr?.message || fmtSysErr}`);
+    }
+
+    try {
       if (typeof loadSystemInfoFromSheet_ === 'function') {
         const freshSys = loadSystemInfoFromSheet_();
         if (typeof robustCacheSet_ === 'function') {
@@ -1232,13 +1281,16 @@ function inisialisasiSheetSistemLengkap_(pilihan) {
       /* noop */
     }
 
+    const adaPengurusSekarang = semakAdaPengurusAktifDalamSheet_(ss);
+    const laporanGuruTab = laporanTabs.find(t => t && t.nama === 'SenaraiGuru');
     return {
       success: true,
       masterSheetId: ss.getId(),
       tabs: laporanTabs,
       tabNizomRphDikekalkan: Boolean(nizomTab),
       tabKosongDipadam: dipadamTabKosong,
-      pemilikDidaftar: infoPemilik.email,
+      pemilikDidaftar: laporanGuruTab?.disemaiPengurusPertama ? infoPemilik.email : '',
+      adaPengurusAktif: adaPengurusSekarang,
       masaMs: Date.now() - mulaMs,
     };
   } finally {
@@ -1477,14 +1529,14 @@ function daftarDanSahkanKeduaDeployment_(payload) {
     if (gasUrl && !/^https:\/\/script\.google\.com\//i.test(gasUrl)) {
       throw new Error('URL Editor Google Apps Script (gas_url) tidak sah.');
     }
-    if (!relayUrl || !isValidOwnerRelayExecUrl_(relayUrl)) {
+    if (!relayUrl || !isValidOwnerRelayExecUrl_(relayUrl) || relayUrl.indexOf('/dev') !== -1) {
       throw new Error(
-        'Pautan Akses Pengurus (owner_relay_url) mestilah alamat /exec yang sah (cth: https://script.google.com/macros/s/.../exec).',
+        'Pautan Akses Pengurus (owner_relay_url) mestilah alamat pengeluaran /exec yang sah dan bukan /dev (cth: https://script.google.com/macros/s/.../exec).',
       );
     }
-    if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl)) {
+    if (!uiUrl || !isValidOwnerRelayExecUrl_(uiUrl) || uiUrl.indexOf('/dev') !== -1) {
       throw new Error(
-        'Pautan Aplikasi Guru (webapp_url) mestilah alamat /exec yang sah (cth: https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec).',
+        'Pautan Aplikasi Guru (webapp_url) mestilah alamat pengeluaran /exec yang sah dan bukan /dev (cth: https://script.google.com/a/macros/moe-dl.edu.my/s/.../exec).',
       );
     }
 
@@ -1507,9 +1559,23 @@ function daftarDanSahkanKeduaDeployment_(payload) {
       throw new Error(relaySetup?.error || 'Gagal menyimpan pautan akses pengurus.');
     }
 
+    if (typeof robustCacheInvalidate_ === 'function' && typeof CACHE_KEY_SYSTEM_INFO !== 'undefined') {
+      try {
+        robustCacheInvalidate_(CACHE_KEY_SYSTEM_INFO);
+      } catch (invErr) {
+        /* noop */
+      }
+    }
+    if (typeof __MEM_SYSTEM_INFO__ !== 'undefined') {
+      __MEM_SYSTEM_INFO__ = null;
+    }
+
     const pingResult = ujiPingOwnerRelayLangsung_(relayUrl);
-    const statusRelay =
-      typeof getOwnerRelayStatus_ === 'function' ? getOwnerRelayStatus_(null) : apiGetOwnerRelayStatus();
+    let statusRelay = null;
+    if (semakAdaPengurusAktifDalamSheet_(ss)) {
+      statusRelay =
+        typeof getOwnerRelayStatus_ === 'function' ? getOwnerRelayStatus_(null) : apiGetOwnerRelayStatus();
+    }
 
     return {
       gasUrl,
@@ -1559,12 +1625,22 @@ function pasangSemuaTriggerSistem_() {
 
   let adaCalendarWeekly = false;
   let adaCalendarDaily = false;
-  const defaultSesi =
-    typeof getDefaultSesi_ === 'function' ?
-      typeof resolveValidSesi_ === 'function' ?
-        resolveValidSesi_(getDefaultSesi_())
-      : getDefaultSesi_()
-    : '';
+  let sysInfoTrig = {};
+  try {
+    sysInfoTrig = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) || {} : {};
+  } catch (sysTrigErr) {
+    sysInfoTrig = {};
+  }
+  const registeredSesiList = Array.isArray(sysInfoTrig.senarai_sesi) ? sysInfoTrig.senarai_sesi.filter(Boolean) : [];
+  const registeredSesiMap = sysInfoTrig.peta_sesi && typeof sysInfoTrig.peta_sesi === 'object' ? sysInfoTrig.peta_sesi : {};
+  const rawDefaultSesi = String(sysInfoTrig.sesi_semasa || (registeredSesiList[0] || '')).trim();
+  const isDefaultSesiRegistered =
+    rawDefaultSesi &&
+    (registeredSesiList.indexOf(rawDefaultSesi) !== -1 || Boolean(registeredSesiMap[rawDefaultSesi]?.s));
+  const defaultSesi = isDefaultSesiRegistered ? rawDefaultSesi : '';
+  if (!defaultSesi) {
+    keputusan.calendarSync = 'dilangkau_tiada_sesi';
+  }
 
   if (typeof inspectCalendarTriggersForSession_ === 'function' && defaultSesi) {
     const defaultCalInsp = inspectCalendarTriggersForSession_(defaultSesi);
@@ -1667,6 +1743,7 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
   if (!lock.tryLock(30000)) {
     throw new Error('Sistem sibuk mengaktifkan runtime awal. Sila cuba sebentar lagi.');
   }
+  let lockHeld = true;
   try {
     const opts = opsi && typeof opsi === 'object' ? opsi : {};
     const ss = getSystemSpreadsheet_();
@@ -1674,15 +1751,27 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
 
     const sysInfo = loadSystemInfoFromSheet_();
 
-    // Cipta sesi pertama dahulu supaya defaultSesi, peta_sesi & hari_cuti_minggu sedia sebelum trigger dipasang
+    // Cipta sesi pertama dahulu supaya defaultSesi, peta_sesi & hari_cuti_minggu sedia sebelum trigger dipasang.
+    // Lepaskan kunci luar buat sementara kerana createSessionAsOwner_ & setSesiSemasaAsOwner_ mengurus kunci sendiri.
     let sesiDicipta = null;
     if (opts.ciptaSesi && opts.sesiBaharu?.tahun_persekolahan) {
       const sesiBaru = String(opts.sesiBaharu.tahun_persekolahan || '').trim();
       const sudahAda = (sysInfo.senarai_sesi || []).some(s => String(s).toLowerCase() === sesiBaru.toLowerCase());
       if (!sudahAda) {
-        sesiDicipta = createSessionAsOwner_(opts.sesiBaharu);
-        if (typeof setSesiSemasaAsOwner_ === 'function') {
-          setSesiSemasaAsOwner_({ sesi: sesiBaru });
+        lock.releaseLock();
+        lockHeld = false;
+        try {
+          sesiDicipta = createSessionAsOwner_(opts.sesiBaharu);
+          if (typeof setSesiSemasaAsOwner_ === 'function') {
+            setSesiSemasaAsOwner_({ sesi: sesiBaru });
+          }
+        } finally {
+          if (lock.tryLock(30000)) {
+            lockHeld = true;
+          }
+        }
+        if (!lockHeld) {
+          throw new Error('Gagal memperoleh semula kunci sistem selepas mencipta sesi baharu. Sila cuba lagi.');
         }
       }
     }
@@ -1703,7 +1792,7 @@ function aktifkanRuntimePemasanganAwal_(opsi) {
       statusKesihatan: semakKeadaanPemasanganAsas_(),
     };
   } finally {
-    lock.releaseLock();
+    if (lockHeld) lock.releaseLock();
   }
 }
 
@@ -1813,6 +1902,7 @@ function semakKeadaanPemasanganAsas_() {
       butiran:
         driveAccessError ? 'Memerlukan semakan kebenaran Google Drive'
         : diRootMyDrive ? 'Masih di ruang utama My Drive'
+        : !masterProp ? 'ID Sheet Sistem (MASTER_SHEET_ID) belum disimpan'
         : parentFolderName,
     },
     {
@@ -1924,16 +2014,19 @@ function kiraStatusPascaPemasangan_(ssOptional) {
     const ss = ssOptional || getSystemSpreadsheet_();
     const shGuru = ss ? ss.getSheetByName('SenaraiGuru') : null;
     if (shGuru && shGuru.getLastRow() > 1) {
-      const numCols = Math.min(Math.max(shGuru.getLastColumn(), 12), 13);
-      const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, numCols).getValues();
-      for (const row of rows) {
-        const email = String(row[0] || '').trim();
-        const isAktif =
-          String(row[11] || '')
-            .trim()
-            .toLowerCase() === 'ya';
-        if (email && isAktif) {
-          bilanganGuruAktif += 1;
+      const maxCols = shGuru.getMaxColumns();
+      const numCols = Math.min(Math.max(shGuru.getLastColumn(), 1), maxCols, 13);
+      if (numCols >= 12) {
+        const rows = shGuru.getRange(2, 1, shGuru.getLastRow() - 1, numCols).getValues();
+        for (const row of rows) {
+          const email = String(row[0] || '').trim();
+          const isAktif =
+            String(row[11] || '')
+              .trim()
+              .toLowerCase() === 'ya';
+          if (email && isAktif) {
+            bilanganGuruAktif += 1;
+          }
         }
       }
     }
@@ -1958,12 +2051,14 @@ function kiraStatusPascaPemasangan_(ssOptional) {
 
 /**
  * Penilaian ringan status pemasangan untuk kegunaan doGet() pada Web App nRPH_Urusnizom.html.
- * Mengasingkan syarat kritikal (kunci Mod Fokus Bestari) daripada kekurangan bukan kritikal
- * supaya pentadbir sekolah sedia ada tidak terkunci keluar semasa menaik taraf versi.
+ * Mengutamakan data cache/ScriptProperties (tanpa membuka Sheet Sistem secara terus) bagi
+ * sistem yang telah sedia dipasang supaya pengurus nizom bukan pemilik Sheet Sistem dapat
+ * membuka nRPH_Urusnizom.html dengan lancar tanpa ralat kebenaran dokumen.
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ssOptional
+ * @param {object} [konteksOptional] - { sysInfo, userInfo, sesiMetaMap, isBootstrapOwner }
  * @returns {object}
  */
-function nilaiStatusPemasanganWebApp_(ssOptional) {
+function nilaiStatusPemasanganWebApp_(ssOptional, konteksOptional) {
   const hasil = {
     perluKunciBestari: false,
     sebabKritikal: [],
@@ -1976,6 +2071,57 @@ function nilaiStatusPemasanganWebApp_(ssOptional) {
       adaKunciApiAi: false,
     },
   };
+
+  let adaKunciApiAiCache = false;
+  try {
+    const rawKeys = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEYS');
+    if (rawKeys) {
+      const parsedKeys = JSON.parse(rawKeys);
+      if (Array.isArray(parsedKeys)) {
+        adaKunciApiAiCache = parsedKeys.some(k => String(k || '').trim().length >= 10);
+      }
+    }
+  } catch (aiErr) {
+    /* noop */
+  }
+  hasil.pascaPemasangan.adaKunciApiAi = adaKunciApiAiCache;
+
+  // Laluan pantas bebas-Sheet untuk sistem yang telah beroperasi (selamat untuk pengurus bukan pemilik)
+  if (!ssOptional && konteksOptional && !konteksOptional.isBootstrapOwner) {
+    const sysInfo = konteksOptional.sysInfo || {};
+    const userInfo = konteksOptional.userInfo || {};
+    const sesiMetaMap = konteksOptional.sesiMetaMap || {};
+    const namaSekolahCache = String(sysInfo.nama_sekolah || '').trim();
+    const senaraiSesiCache = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi.filter(Boolean) : [];
+    const sesiSemasaCache = String(sysInfo.sesi_semasa || '').trim();
+    const adaSesiCache =
+      senaraiSesiCache.length > 0 && Boolean(sesiSemasaCache) && senaraiSesiCache.indexOf(sesiSemasaCache) !== -1;
+    const adaPengurusCache = Boolean(userInfo.authorized && userInfo.ia_pengurus_nizom && userInfo.aktif !== false);
+
+    if (namaSekolahCache && adaSesiCache && adaPengurusCache) {
+      let anggaranGuruAktif = 1;
+      try {
+        Object.keys(sesiMetaMap).forEach(sesiKey => {
+          const cnt = Number(sesiMetaMap[sesiKey]?.teacherCount || 0);
+          if (cnt > anggaranGuruAktif) anggaranGuruAktif = cnt;
+        });
+      } catch (metaErr) {
+        /* noop */
+      }
+
+      hasil.adaTetapanAsas = true;
+      hasil.adaPengurusAktif = true;
+      hasil.namaSekolah = namaSekolahCache;
+      hasil.adaSesi = true;
+      hasil.perluKunciBestari = false;
+      hasil.sebabKritikal = [];
+      hasil.pascaPemasangan = {
+        bilanganGuruAktif: anggaranGuruAktif,
+        adaKunciApiAi: adaKunciApiAiCache,
+      };
+      return hasil;
+    }
+  }
 
   try {
     const ss = ssOptional || getSystemSpreadsheet_();
@@ -2001,7 +2147,17 @@ function nilaiStatusPemasanganWebApp_(ssOptional) {
     hasil.perluKunciBestari = hasil.sebabKritikal.length > 0;
     hasil.pascaPemasangan = kiraStatusPascaPemasangan_(ss);
   } catch (err) {
+    const errMsg = String(err?.message || err || '').toLowerCase();
+    const isPermErr =
+      errMsg.indexOf('permission') !== -1 ||
+      errMsg.indexOf('access') !== -1 ||
+      errMsg.indexOf('kebenaran') !== -1 ||
+      errMsg.indexOf('ditolak') !== -1;
     Logger.log(`nilaiStatusPemasanganWebApp_ amaran: ${err?.message || err}`);
+    if (!isPermErr) {
+      hasil.perluKunciBestari = true;
+      hasil.sebabKritikal.push('RALAT_SHEET_SISTEM');
+    }
   }
 
   return hasil;
@@ -2166,5 +2322,935 @@ function apiBestariAktifkanRuntime(payloadJson) {
     return { success: true, data: res, error: null };
   } catch (err) {
     return { success: false, data: null, error: String(err?.message || err) };
+  }
+}
+
+// ==========================================
+// ENJIN PEMFORMATAN BERPUSAT 4 LAPISAN GOOGLE SHEET
+// (Idempoten, selamat tanpa mengubah data/formula/lajur tersuai)
+// ==========================================
+
+const NIZOM_FORMAT_DEFAULT_FONT_ = 'Arial';
+const NIZOM_FORMAT_HEADER_HEIGHT_ = 36;
+const NIZOM_FORMAT_DESC_PREFIX_ = '[nizom RPH Format] ';
+const NIZOM_FORMAT_BORDER_COLOR_ = '#cbd5e1';
+
+/**
+ * Spesifikasi gaya & format lajur rasmi bagi kesemua 4 lapisan Google Sheet.
+ * - `protectCols`: lajur 1-indexed yang diberi perlindungan amaran sahaja (kosong untuk Sheet Murid).
+ * - `textCols`: lajur teks '@' (ID, MyKad, kod, kunci). TIDAK digunakan ke atas lajur tarikh/nombor.
+ * - `dateCols`: lajur tarikh 'yyyy-mm-dd'.
+ * - `dateTimeCols`: lajur tarikh & masa 'yyyy-mm-dd hh:mm'.
+ * - `intCols`: lajur nombor bulat '0'.
+ * - `centerCols`, `rightCols`, `wrapCols`, `boldCols`: gaya sel data (1-indexed).
+ */
+function dapatkanSpesifikasiFormatLembaran_(lapisan, namaTab) {
+  const layer = String(lapisan || '').trim().toLowerCase();
+  const tab = String(namaTab || '').trim();
+
+  // --- LAPISAN 1: SHEET SISTEM (5 TAB) ---
+  if (layer === 'sistem') {
+    const sistemSpecs = {
+      TetapanAsas: {
+        isKeyValue: true,
+        tabColor: '#0f766e',
+        headerBg: '#0f766e',
+        zebra1: '#f0fdfa',
+        zebra2: '#ffffff',
+        frozenRows: 0,
+        frozenCols: 1,
+        widths: [240, 440, 430],
+        textCols: [2],
+        wrapCols: [2, 3],
+        boldCols: [1],
+        officialCols: 3,
+        protectHeader: false,
+        protectCols: [1],
+        protectLabel: 'Kunci sistem TetapanAsas — jangan ubah nama kunci.',
+      },
+      SenaraiGuru: {
+        tabColor: '#1d4ed8',
+        headerBg: '#1e3a8a',
+        zebra1: '#ffffff',
+        zebra2: '#f8fafc',
+        frozenRows: 1,
+        frozenCols: 2,
+        widths: [240, 230, 110, 170, 120, 210, 120, 130, 130, 105, 95, 85, 145],
+        textCols: [1, 6],
+        dateCols: [13],
+        centerCols: [7, 8, 9, 10, 11, 12, 13],
+        wrapCols: [2, 4, 6],
+        officialCols: 13,
+        protectHeader: true,
+        protectCols: [1],
+        protectLabel: 'Pengepala/emel guru SenaraiGuru — ubah dengan cermat.',
+        dropdowns: [
+          { col: 7, values: ['ya'] },
+          { col: 8, values: ['ya'] },
+          { col: 9, values: ['ya'] },
+          { col: 10, values: ['ya'] },
+          { col: 11, values: ['cerah', 'gelap'] },
+          { col: 12, values: ['ya', 'tidak'] },
+        ],
+        condRules: [
+          { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($L2))="ya")', bg: '#eff6ff', fg: '#1e3a8a', endCol: 13 },
+          { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($L2))<>"ya")', bg: '#fef2f2', fg: '#94a3b8', endCol: 13 },
+        ],
+      },
+      MataPelajaran: {
+        tabColor: '#7c3aed',
+        headerBg: '#5b21b6',
+        zebra1: '#ffffff',
+        zebra2: '#f5f3ff',
+        frozenRows: 1,
+        frozenCols: 2,
+        widths: [110, 220, 150, 110, 280, 260, 85, 240],
+        textCols: [1, 4],
+        centerCols: [1, 3, 4, 7],
+        wrapCols: [2, 5, 6, 8],
+        boldCols: [1],
+        officialCols: 8,
+        protectHeader: true,
+        protectCols: [1],
+        protectLabel: 'ID MataPelajaran — jangan ubah ID sedia ada.',
+        dropdowns: [{ col: 7, values: ['ya', 'tidak'] }],
+        condRules: [
+          { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($G2))="tidak")', bg: '#fef2f2', fg: '#9ca3af', endCol: 8 },
+        ],
+      },
+      AIPrompt: {
+        tabColor: '#4f46e5',
+        headerBg: '#4f46e5',
+        zebra1: '#ffffff',
+        zebra2: '#eef2ff',
+        frozenRows: 1,
+        frozenCols: 1,
+        widths: [240, 280, 560, 380],
+        textCols: [1],
+        wrapCols: [2, 3, 4],
+        boldCols: [1],
+        dataRowHeight: 72,
+        officialCols: 4,
+        protectHeader: true,
+        protectCols: [1],
+        protectLabel: 'Kod fungsi AIPrompt — jangan ubah.',
+      },
+      BahasaPerkara: {
+        tabColor: '#0891b2',
+        headerBg: '#1e293b',
+        zebra1: '#ffffff',
+        zebra2: '#ecfeff',
+        frozenRows: 1,
+        frozenCols: 4,
+        widths: [195, 85, 75, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 340],
+        textCols: [1],
+        intCols: [2],
+        centerCols: [2, 3],
+        rightCols: [5, 6], // Jawi & Bahasa Arab (RTL)
+        wrapCols: [17],
+        boldCols: [1],
+        officialCols: 17,
+        protectHeader: true,
+        protectCols: [1],
+        protectLabel: 'Kod konsep BahasaPerkara — jangan ubah.',
+        condRules: [
+          { type: 'formula', formula: '=AND($A2<>"", $C2=FALSE)', bg: '#f1f5f9', fg: '#94a3b8', endCol: 17 },
+        ],
+      },
+    };
+    return sistemSpecs[tab] || null;
+  }
+
+  // --- LAPISAN 4: SHEET MURID BERKONGSI (2 TAB — TANPA PERLINDUNGAN!) ---
+  if (layer === 'murid') {
+    const muridSpecs = {
+      KelasMurid: {
+        tabColor: '#4338ca',
+        headerBg: '#3730a3',
+        zebra1: '#ffffff',
+        zebra2: '#eef2ff',
+        frozenRows: 1,
+        frozenCols: 2,
+        widths: [110, 170, 230, 420],
+        textCols: [1, 2, 4],
+        centerCols: [1],
+        wrapCols: [3, 4],
+        officialCols: 4,
+        protectHeader: false,
+        protectCols: [],
+      },
+      Murid: {
+        tabColor: '#3730a3',
+        headerBg: '#312e81',
+        zebra1: '#ffffff',
+        zebra2: '#eef2ff',
+        frozenRows: 1,
+        frozenCols: 3,
+        widths: [120, 80, 270, 145, 155, 85, 255],
+        textCols: [1, 4, 5, 7], // Lindungi sifar awalan MyKad & tarikh_data teks
+        centerCols: [1, 2, 6],
+        wrapCols: [3],
+        officialCols: 7,
+        protectHeader: false,
+        protectCols: [],
+        dropdowns: [
+          { col: 2, values: ['ya', 'tidak'] },
+          { col: 6, values: ['L', 'P'] },
+        ],
+        condRules: [
+          { type: 'formula', formula: '=AND($C2<>"", LOWER(TRIM($B2))="tidak")', bg: '#f1f5f9', fg: '#94a3b8', endCol: 7 },
+        ],
+      },
+    };
+    return muridSpecs[tab] || null;
+  }
+
+  // --- LAPISAN 2 & 3: SHEET SESI (10 TAB — ZAMRUD/SLATE) & SHEET PERIBADI GURU (5 TAB — BIRU LANGIT) ---
+  const isPersonal = layer === 'peribadi';
+  const sharedSpecs = {
+    TetapanSesi: {
+      isKeyValue: true,
+      tabColor: '#059669',
+      headerBg: '#065f46',
+      zebra1: '#ecfdf5',
+      zebra2: '#ffffff',
+      frozenRows: 0,
+      frozenCols: 1,
+      widths: [240, 440],
+      textCols: [2],
+      wrapCols: [2],
+      boldCols: [1],
+      officialCols: 2,
+      protectHeader: false,
+      protectCols: [1],
+      protectLabel: 'Kunci TetapanSesi — jangan ubah nama kunci.',
+      condRules: [
+        { type: 'formula', formula: '=AND($A1="status_sesi", LOWER(TRIM($B1))="aktif")', bg: '#dcfce7', fg: '#166534', startRow: 1, startCol: 2, endCol: 2 },
+        { type: 'formula', formula: '=AND($A1="status_sesi", LOWER(TRIM($B1))="arkib")', bg: '#fef3c7', fg: '#92400e', startRow: 1, startCol: 2, endCol: 2 },
+      ],
+    },
+    SenaraiGSGuru: {
+      tabColor: '#0d9488',
+      headerBg: '#0f766e',
+      zebra1: '#ffffff',
+      zebra2: '#f0fdfa',
+      frozenRows: 1,
+      frozenCols: 1,
+      widths: [245, 290, 290, 250, 140],
+      textCols: [1, 2, 3, 4],
+      dateCols: [5],
+      centerCols: [5],
+      officialCols: 5,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'Pengepala/emel SenaraiGSGuru — jangan ubah secara manual.',
+    },
+    KalendarCuti: {
+      tabColor: '#16a34a',
+      headerBg: '#166534',
+      zebra1: '#ffffff',
+      zebra2: '#f0fdf4',
+      frozenRows: 1,
+      frozenCols: 1,
+      widths: [110, 110, 120, 320, 155],
+      textCols: [1],
+      dateCols: [3, 5],
+      centerCols: [1, 2, 3, 5],
+      wrapCols: [4],
+      boldCols: [1],
+      officialCols: 5,
+      protectHeader: true,
+      protectCols: [],
+      condRules: [
+        { type: 'formula', formula: '=AND($C2<>"", TRIM($D2)<>"")', bg: '#fef2f2', fg: '#991b1b', endCol: 5 },
+      ],
+    },
+    JadualGuru: {
+      tabColor: isPersonal ? '#0284c7' : '#0284c7',
+      headerBg: isPersonal ? '#0369a1' : '#075985',
+      zebra1: '#ffffff',
+      zebra2: isPersonal ? '#f0f9ff' : '#f8fafc',
+      frozenRows: 1,
+      frozenCols: 2,
+      widths: [130, 220, 185, 115, 115, 100, 195, 130, 125, 280, 125],
+      textCols: [1, 2, 11],
+      dateCols: [4, 5],
+      centerCols: [4, 5, 6, 9, 11],
+      wrapCols: [3, 7, 10],
+      officialCols: 11,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala JadualGuru — jangan ubah ID rekod.',
+    },
+    RPH: {
+      tabColor: isPersonal ? '#2563eb' : '#047857',
+      headerBg: isPersonal ? '#1d4ed8' : '#065f46',
+      zebra1: '#ffffff',
+      zebra2: isPersonal ? '#eff6ff' : '#ecfdf5',
+      frozenRows: 1,
+      frozenCols: 3,
+      widths: [130, 125, 210, 110, 185, 125, 115, 80, 390, 145, 220, 135, 135, 200, 190, 190],
+      textCols: [1, 2, 3, 8],
+      dateCols: [4],
+      dateTimeCols: [12, 13],
+      centerCols: [4, 7, 8, 12, 13],
+      wrapCols: [9, 10, 11, 15, 16],
+      officialCols: 16,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala RPH — jangan ubah ID rekod.',
+      condRules: [
+        { type: 'formula', formula: '=AND($A2<>"", $M2<>"")', bg: '#dcfce7', fg: '#14532d', startCol: 13, endCol: 14 },
+      ],
+    },
+    RPT: {
+      tabColor: '#0f766e',
+      headerBg: '#115e59',
+      zebra1: '#ffffff',
+      zebra2: '#f0fdfa',
+      frozenRows: 1,
+      frozenCols: 3,
+      widths: [120, 120, 85, 420, 145, 210, 140, 260],
+      textCols: [1, 2, 3],
+      dateTimeCols: [5],
+      centerCols: [3, 5, 7],
+      wrapCols: [4, 8],
+      boldCols: [3],
+      officialCols: 8,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala RPT — jangan ubah ID rekod.',
+      dropdowns: [{ col: 7, values: ['PdP', 'Ulangkaji', 'Peperiksaan', 'Program Sekolah'] }],
+    },
+    PBD: {
+      tabColor: isPersonal ? '#0ea5e9' : '#0e7490',
+      headerBg: isPersonal ? '#0284c7' : '#155e75',
+      zebra1: '#ffffff',
+      zebra2: isPersonal ? '#f0f9ff' : '#ecfeff',
+      frozenRows: 1,
+      frozenCols: 3,
+      widths: [125, 210, 110, 185, 125, 240, 110, 110, 110, 110, 110, 110, 110, 125, 95],
+      textCols: [1, 2, 14],
+      dateCols: [3],
+      centerCols: [3, 15],
+      wrapCols: [6, 7, 8, 9, 10, 11, 12, 13],
+      officialCols: 15,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala PBD — jangan ubah ID rekod.',
+      dropdowns: [{ col: 15, values: ['ya', 'tidak'] }],
+      condRules: [
+        { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($O2))="ya")', bg: '#fef9c3', fg: '#854d0e', endCol: 15 },
+      ],
+    },
+    KehadiranMurid: {
+      tabColor: isPersonal ? '#0891b2' : '#15803d',
+      headerBg: isPersonal ? '#0e7490' : '#166534',
+      zebra1: '#ffffff',
+      zebra2: isPersonal ? '#ecfeff' : '#f0fdf4',
+      frozenRows: 1,
+      frozenCols: 3,
+      widths: [125, 120, 210, 110, 115, 115, 180, 125, 220, 220, 85, 95, 95, 220, 195, 200],
+      textCols: [1, 2, 3],
+      dateCols: [4, 6],
+      intCols: [11, 12],
+      centerCols: [4, 5, 6, 11, 12, 13],
+      wrapCols: [9, 10, 14, 15, 16],
+      officialCols: 16,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala KehadiranMurid — jangan ubah ID rekod.',
+      dropdowns: [{ col: 13, values: ['ya', 'tidak'] }],
+      condRules: [
+        { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($M2))="ya")', bg: '#fef9c3', fg: '#854d0e', endCol: 16 },
+        { type: 'formula', formula: '=AND($A2<>"", TRIM($O2)<>"")', bg: '#dcfce7', fg: '#166534', startCol: 15, endCol: 15 },
+      ],
+    },
+    GoogleClassroom: {
+      tabColor: '#475569',
+      headerBg: '#334155',
+      zebra1: '#ffffff',
+      zebra2: '#f8fafc',
+      frozenRows: 1,
+      frozenCols: 2,
+      widths: [125, 195, 95, 215, 185, 130, 145, 100, 240, 105, 210, 135, 135],
+      textCols: [1, 2, 3, 4, 7, 8],
+      dateTimeCols: [12, 13],
+      centerCols: [3, 8, 10, 12, 13],
+      wrapCols: [9, 11],
+      officialCols: 13,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala GoogleClassroom — jangan ubah ID rekod.',
+      condRules: [
+        { type: 'formula', formula: '=AND($A2<>"", UPPER(TRIM($J2))="ACTIVE")', bg: '#dcfce7', fg: '#166534', startCol: 10, endCol: 10 },
+      ],
+    },
+    QueueEmelLaporan: {
+      tabColor: '#64748b',
+      headerBg: '#334155',
+      zebra1: '#ffffff',
+      zebra2: '#f8fafc',
+      frozenRows: 1,
+      frozenCols: 2,
+      widths: [140, 115, 210, 190, 215, 200, 120, 165, 240, 95, 135, 135, 70, 230, 200],
+      textCols: [1, 3, 5],
+      dateTimeCols: [11, 12],
+      intCols: [13],
+      centerCols: [2, 10, 11, 12, 13],
+      wrapCols: [9, 14, 15],
+      officialCols: 15,
+      protectHeader: true,
+      protectCols: [1],
+      protectLabel: 'ID & pengepala QueueEmelLaporan — diurus oleh sistem.',
+      condRules: [
+        { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($J2))="sent")', bg: '#dcfce7', fg: '#166534', startCol: 10, endCol: 10 },
+        { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($J2))="failed")', bg: '#fee2e2', fg: '#991b1b', startCol: 10, endCol: 10 },
+        { type: 'formula', formula: '=AND($A2<>"", LOWER(TRIM($J2))="pending")', bg: '#fef3c7', fg: '#92400e', startCol: 10, endCol: 10 },
+      ],
+    },
+  };
+
+  return sharedSpecs[tab] || null;
+}
+
+/**
+ * Mengurus Google Sheets Banding secara idempoten (guna semula banding sedia ada tanpa penduaan).
+ */
+function terapkanBandingSelamat_(sheet, range, headerBg, zebra1, zebra2, isKeyValue) {
+  try {
+    const existingBandings = sheet.getBandings() || [];
+    if (existingBandings.length > 0) {
+      const b = existingBandings[0];
+      b.setRange(range);
+      if (!isKeyValue) b.setHeaderRowColor(headerBg);
+      else b.setHeaderRowColor(null);
+      b.setFirstRowColor(zebra1);
+      b.setSecondRowColor(zebra2);
+      return;
+    }
+    const theme = SpreadsheetApp.BandingTheme.LIGHT_GREY;
+    const bNew = range.applyRowBanding(theme, !isKeyValue, false);
+    if (!isKeyValue) bNew.setHeaderRowColor(headerBg);
+    bNew.setFirstRowColor(zebra1);
+    bNew.setSecondRowColor(zebra2);
+  } catch (bandErr) {
+    Logger.log(`terapkanBandingSelamat_ amaran (${sheet.getName()}): ${bandErr?.message || bandErr}`);
+  }
+}
+
+/**
+ * Perlindungan amaran idempoten (tidak menduakan entri jika keterangan sudah wujud).
+ */
+function tetapkanPerlindunganAmaranIdempoten_(sheet, range, keterangan) {
+  try {
+    const fullDesc = `${NIZOM_FORMAT_DESC_PREFIX_}${keterangan}`;
+    const existing = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE) || [];
+    const found = existing.find(p => {
+      const d = String(p.getDescription() || '');
+      return d === fullDesc || d === keterangan;
+    });
+    if (found) {
+      found.setRange(range).setWarningOnly(true).setDescription(fullDesc);
+      return;
+    }
+    range.protect().setDescription(fullDesc).setWarningOnly(true);
+  } catch (protErr) {
+    Logger.log(`tetapkanPerlindunganAmaranIdempoten_ amaran (${sheet.getName()}): ${protErr?.message || protErr}`);
+  }
+}
+
+/**
+ * Kemas kini peraturan format bersyarat rasmi secara idempoten sambil mengekalkan peraturan tersuai pentadbir.
+ */
+function kemasKiniPeraturanBersyaratIdempoten_(sheet, spec, numRows) {
+  if (!Array.isArray(spec.condRules) || spec.condRules.length === 0) return;
+  try {
+    const existingRules = sheet.getConditionalFormatRules() || [];
+    const officialFormulas = new Set(spec.condRules.map(r => String(r.formula || '').trim()));
+    const keptRules = existingRules.filter(rule => {
+      try {
+        const bc = rule.getBooleanCondition && rule.getBooleanCondition();
+        if (!bc) return true;
+        const critVals = bc.getCriteriaValues && bc.getCriteriaValues();
+        const f = critVals && critVals.length > 0 ? String(critVals[0] || '').trim() : '';
+        return !officialFormulas.has(f);
+      } catch (e) {
+        return true;
+      }
+    });
+
+    const newRules = spec.condRules.map(def => {
+      const sRow = def.startRow || 2;
+      const eRow = spec.isKeyValue ? Math.max(numRows, 1) : Math.max(numRows, 2);
+      const sCol = def.startCol || 1;
+      const eCol = def.endCol || spec.officialCols;
+      const rRows = Math.max(1, eRow - sRow + 1);
+      const rCols = Math.max(1, eCol - sCol + 1);
+      return SpreadsheetApp.newConditionalFormatRule()
+        .whenFormulaSatisfied(def.formula)
+        .setBackground(def.bg)
+        .setFontColor(def.fg)
+        .setRanges([sheet.getRange(sRow, sCol, rRows, rCols)])
+        .build();
+    });
+
+    sheet.setConditionalFormatRules(keptRules.concat(newRules));
+  } catch (cfErr) {
+    Logger.log(`kemasKiniPeraturanBersyaratIdempoten_ amaran (${sheet.getName()}): ${cfErr?.message || cfErr}`);
+  }
+}
+
+/**
+ * Mengaplikasikan pemformatan profesional & non-destruktif kepada satu lembaran mengikut spesifikasi rasmi.
+ * TIDAK menyentuh nilai sel, formula, teks pengepala baris 1, atau lajur tambahan tersuai.
+ */
+function formatLembaranMengikutSpec_(sheet, spec, options) {
+  if (!sheet || !spec) return { formatted: false, reason: 'Tiada spesifikasi' };
+  const opts = options && typeof options === 'object' ? options : {};
+  const maxCols = sheet.getMaxColumns();
+  const maxRows = sheet.getMaxRows();
+  const officialCols = Math.min(spec.officialCols || maxCols, maxCols);
+  if (officialCols <= 0) return { formatted: false, reason: 'Tiada lajur' };
+
+  const lastRow = Math.max(sheet.getLastRow(), spec.isKeyValue ? 1 : 2);
+  const dataRowCount = spec.isKeyValue ? lastRow : Math.max(lastRow - 1, 1);
+  const fmtEndRow = Math.min(lastRow, maxRows);
+  const fmtDataRows = spec.isKeyValue ? fmtEndRow : Math.max(fmtEndRow - 1, 1);
+  // Julat validasi dropdown lembut (sehingga 50 baris lebih untuk input baharu tanpa menyentuh keseluruhan 1000 baris)
+  const softEndRow = Math.min(Math.max(lastRow, spec.isKeyValue ? 11 : 20), maxRows);
+
+  // 1. Warna tab & baris/lajur beku
+  try {
+    if (spec.tabColor) sheet.setTabColor(spec.tabColor);
+    if (typeof spec.frozenRows === 'number') sheet.setFrozenRows(spec.frozenRows);
+    if (typeof spec.frozenCols === 'number') sheet.setFrozenColumns(Math.min(spec.frozenCols, officialCols));
+  } catch (tErr) {}
+
+  // 2. Lebar lajur rasmi sahaja (lajur tambahan tersuai di luar officialCols tidak disentuh)
+  try {
+    if (Array.isArray(spec.widths)) {
+      for (let i = 0; i < spec.widths.length && i < officialCols; i++) {
+        sheet.setColumnWidth(i + 1, spec.widths[i]);
+      }
+    }
+  } catch (wErr) {}
+
+  // 3. Gaya baris pengepala (baris 1) bagi jadual biasa
+  try {
+    if (!spec.isKeyValue) {
+      sheet.setRowHeight(1, NIZOM_FORMAT_HEADER_HEIGHT_);
+      const hdrRange = sheet.getRange(1, 1, 1, officialCols);
+      hdrRange
+        .setBackground(spec.headerBg || '#1e3a8a')
+        .setFontColor('#ffffff')
+        .setFontWeight('bold')
+        .setFontFamily(NIZOM_FORMAT_DEFAULT_FONT_)
+        .setFontSize(10)
+        .setHorizontalAlignment('center')
+        .setVerticalAlignment('middle')
+        .setWrap(true);
+    }
+  } catch (hErr) {}
+
+  // 4. Fon, penjajaran menegak, dan sempadan halus bagi baris data sedia ada
+  try {
+    const startDataRow = spec.isKeyValue ? 1 : 2;
+    const rowsToStyle = spec.isKeyValue ? fmtEndRow : fmtDataRows;
+    if (rowsToStyle > 0 && startDataRow <= maxRows) {
+      const fullRange = sheet.getRange(startDataRow, 1, rowsToStyle, officialCols);
+      fullRange
+        .setFontFamily(NIZOM_FORMAT_DEFAULT_FONT_)
+        .setFontSize(10)
+        .setVerticalAlignment(spec.dataRowHeight ? 'top' : 'middle');
+
+      // Banding zebra asli Google Sheets (idempoten, meliputi baris 1 bagi jadual biasa)
+      const bandRange = sheet.getRange(1, 1, fmtEndRow, officialCols);
+      terapkanBandingSelamat_(sheet, bandRange, spec.headerBg, spec.zebra1, spec.zebra2, Boolean(spec.isKeyValue));
+
+      // Sempadan halus pada baris rasmi (dibataskan ≤ 400 baris untuk prestasi cepat)
+      if (fmtEndRow <= 400) {
+        sheet
+          .getRange(1, 1, fmtEndRow, officialCols)
+          .setBorder(true, true, true, true, true, true, NIZOM_FORMAT_BORDER_COLOR_, SpreadsheetApp.BorderStyle.SOLID);
+      }
+
+      if (spec.dataRowHeight && rowsToStyle <= 100) {
+        sheet.setRowHeights(startDataRow, rowsToStyle, spec.dataRowHeight);
+      } else if (spec.isKeyValue && rowsToStyle <= 40) {
+        sheet.setRowHeights(1, rowsToStyle, 28);
+      }
+
+      // Format lajur khusus (hanya teks '@' untuk kolum teks tulen, 'yyyy-mm-dd' untuk kolum tarikh)
+      (spec.textCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('@');
+      });
+      (spec.dateCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('yyyy-mm-dd');
+      });
+      (spec.dateTimeCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+      });
+      (spec.intCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('0');
+      });
+      (spec.centerCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setHorizontalAlignment('center');
+      });
+      (spec.rightCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setHorizontalAlignment('right');
+      });
+      (spec.wrapCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setWrap(true);
+      });
+      (spec.boldCols || []).forEach(c => {
+        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setFontWeight('bold');
+      });
+    }
+  } catch (dErr) {
+    Logger.log(`formatLembaranMengikutSpec_ amaran gaya data (${sheet.getName()}): ${dErr?.message || dErr}`);
+  }
+
+  // 5. Dropdown validasi lembut (setAllowInvalid(true)) supaya data lama tidak pernah ditolak
+  try {
+    if (Array.isArray(spec.dropdowns) && !spec.isKeyValue) {
+      const dvRows = Math.max(1, softEndRow - 1);
+      spec.dropdowns.forEach(dd => {
+        if (dd.col > officialCols) return;
+        const rule = SpreadsheetApp.newDataValidation()
+          .requireValueInList(dd.values, true)
+          .setAllowInvalid(true)
+          .build();
+        sheet.getRange(2, dd.col, dvRows, 1).setDataValidation(rule);
+      });
+    }
+  } catch (dvErr) {}
+
+  // 6. Pemformatan bersyarat rasmi (idempoten)
+  kemasKiniPeraturanBersyaratIdempoten_(sheet, spec, Math.max(dataRowCount, softEndRow));
+
+  // 7. Perlindungan amaran sahaja (tidak ditetapkan pada Sheet Murid berkongsi)
+  if (!opts.skipProtection) {
+    if (spec.protectHeader && !spec.isKeyValue) {
+      tetapkanPerlindunganAmaranIdempoten_(
+        sheet,
+        sheet.getRange(1, 1, 1, officialCols),
+        `Pengepala ${sheet.getName()} — jangan ubah nama lajur.`,
+      );
+    }
+    if (Array.isArray(spec.protectCols) && spec.protectCols.length > 0) {
+      const pStart = spec.isKeyValue ? 1 : 2;
+      const pRows = Math.max(1, fmtEndRow - pStart + 1);
+      spec.protectCols.forEach(c => {
+        if (c <= officialCols) {
+          tetapkanPerlindunganAmaranIdempoten_(
+            sheet,
+            sheet.getRange(pStart, c, pRows, 1),
+            spec.protectLabel || `Lajur ${c} ${sheet.getName()} — ubah dengan cermat.`,
+          );
+        }
+      });
+    }
+  }
+
+  return { formatted: true, tabName: sheet.getName(), officialCols, rowsStyled: fmtEndRow };
+}
+
+/**
+ * Mengemaskan format kesemua 5 tab rasmi Sheet Sistem.
+ */
+function formatSemuaLembaranSheetSistem_(ssOptional) {
+  const ss = ssOptional || getSystemSpreadsheet_();
+  const tabNames = ['TetapanAsas', 'SenaraiGuru', 'MataPelajaran', 'AIPrompt', 'BahasaPerkara'];
+  const hasil = [];
+  tabNames.forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) {
+      hasil.push({ tabName: name, formatted: false, reason: 'Tab tiada' });
+      return;
+    }
+    const spec = dapatkanSpesifikasiFormatLembaran_('sistem', name);
+    hasil.push(formatLembaranMengikutSpec_(sh, spec));
+  });
+  SpreadsheetApp.flush();
+  return {
+    success: true,
+    layer: 'sistem',
+    spreadsheetId: ss.getId(),
+    spreadsheetName: ss.getName(),
+    formattedCount: hasil.filter(h => h.formatted).length,
+    tabs: hasil,
+  };
+}
+
+/**
+ * Mengemaskan format kesemua 10 tab rasmi Sheet Sesi (RPH-<sesi>).
+ */
+function formatSemuaLembaranSheetSesi_(sesiOrSs) {
+  let ss = null;
+  let targetSesi = '';
+  if (sesiOrSs && typeof sesiOrSs === 'object' && typeof sesiOrSs.getSheetByName === 'function') {
+    ss = sesiOrSs;
+  } else {
+    targetSesi = resolveValidSesi_(sesiOrSs || getDefaultSesi_());
+    ss = getSessionSpreadsheet_(targetSesi);
+  }
+  if (!ss) throw new Error(`Sheet Sesi ${targetSesi ? `RPH-${targetSesi}` : ''} tidak dapat dibuka.`);
+
+  const tabNames = [
+    'TetapanSesi',
+    'SenaraiGSGuru',
+    'KalendarCuti',
+    'JadualGuru',
+    'RPH',
+    'RPT',
+    'PBD',
+    'KehadiranMurid',
+    'GoogleClassroom',
+    'QueueEmelLaporan',
+  ];
+  const hasil = [];
+  tabNames.forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) {
+      hasil.push({ tabName: name, formatted: false, reason: 'Tab tiada' });
+      return;
+    }
+    const spec = dapatkanSpesifikasiFormatLembaran_('sesi', name);
+    hasil.push(formatLembaranMengikutSpec_(sh, spec));
+  });
+  SpreadsheetApp.flush();
+  return {
+    success: true,
+    layer: 'sesi',
+    sesi: targetSesi,
+    spreadsheetId: ss.getId(),
+    spreadsheetName: ss.getName(),
+    formattedCount: hasil.filter(h => h.formatted).length,
+    tabs: hasil,
+  };
+}
+
+/**
+ * Mengemaskan format 2 tab rasmi Sheet Murid Berkongsi (MURID-<sesi>).
+ * PENTING: Tiada perlindungan amaran & lajur tambahan tersuai Web App lain tidak disentuh.
+ */
+function formatSemuaLembaranSheetMurid_(sesiOrSs) {
+  let ss = null;
+  let targetSesi = '';
+  if (sesiOrSs && typeof sesiOrSs === 'object' && typeof sesiOrSs.getSheetByName === 'function') {
+    ss = sesiOrSs;
+  } else {
+    targetSesi = resolveValidSesi_(sesiOrSs || getDefaultSesi_());
+    if (typeof getMuridSpreadsheet_ !== 'function') {
+      throw new Error('Fungsi getMuridSpreadsheet_() tidak ditemui.');
+    }
+    ss = getMuridSpreadsheet_(targetSesi, { allowMissing: false });
+  }
+  if (!ss) throw new Error(`Sheet Murid ${targetSesi ? `MURID-${targetSesi}` : ''} belum dipautkan atau tidak dapat dibuka.`);
+
+  const tabNames = ['KelasMurid', 'Murid'];
+  const hasil = [];
+  tabNames.forEach(name => {
+    const sh = ss.getSheetByName(name);
+    if (!sh) {
+      hasil.push({ tabName: name, formatted: false, reason: 'Tab tiada' });
+      return;
+    }
+    const spec = dapatkanSpesifikasiFormatLembaran_('murid', name);
+    hasil.push(formatLembaranMengikutSpec_(sh, spec, { skipProtection: true }));
+  });
+  SpreadsheetApp.flush();
+  return {
+    success: true,
+    layer: 'murid',
+    sesi: targetSesi,
+    spreadsheetId: ss.getId(),
+    spreadsheetName: ss.getName(),
+    formattedCount: hasil.filter(h => h.formatted).length,
+    tabs: hasil,
+  };
+}
+
+/**
+ * Mengemaskan format 5 tab rasmi satu Sheet Peribadi Guru.
+ */
+function formatSemuaLembaranSheetPeribadiSs_(personalSs) {
+  if (!personalSs || typeof personalSs.getSheetByName !== 'function') {
+    return { success: false, formattedCount: 0, tabs: [] };
+  }
+  const tabNames = ['JadualGuru', 'RPH', 'PBD', 'KehadiranMurid', 'GoogleClassroom'];
+  const hasil = [];
+  tabNames.forEach(name => {
+    const sh = personalSs.getSheetByName(name);
+    if (!sh) {
+      hasil.push({ tabName: name, formatted: false, reason: 'Tab tiada' });
+      return;
+    }
+    const spec = dapatkanSpesifikasiFormatLembaran_('peribadi', name);
+    hasil.push(formatLembaranMengikutSpec_(sh, spec));
+  });
+  return {
+    success: true,
+    layer: 'peribadi',
+    spreadsheetId: personalSs.getId(),
+    spreadsheetName: personalSs.getName(),
+    formattedCount: hasil.filter(h => h.formatted).length,
+    tabs: hasil,
+  };
+}
+
+/**
+ * Pemformatan berkelompok Sheet Peribadi Guru bagi satu sesi (selamat terhadap had masa 6 minit GAS).
+ */
+function formatSheetPeribadiBatchAsOwner_(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const targetSesi = resolveValidSesi_(p.sesi || getDefaultSesi_());
+  const startIndex = Math.max(0, parseInt(p.startIndex, 10) || 0);
+  const maxDurationMs = Math.min(Math.max(Number(p.maxDurationMs) || 22000, 8000), 38000);
+  const gsMap = typeof getSessionGsGuruMap_ === 'function' ? getSessionGsGuruMap_(targetSesi) || {} : {};
+  const emails = Object.keys(gsMap).filter(em => gsMap[em]?.s).sort();
+
+  const startMs = Date.now();
+  let partial = false;
+  let nextIndex = emails.length;
+  let remainingCount = 0;
+  let formattedSheets = 0;
+  const errors = [];
+
+  for (let i = startIndex; i < emails.length; i++) {
+    if (i > startIndex && Date.now() - startMs >= maxDurationMs) {
+      partial = true;
+      nextIndex = i;
+      remainingCount = emails.length - i;
+      break;
+    }
+    const email = emails[i];
+    const sheetId = String(gsMap[email]?.s || '').trim();
+    if (!sheetId) continue;
+    try {
+      const pSs = SpreadsheetApp.openById(sheetId);
+      const res = formatSemuaLembaranSheetPeribadiSs_(pSs);
+      if (res.success) formattedSheets += 1;
+    } catch (err) {
+      errors.push({ email, sheetId, error: String(err?.message || err) });
+    }
+  }
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    sesi: targetSesi,
+    totalTeachers: emails.length,
+    startIndex,
+    nextIndex,
+    processedCount: nextIndex - startIndex,
+    formattedSheets,
+    partial,
+    remainingCount,
+    errors,
+    message: partial ?
+      `Berjaya memformat ${formattedSheets} Sheet Peribadi (${remainingCount} guru berbaki).`
+    : `Pemformatan selesai bagi ${formattedSheets}/${emails.length} Sheet Peribadi Guru sesi ${targetSesi}.`,
+  };
+}
+
+/**
+ * Pengendali menu Google Sheet Sistem: "nizom RPH Admin" -> "Kemaskan Format Lembaran".
+ */
+function menuFormatSheetSistem() {
+  try {
+    ensurePengurusNizomAccess_();
+    const res = formatSemuaLembaranSheetSistem_();
+    SpreadsheetApp.getUi().alert(
+      'Format Sheet Sistem Selesai',
+      `${res.formattedCount} lembaran rasmi dalam "${res.spreadsheetName}" telah dikemaskan tanpa mengubah sebarang data atau formula sedia ada.`,
+      SpreadsheetApp.getUi().ButtonSet.OK,
+    );
+  } catch (err) {
+    SpreadsheetApp.getUi().alert('Ralat Format Sheet Sistem', String(err?.message || err), SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+function menuFormatSheetSesiSemasa() {
+  try {
+    ensurePengurusNizomAccess_();
+    const sesi = getDefaultSesi_();
+    const res = formatSemuaLembaranSheetSesi_(sesi);
+    SpreadsheetApp.getUi().alert(
+      'Format Sheet Sesi Selesai',
+      `${res.formattedCount} lembaran rasmi dalam "${res.spreadsheetName}" (sesi ${sesi}) telah dikemaskan secara selamat.`,
+      SpreadsheetApp.getUi().ButtonSet.OK,
+    );
+  } catch (err) {
+    SpreadsheetApp.getUi().alert('Ralat Format Sheet Sesi', String(err?.message || err), SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+function menuFormatSheetMuridSemasa() {
+  try {
+    ensurePengurusNizomAccess_();
+    const sesi = getDefaultSesi_();
+    const res = formatSemuaLembaranSheetMurid_(sesi);
+    SpreadsheetApp.getUi().alert(
+      'Format Sheet Murid Selesai',
+      `${res.formattedCount} lembaran rasmi dalam "${res.spreadsheetName}" (sesi ${sesi}) telah dikemaskan tanpa perlindungan amaran dan tanpa menyentuh lajur tambahan Web App lain.`,
+      SpreadsheetApp.getUi().ButtonSet.OK,
+    );
+  } catch (err) {
+    SpreadsheetApp.getUi().alert('Ralat Format Sheet Murid', String(err?.message || err), SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+/**
+ * RPC Klien Urusnizom: Kemaskan format melalui Owner Relay (selamat untuk pengurus bukan pemilik).
+ */
+function apiFormatSheetSistem() {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+    return apiRelayOwnerOperation(JSON.stringify({ operation: 'FORMAT_SHEET_SISTEM' }));
+  } catch (err) {
+    return { success: false, error: String(err?.message || err) };
+  }
+}
+
+function apiFormatSheetSesi(sesi) {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+    const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    return apiRelayOwnerOperation(JSON.stringify({ operation: 'FORMAT_SHEET_SESI', sesi: targetSesi }));
+  } catch (err) {
+    return { success: false, error: String(err?.message || err) };
+  }
+}
+
+function apiFormatSheetMurid(sesi) {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+    const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    return apiRelayOwnerOperation(JSON.stringify({ operation: 'FORMAT_SHEET_MURID', sesi: targetSesi }));
+  } catch (err) {
+    return { success: false, error: String(err?.message || err) };
+  }
+}
+
+function apiFormatSheetPeribadiBatch(sesi, startIndex, maxDurationMs) {
+  try {
+    const userInfo = getUserInfoLightweight();
+    if (!userInfo?.ia_pengurus_nizom) return { success: false, error: 'Akses Ditolak. Hanya Pengurus nizom dibenarkan.' };
+    const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+    return apiRelayOwnerOperation(
+      JSON.stringify({
+        operation: 'FORMAT_SHEET_PERIBADI_BATCH',
+        sesi: targetSesi,
+        startIndex: Math.max(0, parseInt(startIndex, 10) || 0),
+        maxDurationMs: maxDurationMs || 22000,
+      }),
+    );
+  } catch (err) {
+    return { success: false, error: String(err?.message || err) };
   }
 }

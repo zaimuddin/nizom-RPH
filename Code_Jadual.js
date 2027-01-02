@@ -890,7 +890,7 @@ function simpanJadual(jsonString, sesi) {
       }
     }
 
-    // QUEUE current schedule untuk segerak ke Sheet Sesi (via Time Trigger; syncJadualToContainerAsOwner membaca terus daripada private sheet)
+    // QUEUE current schedule untuk segerak ke Sheet Sesi (via Time Trigger; syncJadualToContainerAsOwner_ membaca terus daripada private sheet)
     const mainQueueRes = queueJadualSync(email, scheduleName, startDate, endDate, [], targetSesi);
     if (!mainQueueRes?.success) {
       Logger.log(`AMARAN: queueJadualSync gagal bagi ${scheduleName}: ${mainQueueRes?.message || 'Tidak diketahui'}`);
@@ -938,7 +938,7 @@ function simpanJadual(jsonString, sesi) {
 }
 
 // CATATAN: Fungsi syncJadualToContainer telah dipindahkan ke Code.js
-// sebagai syncJadualToContainerAsOwner() dan dijalankan oleh Time Trigger.
+// sebagai syncJadualToContainerAsOwner_() dan dijalankan oleh Time Trigger.
 // Ini membolehkan Sheet Sesi tidak perlu dishare kepada semua guru.
 // Segerak sekarang menggunakan queue system untuk keselamatan yang lebih baik.
 

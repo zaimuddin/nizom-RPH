@@ -383,10 +383,14 @@ function saveBackupMirrorForSession_(sesi, folderIds, sandaranCfg) {
     maks_salinan: cfg ? cfg.maks_salinan : existing.maks_salinan || 14,
     log: baseLogs,
   };
-  // Pastikan satu kunci ScriptProperties kekal di bawah had 9KB supaya folderIds tidak hilang.
+  // Pastikan satu kunci ScriptProperties kekal di bawah had 9KB bait UTF-8 supaya folderIds tidak hilang.
   const MAX_MIRROR_BYTES = 7500;
+  const jsonUtf8Bytes_ = str =>
+    typeof kiraBaitUtf8L2_ === 'function' ?
+      kiraBaitUtf8L2_(str)
+    : Utilities.newBlob(String(str || '')).getBytes().length;
   const trimLogsToFit = () => {
-    while (JSON.stringify(map).length > MAX_MIRROR_BYTES) {
+    while (jsonUtf8Bytes_(JSON.stringify(map)) > MAX_MIRROR_BYTES) {
       let trimmed = false;
       Object.keys(map).forEach(sKey => {
         const entry = map[sKey];
@@ -399,7 +403,7 @@ function saveBackupMirrorForSession_(sesi, folderIds, sandaranCfg) {
     }
   };
   trimLogsToFit();
-  if (JSON.stringify(map).length > MAX_MIRROR_BYTES) {
+  if (jsonUtf8Bytes_(JSON.stringify(map)) > MAX_MIRROR_BYTES) {
     Object.keys(map).forEach(sKey => {
       if (map[sKey]) {
         map[sKey].log = [];
@@ -496,6 +500,22 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
   const sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) : {};
   const validSesiList = Array.isArray(sysInfo.senarai_sesi) ? sysInfo.senarai_sesi : [];
 
+  // Sahkan status arkib SEBELUM memadam trigger sedia ada supaya ralat sementara tidak menghilangkan trigger aktif
+  let shouldDisable = Boolean(opts.disableOnly || !cleanCfg.aktif);
+  if (!shouldDisable) {
+    let isArchived = false;
+    try {
+      const sInfo = getSessionInfo(cleanSesi, false);
+      isArchived = !!(sInfo && sInfo.status_sesi === 'arkib');
+    } catch (e) {
+      Logger.log(`syncSessionBackupTriggerAsOwner_ amaran semakan status sesi (${cleanSesi}): ${e?.message || e}`);
+      throw new Error(`Status sesi ${cleanSesi} tidak dapat disahkan untuk menyegerakkan pencetus sandaran: ${e?.message || e}`);
+    }
+    if (isArchived) {
+      shouldDisable = true;
+    }
+  }
+
   const triggers = ScriptApp.getProjectTriggers();
   const liveBackupUids = {};
 
@@ -510,12 +530,18 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
     const isOrphanedSession = mappedSesi && validSesiList.length > 0 && validSesiList.indexOf(mappedSesi) === -1;
 
     if (isForThisSession || isLegacyUnmappedMatch || isOrphanedSession) {
+      let deletedOk = false;
       try {
         ScriptApp.deleteTrigger(tr);
+        deletedOk = true;
       } catch (delErr) {
         Logger.log('syncSessionBackupTriggerAsOwner_ amaran memadam pencetus: ' + delErr.toString());
       }
-      delete trigMap[uid];
+      if (deletedOk) {
+        delete trigMap[uid];
+      } else if (mappedSesi) {
+        liveBackupUids[uid] = mappedSesi;
+      }
     } else if (mappedSesi) {
       liveBackupUids[uid] = mappedSesi;
     }
@@ -528,24 +554,7 @@ function syncSessionBackupTriggerAsOwner_(sesi, cfg, options) {
     }
   });
 
-  if (opts.disableOnly || !cleanCfg.aktif) {
-    saveBackupTriggerMap_(trigMap);
-    return '';
-  }
-
-  let isArchived = false;
-  try {
-    const sInfo = getSessionInfo(cleanSesi, false);
-    isArchived = !!(sInfo && sInfo.status_sesi === 'arkib');
-  } catch (e) {
-    Logger.log(`syncSessionBackupTriggerAsOwner_ amaran semakan status sesi (${cleanSesi}): ${e?.message || e}`);
-    // Fail-safe: jangan cipta trigger baharu jika status sesi tidak dapat disahkan
-    if (!opts.disableOnly) {
-      saveBackupTriggerMap_(trigMap);
-      return '';
-    }
-  }
-  if (isArchived) {
+  if (shouldDisable) {
     saveBackupTriggerMap_(trigMap);
     return '';
   }
@@ -1518,8 +1527,17 @@ function handleScheduledSessionBackupTrigger(e) {
   const trigMap = readBackupTriggerMap_();
   let targetSesi = triggerUid && trigMap[triggerUid] ? String(trigMap[triggerUid]).trim() : '';
 
+  if (triggerUid && !targetSesi) {
+    Logger.log(
+      'handleScheduledSessionBackupTrigger amaran: triggerUid ' +
+        triggerUid +
+        ' tiada dalam BACKUP_TRIGGER_MAP; larian dibatalkan bagi mengelakkan sandaran salah sesi.',
+    );
+    return;
+  }
+
   if (!targetSesi) {
-    // Fallback jika dipanggil manual daripada Apps Script Editor tanpa event triggerUid
+    // Fallback hanya jika dipanggil manual daripada Apps Script Editor tanpa event triggerUid
     const mappedSessions = [];
     Object.keys(trigMap).forEach(uid => {
       if (trigMap[uid] && mappedSessions.indexOf(trigMap[uid]) === -1) {
@@ -1696,6 +1714,49 @@ function backupInspectFileAsOwner_(payload) {
 // 7. PEMULIHAN MOD 1 (PULIH PENUH makeCopy) & MOD 2 (TAB TERPILIH)
 // ==========================================
 
+function invalidateAllBackupRelatedCaches_(sesi, tabNames) {
+  const targetSesi = String(sesi || '').trim();
+  if (!targetSesi) return;
+  const tabs = Array.isArray(tabNames) ? tabNames : [];
+  const hasTab = name => tabs.length === 0 || tabs.indexOf(name) !== -1;
+  const sCache = CacheService.getScriptCache();
+  const keysToClear = [];
+
+  if (hasTab('KehadiranMurid')) {
+    keysToClear.push(`KEHADIRAN_LIST_${targetSesi}`, `KEHADIRAN_PENDING_SYNC_${targetSesi}`);
+  }
+  if (hasTab('PBD')) {
+    keysToClear.push(`PBD_LIST_${targetSesi}`, `PBD_PENDING_SYNC_${targetSesi}`);
+  }
+  if (hasTab('KehadiranMurid') || hasTab('PBD')) {
+    const rmPrefix =
+      typeof REKOD_MURID_BOOTSTRAP_CACHE_PREFIX === 'string' ? REKOD_MURID_BOOTSTRAP_CACHE_PREFIX : 'RM_BOOT_V2_';
+    keysToClear.push(`${rmPrefix}${targetSesi}`);
+  }
+  if (hasTab('JadualGuru') || hasTab('RPH')) {
+    keysToClear.push(`jadual_dropdown_options_${targetSesi}`, 'jadual_dropdown_options');
+  }
+
+  keysToClear.forEach(k => {
+    try {
+      sCache.remove(k);
+    } catch (e1) {}
+    if (typeof robustCacheInvalidate_ === 'function') {
+      try {
+        robustCacheInvalidate_(k);
+      } catch (e2) {}
+    }
+  });
+
+  if (typeof invalidatePantauSessionCaches_ === 'function') {
+    try {
+      invalidatePantauSessionCaches_(targetSesi);
+    } catch (pErr) {
+      Logger.log(`invalidateAllBackupRelatedCaches_ amaran Pantau (${targetSesi}): ${pErr?.message || pErr}`);
+    }
+  }
+}
+
 function backupRestoreFullFileAsOwner_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('Sistem sibuk menjalankan operasi lain.');
@@ -1741,6 +1802,7 @@ function backupRestoreFullFileAsOwner_(payload) {
 
     // Simpan id_gsheet_sesi_murid dan status_sesi aktif SEBELUM pemulihan
     let prevMuridSheetId = '';
+    let prevLiveTetapanRead = false;
     let prevStatusSesi = '';
     if (prevEntry.s) {
       try {
@@ -1748,6 +1810,7 @@ function backupRestoreFullFileAsOwner_(payload) {
         const prevTetapan = prevSs.getSheetByName('TetapanSesi');
         if (prevTetapan) {
           const prevKv = readKeyValueSheet_(prevTetapan).map;
+          prevLiveTetapanRead = true;
           prevMuridSheetId = String(prevKv.id_gsheet_sesi_murid || '').trim();
           prevStatusSesi = String(prevKv.status_sesi || '')
             .trim()
@@ -1769,7 +1832,15 @@ function backupRestoreFullFileAsOwner_(payload) {
         Logger.log(`backupRestoreFullFileAsOwner_ amaran getSessionInfo (${targetSesi}): ${sErr?.message || sErr}`);
       }
     }
-    if (prevStatusSesi === 'arkib' && p.confirmArkibOverride !== true) {
+    const backupStatusRaw = String(backupTetapanKv.status_sesi || '')
+      .trim()
+      .toLowerCase();
+    const effectiveStatusSesi =
+      prevStatusSesi === 'arkib' || prevStatusSesi === 'aktif' ?
+        prevStatusSesi
+      : backupStatusRaw === 'arkib' ? 'arkib'
+      : 'aktif';
+    if (effectiveStatusSesi === 'arkib' && p.confirmArkibOverride !== true) {
       throw new Error(
         `Sesi ${targetSesi} berstatus arkib. Sahkan pemulihan bencana pada sesi arkib (confirmArkibOverride) sebelum meneruskan.`,
       );
@@ -1786,12 +1857,13 @@ function backupRestoreFullFileAsOwner_(payload) {
     const restoredKv = shTetapan ? readKeyValueSheet_(shTetapan).map : {};
     const folderSesiId = String(prevEntry.f || restoredKv.id_gdrive_folder_sesi_rph || '').trim();
     const currentSalinanIds = parseBackupFolderIds_(restoredKv.id_gdrive_folder_sesi_salinan);
-    const mirrorSalinanIds = parseBackupFolderIds_(mirrorEntry.folderIds || []);
-    const finalSalinanIds = mirrorSalinanIds.length > 0 ? mirrorSalinanIds : currentSalinanIds;
+    const hasMirrorFolderList = Boolean(mirrorEntry && Array.isArray(mirrorEntry.folderIds));
+    const mirrorSalinanIds = hasMirrorFolderList ? parseBackupFolderIds_(mirrorEntry.folderIds) : [];
+    const finalSalinanIds = hasMirrorFolderList ? mirrorSalinanIds : currentSalinanIds;
 
     const extraObj = readTetapanTambahanObj_(restoredKv.tetapan_tambahan);
     const cfg = sanitizeBackupConfig_(extraObj.sandaran || {});
-    if (prevStatusSesi === 'arkib') {
+    if (effectiveStatusSesi === 'arkib') {
       cfg.aktif = false;
       cfg.id_trigger = '';
     }
@@ -1810,20 +1882,22 @@ function backupRestoreFullFileAsOwner_(payload) {
     }
     extraObj.sandaran = cfg;
 
+    const isCrossSessionRestore = Boolean(backupYear && backupYear !== targetSesi);
     if (shTetapan) {
       const tetapanRestoreUpdates = {
         tahun_persekolahan: targetSesi,
+        status_sesi: effectiveStatusSesi,
         id_gsheet_sesi_rph: newSheetId,
         id_gdrive_folder_sesi_rph: folderSesiId,
         id_gdrive_folder_sesi_salinan: finalSalinanIds.join('|'),
         tetapan_tambahan: JSON.stringify(extraObj),
       };
-      if (prevStatusSesi === 'arkib') {
-        tetapanRestoreUpdates.status_sesi = 'arkib';
-      }
-      const keptMuridId = prevMuridSheetId || String(restoredKv.id_gsheet_sesi_murid || '').trim();
-      if (keptMuridId) {
-        tetapanRestoreUpdates.id_gsheet_sesi_murid = keptMuridId;
+      if (prevLiveTetapanRead) {
+        tetapanRestoreUpdates.id_gsheet_sesi_murid = prevMuridSheetId;
+      } else if (isCrossSessionRestore && p.copyMuridLink !== true) {
+        tetapanRestoreUpdates.id_gsheet_sesi_murid = '';
+      } else {
+        tetapanRestoreUpdates.id_gsheet_sesi_murid = String(restoredKv.id_gsheet_sesi_murid || '').trim();
       }
       writeKeyValueSheet_(shTetapan, tetapanRestoreUpdates);
     }
@@ -1862,21 +1936,13 @@ function backupRestoreFullFileAsOwner_(payload) {
       }
     }
 
+    // Pastikan penulisan TetapanSesi & TetapanAsas dikomit sebelum cache & pencetus disegar semula
+    SpreadsheetApp.flush();
+
     // Selaraskan cache, cermin bencana, trigger sandaran, dan kebenaran
     saveSesiRegistryMap_(nextReg);
-    saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
-    try {
-      const trigUid = syncSessionBackupTriggerAsOwner_(targetSesi, cfg, {
-        disableOnly: prevStatusSesi === 'arkib' || !cfg.aktif,
-      });
-      if (shTetapan && trigUid !== cfg.id_trigger) {
-        cfg.id_trigger = trigUid || '';
-        extraObj.sandaran = cfg;
-        writeKeyValueSheet_(shTetapan, { tetapan_tambahan: JSON.stringify(extraObj) });
-        saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
-      }
-    } catch (trErr) {
-      Logger.log(`backupRestoreFullFileAsOwner_ amaran penyegerakan semula pencetus (${targetSesi}): ${trErr?.message || trErr}`);
+    if (typeof invalidateSesiMetaMapClientCache_ === 'function') {
+      invalidateSesiMetaMapClientCache_();
     }
     if (typeof purgeSessionCachesAndProps_ === 'function') {
       purgeSessionCachesAndProps_(targetSesi);
@@ -1888,6 +1954,21 @@ function backupRestoreFullFileAsOwner_(payload) {
     }
     if (typeof refreshAllCaches === 'function') {
       refreshAllCaches(targetSesi);
+    }
+    saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
+    try {
+      const trigUid = syncSessionBackupTriggerAsOwner_(targetSesi, cfg, {
+        disableOnly: effectiveStatusSesi === 'arkib' || !cfg.aktif,
+      });
+      if (shTetapan && trigUid !== cfg.id_trigger) {
+        cfg.id_trigger = trigUid || '';
+        extraObj.sandaran = cfg;
+        writeKeyValueSheet_(shTetapan, { tetapan_tambahan: JSON.stringify(extraObj) });
+        SpreadsheetApp.flush();
+        saveBackupMirrorForSession_(targetSesi, finalSalinanIds, cfg);
+      }
+    } catch (trErr) {
+      Logger.log(`backupRestoreFullFileAsOwner_ amaran penyegerakan semula pencetus (${targetSesi}): ${trErr?.message || trErr}`);
     }
     if (typeof syncKalendarCutiWeekCodes_ === 'function') {
       try {
@@ -1902,11 +1983,7 @@ function backupRestoreFullFileAsOwner_(payload) {
         auditAndSyncPermissionsAsOwner_(targetSesi);
       } catch (audErr) {}
     }
-    if (typeof invalidatePantauSessionCaches_ === 'function') {
-      try {
-        invalidatePantauSessionCaches_(targetSesi);
-      } catch (pErr) {}
-    }
+    invalidateAllBackupRelatedCaches_(targetSesi, BACKUP_SESSION_DATA_TABS);
 
     return {
       success: true,
@@ -1971,7 +2048,23 @@ function remapRowByHeaders_(srcRow, srcHeader, targetHeader) {
   return out;
 }
 
-function buildMergedHeader_(dstHeader, srcHeader) {
+function buildMergedHeader_(dstHeader, srcHeader, preserveDstPositions) {
+  if (preserveDstPositions && Array.isArray(dstHeader) && dstHeader.length > 0) {
+    const out = dstHeader.map(h => String(h || '').trim());
+    const seen = {};
+    out.forEach(raw => {
+      const k = raw.toLowerCase();
+      if (raw) seen[k] = true;
+    });
+    (srcHeader || []).forEach(h => {
+      const raw = String(h || '').trim();
+      const k = raw.toLowerCase();
+      if (!raw || seen[k]) return;
+      seen[k] = true;
+      out.push(raw);
+    });
+    return out;
+  }
   const out = [];
   const seen = {};
   const add = h => {
@@ -2067,6 +2160,15 @@ function backupRestoreTabsAsOwner_(payload) {
       throw new Error('Fail sandaran yang dipilih bukan Google Sheets yang sah.');
     }
     const backupSs = SpreadsheetApp.openById(fileId);
+    const backupTetapanSh = backupSs.getSheetByName('TetapanSesi');
+    if (backupTetapanSh) {
+      const backupYear = String(readKeyValueSheet_(backupTetapanSh).map.tahun_persekolahan || '').trim();
+      if (backupYear && backupYear !== targetSesi && p.allowSessionMismatch !== true) {
+        throw new Error(
+          `Fail sandaran ini milik sesi "${backupYear}", bukan "${targetSesi}". Tetapkan allowSessionMismatch untuk memulihkan tab silang sesi secara sengaja.`,
+        );
+      }
+    }
     const liveSs = SpreadsheetApp.openById(health.sheetId);
     const liveTetapanSh = liveSs.getSheetByName('TetapanSesi');
     const liveStatus =
@@ -2127,7 +2229,8 @@ function backupRestoreTabsAsOwner_(payload) {
       const dstValues = dstSh.getLastRow() > 0 ? dstSh.getDataRange().getValues() : [];
       const srcHeader = srcValues[0] || [];
       const dstHeader = dstValues[0] || [];
-      const targetHeader = buildMergedHeader_(dstHeader, srcHeader);
+      const preservePos = mode !== 'replace_all' && dstValues.length > 0;
+      const targetHeader = buildMergedHeader_(dstHeader, srcHeader, preservePos);
       const numCols = Math.max(targetHeader.length, srcHeader.length, dstHeader.length, 1);
 
       if (mode === 'replace_all') {
@@ -2147,8 +2250,12 @@ function backupRestoreTabsAsOwner_(payload) {
           totalRows: srcDataRows.length,
         });
       } else {
-        // merge_missing (pemetaan mengikut nama pengepala supaya selamat merentas versi skema)
-        if (dstValues.length === 0 || targetHeader.length > dstHeader.length) {
+        // merge_missing (pemetaan mengikut nama pengepala & kekalkan posisi lajur asal destinasi)
+        const headerChanged =
+          dstValues.length === 0 ||
+          targetHeader.length !== dstHeader.length ||
+          targetHeader.some((h, idx) => String(h || '').trim() !== String(dstHeader[idx] || '').trim());
+        if (headerChanged) {
           writeSheetRowsSafe_(dstSh, 1, [targetHeader], numCols);
         }
         const existingKeys = {};
@@ -2218,25 +2325,7 @@ function backupRestoreTabsAsOwner_(payload) {
         Logger.log(`backupRestoreTabsAsOwner_ amaran menyegarkan KalendarCuti (${targetSesi}): ${e2?.message || e2}`);
       }
     }
-    if (restoredTabNames.indexOf('KehadiranMurid') !== -1 || restoredTabNames.indexOf('PBD') !== -1) {
-      try {
-        const rmPrefix =
-          typeof REKOD_MURID_BOOTSTRAP_CACHE_PREFIX === 'string' ? REKOD_MURID_BOOTSTRAP_CACHE_PREFIX : 'RM_BOOT_V2_';
-        CacheService.getScriptCache().remove(`${rmPrefix}${targetSesi}`);
-        if (typeof robustCacheInvalidate_ === 'function') {
-          robustCacheInvalidate_(`${rmPrefix}${targetSesi}`);
-        }
-      } catch (e3) {
-        Logger.log(`backupRestoreTabsAsOwner_ amaran membatalkan RM_BOOT (${targetSesi}): ${e3?.message || e3}`);
-      }
-    }
-    if (typeof invalidatePantauSessionCaches_ === 'function') {
-      try {
-        invalidatePantauSessionCaches_(targetSesi);
-      } catch (e4) {
-        Logger.log(`backupRestoreTabsAsOwner_ amaran membatalkan Pantau (${targetSesi}): ${e4?.message || e4}`);
-      }
-    }
+    invalidateAllBackupRelatedCaches_(targetSesi, restoredTabNames);
 
     return {
       success: true,
@@ -2528,25 +2617,31 @@ function backupAuditPersonalSheetsAsOwner_(payload) {
 
 function indexSourceTabByTeacherEmail_(ss, tabName, emailColIdx) {
   const map = {};
-  let header = BACKUP_PERSONAL_HEADERS[tabName].slice();
-  if (!ss) return { header: header, byEmail: map };
+  const expectedHeaders = BACKUP_PERSONAL_HEADERS[tabName].slice();
+  if (!ss) return { header: expectedHeaders, byEmail: map, hasSourceTab: false };
   const sh = ss.getSheetByName(tabName);
-  if (!sh || sh.getLastRow() <= 1) return { header: header, byEmail: map };
+  if (!sh) return { header: expectedHeaders, byEmail: map, hasSourceTab: false };
+  if (sh.getLastRow() <= 1) return { header: expectedHeaders, byEmail: map, hasSourceTab: true };
 
   const values = sh.getDataRange().getValues();
-  if (values[0] && values[0].length >= header.length) {
-    header = values[0].slice(0, header.length);
+  const srcHeader = values[0] || [];
+  const emailHeaderName = String(expectedHeaders[emailColIdx] || '').trim().toLowerCase();
+  let resolvedEmailIdx = emailColIdx;
+  if (emailHeaderName) {
+    const foundIdx = srcHeader.findIndex(h => String(h || '').trim().toLowerCase() === emailHeaderName);
+    if (foundIdx !== -1) resolvedEmailIdx = foundIdx;
   }
+
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
-    const em = String(row[emailColIdx] || '')
+    const em = String(row[resolvedEmailIdx] || '')
       .trim()
       .toLowerCase();
     if (!em) continue;
     if (!map[em]) map[em] = [];
-    map[em].push(padRowToCols_(row, header.length));
+    map[em].push(remapRowByHeaders_(row, srcHeader, expectedHeaders));
   }
-  return { header: header, byEmail: map };
+  return { header: expectedHeaders, byEmail: map, hasSourceTab: true };
 }
 
 function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode) {
@@ -2554,7 +2649,15 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
   const numCols = expectedHeaders.length;
   let sh = personalSs.getSheetByName(tabName);
   if (!sh && tabName === 'JadualGuru') {
-    sh = personalSs.getSheetByName('Jadual');
+    const legacySh = personalSs.getSheetByName('Jadual');
+    if (legacySh) {
+      try {
+        legacySh.setName('JadualGuru');
+      } catch (renErr) {
+        Logger.log(`writePersonalTabDataSafe_ amaran menamakan semula Jadual -> JadualGuru: ${renErr?.message || renErr}`);
+      }
+      sh = legacySh;
+    }
   }
 
   if (!sh) {
@@ -2567,40 +2670,62 @@ function writePersonalTabDataSafe_(personalSs, tabName, sourceRows, restoreMode)
   const srcList = Array.isArray(sourceRows) ? sourceRows : [];
 
   if (restoreMode === 'recreate_or_replace') {
+    const prevLastCol = sh.getLastColumn();
+    const prevLastRow = sh.getLastRow();
     writeSheetRowsSafe_(sh, 1, [expectedHeaders], numCols);
     if (srcList.length > 0) {
       writeSheetRowsSafe_(sh, 2, srcList, numCols);
     }
     const targetTotal = 1 + srcList.length;
     safeBackupRowDelete_(sh, targetTotal);
+    if (prevLastCol > numCols) {
+      try {
+        sh.getRange(1, numCols + 1, Math.max(prevLastRow, targetTotal, 1), prevLastCol - numCols).clearContent();
+      } catch (clrColErr) {
+        Logger.log(`writePersonalTabDataSafe_ amaran membersihkan lajur lebihan (${tabName}): ${clrColErr?.message || clrColErr}`);
+      }
+    }
     return srcList.length;
   }
 
-  // recreate_or_merge: hanya tambah baris yang tiada (berdasarkan Lajur A id)
+  // recreate_or_merge: hanya tambah baris yang tiada (berdasarkan pengepala id & pemetaan nama lajur)
   if (srcList.length === 0) return 0;
 
   const existingValues = sh.getLastRow() > 0 ? sh.getDataRange().getValues() : [];
+  const dstHeader = existingValues[0] || [];
+  const targetHeader = buildMergedHeader_(dstHeader, expectedHeaders, existingValues.length > 0);
+  const writeCols = targetHeader.length;
+  const headerChanged =
+    existingValues.length === 0 ||
+    targetHeader.length !== dstHeader.length ||
+    targetHeader.some((h, idx) => String(h || '').trim() !== String(dstHeader[idx] || '').trim());
+  if (headerChanged) {
+    writeSheetRowsSafe_(sh, 1, [targetHeader], writeCols);
+  }
+
+  const idIdx = targetHeader.findIndex(h => String(h || '').trim().toLowerCase() === 'id');
   const existingIds = {};
   for (let r = 1; r < existingValues.length; r++) {
-    const rowId = String(existingValues[r][0] || '').trim();
+    const mappedExisting = remapRowByHeaders_(existingValues[r], dstHeader, targetHeader);
+    const rowId = String(mappedExisting[idIdx >= 0 ? idIdx : 0] || '').trim();
     if (rowId) existingIds[rowId] = true;
   }
 
   const toAppend = [];
   for (let s = 0; s < srcList.length; s++) {
-    const sRow = srcList[s];
-    const sId = String(sRow[0] || '').trim();
+    const mappedSrc = remapRowByHeaders_(srcList[s], expectedHeaders, targetHeader);
+    const sId = String(mappedSrc[idIdx >= 0 ? idIdx : 0] || '').trim();
     if (sId && !existingIds[sId]) {
       existingIds[sId] = true;
-      toAppend.push(sRow);
+      toAppend.push(mappedSrc);
     } else if (!sId && existingValues.length <= 1) {
-      toAppend.push(sRow);
+      toAppend.push(mappedSrc);
     }
   }
 
   if (toAppend.length > 0) {
     const startWrite = Math.max(sh.getLastRow(), 1) + 1;
-    writeSheetRowsSafe_(sh, startWrite, toAppend, numCols);
+    writeSheetRowsSafe_(sh, startWrite, toAppend, writeCols);
   }
   return toAppend.length;
 }
@@ -2682,6 +2807,15 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         throw new Error('Fail sandaran sumber bukan Google Sheets yang sah.');
       }
       sourceSs = SpreadsheetApp.openById(backupFileId);
+      const srcTetapanSh = sourceSs.getSheetByName('TetapanSesi');
+      if (srcTetapanSh) {
+        const backupYear = String(readKeyValueSheet_(srcTetapanSh).map.tahun_persekolahan || '').trim();
+        if (backupYear && backupYear !== targetSesi && p.allowSessionMismatch !== true) {
+          throw new Error(
+            `Fail sandaran ini milik sesi "${backupYear}", bukan "${targetSesi}". Tetapkan allowSessionMismatch untuk memulihkan Sheet Peribadi silang sesi secara sengaja.`,
+          );
+        }
+      }
     }
 
     const idxJadual = indexSourceTabByTeacherEmail_(sourceSs, 'JadualGuru', 1);
@@ -2830,16 +2964,26 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
 
         const personalSheetId = personalSs.getId();
 
-        // 3. Salin data 5 tab milik guru berkenaan (sekali sahaja, tanpa penulisan berganda semasa bina semula)
+        // 3. Salin data 5 tab milik guru berkenaan (sekali sahaja, tanpa memadam tab sedia ada jika tab sumber tiada)
         const targetMode = wasRecreated ? 'recreate_or_replace' : restoreMode;
-        const addedJ = writePersonalTabDataSafe_(personalSs, 'JadualGuru', idxJadual.byEmail[email] || [], targetMode);
-        const addedR = writePersonalTabDataSafe_(personalSs, 'RPH', idxRph.byEmail[email] || [], targetMode);
-        const addedP = writePersonalTabDataSafe_(personalSs, 'PBD', idxPbd.byEmail[email] || [], targetMode);
+        const addedJ =
+          wasRecreated || idxJadual.hasSourceTab ?
+            writePersonalTabDataSafe_(personalSs, 'JadualGuru', idxJadual.byEmail[email] || [], targetMode)
+          : 0;
+        const addedR =
+          wasRecreated || idxRph.hasSourceTab ?
+            writePersonalTabDataSafe_(personalSs, 'RPH', idxRph.byEmail[email] || [], targetMode)
+          : 0;
+        const addedP =
+          wasRecreated || idxPbd.hasSourceTab ?
+            writePersonalTabDataSafe_(personalSs, 'PBD', idxPbd.byEmail[email] || [], targetMode)
+          : 0;
         let addedK = 0;
         if (
           wasRecreated ||
-          (idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) ||
-          personalSs.getSheetByName('KehadiranMurid')
+          (idxKehadiran.hasSourceTab &&
+            ((idxKehadiran.byEmail[email] && idxKehadiran.byEmail[email].length > 0) ||
+              personalSs.getSheetByName('KehadiranMurid')))
         ) {
           addedK = writePersonalTabDataSafe_(
             personalSs,
@@ -2851,8 +2995,9 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         let addedGc = 0;
         if (
           wasRecreated ||
-          (idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) ||
-          personalSs.getSheetByName('GoogleClassroom')
+          (idxGc.hasSourceTab &&
+            ((idxGc.byEmail[email] && idxGc.byEmail[email].length > 0) ||
+              personalSs.getSheetByName('GoogleClassroom')))
         ) {
           addedGc = writePersonalTabDataSafe_(personalSs, 'GoogleClassroom', idxGc.byEmail[email] || [], targetMode);
         }
@@ -2864,6 +3009,15 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
             } catch (delS1Err) {
               Logger.log(
                 `backupRestorePersonalSheetsAsOwner_ amaran memadam Sheet1 (${email}): ${delS1Err?.message || delS1Err}`,
+              );
+            }
+          }
+          if (typeof formatSemuaLembaranSheetPeribadiSs_ === 'function') {
+            try {
+              formatSemuaLembaranSheetPeribadiSs_(personalSs);
+            } catch (fmtRecErr) {
+              Logger.log(
+                `backupRestorePersonalSheetsAsOwner_ amaran format Sheet Peribadi (${email}): ${fmtRecErr?.message || fmtRecErr}`,
               );
             }
           }
@@ -2910,6 +3064,13 @@ function backupRestorePersonalSheetsAsOwner_(payload) {
         refreshUserInfoCache(touchedEmails[te]);
       } catch (rcErr) {}
     }
+    invalidateAllBackupRelatedCaches_(targetSesi, [
+      'JadualGuru',
+      'RPH',
+      'PBD',
+      'KehadiranMurid',
+      'GoogleClassroom',
+    ]);
 
     return {
       success: true,

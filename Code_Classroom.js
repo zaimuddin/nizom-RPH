@@ -170,11 +170,20 @@ function ensureGoogleClassroomHeadersOnSheet_(sheet) {
   }
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, colCount).setValues([GOOGLE_CLASSROOM_HEADERS]);
-    try {
-      sheet.getRange(1, 1, 1, colCount).setFontWeight('bold');
-      sheet.setFrozenRows(1);
-    } catch (fmtErr) {
-      Logger.log(`ensureGoogleClassroomHeadersOnSheet_ amaran pemformatan: ${fmtErr?.message ?? fmtErr}`);
+    if (typeof formatLembaranMengikutSpec_ === 'function' && typeof dapatkanSpesifikasiFormatLembaran_ === 'function') {
+      try {
+        formatLembaranMengikutSpec_(sheet, dapatkanSpesifikasiFormatLembaran_('sesi', GOOGLE_CLASSROOM_SHEET_NAME));
+      } catch (fmtGcErr) {
+        sheet.getRange(1, 1, 1, colCount).setFontWeight('bold');
+        sheet.setFrozenRows(1);
+      }
+    } else {
+      try {
+        sheet.getRange(1, 1, 1, colCount).setFontWeight('bold');
+        sheet.setFrozenRows(1);
+      } catch (fmtErr) {
+        Logger.log(`ensureGoogleClassroomHeadersOnSheet_ amaran pemformatan: ${fmtErr?.message ?? fmtErr}`);
+      }
     }
   } else {
     const headerRow = sheet.getRange(1, 1, 1, colCount).getValues()[0];

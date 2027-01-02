@@ -121,8 +121,17 @@ function ensureQueueEmelLaporanSheet_(sesi) {
   if (!sheet) {
     sheet = ss.insertSheet(EMEL_LAPORAN_SHEET_NAME);
     sheet.getRange(1, 1, 1, EMEL_LAPORAN_HEADERS.length).setValues([EMEL_LAPORAN_HEADERS]);
-    sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, 1, EMEL_LAPORAN_HEADERS.length).setFontWeight('bold');
+    if (typeof formatLembaranMengikutSpec_ === 'function' && typeof dapatkanSpesifikasiFormatLembaran_ === 'function') {
+      try {
+        formatLembaranMengikutSpec_(sheet, dapatkanSpesifikasiFormatLembaran_('sesi', EMEL_LAPORAN_SHEET_NAME));
+      } catch (fmtEmelErr) {
+        sheet.setFrozenRows(1);
+        sheet.getRange(1, 1, 1, EMEL_LAPORAN_HEADERS.length).setFontWeight('bold');
+      }
+    } else {
+      sheet.setFrozenRows(1);
+      sheet.getRange(1, 1, 1, EMEL_LAPORAN_HEADERS.length).setFontWeight('bold');
+    }
   } else if (sheet.getLastRow() === 0 || sheet.getLastColumn() < EMEL_LAPORAN_HEADERS.length) {
     if (sheet.getMaxColumns() < EMEL_LAPORAN_HEADERS.length) {
       sheet.insertColumnsAfter(sheet.getMaxColumns(), EMEL_LAPORAN_HEADERS.length - sheet.getMaxColumns());

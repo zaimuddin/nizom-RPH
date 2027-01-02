@@ -578,6 +578,13 @@ function ensureTabKelasMuridOnSs_(ss) {
     shKelas.getRange(1, 1, 1, 4).setValues([['id', 'nama_kelas', 'nama_guru_kelas', 'murid_murid']]);
     shKelas.getRange('B:B').setNumberFormat('@');
     shKelas.getRange('D:D').setNumberFormat('@');
+    if (typeof formatLembaranMengikutSpec_ === 'function' && typeof dapatkanSpesifikasiFormatLembaran_ === 'function') {
+      try {
+        formatLembaranMengikutSpec_(shKelas, dapatkanSpesifikasiFormatLembaran_('murid', 'KelasMurid'), {
+          skipProtection: true,
+        });
+      } catch (fmtK) {}
+    }
   }
   return shKelas;
 }
@@ -592,6 +599,13 @@ function ensureTabMuridOnSs_(ss) {
     shMurid.getRange('A:A').setNumberFormat('@');
     shMurid.getRange('D:D').setNumberFormat('@');
     shMurid.getRange('E:E').setNumberFormat('@');
+    if (typeof formatLembaranMengikutSpec_ === 'function' && typeof dapatkanSpesifikasiFormatLembaran_ === 'function') {
+      try {
+        formatLembaranMengikutSpec_(shMurid, dapatkanSpesifikasiFormatLembaran_('murid', 'Murid'), {
+          skipProtection: true,
+        });
+      } catch (fmtM) {}
+    }
   }
   return shMurid;
 }

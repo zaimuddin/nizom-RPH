@@ -1057,8 +1057,19 @@
     figure.img-slot > img {
       display: block;
       inline-size: 100%;
-      max-inline-size: 380px;
       block-size: auto;
+      margin-inline: auto;
+    }
+
+    figure.img-slot--wide {
+      inline-size: 100%;
+      max-inline-size: 960px;
+      margin-inline: auto;
+    }
+
+    figure.img-slot--portrait {
+      inline-size: 100%;
+      max-inline-size: 380px;
       margin-inline: auto;
     }
 
@@ -1134,7 +1145,7 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="hero-badge-row">
-          <span class="pill pill-primary">Versi 2.6.4</span>
+          <span class="pill pill-primary">Versi 2.6.5</span>
           <span class="pill pill-success">Percuma untuk semua sekolah</span>
           <span class="pill">CC BY-NC-SA 4.0</span>
         </div>
@@ -1378,7 +1389,18 @@
             </p>
           </article>
         </div>
-
+        <figure class="img-slot img-slot--wide">
+          <img src="panduan/img/nizom-penulisan-rph.png" alt="Antaramuka Modul Penulisan RPH"
+            width="1244" height="624" loading="lazy" decoding="async" />
+          <figcaption>Rajah A: Modul Penulisan RPH dalam nizom RPH.
+          </figcaption>
+        </figure>
+        <figure class="img-slot img-slot--wide">
+          <img src="panduan/img/nizom-rekod-rph.png" alt="Antaramuka Modul Rekod RPH"
+            width="1134" height="660" loading="lazy" decoding="async" />
+          <figcaption>Rajah B: Modul Rekod RPH dalam nizom RPH.
+          </figcaption>
+        </figure>
         <div class="infra-box">
           <h3>Kemudahan tambahan untuk pentadbiran sekolah</h3>
           <ul class="infra-list">
@@ -1538,8 +1560,8 @@
             </tbody>
           </table>
         </div>
-        <figure class="img-slot">
-          <img src="panduan/img/modul-nizom-rph.png" alt="Menu Modul nizom RPH" width="380" height="758"
+        <figure class="img-slot img-slot--portrait">
+          <img src="panduan/img/modul-nizom-rph.png" alt="Menu Modul nizom RPH" width="369" height="752"
             loading="lazy" decoding="async" />
           <figcaption>Rajah 1: Ketik atau klik ikon menu modul nizom RPH untuk membuka modul berkenaan.
           </figcaption>
@@ -1732,7 +1754,7 @@
         </div>
 
         <div class="version-banner">
-          <span><strong>Versi semasa:</strong> <code>v2.6.4</code></span>
+          <span><strong>Versi semasa:</strong> <code>v2.6.5</code></span>
           <span><strong>Tarikh kemas kini:</strong> <code>2027-01-02</code></span>
           <span><strong>Lesen:</strong> <code>CC BY-NC-SA 4.0</code></span>
         </div>

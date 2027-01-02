@@ -6766,8 +6766,81 @@
         const [calStatus, setCalStatus] = useState(null);
         const [calLoading, setCalLoading] = useState(false);
         const [calBusyAction, setCalBusyAction] = useState('');
+        const [formatBusyKey, setFormatBusyKey] = useState('');
+        const [formatProgressText, setFormatProgressText] = useState('');
         const calReqIdRef = useRef(0);
         const isMountedRef = useRef(true);
+
+        const handleFormatLayer = async (layer) => {
+          if (!selectedAdminSesi || formatBusyKey) return;
+          setFormatBusyKey(layer);
+          setFormatProgressText('');
+          try {
+            if (layer === 'sesi') {
+              const res = await callOwnerRelay('FORMAT_SHEET_SESI', { sesi: selectedAdminSesi });
+              const d = res?.data || {};
+              Toast.fire({ icon: 'success', title: `Format Sheet Sesi selesai (${d.formattedCount || 0} tab dikemaskan).` });
+              if (typeof onRecordSessionDiagReport === 'function') {
+                onRecordSessionDiagReport('Format Sheet Sesi', {
+                  ...d,
+                  message: `${d.formattedCount || 0} tab rasmi dalam "${d.spreadsheetName || `RPH-${selectedAdminSesi}`}" telah dikemaskan tanpa mengubah data sedia ada.`,
+                }, 'success');
+              }
+            } else if (layer === 'murid') {
+              const res = await callOwnerRelay('FORMAT_SHEET_MURID', { sesi: selectedAdminSesi });
+              const d = res?.data || {};
+              Toast.fire({ icon: 'success', title: `Format Sheet Murid selesai (${d.formattedCount || 0} tab dikemaskan).` });
+              if (typeof onRecordSessionDiagReport === 'function') {
+                onRecordSessionDiagReport('Format Sheet Murid', {
+                  ...d,
+                  message: `${d.formattedCount || 0} tab rasmi dalam "${d.spreadsheetName || `MURID-${selectedAdminSesi}`}" telah dikemaskan (tanpa perlindungan amaran dan lajur tambahan kekal selamat).`,
+                }, 'success');
+              }
+            } else if (layer === 'peribadi') {
+              let startIndex = 0;
+              let totalFormatted = 0;
+              let totalTeachers = 0;
+              let allErrors = [];
+              let keepGoing = true;
+              while (keepGoing) {
+                setFormatProgressText(totalTeachers > 0 ? `Memformat ${startIndex}/${totalTeachers} guru...` : 'Memulakan pemformatan berkelompok...');
+                const res = await callOwnerRelay('FORMAT_SHEET_PERIBADI_BATCH', {
+                  sesi: selectedAdminSesi,
+                  startIndex,
+                  maxDurationMs: 22000,
+                });
+                const d = res?.data || {};
+                totalTeachers = Number(d.totalTeachers || totalTeachers || 0);
+                totalFormatted += Number(d.formattedSheets || 0);
+                if (Array.isArray(d.errors) && d.errors.length > 0) allErrors = allErrors.concat(d.errors);
+                if (d.partial && Number(d.nextIndex) > startIndex) {
+                  startIndex = Number(d.nextIndex);
+                } else {
+                  keepGoing = false;
+                }
+              }
+              const msg = `Pemformatan selesai bagi ${totalFormatted}/${totalTeachers} Sheet Peribadi Guru sesi ${selectedAdminSesi}${allErrors.length > 0 ? ` (${allErrors.length} ralat)` : ''}.`;
+              Toast.fire({ icon: allErrors.length > 0 ? 'warning' : 'success', title: msg });
+              if (typeof onRecordSessionDiagReport === 'function') {
+                onRecordSessionDiagReport('Format Sheet Peribadi Guru', {
+                  sesi: selectedAdminSesi,
+                  totalTeachers,
+                  formattedSheets: totalFormatted,
+                  errorCount: allErrors.length,
+                  errors: allErrors,
+                  message: msg,
+                }, allErrors.length > 0 ? 'warning' : 'success');
+              }
+            }
+          } catch (err) {
+            showErrorAlert('Ralat Pemformatan Lembaran', err?.message || 'Gagal mengemaskan format Google Sheet.');
+          } finally {
+            if (isMountedRef.current) {
+              setFormatBusyKey('');
+              setFormatProgressText('');
+            }
+          }
+        };
 
         useEffect(() => {
           isMountedRef.current = true;
@@ -7051,6 +7124,46 @@
                 >
                   <${Icons.Calendar} />
                   <span>${calBusyAction === 'syncAll' ? 'Menyegerakkan Kalendar...' : `Segerak Kalendar Semua Guru (${selectedAdminSesi || '-'})`}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                <div>
+                  <h4 className="text-sm font-extrabold text-slate-800">Kemaskan Format Google Sheet Sesi</h4>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    Menyeragamkan warna tab, pengepala beku, lebar lajur, fon Arial, zebra banding idempoten & format tarikh/teks tanpa menyentuh nilai, formula atau lajur tambahan.
+                  </p>
+                </div>
+                ${formatProgressText && html`
+                  <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">${formatProgressText}</span>
+                `}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick=${() => handleFormatLayer('sesi')}
+                  disabled=${!!formatBusyKey || !selectedAdminSesi}
+                  className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-colors disabled:opacity-60"
+                >
+                  ${formatBusyKey === 'sesi' ? 'Memformat Sesi...' : 'Format Sheet Sesi (10 tab)'}
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => handleFormatLayer('murid')}
+                  disabled=${!!formatBusyKey || !selectedAdminSesi}
+                  className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-indigo-300 text-indigo-800 bg-indigo-50 hover:bg-indigo-100 transition-colors disabled:opacity-60"
+                >
+                  ${formatBusyKey === 'murid' ? 'Memformat Murid...' : 'Format Sheet Murid (2 tab)'}
+                </button>
+                <button
+                  type="button"
+                  onClick=${() => handleFormatLayer('peribadi')}
+                  disabled=${!!formatBusyKey || !selectedAdminSesi}
+                  className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-sky-300 text-sky-800 bg-sky-50 hover:bg-sky-100 transition-colors disabled:opacity-60"
+                >
+                  ${formatBusyKey === 'peribadi' ? 'Memformat Peribadi...' : 'Format Sheet Peribadi Guru'}
                 </button>
               </div>
             </div>
@@ -8678,6 +8791,25 @@
         lastSystemDiagReport,
         onClearSystemDiagReport,
       }) {
+        const [formatSistemBusy, setFormatSistemBusy] = useState(false);
+
+        const handleFormatSistem = async () => {
+          if (formatSistemBusy) return;
+          setFormatSistemBusy(true);
+          try {
+            const res = await callOwnerRelay('FORMAT_SHEET_SISTEM', {});
+            const d = res?.data || {};
+            Toast.fire({
+              icon: 'success',
+              title: `Format Sheet Sistem selesai (${d.formattedCount || 0} tab dikemaskan).`,
+            });
+          } catch (err) {
+            showErrorAlert('Ralat Format Sheet Sistem', err?.message || 'Gagal mengemaskan format Sheet Sistem.');
+          } finally {
+            setFormatSistemBusy(false);
+          }
+        };
+
         return html`
           <div className="urusnizom-diagnostics-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 animate-fade-in space-y-8">
             <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -8739,6 +8871,9 @@
                 </button>
                 <button type="button" onClick=${() => handleRuntimeMaintenance('postRedeploy')} disabled=${!!maintenanceLoadingKey} className="urusnizom-diag-btn-rose px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 transition-colors disabled:opacity-60">
                   ${maintenanceLoadingKey === 'postRedeploy' ? 'Memproses...' : 'Selaras Sistem Pasca-Kemas Kini'}
+                </button>
+                <button type="button" onClick=${handleFormatSistem} disabled=${formatSistemBusy || !!maintenanceLoadingKey} className="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition-colors disabled:opacity-60">
+                  ${formatSistemBusy ? 'Memformat Sheet Sistem...' : 'Kemaskan Format Sheet Sistem'}
                 </button>
               </div>
             </div>

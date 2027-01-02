@@ -1027,6 +1027,13 @@ function createSessionAsOwner_(payload) {
 
     const defSheet = ss.getSheetByName('Sheet1');
     if (defSheet) ss.deleteSheet(defSheet);
+    if (typeof formatSemuaLembaranSheetSesi_ === 'function') {
+      try {
+        formatSemuaLembaranSheetSesi_(ss);
+      } catch (fmtSesiErr) {
+        Logger.log(`createSessionAsOwner_ amaran format Sheet Sesi (${sesi}): ${fmtSesiErr?.message || fmtSesiErr}`);
+      }
+    }
     SpreadsheetApp.flush();
 
     // 4. Kemas kini TetapanAsas (senarai_sesi, peta_sesi, sesi_semasa)
@@ -2485,6 +2492,15 @@ function ensureTeacherInfrastructure(email, name, sesi) {
               'tarikh_kemaskini',
             ],
           ]);
+      }
+      if (typeof formatSemuaLembaranSheetPeribadiSs_ === 'function') {
+        try {
+          formatSemuaLembaranSheetPeribadiSs_(newSs);
+        } catch (fmtPerErr) {
+          Logger.log(
+            `generateInfrastructureBatchAsOwner_ amaran format Sheet Peribadi (${cleanEmail}): ${fmtPerErr?.message || fmtPerErr}`,
+          );
+        }
       }
     }
     teacherSheetId = teacherSheetFile.getId();

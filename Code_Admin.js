@@ -350,7 +350,9 @@ function runResetAllPropertiesDanCacheDariSheet(masterSheetIdOverride) {
       try {
         laporan.pemulihanPetaSesi = scanAndRepairPetaSesiAsOwner_({});
       } catch (scanErr) {
-        laporan.amaran.push(`Imbasan automatik peta_sesi gagal (guna nilai sedia ada dalam TetapanAsas): ${scanErr.message}`);
+        laporan.amaran.push(
+          `Imbasan automatik peta_sesi gagal (guna nilai sedia ada dalam TetapanAsas): ${scanErr.message}`,
+        );
       }
     }
 
@@ -432,11 +434,15 @@ function runResetAllPropertiesDanCacheDariSheet(masterSheetIdOverride) {
 
     // 6. Baca semula SenaraiGuru & bina semula semua cache pengguna (guna sesi utama jika ada; semua sesi diproses di langkah 7)
     const sesiUtamaUntukGuru =
-      sysInfo.sesi_semasa && petaSesi[sysInfo.sesi_semasa]?.s ? sysInfo.sesi_semasa : senaraiSesiPenuh.find(s => petaSesi[s]?.s) || '';
+      sysInfo.sesi_semasa && petaSesi[sysInfo.sesi_semasa]?.s ?
+        sysInfo.sesi_semasa
+      : senaraiSesiPenuh.find(s => petaSesi[s]?.s) || '';
     if (typeof refreshAllUserCaches === 'function') {
       laporan.penggunaDisegar = refreshAllUserCaches(sesiUtamaUntukGuru || undefined);
       if (laporan.penggunaDisegar && laporan.penggunaDisegar.success === false) {
-        laporan.amaran.push(`refreshAllUserCaches melaporkan ralat: ${laporan.penggunaDisegar.error || 'tidak diketahui'}`);
+        laporan.amaran.push(
+          `refreshAllUserCaches melaporkan ralat: ${laporan.penggunaDisegar.error || 'tidak diketahui'}`,
+        );
       }
     }
 
@@ -522,9 +528,7 @@ function runResetAllPropertiesDanCacheDariSheet(masterSheetIdOverride) {
     }
 
     // 9. Semak status akaun pemilik/editor dalam SenaraiGuru selepas reset
-    const emelPemilik = String(
-      Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '',
-    )
+    const emelPemilik = String(Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail() || '')
       .trim()
       .toLowerCase();
     if (emelPemilik) {
@@ -539,9 +543,7 @@ function runResetAllPropertiesDanCacheDariSheet(masterSheetIdOverride) {
         ia_pelawat: Boolean(profilPemilik && profilPemilik.ia_pelawat),
       };
       if (!laporan.statusAkaunPemilik.authorized) {
-        laporan.amaran.push(
-          `Akaun pemilik (${emelPemilik}) tidak ditemui dalam lembaran SenaraiGuru (Lajur A).`,
-        );
+        laporan.amaran.push(`Akaun pemilik (${emelPemilik}) tidak ditemui dalam lembaran SenaraiGuru (Lajur A).`);
       } else if (!laporan.statusAkaunPemilik.aktif) {
         laporan.amaran.push(
           `Akaun pemilik (${emelPemilik}) berstatus TIDAK AKTIF dalam lembaran SenaraiGuru. Pastikan Lajur L (aktif) mengandungi nilai tepat "ya".`,
@@ -583,7 +585,7 @@ function runSetupQueueSystemCompleteAsAdmin() {
     }
     return { success: true, data: result, error: null };
   } catch (error) {
-    return { success: false, data: null, error: 'Ralat menyediakan sistem queue: ' + error.message };
+    return { success: false, data: null, error: 'Ralat menyediakan sistem giliran: ' + error.message };
   }
 }
 
@@ -1996,7 +1998,15 @@ function onOpen(e) {
     }
   } catch (updMenuErr) {}
 
+  const formatSubMenu = ui
+    .createMenu('🎨 Kemaskan Format Lembaran')
+    .addItem('Format Sheet Sistem (5 tab)', 'menuFormatSheetSistem')
+    .addItem('Format Sheet Sesi Semasa (10 tab)', 'menuFormatSheetSesiSemasa')
+    .addItem('Format Sheet Murid Semasa (2 tab)', 'menuFormatSheetMuridSemasa');
+
   rootMenu
+    .addSeparator()
+    .addSubMenu(formatSubMenu)
     .addSeparator()
     .addItem('🔐 Panduan Tetapan Semula Akses DELIMa', 'menuPaparPanduanTetapanSemulaOAuth')
     .addToUi();
@@ -2215,12 +2225,12 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'MOVE_STUDENTS_CLASS':
     case 'SAVE_CLASS_TEACHER':
     case 'DELETE_EMPTY_CLASS':
-      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+      if (userInfo.ia_pelawat) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah data murid atau kelas.');
       }
       break;
     case 'PANITIA_SAVE_RPH_ANALISIS_CONFIG':
-      if (userInfo.ia_pelawat && !(userInfo.ia_pentadbir_sekolah || userInfo.ia_pengurus_nizom)) {
+      if (userInfo.ia_pelawat) {
         throw new Error('Akses Ditolak. Akaun pelawat tidak dibenarkan mengubah tetapan analisis panitia.');
       }
       break;
@@ -2310,6 +2320,10 @@ function validateOwnerRelayAccess_(userInfo, operation) {
     case 'CALENDAR_GET_ADMIN_STATUS':
     case 'CALENDAR_TOGGLE_TRIGGERS':
     case 'CALENDAR_RUN_ALL_NOW':
+    case 'FORMAT_SHEET_SISTEM':
+    case 'FORMAT_SHEET_SESI':
+    case 'FORMAT_SHEET_MURID':
+    case 'FORMAT_SHEET_PERIBADI_BATCH':
       if (!isPengurus) {
         throw new Error('Akses Ditolak. Hanya Pengurus nizom dibenarkan.');
       }
@@ -2578,21 +2592,44 @@ function getOwnerRelayStatus_(userInfoFromToken) {
 
     const cachedUrl = String(cache.get(OWNER_RELAY_URL_CACHE_KEY) || '').trim();
     const propertyUrl = String(props.getProperty(OWNER_RELAY_URL_PROP) || '').trim();
+    const warnings = [];
 
-    // Try to get URL from sheet, but fallback if permission denied
+    let sysInfo = {};
+    let sesiReg = {};
+    try {
+      sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) || {} : {};
+    } catch (sysErr) {
+      warnings.push(`Gagal membaca info sistem: ${sysErr.message}`);
+    }
+    try {
+      sesiReg = typeof getSesiRegistryMap_ === 'function' ? getSesiRegistryMap_(false) || {} : {};
+    } catch (regErr) {
+      warnings.push(`Gagal membaca peta_sesi: ${regErr.message}`);
+    }
+
+    const isSheetPermissionErr_ = err => {
+      const low = String(err?.message || err || '').toLowerCase();
+      return (
+        low.indexOf('permission') !== -1 ||
+        low.indexOf('access') !== -1 ||
+        low.indexOf('requested') !== -1 ||
+        low.indexOf('kebenaran') !== -1 ||
+        low.indexOf('ditolak') !== -1
+      );
+    };
+
+    // Cuba dapatkan URL daripada Sheet Sistem; jika tiada akses (pengurus bukan pemilik), guna cache/properties
     let ownerRelaySheetUrl = '';
     let hasSheetAccessError = false;
     try {
       ownerRelaySheetUrl = getOwnerRelayUrlFromSheet_();
     } catch (sheetError) {
-      let errMsg = sheetError.message || sheetError.toString();
-      if (
-        errMsg.indexOf('permission') !== -1 ||
-        errMsg.indexOf('access') !== -1 ||
-        errMsg.indexOf('requested') !== -1
-      ) {
+      if (isSheetPermissionErr_(sheetError)) {
         hasSheetAccessError = true;
-        console.warn('Kebenaran ditolak semasa mengakses Sheet Sistem untuk URL owner relay:', errMsg);
+        console.warn(
+          'Kebenaran ditolak semasa mengakses Sheet Sistem untuk URL owner relay:',
+          sheetError.message || sheetError,
+        );
       } else {
         throw sheetError;
       }
@@ -2601,19 +2638,29 @@ function getOwnerRelayStatus_(userInfoFromToken) {
     const effectiveUrl = String(getOwnerRelayUrl() || '').trim();
     const debugEnabled = isOwnerRelayDebugEnabled_();
 
-    // Try to get UI deployment status, but fallback if permission denied
+    // Cuba dapatkan status deployment UI daripada Sheet Sistem; sandarkan ke ScriptProperties/sysInfo jika tiada akses
     let uiDeploymentStatus = { configured: false, urlValid: false, deploymentId: null, url: null };
     try {
       uiDeploymentStatus = getUiDeploymentStatus_();
     } catch (uiError) {
-      let errMsg = uiError.message || uiError.toString();
-      if (
-        errMsg.indexOf('permission') !== -1 ||
-        errMsg.indexOf('access') !== -1 ||
-        errMsg.indexOf('requested') !== -1
-      ) {
+      if (isSheetPermissionErr_(uiError)) {
         hasSheetAccessError = true;
-        console.warn('Kebenaran ditolak semasa mengakses Sheet Sistem untuk status deployment UI:', errMsg);
+        console.warn(
+          'Kebenaran ditolak semasa mengakses Sheet Sistem untuk status deployment UI:',
+          uiError.message || uiError,
+        );
+        const fallbackUiUrl = String(
+          props.getProperty(UI_WEBAPP_URL_PROP) || (sysInfo && sysInfo.webapp_url) || '',
+        ).trim();
+        if (fallbackUiUrl) {
+          uiDeploymentStatus = {
+            deploymentId: extractDeploymentIdFromUrl_(fallbackUiUrl) || null,
+            url: fallbackUiUrl,
+            urlValid: !!isValidOwnerRelayExecUrl_(fallbackUiUrl),
+            isDevUrl: fallbackUiUrl.indexOf('/dev') !== -1,
+            configured: true,
+          };
+        }
       } else {
         throw uiError;
       }
@@ -2635,7 +2682,6 @@ function getOwnerRelayStatus_(userInfoFromToken) {
       source = 'sheet';
     }
 
-    const warnings = [];
     if (!configured) {
       warnings.push(
         'URL owner relay belum disetkan. Isi owner_relay_url di TetapanAsas dan jalankan penyegerakan manual daripada menu pentadbir atau Urusnizom.',
@@ -2666,19 +2712,6 @@ function getOwnerRelayStatus_(userInfoFromToken) {
       warnings.push(
         'Akses terbatas: Anda tidak boleh mengakses Sheet Sistem. Beberapa pemeriksaan tidak dapat diselesaikan.',
       );
-    }
-
-    let sysInfo = {};
-    let sesiReg = {};
-    try {
-      sysInfo = typeof getSystemInfo_ === 'function' ? getSystemInfo_(false) || {} : {};
-    } catch (sysErr) {
-      warnings.push(`Gagal membaca info sistem: ${sysErr.message}`);
-    }
-    try {
-      sesiReg = typeof getSesiRegistryMap_ === 'function' ? getSesiRegistryMap_(false) || {} : {};
-    } catch (regErr) {
-      warnings.push(`Gagal membaca peta_sesi: ${regErr.message}`);
     }
 
     const ownerRelayDeploymentId = extractDeploymentIdFromUrl_(urlToCheck) || null;
@@ -2995,7 +3028,10 @@ function apiRelayOwnerOperation(payloadJson, _ignoredClientUserInfo) {
     if (responseData.success !== true) {
       const errStr = String(responseData.error || '');
       const isTokenError = errStr.indexOf('Token owner relay') !== -1 || errStr.indexOf('Token telah luput') !== -1;
-      if (isTokenError && !payload._isTokenRetry) {
+      // Hanya cuba semula automatik jika token sememangnya luput/tidak dijumpai sebelum digunakan;
+      // elakkan ulang laksana mutasi bagi token yang 'telah digunakan', 'tidak sepadan' atau 'tidak sah'.
+      const isRetryableTokenError = errStr.indexOf('telah luput atau tidak dijumpai') !== -1;
+      if (isRetryableTokenError && !payload._isTokenRetry) {
         logOwnerRelayEvent_('WARN', 'Operasi relay dicuba semula secara automatik dengan token baharu', {
           operation: operation,
         });
@@ -3188,6 +3224,8 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
   let successCount = 0;
   let failedCount = 0;
   const syncPayloadByTeacher = {};
+  let masterRPHMap = {};
+  const succeededUpdates = [];
 
   try {
     const lock = LockService.getScriptLock();
@@ -3201,7 +3239,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
         throw new Error('Sheet Sesi RPH-' + targetSesi + ' kosong atau tidak terbaca.');
       }
 
-      const masterRPHMap = {};
+      masterRPHMap = {};
       const masterRows = masterData.slice(1);
       masterRows.forEach((row, idx) => {
         const rphId = String(row[0] || '').trim();
@@ -3264,7 +3302,6 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
         });
       });
 
-      const succeededUpdates = [];
       for (let i = 0; i < masterUpdates.length; i++) {
         const update = masterUpdates[i];
         try {
@@ -3338,7 +3375,9 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
     }
 
     let elapsedMs = new Date().getTime() - startTime;
-    const successRate = ((successCount / batchItems.length) * 100).toFixed(1) + '%';
+    const uniqueTotalProcessed = successCount + failedCount;
+    const successRate =
+      uniqueTotalProcessed > 0 ? ((successCount / uniqueTotalProcessed) * 100).toFixed(1) + '%' : '0.0%';
 
     try {
       const allWeeksList =
@@ -3350,7 +3389,10 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
         if (rowObj && rowObj.data) {
           const rDate = rowObj.data[3];
           const parseFn = typeof parsePantauDateToLocalNoon_ === 'function' ? parsePantauDateToLocalNoon_ : null;
-          const dObj = parseFn ? parseFn(rDate, false) : rDate instanceof Date ? new Date(rDate.getTime()) : new Date(rDate);
+          const dObj =
+            parseFn ? parseFn(rDate, false)
+            : rDate instanceof Date ? new Date(rDate.getTime())
+            : new Date(rDate);
           if (dObj && !isNaN(dObj.getTime())) {
             dObj.setHours(12, 0, 0, 0);
             const mWeek = allWeeksList.find(w => {
@@ -3397,7 +3439,7 @@ function batchVerifyRPHAsOwner_(actorEmail, batchItems, sesi) {
     return {
       success: failedCount === 0,
       sesi: targetSesi,
-      totalProcessed: batchItems.length,
+      totalProcessed: uniqueTotalProcessed,
       successCount: successCount,
       failedCount: failedCount,
       batchResults: batchResults,
@@ -3596,13 +3638,13 @@ function queueVerificationSyncAsOwner_(teacherEmail, rphList, sourceLabel, sesi)
     .trim()
     .toLowerCase();
   if (!cleanEmail) {
-    throw new Error('Emel guru tidak sah untuk queue penyeragaman pengesahan.');
+    throw new Error('Emel guru tidak sah untuk giliran penyeragaman pengesahan.');
   }
 
   const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
   const normalizedRphList = normalizeVerificationSyncPayload_(rphList);
   if (normalizedRphList.length === 0) {
-    throw new Error('Tiada RPH sah untuk queue penyeragaman pengesahan.');
+    throw new Error('Tiada RPH sah untuk giliran penyeragaman pengesahan.');
   }
 
   const timestamp = new Date().getTime();
@@ -3625,7 +3667,7 @@ function queueVerificationSyncAsOwner_(teacherEmail, rphList, sourceLabel, sesi)
     teacherEmail: cleanEmail,
     totalItems: normalizedRphList.length,
     createdAt: queuePayload.createdAt,
-    message: 'Penyeragaman pengesahan telah dimasukkan ke queue latar belakang.',
+    message: 'Penyeragaman pengesahan telah dimasukkan ke giliran latar belakang.',
   };
 }
 
@@ -3670,7 +3712,7 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
       source: sourceLabel,
       direct: directResult,
       queue: queueResult,
-      message: 'Penyeragaman terus separa/gagal; cubaan semula telah dimasukkan ke queue.',
+      message: 'Penyeragaman terus separa/gagal; cubaan semula telah dimasukkan ke giliran.',
     };
   } catch (error) {
     const queuedFallback = queueVerificationSyncAsOwner_(
@@ -3689,12 +3731,12 @@ function directSyncWithQueueFallbackAsOwner_(teacherEmail, rphList, sourceLabel,
         error: String(error && error.message ? error.message : error),
       },
       queue: queuedFallback,
-      message: 'Penyeragaman terus gagal; queue sandaran telah dibuat.',
+      message: 'Penyeragaman terus gagal; giliran sandaran telah dibuat.',
     };
   }
 }
 
-function getVerificationSyncQueueEntries_(allPropsOptional) {
+function getVerificationSyncQueueEntries_(allPropsOptional, includeCorrupt) {
   const allProps =
     allPropsOptional ||
     (typeof safeGetAllScriptProperties_ === 'function' ? safeGetAllScriptProperties_() : (
@@ -3708,6 +3750,14 @@ function getVerificationSyncQueueEntries_(allPropsOptional) {
         queueEntries.push({ key: key, data: JSON.parse(allProps[key]) });
       } catch (error) {
         Logger.log('Ralat huraian QUEUE_VERIFYSYNC bagi ' + key + ': ' + error.toString());
+        if (includeCorrupt) {
+          queueEntries.push({
+            key: key,
+            corrupted: true,
+            parseError: String(error && error.message ? error.message : error),
+            data: null,
+          });
+        }
       }
     }
   }
@@ -3744,7 +3794,9 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
 
   try {
     const props = PropertiesService.getScriptProperties();
-    const queueEntries = getVerificationSyncQueueEntries_().filter(e => !e.data || e.data.status !== 'failed');
+    const queueEntries = getVerificationSyncQueueEntries_(undefined, true).filter(
+      e => e.corrupted || !e.data || e.data.status !== 'failed',
+    );
     result.totalPending = queueEntries.length;
     const startMs = Date.now();
     const effectiveDeadline = Number(deadlineMsOptional) > 0 ? Number(deadlineMsOptional) : startMs + 240000;
@@ -3762,6 +3814,18 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
         break;
       }
       const entry = queueEntries[qIdx];
+      if (entry && entry.corrupted) {
+        props.deleteProperty(entry.key);
+        result.errorCount++;
+        result.failedCount++;
+        Logger.log(
+          'QUEUE_VERIFYSYNC DIBUANG (JSON rosak tidak boleh dihuraikan): ' +
+            entry.key +
+            ' | ' +
+            (entry.parseError || ''),
+        );
+        continue;
+      }
       try {
         if (
           !entry ||
@@ -3770,7 +3834,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
           !entry.data.teacherEmail ||
           !Array.isArray(entry.data.rphList)
         ) {
-          throw new Error('Struktur entri queue penyeragaman pengesahan tidak sah atau rosak.');
+          throw new Error('Struktur entri giliran penyeragaman pengesahan tidak sah atau rosak.');
         }
         logVerificationSyncTrace_('queue_process_item_start', {
           queueKey: entry.key,
@@ -3784,7 +3848,7 @@ function processVerificationSyncQueue_(deadlineMsOptional) {
           entry.data.sesi || getDefaultSesi_(),
         );
         if (!syncResult.success) {
-          throw new Error(syncResult.message || 'Item queue penyeragaman pengesahan tidak berjaya sepenuhnya.');
+          throw new Error(syncResult.message || 'Item giliran penyeragaman pengesahan tidak berjaya sepenuhnya.');
         }
 
         props.deleteProperty(entry.key);
@@ -4123,7 +4187,15 @@ function uploadSchoolLogoAsOwner_(payload) {
   }
 
   const timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Kuching', 'yyyyMMdd_HHmmss');
-  const extension = mimeType.indexOf('jpeg') !== -1 || mimeType.indexOf('jpg') !== -1 ? 'jpg' : 'png';
+  const extMap = {
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/png': 'png',
+    'image/gif': 'gif',
+    'image/webp': 'webp',
+    'image/bmp': 'bmp',
+  };
+  const extension = extMap[mimeType] || 'png';
   const fileName = 'logo_sekolah_' + timestamp + '.' + extension;
   const blob = Utilities.newBlob(imageBytes, mimeType, fileName);
   const file = folder.createFile(blob);
@@ -4777,7 +4849,7 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       assertSessionWritable_(sesi);
       return {
         success: true,
-        data: syncRphToContainerAsOwner(
+        data: syncRphToContainerAsOwner_(
           tokenPayload.user.emel_guru,
           p.weekValue,
           p.startDate,
@@ -4932,7 +5004,7 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
     case 'AUDIT_PRIVATE_SHEETS_SHARING':
       return { success: true, data: auditTeacherPrivateSheetSharingAsOwner_(sesi), error: null };
     case 'MANUAL_SYNC_JADUAL_FOR_TEACHER':
-      if (!p.allowArchivedInternal && typeof assertSessionWritable_ === 'function') {
+      if (typeof assertSessionWritable_ === 'function') {
         assertSessionWritable_(p.sesi || sesi);
       }
       if (typeof syncTeacherJadualAsOwner_ !== 'function') {
@@ -4940,7 +5012,7 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       }
       return { success: true, data: syncTeacherJadualAsOwner_(p), error: null };
     case 'MANUAL_SYNC_RPH_FOR_TEACHER':
-      if (!p.allowArchivedInternal && typeof assertSessionWritable_ === 'function') {
+      if (typeof assertSessionWritable_ === 'function') {
         assertSessionWritable_(p.sesi || sesi);
       }
       if (typeof syncTeacherRphAsOwner_ !== 'function') {
@@ -5138,6 +5210,14 @@ function dispatchOwnerRelayOperation_(operation, payload, tokenPayload) {
       return { success: true, data: toggleCalendarSyncTriggersAsOwner_(p), error: null };
     case 'CALENDAR_RUN_ALL_NOW':
       return { success: true, data: runCalendarSyncAllNowAsOwner_(p), error: null };
+    case 'FORMAT_SHEET_SISTEM':
+      return { success: true, data: formatSemuaLembaranSheetSistem_(), error: null };
+    case 'FORMAT_SHEET_SESI':
+      return { success: true, data: formatSemuaLembaranSheetSesi_(sesi), error: null };
+    case 'FORMAT_SHEET_MURID':
+      return { success: true, data: formatSemuaLembaranSheetMurid_(sesi), error: null };
+    case 'FORMAT_SHEET_PERIBADI_BATCH':
+      return { success: true, data: formatSheetPeribadiBatchAsOwner_(p), error: null };
     case 'CLASSROOM_SYNC_RECORDS_TO_SESSION':
       return { success: true, data: syncClassroomRecordsToSessionAsOwner_(p, tokenPayload.user), error: null };
     default:
@@ -5175,7 +5255,10 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
   let filterStartDate = null;
   let filterEndDate = null;
   const parseLocalCtxDate_ = (val, isEnd) => {
-    const d = typeof parseDateSafe_ === 'function' ? parseDateSafe_(val) : val instanceof Date ? new Date(val.getTime()) : new Date(val);
+    const d =
+      typeof parseDateSafe_ === 'function' ? parseDateSafe_(val)
+      : val instanceof Date ? new Date(val.getTime())
+      : new Date(val);
     if (!d || isNaN(d.getTime())) return null;
     if (isEnd) d.setHours(23, 59, 59, 999);
     else d.setHours(0, 0, 0, 0);
@@ -5274,9 +5357,8 @@ function getTeacherRphContextAsOwner_(payload, actorUser) {
         return false;
       if (filterStartDate && filterEndDate) {
         const rDate = parseLocalCtxDate_(r[3], false);
-        if (rDate) {
-          return rDate >= filterStartDate && rDate <= filterEndDate;
-        }
+        if (!rDate) return false;
+        return rDate >= filterStartDate && rDate <= filterEndDate;
       }
       return true;
     })
@@ -5324,12 +5406,20 @@ function handleSaveRecordedAudioWebhook_(body) {
 
     const cache = CacheService.getScriptCache();
     // Sahkan sesi konteks perakam suara benar-benar wujud (tanpa memaksa nonce supaya kekal serasi perakam-nizomRPH)
-    const ctxExists =
+    const rawCtxExists =
       typeof readChunkedScriptCache_ === 'function' ?
         readChunkedScriptCache_('vctx', sessionId, false)
       : cache.get(`vctx_${sessionId}`);
-    if (!ctxExists) {
+    if (!rawCtxExists) {
       return { success: false, error: 'Sesi rakaman tidak sah atau telah tamat tempoh.' };
+    }
+    let ctxExists = rawCtxExists;
+    if (typeof rawCtxExists === 'string') {
+      try {
+        ctxExists = JSON.parse(rawCtxExists);
+      } catch (ctxParseErr) {
+        ctxExists = {};
+      }
     }
     const chunkSize = 80000; // ~78KB, selamat di bawah had 100KB per item CacheService
     const maxChunks = 60; // ~4.8MB base64 (kurangkan risiko keletihan kuota CacheService)
