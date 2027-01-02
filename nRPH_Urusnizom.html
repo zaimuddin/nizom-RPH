@@ -391,14 +391,40 @@
         }
       };
 
+      const ROUTE_HAS_EXPLICIT_SESI = Boolean(ROUTE_PARAMS && ROUTE_PARAMS.hasExplicitSesi);
+
       const INITIAL_SESI_CFG = (() => {
         const activeSesi = (appConfig && appConfig.getAttribute('data-active-sesi')) || '';
         const sesiSemasa = (appConfig && appConfig.getAttribute('data-sesi-semasa')) || '';
-        const senaraiSesi = parseJsonAttr(appConfig, 'data-senarai-sesi', []);
+        const senaraiSesiRaw = parseJsonAttr(appConfig, 'data-senarai-sesi', []);
+        const senaraiSesi = Array.isArray(senaraiSesiRaw) ? senaraiSesiRaw.map(s => String(s || '').trim()).filter(Boolean) : [];
+        const sesiMetaMap = parseJsonAttr(appConfig, 'data-sesi-meta-map', {});
+        const safeMetaMap = sesiMetaMap && typeof sesiMetaMap === 'object' ? sesiMetaMap : {};
+        const orderedNames = Array.from(new Set([
+          ...senaraiSesi,
+          ...Object.keys(safeMetaMap),
+        ].filter(Boolean)));
+        const initialSessions = orderedNames.map(sesiKey => {
+          const meta = safeMetaMap[sesiKey] || {};
+          return {
+            sesi: sesiKey,
+            isDefault: Boolean(sesiSemasa && sesiKey === sesiSemasa),
+            status_sesi: String(meta.status_sesi || 'aktif').toLowerCase() === 'arkib' ? 'arkib' : 'aktif',
+            tarikh_mula_persekolahan: meta.tarikh_mula_persekolahan || '',
+            tarikh_akhir_persekolahan: meta.tarikh_akhir_persekolahan || '',
+            hari_cuti_minggu: meta.hari_cuti_minggu || '',
+            teacherInfraCount: Number(meta.teacherCount || 0),
+            _isBootstrapMeta: true,
+          };
+        });
+        const preferred = ROUTE_HAS_EXPLICIT_SESI
+          ? (activeSesi || sesiSemasa || orderedNames[0] || '')
+          : (sesiSemasa || activeSesi || orderedNames[0] || '');
         return {
-          selectedAdminSesi: activeSesi || sesiSemasa || (Array.isArray(senaraiSesi) && senaraiSesi[0]) || '',
+          selectedAdminSesi: preferred,
           sesiSemasa: sesiSemasa || '',
-          senaraiSesi: Array.isArray(senaraiSesi) ? senaraiSesi : [],
+          senaraiSesi: orderedNames,
+          initialSessions,
         };
       })();
 
@@ -1766,9 +1792,11 @@
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
-                        disabled=${!currentSess}
-                        onClick=${() => currentSess && openEditModal(currentSess)}
-                        title=${`Buka Tetapan Sesi ${currentSess.sesi || ''}`}
+                        disabled=${!currentSess || Boolean(currentSess._isBootstrapMeta)}
+                        onClick=${() => currentSess && !currentSess._isBootstrapMeta && openEditModal(currentSess)}
+                        title=${currentSess && currentSess._isBootstrapMeta
+                          ? 'Memuatkan tetapan penuh sesi...'
+                          : `Buka Tetapan Sesi ${currentSess.sesi || ''}`}
                         className="urusnizom-btn-tetapan-sesi px-2.5 md:px-3.5 py-1 md:py-1.5 rounded-xl text-[11px] md:text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <${Icons.Sliders} />
@@ -3417,6 +3445,18 @@
       }
 
       // --- MODAL BAWA MASUK GURU KE SESI ---
+      const INFRA_CLIENT_BATCH_SIZE = 8;
+
+      function formatInfraEtaLabel(seconds) {
+        const sec = Number(seconds);
+        if (!Number.isFinite(sec) || sec <= 0) return '';
+        const rounded = Math.ceil(sec);
+        if (rounded < 60) return `~${rounded} saat`;
+        const mins = Math.floor(rounded / 60);
+        const remSec = rounded % 60;
+        return remSec > 0 ? `~${mins} min ${remSec} saat` : `~${mins} min`;
+      }
+
       function ImportTeachersToSessionModal({
         selectedAdminSesi,
         teachers = [],
@@ -3431,12 +3471,29 @@
           return (other[0] && other[0].sesi) || '';
         });
         const [processing, setProcessing] = useState(false);
-        const [progress, setProgress] = useState({ done: 0, total: 0, currentEmail: '', errors: [] });
+        const [progress, setProgress] = useState({
+          done: 0,
+          total: 0,
+          successCount: 0,
+          batchIndex: 0,
+          batchTotal: 0,
+          currentBatchEmails: [],
+          etaSeconds: null,
+          stopped: false,
+          stopping: false,
+          templateCreated: false,
+          warnings: [],
+          errors: [],
+        });
         const isMountedRef = useRef(true);
+        const cancelRequestedRef = useRef(false);
 
         useEffect(() => {
           isMountedRef.current = true;
-          return () => { isMountedRef.current = false; };
+          return () => {
+            isMountedRef.current = false;
+            cancelRequestedRef.current = true;
+          };
         }, []);
 
         const candidates = useMemo(() => {
@@ -3488,47 +3545,255 @@
           Toast.fire({ icon: 'success', title: `${matched.length} guru dari sesi ${refSession} dipilih.` });
         };
 
-        const handleStartImport = async () => {
-          if (selectedEmails.length === 0 || processing) return;
-          setProcessing(true);
-          const total = selectedEmails.length;
-          const errors = [];
-          setProgress({ done: 0, total, currentEmail: selectedEmails[0], errors: [] });
+        const handleRequestStop = () => {
+          if (!processing) return;
+          cancelRequestedRef.current = true;
+          setProgress(prev => ({ ...prev, stopping: true }));
+        };
 
-          const targetSesi = selectedAdminSesi;
-          for (let i = 0; i < total; i++) {
-            const em = selectedEmails[i];
-            if (isMountedRef.current) {
-              setProgress({ done: i, total, currentEmail: em, errors: [...errors] });
+        const runBatchImport = async (rawTargetEmails) => {
+          const dedupSet = new Set();
+          const targetEmails = [];
+          (rawTargetEmails || []).forEach(em => {
+            const clean = String(em || '').trim().toLowerCase();
+            if (clean && !dedupSet.has(clean)) {
+              dedupSet.add(clean);
+              targetEmails.push(clean);
             }
+          });
+          if (targetEmails.length === 0 || processing) return;
+
+          cancelRequestedRef.current = false;
+          setProcessing(true);
+          const total = targetEmails.length;
+          const pendingQueue = [...targetEmails];
+          const targetSesi = selectedAdminSesi;
+          const succeededEmails = new Set();
+          const accumulatedWarnings = [];
+          const accumulatedErrors = [];
+          let doneCount = 0;
+          let successCount = 0;
+          let completedBatches = 0;
+          let wasStopped = false;
+          let templateCreatedFlag = false;
+          let zeroProgressStreak = 0;
+          let workElapsedMs = 0;
+          let workCompletedCount = 0;
+
+          setProgress({
+            done: 0,
+            total,
+            successCount: 0,
+            batchIndex: 1,
+            batchTotal: Math.max(1, Math.ceil(total / INFRA_CLIENT_BATCH_SIZE)),
+            currentBatchEmails: pendingQueue.slice(0, INFRA_CLIENT_BATCH_SIZE),
+            etaSeconds: null,
+            stopped: false,
+            stopping: false,
+            templateCreated: false,
+            warnings: [],
+            errors: [],
+          });
+
+          while (pendingQueue.length > 0) {
+            if (cancelRequestedRef.current) {
+              wasStopped = true;
+              break;
+            }
+
+            const batchEmails = pendingQueue.splice(0, INFRA_CLIENT_BATCH_SIZE);
+            const estTotalBatches = completedBatches + 1 + Math.ceil(pendingQueue.length / INFRA_CLIENT_BATCH_SIZE);
+
+            if (isMountedRef.current) {
+              setProgress(prev => ({
+                ...prev,
+                done: doneCount,
+                total,
+                successCount,
+                batchIndex: completedBatches + 1,
+                batchTotal: estTotalBatches,
+                currentBatchEmails: batchEmails,
+                stopping: cancelRequestedRef.current,
+                templateCreated: templateCreatedFlag,
+                warnings: [...accumulatedWarnings],
+                errors: [...accumulatedErrors],
+              }));
+            }
+
+            const batchStartedAt = Date.now();
             try {
-              await callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', {
-                emails: [em],
+              const relayRes = await callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', {
+                emails: batchEmails,
                 sesi: targetSesi,
+                maxDurationMs: 25000,
               });
+              const data = (relayRes && relayRes.data) || {};
+              const batchResults = Array.isArray(data.results) ? data.results : [];
+              const batchWarnings = Array.isArray(data.warnings) ? data.warnings : [];
+              const batchErrors = Array.isArray(data.errors) ? data.errors : [];
+              const remaining = Array.isArray(data.remainingEmails)
+                ? data.remainingEmails.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)
+                : [];
+              if (data.templateCreated) {
+                templateCreatedFlag = true;
+              }
+
+              const remainingSet = new Set(remaining);
+              batchResults.forEach(r => {
+                const em = String(r && r.email || '').trim().toLowerCase();
+                if (em && !succeededEmails.has(em)) {
+                  succeededEmails.add(em);
+                  successCount += 1;
+                }
+              });
+              batchWarnings.forEach(w => {
+                if (w && w.email) {
+                  accumulatedWarnings.push({
+                    email: String(w.email).trim().toLowerCase(),
+                    warning: String(w.warning || 'Amaran perkongsian Drive'),
+                  });
+                }
+              });
+              batchErrors.forEach(e => {
+                if (e) {
+                  accumulatedErrors.push({
+                    email: String(e.email || '').trim().toLowerCase(),
+                    error: String(e.error || 'Gagal menjana fail'),
+                  });
+                }
+              });
+
+              const finishedInBatch = batchEmails.filter(em => !remainingSet.has(em));
+              const batchDurationMs = Date.now() - batchStartedAt;
+
+              if (remaining.length > 0 && finishedInBatch.length === 0 && batchErrors.length === 0) {
+                zeroProgressStreak += 1;
+                if (zeroProgressStreak >= 2) {
+                  remaining.forEach(em => {
+                    accumulatedErrors.push({
+                      email: em,
+                      error: 'Pelayan mencapai bajet masa berulang kali sebelum fail sempat dijana.',
+                    });
+                  });
+                  doneCount = Math.min(total, doneCount + batchEmails.length);
+                } else {
+                  pendingQueue.unshift(...remaining);
+                }
+              } else {
+                zeroProgressStreak = 0;
+                doneCount = Math.min(total, doneCount + finishedInBatch.length);
+                if (remaining.length > 0) {
+                  pendingQueue.unshift(...remaining);
+                }
+                // Kira purata ETA daripada kelompok stabil (kecualikan larian bina templat pertama jika boleh)
+                if (finishedInBatch.length > 0 && (!data.templateCreated || workCompletedCount === 0)) {
+                  workElapsedMs += batchDurationMs;
+                  workCompletedCount += finishedInBatch.length;
+                }
+              }
             } catch (err) {
-              errors.push({ email: em, error: err?.message || 'Gagal menjana fail' });
+              const errMsg = err?.message || 'Gagal berhubung dengan pelayan pemilik.';
+              batchEmails.forEach(em => {
+                accumulatedErrors.push({ email: em, error: errMsg });
+              });
+              doneCount = Math.min(total, doneCount + batchEmails.length);
+            }
+
+            completedBatches += 1;
+            const remainingCount = pendingQueue.length;
+            let etaSeconds = null;
+            if (remainingCount > 0 && workCompletedCount > 0) {
+              const avgMsPerTeacher = workElapsedMs / workCompletedCount;
+              etaSeconds = Math.max(1, (avgMsPerTeacher * remainingCount) / 1000);
+            }
+
+            if (isMountedRef.current) {
+              setProgress({
+                done: doneCount,
+                total,
+                successCount,
+                batchIndex: completedBatches,
+                batchTotal: completedBatches + Math.ceil(remainingCount / INFRA_CLIENT_BATCH_SIZE),
+                currentBatchEmails: pendingQueue.slice(0, INFRA_CLIENT_BATCH_SIZE),
+                etaSeconds,
+                stopped: false,
+                stopping: cancelRequestedRef.current,
+                templateCreated: templateCreatedFlag,
+                warnings: [...accumulatedWarnings],
+                errors: [...accumulatedErrors],
+              });
             }
           }
 
           if (!isMountedRef.current) return;
-          setProgress({ done: total, total, currentEmail: '', errors });
-          setProcessing(false);
-          if (onCompleted) await onCompleted();
 
-          if (errors.length === 0) {
-            Toast.fire({ icon: 'success', title: `${total} guru berjaya dibawa masuk ke sesi ${targetSesi}.` });
+          setProgress(prev => ({
+            ...prev,
+            done: doneCount,
+            total,
+            successCount,
+            currentBatchEmails: [],
+            etaSeconds: null,
+            stopped: wasStopped,
+            stopping: false,
+            templateCreated: templateCreatedFlag,
+            warnings: [...accumulatedWarnings],
+            errors: [...accumulatedErrors],
+          }));
+          setProcessing(false);
+
+          if (succeededEmails.size > 0) {
+            setSelectedEmails(prev => prev.filter(em => !succeededEmails.has(String(em || '').trim().toLowerCase())));
+            if (onCompleted) await onCompleted();
+          }
+
+          if (!wasStopped && accumulatedErrors.length === 0 && accumulatedWarnings.length === 0) {
+            Toast.fire({ icon: 'success', title: `${successCount} guru berjaya dibawa masuk ke sesi ${targetSesi}.` });
             onClose();
-          } else {
-            showErrorAlert(
-              `Selesai Dengan ${errors.length} Ralat`,
-              `${total - errors.length} daripada ${total} guru berjaya dijana.`,
-              errors.map(e => `${escapeHtmlSafe(e.email)}: ${escapeHtmlSafe(e.error)}`).join('<br/>')
-            );
+          } else if (wasStopped) {
+            Toast.fire({
+              icon: 'info',
+              title: `Proses dihentikan. ${successCount} daripada ${total} guru telah siap disimpan.`,
+            });
+          } else if (accumulatedErrors.length === 0 && accumulatedWarnings.length > 0) {
+            Toast.fire({
+              icon: 'warning',
+              title: `${successCount} guru siap dijana dengan ${accumulatedWarnings.length} amaran perkongsian Drive.`,
+            });
           }
         };
 
+        const handleStartImport = () => runBatchImport(selectedEmails);
+
+        const retryableFailedEmails = useMemo(() => {
+          const seen = new Set();
+          const list = [];
+          (progress.errors || []).forEach(e => {
+            const em = String(e && e.email || '').trim().toLowerCase();
+            if (em && em.includes('@') && !seen.has(em)) {
+              seen.add(em);
+              list.push(em);
+            }
+          });
+          return list;
+        }, [progress.errors]);
+
+        const handleRetryFailed = () => {
+          if (retryableFailedEmails.length === 0 || processing) return;
+          runBatchImport(retryableFailedEmails);
+        };
+
         const pct = progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+        const sampleLeadEmail = (progress.currentBatchEmails && progress.currentBatchEmails[0]) || '';
+        const extraInBatch = Math.max(0, (progress.currentBatchEmails ? progress.currentBatchEmails.length : 0) - 1);
+        const etaLabel = formatInfraEtaLabel(progress.etaSeconds);
+        const statusHeadline = processing
+          ? (progress.stopping
+            ? `Menghentikan proses selepas kelompok ${progress.batchIndex}/${Math.max(1, progress.batchTotal)} selesai...`
+            : `Menjana kelompok ${progress.batchIndex}/${Math.max(1, progress.batchTotal)}${sampleLeadEmail ? ` (${sampleLeadEmail}${extraInBatch > 0 ? ` + ${extraInBatch} lagi` : ''})` : ''}...`)
+          : progress.stopped
+            ? 'Proses Janaan Dihentikan (Rekod Siap Kekal Disimpan)'
+            : 'Proses Janaan Selesai';
 
         return html`
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fade-in">
@@ -3536,7 +3801,7 @@
               <div className="p-5 border-b border-emerald-100 bg-emerald-50/70 flex justify-between items-center">
                 <div>
                   <h3 className="font-bold text-base text-emerald-950">Bawa Masuk Guru ke Sesi ${selectedAdminSesi}</h3>
-                  <p className="text-xs text-emerald-800 mt-0.5">Pilih guru aktif daripada Direktori Induk untuk menjana Sheet & Folder Peribadi bagi sesi ini.</p>
+                  <p className="text-xs text-emerald-800 mt-0.5">Pilih guru aktif daripada Direktori Induk untuk menjana Sheet & Folder Peribadi secara berkelompok pantas.</p>
                 </div>
                 <button type="button" disabled=${processing} onClick=${onClose} className="text-emerald-600 hover:text-emerald-900 disabled:opacity-40"><${Icons.X} /></button>
               </div>
@@ -3598,14 +3863,71 @@
                 `}
 
                 ${(processing || progress.total > 0) && html`
-                  <div className="p-3 rounded-xl bg-white border border-emerald-200 space-y-1.5">
-                    <div className="flex justify-between text-xs font-bold text-emerald-900">
-                      <span>${processing ? `Menjana fail untuk: ${progress.currentEmail}` : 'Proses Janaan Selesai'}</span>
-                      <span>${progress.done} / ${progress.total} (${pct}%)</span>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-200 space-y-2">
+                    <div className="flex items-start justify-between gap-2 text-xs font-bold text-emerald-900">
+                      <span className="min-w-0 break-words">${statusHeadline}</span>
+                      <span className="flex-shrink-0 whitespace-nowrap">${progress.done} / ${progress.total} (${pct}%)</span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 transition-all duration-300" style=${{ width: `${pct}%` }}></div>
+                      <div
+                        className=${`h-full transition-all duration-300 ${progress.stopped ? 'bg-amber-500' : progress.errors.length > 0 && !processing ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                        style=${{ width: `${pct}%` }}
+                      ></div>
                     </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2 font-semibold">
+                        <span className="text-emerald-700">Berjaya: ${progress.successCount}</span>
+                        ${progress.warnings.length > 0 && html`
+                          <span className="text-amber-700">Amaran Perkongsian: ${progress.warnings.length}</span>
+                        `}
+                        ${progress.errors.length > 0 && html`
+                          <span className="text-rose-700">Gagal: ${progress.errors.length}</span>
+                        `}
+                        ${processing && etaLabel && html`
+                          <span className="text-slate-500">• Baki: ${etaLabel}</span>
+                        `}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        ${processing && html`
+                          <button
+                            type="button"
+                            disabled=${progress.stopping}
+                            onClick=${handleRequestStop}
+                            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold disabled:opacity-50"
+                          >
+                            ${progress.stopping ? 'Menghentikan...' : 'Henti Proses'}
+                          </button>
+                        `}
+                        ${!processing && retryableFailedEmails.length > 0 && html`
+                          <button
+                            type="button"
+                            onClick=${handleRetryFailed}
+                            className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold flex items-center gap-1"
+                          >
+                            <${Icons.Refresh} />
+                            <span>Cuba Semula Yang Gagal (${retryableFailedEmails.length})</span>
+                          </button>
+                        `}
+                      </div>
+                    </div>
+
+                    ${!processing && progress.warnings.length > 0 && html`
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1 max-h-28 overflow-y-auto">
+                        <div className="font-bold">Amaran Perkongsian Drive (${progress.warnings.length} guru — fail telah didaftarkan dalam SenaraiGSGuru, sila semak ejaan emel atau jalankan Audit Izin):</div>
+                        ${progress.warnings.map((w, idx) => html`
+                          <div key=${`${w.email}_${idx}`} className="font-mono text-[10px]">• ${w.email}: ${w.warning}</div>
+                        `)}
+                      </div>
+                    `}
+
+                    ${!processing && progress.errors.length > 0 && html`
+                      <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-1 max-h-28 overflow-y-auto">
+                        <div className="font-bold">Ralat Janaan (${progress.errors.length}):</div>
+                        ${progress.errors.map((e, idx) => html`
+                          <div key=${`${e.email}_${idx}`} className="font-mono text-[10px]">• ${e.email}: ${e.error}</div>
+                        `)}
+                      </div>
+                    `}
                   </div>
                 `}
               </div>
@@ -3691,6 +4013,7 @@
         const [infraLoadingMap, setInfraLoadingMap] = useState({});
         const [infraQueue, setInfraQueue] = useState([]);
         const [isProcessingInfra, setIsProcessingInfra] = useState(false);
+        const infraRunSummaryRef = useRef({ success: 0, warnings: [], errors: [], zeroProgressStreak: 0 });
 
         const [syncQueue, setSyncQueue] = useState([]);
         const [isSyncProcessing, setIsSyncProcessing] = useState(false);
@@ -3709,38 +4032,146 @@
 
         useEffect(() => {
           if (infraQueue.length === 0 && !isProcessingInfra && Object.keys(infraLoadingMap).length > 0) {
+            const summary = infraRunSummaryRef.current;
+            infraRunSummaryRef.current = { success: 0, warnings: [], errors: [], zeroProgressStreak: 0 };
             setInfraLoadingMap({});
-            Toast.fire({ icon: 'success', title: `Semua fail guru sesi ${selectedAdminSesi || '-'} berjaya dijana.` });
+            if (summary.errors.length > 0) {
+              showErrorAlert(
+                `Janaan Selesai Dengan ${summary.errors.length} Ralat`,
+                `${summary.success} guru berjaya dijana bagi sesi ${selectedAdminSesi || '-'}.`,
+                summary.errors.map(e => `${escapeHtmlSafe(e.email)}: ${escapeHtmlSafe(e.error)}`).join('<br/>')
+              );
+            } else if (summary.warnings.length > 0) {
+              showErrorAlert(
+                `Fail Dijana Dengan ${summary.warnings.length} Amaran Perkongsian`,
+                `${summary.success} fail guru telah didaftarkan dalam SenaraiGSGuru sesi ${selectedAdminSesi || '-'}, namun perkongsian Drive untuk emel berikut perlu disemak:`,
+                summary.warnings.map(w => `${escapeHtmlSafe(w.email)}: ${escapeHtmlSafe(w.warning)}`).join('<br/>')
+              );
+            } else {
+              Toast.fire({ icon: 'success', title: `Semua fail guru (${summary.success}) sesi ${selectedAdminSesi || '-'} berjaya dijana.` });
+            }
             if (onInfraChanged) onInfraChanged();
             return;
           }
           if (infraQueue.length > 0 && !isProcessingInfra) {
-            const item = infraQueue[0];
-            const email = typeof item === 'string' ? item : item.email;
-            const targetSesi = (typeof item === 'object' && item.sesi) ? item.sesi : selectedAdminSesi;
+            const firstItem = infraQueue[0];
+            const targetSesi = (typeof firstItem === 'object' && firstItem.sesi) ? firstItem.sesi : selectedAdminSesi;
+            const batchIndices = [];
+            const batchEmails = [];
+            const seenBatch = new Set();
+
+            for (let i = 0; i < infraQueue.length && batchEmails.length < INFRA_CLIENT_BATCH_SIZE; i++) {
+              const it = infraQueue[i];
+              const itSesi = (typeof it === 'object' && it.sesi) ? it.sesi : selectedAdminSesi;
+              if (itSesi !== targetSesi) break;
+              const em = String(typeof it === 'string' ? it : it.email || '').trim().toLowerCase();
+              batchIndices.push(i);
+              if (em && !seenBatch.has(em)) {
+                seenBatch.add(em);
+                batchEmails.push(em);
+              }
+            }
+
+            if (batchEmails.length === 0) {
+              setInfraQueue(prev => prev.slice(Math.max(1, batchIndices.length)));
+              return;
+            }
+
+            const takeCount = batchIndices.length;
             setIsProcessingInfra(true);
-            callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', { emails: [email], sesi: targetSesi })
+            callOwnerRelay('GENERATE_INFRASTRUCTURE_BATCH', {
+              emails: batchEmails,
+              sesi: targetSesi,
+              maxDurationMs: 25000,
+            })
               .then(res => {
                 if (!isMountedRef.current) return;
-                if (res && res.success) {
-                  const resRow = (res.data && Array.isArray(res.data.results) && res.data.results[0]) || {};
+                const data = (res && res.data) || {};
+                const resRows = Array.isArray(data.results) ? data.results : [];
+                const resWarnings = Array.isArray(data.warnings) ? data.warnings : [];
+                const resErrors = Array.isArray(data.errors) ? data.errors : [];
+                const remaining = Array.isArray(data.remainingEmails)
+                  ? data.remainingEmails.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)
+                  : [];
+                const remainingSet = new Set(remaining);
+
+                resRows.forEach(resRow => {
+                  const rowEmail = String(resRow && resRow.email || '').trim().toLowerCase();
+                  if (!rowEmail) return;
+                  infraRunSummaryRef.current.success += 1;
                   if (onOptimisticUpdateTeacher && targetSesi === selectedAdminSesi) {
-                    onOptimisticUpdateTeacher(email, {
+                    onOptimisticUpdateTeacher(rowEmail, {
                       gsheet_id: resRow.sheetId || 'generated',
                       folder_id: resRow.folderId || 'generated',
                       inSession: true,
                     });
                   }
+                });
+                resWarnings.forEach(w => {
+                  if (w && w.email) {
+                    infraRunSummaryRef.current.warnings.push({
+                      email: String(w.email).trim().toLowerCase(),
+                      warning: String(w.warning || 'Amaran perkongsian Drive'),
+                    });
+                  }
+                });
+                resErrors.forEach(e => {
+                  if (e) {
+                    infraRunSummaryRef.current.errors.push({
+                      email: String(e.email || '').trim().toLowerCase(),
+                      error: String(e.error || 'Gagal menjana fail'),
+                    });
+                  }
+                });
+
+                const finishedEmails = batchEmails.filter(em => !remainingSet.has(em));
+                let requeueItems = [];
+                if (remaining.length > 0 && finishedEmails.length === 0 && resErrors.length === 0) {
+                  infraRunSummaryRef.current.zeroProgressStreak += 1;
+                  if (infraRunSummaryRef.current.zeroProgressStreak >= 2) {
+                    remaining.forEach(em => {
+                      infraRunSummaryRef.current.errors.push({
+                        email: em,
+                        error: 'Pelayan mencapai bajet masa berulang kali sebelum fail sempat dijana.',
+                      });
+                    });
+                    setInfraLoadingMap(prev => {
+                      const next = { ...prev };
+                      batchEmails.forEach(em => { next[em] = false; });
+                      return next;
+                    });
+                  } else {
+                    requeueItems = remaining.map(email => ({ email, sesi: targetSesi }));
+                  }
+                } else {
+                  infraRunSummaryRef.current.zeroProgressStreak = 0;
+                  requeueItems = remaining.map(email => ({ email, sesi: targetSesi }));
+                  if (finishedEmails.length > 0) {
+                    setInfraLoadingMap(prev => {
+                      const next = { ...prev };
+                      finishedEmails.forEach(em => { next[em] = false; });
+                      return next;
+                    });
+                  }
                 }
+
+                setInfraQueue(prev => [...requeueItems, ...prev.slice(takeCount)]);
               })
               .catch(err => {
                 if (!isMountedRef.current) return;
-                Toast.fire({ icon: 'error', title: `Gagal jana fail untuk ${email}: ${err?.message || 'Ralat'}` });
+                const errMsg = err?.message || 'Ralat komunikasi pelayan';
+                batchEmails.forEach(em => {
+                  infraRunSummaryRef.current.errors.push({ email: em, error: errMsg });
+                });
+                setInfraLoadingMap(prev => {
+                  const next = { ...prev };
+                  batchEmails.forEach(em => { next[em] = false; });
+                  return next;
+                });
+                setInfraQueue(prev => prev.slice(takeCount));
               })
               .finally(() => {
                 if (!isMountedRef.current) return;
-                setInfraLoadingMap(prev => ({ ...prev, [email]: false }));
-                setInfraQueue(prev => prev.slice(1));
                 setIsProcessingInfra(false);
               });
           }
@@ -3839,11 +4270,31 @@
 
         const handleGenerateInfra = (emails) => {
           if (!emails || emails.length === 0 || isArchived) return;
-          const newMap = { ...infraLoadingMap };
-          emails.forEach(em => { newMap[em] = true; });
-          setInfraLoadingMap(newMap);
+          const cleanList = [...new Set(
+            emails
+              .map(em => String(em || '').trim().toLowerCase())
+              .filter(Boolean)
+          )];
+          if (cleanList.length === 0) return;
           const capturedSesi = selectedAdminSesi;
-          setInfraQueue(prev => [...prev, ...emails.map(email => ({ email, sesi: capturedSesi }))]);
+          setInfraLoadingMap(prev => {
+            const next = { ...prev };
+            cleanList.forEach(em => { next[em] = true; });
+            return next;
+          });
+          setInfraQueue(prev => {
+            const existingKeys = new Set(
+              prev.map(it => {
+                const itEmail = String(typeof it === 'string' ? it : it.email || '').trim().toLowerCase();
+                const itSesi = (typeof it === 'object' && it.sesi) ? it.sesi : selectedAdminSesi;
+                return `${itSesi}::${itEmail}`;
+              })
+            );
+            const toAdd = cleanList
+              .filter(em => !existingKeys.has(`${capturedSesi}::${em}`))
+              .map(email => ({ email, sesi: capturedSesi }));
+            return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
+          });
         };
 
         const handleBatchFixIncomplete = () => {
@@ -3923,6 +4374,15 @@
             </div>
 
             <!-- Bar Kawalan Guru Sesi -->
+            ${(isProcessingInfra || infraQueue.length > 0) && html`
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex items-center justify-between gap-3 text-xs text-emerald-900 shadow-sm">
+                <div className="flex items-center gap-2 font-bold">
+                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Sedang menjana kelompok fail peribadi guru (${infraQueue.length} dalam giliran)...</span>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-700">Sesi ${selectedAdminSesi}</span>
+              </div>
+            `}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
               <div className="flex flex-col sm:flex-row gap-2 flex-1">
                 <div className="relative flex-1 max-w-md">
@@ -4076,12 +4536,12 @@
                                   <span className="text-[11px] font-bold text-amber-600">Belum Lengkap</span>
                                   <button
                                     type="button"
-                                    disabled=${isArchived || infraLoadingMap[t.email]}
+                                    disabled=${isArchived || Boolean(infraLoadingMap[String(t.email || '').trim().toLowerCase()] || infraLoadingMap[t.email])}
                                     onClick=${() => handleGenerateInfra([t.email])}
                                     className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 disabled:opacity-45"
                                     title="Jana Sheet & Folder Peribadi"
                                   >
-                                    ${infraLoadingMap[t.email]
+                                    ${(infraLoadingMap[String(t.email || '').trim().toLowerCase()] || infraLoadingMap[t.email])
                       ? html`<div className="animate-spin h-3.5 w-3.5 border-2 border-blue-600 border-t-transparent rounded-full"></div>`
                       : html`<${Icons.FolderPlus} />`}
                                   </button>
@@ -10116,7 +10576,7 @@
         selectedAdminSesi: INITIAL_SESI_CFG.selectedAdminSesi || '',
         sesiSemasa: INITIAL_SESI_CFG.sesiSemasa || '',
         senaraiSesi: INITIAL_SESI_CFG.senaraiSesi || [],
-        sessions: [],
+        sessions: INITIAL_SESI_CFG.initialSessions || [],
         sessionsLoading: true,
         teachers: [],
         teachersLoading: true,
@@ -10280,6 +10740,7 @@
         const [bgActivityMap, setBgActivityMap] = useState({});
         const sessionsReqIdRef = useRef(0);
         const teachersReqIdRef = useRef(0);
+        const userChangedSessionRef = useRef(false);
         const isMountedRef = useRef(true);
 
         const reportBgActivity = useCallback((sourceKey, count, label) => {
@@ -10355,9 +10816,12 @@
             const res = await callOwnerRelay('GET_SESI_LIST', {});
             if (!isMountedRef.current || reqId !== sessionsReqIdRef.current) return;
             const d = res?.data || {};
+            // Jika halaman dibuka tanpa ?sesi= dan pengguna belum menukar pilihan secara manual,
+            // pastikan penyegerakan latar belakang memilih Sesi Semasa terkini daripada pelayan.
+            const effectivePrefer = preferSesi || (!ROUTE_HAS_EXPLICIT_SESI && !userChangedSessionRef.current ? (d.sesiSemasa || '') : '');
             dispatch({
               type: 'SET_SESSIONS_DATA',
-              payload: { preferSesi, sesiSemasa: d.sesiSemasa, senaraiSesi: d.senaraiSesi, sessions: d.sessions || [] },
+              payload: { preferSesi: effectivePrefer, sesiSemasa: d.sesiSemasa, senaraiSesi: d.senaraiSesi, sessions: d.sessions || [] },
             });
             if (showToast) Toast.fire({ icon: 'success', title: 'Senarai sesi dikemaskini.' });
           } catch (err) {
@@ -11054,7 +11518,10 @@
                   sessions=${sessions}
                   sessionsLoading=${sessionsLoading}
                   selectedAdminSesi=${selectedAdminSesi}
-                  onSelectAdminSesi=${s => dispatch({ type: 'SET_SELECTED_ADMIN_SESI', payload: s })}
+                  onSelectAdminSesi=${s => {
+                    userChangedSessionRef.current = true;
+                    dispatch({ type: 'SET_SELECTED_ADMIN_SESI', payload: s });
+                  }}
                   onRefreshSessions=${refreshSessions}
                   onApplySessionsData=${applySessionsData}
                   onCalendarUpdated=${() => setCalendarRefreshKey(k => k + 1)}

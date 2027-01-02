@@ -2124,52 +2124,359 @@ function apiUpdateTeacherStatusBatch(payloadJson) {
 }
 
 function generateInfrastructureBatchAsOwner_(payload) {
-  const emails = payload?.emails;
+  const rawEmails = payload?.emails;
   const targetSesi = resolveValidSesi_(payload?.sesi || getDefaultSesi_());
   assertSessionWritable_(targetSesi);
 
-  if (!Array.isArray(emails) || emails.length === 0) {
+  if (!Array.isArray(rawEmails) || rawEmails.length === 0) {
     throw new Error('Tiada senarai emel diberikan.');
   }
 
-  const sheet = getSheetByNameSafe_('SenaraiGuru');
-  const data = sheet.getDataRange().getValues();
-
-  const emailMap = {};
-  data.forEach((r, i) => {
-    if (i > 0) {
-      const em = String(r[0] || '')
-        .trim()
-        .toLowerCase();
-      if (em) emailMap[em] = { index: i + 1, name: r[1], row: r };
-    }
-  });
-
-  let successCount = 0;
-  const results = [];
-  const errors = [];
-
-  emails.forEach(email => {
-    const cleanEmail = String(email || '')
+  // Nyah-pendua sambil kekalkan susunan asal
+  const seenEmails = {};
+  const orderedEmails = [];
+  rawEmails.forEach(em => {
+    const clean = String(em || '')
       .trim()
       .toLowerCase();
-    const teacherInfo = emailMap[cleanEmail];
-    if (teacherInfo) {
-      const result = ensureTeacherInfrastructure(cleanEmail, teacherInfo.name, targetSesi);
-      if (result.folderId && result.sheetId) {
-        successCount++;
-        results.push({ email: cleanEmail, folderId: result.folderId, sheetId: result.sheetId });
-      } else if (result.error) {
-        errors.push({ email: cleanEmail, error: result.error });
-      }
+    if (clean && !seenEmails[clean]) {
+      seenEmails[clean] = true;
+      orderedEmails.push(clean);
     }
   });
+  if (orderedEmails.length === 0) {
+    throw new Error('Tiada emel sah diberikan.');
+  }
+
+  const maxDurationMs = Math.min(
+    Math.max(Number(payload?.maxDurationMs) || INFRA_BATCH_DEFAULT_MAX_DURATION_MS_, 10000),
+    35000,
+  );
+  const microBatchSize = Math.min(
+    Math.max(parseInt(payload?.concurrency, 10) || INFRA_DRIVE_FETCHALL_CONCURRENCY_, 1),
+    5,
+  );
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    throw new Error('Sistem sedang menjana infrastruktur guru lain. Sila cuba sebentar lagi.');
+  }
+
+  const startedAt = Date.now();
+  const results = [];
+  const warnings = [];
+  const errors = [];
+  const remainingEmails = [];
+  const pendingUpserts = {};
+  let shGsGuru = null;
+  let gsMap = {};
+  let templateMeta = { id: '', created: false };
+
+  try {
+    // 1. Baca SenaraiGuru sekali untuk seluruh kelompok
+    const sheetGuru = getSheetByNameSafe_('SenaraiGuru');
+    const dataGuru = sheetGuru.getDataRange().getValues();
+    const emailMap = {};
+    for (let i = 1; i < dataGuru.length; i++) {
+      const em = String(dataGuru[i][0] || '')
+        .trim()
+        .toLowerCase();
+      if (em) {
+        emailMap[em] = {
+          index: i + 1,
+          name: String(dataGuru[i][1] || em).trim() || em,
+        };
+      }
+    }
+
+    const validEmails = [];
+    orderedEmails.forEach(em => {
+      if (emailMap[em]) {
+        validEmails.push(em);
+      } else {
+        errors.push({ email: em, error: 'Emel tidak dijumpai dalam SenaraiGuru sistem.' });
+      }
+    });
+
+    if (validEmails.length === 0) {
+      return {
+        sesi: targetSesi,
+        message: 'Tiada emel sah dalam SenaraiGuru untuk dijana.',
+        results,
+        warnings,
+        errors,
+        remainingEmails,
+        processedCount: 0,
+        templateId: '',
+        templateCreated: false,
+        durationMs: Date.now() - startedAt,
+      };
+    }
+
+    // 2. Sediakan konteks sesi & Sheet Sesi sekali sahaja
+    const mainFolder = ensureMainRphFolder(targetSesi);
+    const mainFolderId = mainFolder.getId();
+    const ssSesi = getSessionSpreadsheet_(targetSesi);
+    shGsGuru = ssSesi.getSheetByName('SenaraiGSGuru');
+    if (!shGsGuru) {
+      shGsGuru = ssSesi.insertSheet('SenaraiGSGuru');
+    }
+    ensureSenaraiGsGuruHeader_(shGsGuru);
+    gsMap = getSessionGsGuruMap_(targetSesi, true) || {};
+
+    // 3. Pastikan Templat Sheet Peribadi siap-format tersedia (auto-jana jika tiada/skema berubah)
+    templateMeta = ensurePersonalSheetTemplate_(false);
+
+    // 4. Senaraikan subfolder sedia ada dalam RPH-<sesi> sekali sahaja
+    const existingSubfolderMap = driveV3ListSubfoldersMap_(mainFolderId);
+
+    // 5. Proses mengikut kitaran mikro selari (4-5 guru serentak) dengan semakan bajet masa
+    let templateRebuiltOnce = false;
+    for (let offset = 0; offset < validEmails.length; offset += microBatchSize) {
+      if (offset > 0 && Date.now() - startedAt >= maxDurationMs) {
+        for (let r = offset; r < validEmails.length; r++) {
+          remainingEmails.push(validEmails[r]);
+        }
+        break;
+      }
+
+      const chunkEmails = validEmails.slice(offset, offset + microBatchSize);
+
+      // 5a. Sahkan ID folder/sheet sedia ada daripada gsMap secara serentak
+      const idsToVerify = [];
+      chunkEmails.forEach(em => {
+        const ex = gsMap[em] || {};
+        if (ex.f) idsToVerify.push({ id: ex.f, expectedMime: 'application/vnd.google-apps.folder' });
+        if (ex.s) idsToVerify.push({ id: ex.s, expectedMime: 'application/vnd.google-apps.spreadsheet' });
+      });
+      const verifiedMap = idsToVerify.length > 0 ? driveV3VerifyIdsExistBatch_(idsToVerify) : {};
+
+      // 5b. Tentukan folder sedia ada vs folder baharu perlu dicipta
+      const folderByEmail = {};
+      const freshFolderByEmail = {};
+      const foldersToCreate = [];
+
+      chunkEmails.forEach(em => {
+        const ex = gsMap[em] || {};
+        if (ex.f && verifiedMap[ex.f]) {
+          folderByEmail[em] = ex.f;
+        } else if (existingSubfolderMap[em]) {
+          folderByEmail[em] = existingSubfolderMap[em];
+        } else {
+          foldersToCreate.push({
+            key: em,
+            url: 'https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true',
+            method: 'post',
+            payload: {
+              name: em,
+              mimeType: 'application/vnd.google-apps.folder',
+              parents: [mainFolderId],
+              description: emailMap[em].name,
+            },
+            meta: { email: em },
+          });
+        }
+      });
+
+      if (foldersToCreate.length > 0) {
+        const createdFolderRes = driveV3FetchAllWithRetry_(foldersToCreate, microBatchSize);
+        foldersToCreate.forEach(task => {
+          const em = task.key;
+          const res = createdFolderRes[em];
+          if (res?.ok && res.json?.id) {
+            folderByEmail[em] = res.json.id;
+            existingSubfolderMap[em] = res.json.id;
+            freshFolderByEmail[em] = true;
+          } else {
+            // Fallback DriveApp bagi satu item yang gagal REST
+            try {
+              const fbFolder = mainFolder.createFolder(em);
+              fbFolder.setDescription(emailMap[em].name);
+              const fbId = fbFolder.getId();
+              folderByEmail[em] = fbId;
+              existingSubfolderMap[em] = fbId;
+              freshFolderByEmail[em] = true;
+            } catch (fbErr) {
+              errors.push({
+                email: em,
+                error: `Gagal cipta folder guru: ${res?.error || fbErr?.message || fbErr}`,
+              });
+            }
+          }
+        });
+      }
+
+      // 5c. Tentukan sheet sedia ada — imbas folder lama sahaja (folder baharu sah kosong)
+      const sheetByEmail = {};
+      const foldersToScanForSheet = [];
+
+      chunkEmails.forEach(em => {
+        if (!folderByEmail[em]) return;
+        const ex = gsMap[em] || {};
+        if (ex.s && verifiedMap[ex.s]) {
+          sheetByEmail[em] = ex.s;
+          return;
+        }
+        if (!freshFolderByEmail[em]) {
+          foldersToScanForSheet.push({ email: em, folderId: folderByEmail[em] });
+        }
+      });
+
+      if (foldersToScanForSheet.length > 0) {
+        const scannedSheets = driveV3ListSheetsInFoldersBatch_(foldersToScanForSheet, microBatchSize);
+        foldersToScanForSheet.forEach(item => {
+          const files = scannedSheets[item.email] || [];
+          const matched = files.find(f => String(f.name || '').toLowerCase().startsWith(item.email));
+          if (matched?.id) {
+            sheetByEmail[item.email] = matched.id;
+          }
+        });
+      }
+
+      // 5d. Salin Templat Sheet Peribadi secara serentak terus ke dalam folder guru
+      const buildCopyTasks = targetEmailList =>
+        targetEmailList.map(em => ({
+          key: em,
+          url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(templateMeta.id)}/copy?fields=id&supportsAllDrives=true`,
+          method: 'post',
+          payload: {
+            name: `${em},${emailMap[em].name}`,
+            parents: [folderByEmail[em]],
+          },
+          meta: { email: em },
+        }));
+
+      const emailsNeedingSheet = chunkEmails.filter(em => folderByEmail[em] && !sheetByEmail[em]);
+      if (emailsNeedingSheet.length > 0) {
+        let copyResMap = driveV3FetchAllWithRetry_(buildCopyTasks(emailsNeedingSheet), microBatchSize);
+
+        // Jika templat 404 (terpadam semasa proses), bina semula sekali & ulang emel berkenaan
+        const templateMissingEmails = emailsNeedingSheet.filter(
+          em => !copyResMap[em]?.ok && copyResMap[em]?.statusCode === 404,
+        );
+        if (templateMissingEmails.length > 0 && !templateRebuiltOnce) {
+          templateRebuiltOnce = true;
+          try {
+            templateMeta = ensurePersonalSheetTemplate_(true);
+            const retryCopyMap = driveV3FetchAllWithRetry_(buildCopyTasks(templateMissingEmails), microBatchSize);
+            templateMissingEmails.forEach(em => {
+              copyResMap[em] = retryCopyMap[em];
+            });
+          } catch (rebErr) {
+            Logger.log(`generateInfrastructureBatchAsOwner_ gagal bina semula templat: ${rebErr?.message || rebErr}`);
+          }
+        }
+
+        emailsNeedingSheet.forEach(em => {
+          const res = copyResMap[em];
+          if (res?.ok && res.json?.id) {
+            sheetByEmail[em] = res.json.id;
+          } else {
+            // Fallback: makeCopy via DriveApp, kemudian buildFreshPersonalSpreadsheet_ jika perlu
+            try {
+              const targetFld = DriveApp.getFolderById(folderByEmail[em]);
+              const sheetTitle = `${em},${emailMap[em].name}`;
+              let copiedFile = null;
+              try {
+                copiedFile = DriveApp.getFileById(templateMeta.id).makeCopy(sheetTitle, targetFld);
+              } catch (mkErr) {
+                copiedFile = buildFreshPersonalSpreadsheet_(sheetTitle, targetFld);
+              }
+              sheetByEmail[em] = copiedFile.getId();
+            } catch (fbSheetErr) {
+              errors.push({
+                email: em,
+                error: `Gagal jana Sheet Peribadi: ${res?.error || fbSheetErr?.message || fbSheetErr}`,
+              });
+            }
+          }
+        });
+      }
+
+      // 5e. Kongsi akses Editor (folder + sheet) melalui Drive v3 sendNotificationEmail=false
+      const readyEmails = chunkEmails.filter(em => folderByEmail[em] && sheetByEmail[em]);
+      const shareTasks = [];
+      readyEmails.forEach(em => {
+        shareTasks.push({
+          key: `folder:${em}`,
+          email: em,
+          targetId: folderByEmail[em],
+          targetKind: 'folder',
+        });
+        shareTasks.push({
+          key: `sheet:${em}`,
+          email: em,
+          targetId: sheetByEmail[em],
+          targetKind: 'sheet',
+        });
+      });
+
+      const shareWarningsByEmail =
+        shareTasks.length > 0 ? driveV3ShareEditorWithFallback_(shareTasks, microBatchSize) : {};
+
+      // 5f. Kumpul keputusan & senarai upsert ke SenaraiGSGuru
+      readyEmails.forEach(em => {
+        const ex = gsMap[em] || {};
+        const isNewlyAdded = !ex.s || !ex.f;
+        const emailShareWarnings = shareWarningsByEmail[em] || [];
+
+        pendingUpserts[em] = {
+          s: sheetByEmail[em],
+          f: folderByEmail[em],
+          c: ex.c || '',
+          t: ex.t || '',
+          isNew: isNewlyAdded,
+        };
+
+        results.push({
+          email: em,
+          folderId: folderByEmail[em],
+          sheetId: sheetByEmail[em],
+          shareWarnings: emailShareWarnings,
+        });
+
+        if (emailShareWarnings.length > 0) {
+          warnings.push({
+            email: em,
+            folderId: folderByEmail[em],
+            sheetId: sheetByEmail[em],
+            warning: emailShareWarnings.join(' | '),
+          });
+        }
+      });
+    }
+  } finally {
+    // 6. Komit pukal sekali gus ke SenaraiGSGuru, ScriptProperties & Cache (walaupun ada ralat separa / bajet masa tamat)
+    try {
+      if (shGsGuru && Object.keys(pendingUpserts).length > 0) {
+        commitSenaraiGsGuruUpserts_(targetSesi, shGsGuru, gsMap, pendingUpserts);
+      }
+    } catch (commitErr) {
+      Logger.log(`generateInfrastructureBatchAsOwner_ ralat komit SenaraiGSGuru: ${commitErr?.message || commitErr}`);
+      // Pastikan ralat komit tidak disembunyikan jika tiada ralat lain
+      errors.push({
+        email: '_SENARAI_GS_GURU_',
+        error: `Gagal menyimpan rekod ke SenaraiGSGuru: ${commitErr?.message || commitErr}`,
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
 
   return {
     sesi: targetSesi,
-    message: `${successCount} infrastruktur (${targetSesi}) berjaya dijana/disahkan.`,
+    message:
+      remainingEmails.length > 0 ?
+        `${results.length} infrastruktur (${targetSesi}) siap dalam kelompok ini (${remainingEmails.length} berbaki).`
+      : `${results.length} infrastruktur (${targetSesi}) berjaya dijana/disahkan.`,
     results,
+    warnings,
     errors,
+    remainingEmails,
+    processedCount: results.length + errors.filter(e => e.email !== '_SENARAI_GS_GURU_').length,
+    templateId: templateMeta.id || '',
+    templateCreated: Boolean(templateMeta.created),
+    durationMs: Date.now() - startedAt,
   };
 }
 
@@ -2369,14 +2676,677 @@ function apiDeleteTeacher(payloadJson) {
 }
 
 // ==========================================
-// INFRASTRUKTUR GURU (MENGIKUT SESI)
+// INFRASTRUKTUR GURU (MENGIKUT SESI) — TEMPLAT + DRIVE V3
 // ==========================================
+
+const PERSONAL_SHEET_TEMPLATE_NAME_ = 'Templat Sheet Peribadi nizom RPH';
+const PERSONAL_SHEET_TEMPLATE_PROP_KEY_ = 'PERSONAL_SHEET_TEMPLATE_META';
+const PERSONAL_SHEET_TEMPLATE_FORMAT_REV_ = 'v1';
+const INFRA_BATCH_DEFAULT_MAX_DURATION_MS_ = 25000;
+const INFRA_DRIVE_FETCHALL_CONCURRENCY_ = 5;
+
+function getPersonalSheetSchemaHeaders_() {
+  const pbdHeaders =
+    typeof PBD_SHEET_HEADERS !== 'undefined' && Array.isArray(PBD_SHEET_HEADERS) ?
+      PBD_SHEET_HEADERS
+    : [
+        'id_pbd',
+        'sesi',
+        'emel_guru',
+        'tarikh',
+        'mata_pelajaran',
+        'kelas',
+        'topik_sp',
+        'kaedah',
+        'rekod_tp_json',
+        'bil_ditaksir',
+        'tarikh_cipta',
+        'tarikh_kemaskini',
+        'id_rph',
+        'bil_td',
+        'tidak_terlibat_json',
+      ];
+  const kehadHeaders =
+    typeof KEHADIRAN_SHEET_HEADERS !== 'undefined' && Array.isArray(KEHADIRAN_SHEET_HEADERS) ?
+      KEHADIRAN_SHEET_HEADERS
+    : [
+        'id_kehadiran',
+        'sesi',
+        'emel_guru',
+        'tarikh',
+        'mata_pelajaran',
+        'kelas',
+        'masa',
+        'id_rph',
+        'rekod_kehadiran_json',
+        'bil_hadir',
+        'bil_tidak_hadir',
+        'bil_murid',
+        'status',
+        'tarikh_cipta',
+        'tarikh_kemaskini',
+      ];
+  return {
+    JadualGuru: [
+      'id',
+      'emel_guru',
+      'nama_jadual',
+      'jadual_bermula',
+      'jadual_berakhir',
+      'hari',
+      'mata_pelajaran',
+      'kelas',
+      'masa',
+      'perkara_rph',
+      'id_set_waktu',
+    ],
+    RPH: [
+      'id',
+      'id_jadual',
+      'emel_guru',
+      'tarikh',
+      'mata_pelajaran',
+      'kelas',
+      'masa',
+      'bahasa',
+      'rph',
+      'penangguhan',
+      'catatan',
+      'tarikh_hantar',
+      'tarikh_pengesahan',
+      'emel_pengesah',
+      'pbd',
+      'kehadiran',
+    ],
+    PBD: pbdHeaders,
+    KehadiranMurid: kehadHeaders,
+    GoogleClassroom: [
+      'id_rekod',
+      'kunci_unik',
+      'sesi',
+      'emel_guru',
+      'mata_pelajaran',
+      'kelas',
+      'id_kursus_gc',
+      'kod_kelas',
+      'pautan_kursus',
+      'status_kursus',
+      'co_teachers',
+      'tarikh_cipta',
+      'tarikh_kemaskini',
+    ],
+  };
+}
+
+function computePersonalSheetTemplateHash_() {
+  const schemaVer = typeof NIZOM_SCHEMA_VERSION !== 'undefined' ? String(NIZOM_SCHEMA_VERSION) : '3';
+  const raw = JSON.stringify({
+    schemaVer,
+    formatRev: PERSONAL_SHEET_TEMPLATE_FORMAT_REV_,
+    headers: getPersonalSheetSchemaHeaders_(),
+  });
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
+  return digest
+    .map(b => ((b < 0 ? b + 256 : b) >>> 0).toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 20);
+}
+
+function buildFreshPersonalSpreadsheet_(sheetName, targetFolder) {
+  const headersMap = getPersonalSheetSchemaHeaders_();
+  const newSs = SpreadsheetApp.create(sheetName);
+  const newFile = DriveApp.getFileById(newSs.getId());
+  if (targetFolder) {
+    newFile.moveTo(targetFolder);
+  }
+
+  const jSheet = newSs.insertSheet('JadualGuru');
+  jSheet.getRange(1, 1, 1, headersMap.JadualGuru.length).setValues([headersMap.JadualGuru]);
+  const defaultSheet = newSs.getSheetByName('Sheet1');
+  if (defaultSheet) newSs.deleteSheet(defaultSheet);
+
+  const rSheet = newSs.insertSheet('RPH');
+  rSheet.getRange(1, 1, 1, headersMap.RPH.length).setValues([headersMap.RPH]);
+
+  const pbdSheet = newSs.insertSheet('PBD');
+  pbdSheet.getRange(1, 1, 1, headersMap.PBD.length).setValues([headersMap.PBD]);
+
+  const kehadSheet = newSs.insertSheet('KehadiranMurid');
+  kehadSheet.getRange(1, 1, 1, headersMap.KehadiranMurid.length).setValues([headersMap.KehadiranMurid]);
+
+  if (typeof ensureGoogleClassroomSheet_ === 'function') {
+    ensureGoogleClassroomSheet_(newSs);
+  } else {
+    const gcSheet = newSs.insertSheet('GoogleClassroom');
+    gcSheet.getRange(1, 1, 1, headersMap.GoogleClassroom.length).setValues([headersMap.GoogleClassroom]);
+  }
+
+  if (typeof formatSemuaLembaranSheetPeribadiSs_ === 'function') {
+    try {
+      formatSemuaLembaranSheetPeribadiSs_(newSs);
+    } catch (fmtPerErr) {
+      Logger.log(
+        `buildFreshPersonalSpreadsheet_ amaran format (${sheetName}): ${fmtPerErr?.message || fmtPerErr}`,
+      );
+    }
+  }
+  SpreadsheetApp.flush();
+  return newFile;
+}
+
+function driveV3ParseError_(statusCode, bodyText) {
+  let reason = '';
+  let message = '';
+  try {
+    const parsed = JSON.parse(String(bodyText || '{}'));
+    const errObj = parsed && parsed.error ? parsed.error : null;
+    if (errObj) {
+      message = String(errObj.message || '').trim();
+      if (Array.isArray(errObj.errors) && errObj.errors[0]) {
+        reason = String(errObj.errors[0].reason || '').trim();
+      }
+    }
+  } catch (e) {
+    /* noop */
+  }
+  if (!message) {
+    message = `HTTP ${statusCode}${bodyText ? `: ${String(bodyText).slice(0, 160)}` : ''}`;
+  }
+  return { message, reason };
+}
+
+function driveV3IsRetryable_(statusCode, reason, bodyText) {
+  if (statusCode === 429 || statusCode === 500 || statusCode === 502 || statusCode === 503 || statusCode === 504) {
+    return true;
+  }
+  if (statusCode === 403) {
+    const lowerReason = String(reason || '').toLowerCase();
+    const lowerBody = String(bodyText || '').toLowerCase();
+    return (
+      lowerReason.includes('ratelimit') ||
+      lowerReason.includes('backend') ||
+      lowerReason.includes('internal') ||
+      lowerBody.includes('ratelimitexceeded') ||
+      lowerBody.includes('userratelimitexceeded') ||
+      lowerBody.includes('sharingratelimitexceeded')
+    );
+  }
+  return false;
+}
+
+function driveV3IsPermanentShareError_(res) {
+  if (!res) return false;
+  const code = Number(res.statusCode || 0);
+  const reason = String(res.reason || '').toLowerCase();
+  const msg = String(res.error || '').toLowerCase();
+  if (code === 400 || code === 404) return true;
+  if (
+    reason.includes('invalidsharingrequest') ||
+    reason.includes('domainpolicy') ||
+    reason.includes('cannotsharewithuser') ||
+    reason.includes('notfound') ||
+    msg.includes('invalid') ||
+    msg.includes('not found') ||
+    msg.includes('domain')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function driveV3FetchAllWithRetry_(items, concurrencyOpt) {
+  const resultsMap = {};
+  if (!Array.isArray(items) || items.length === 0) return resultsMap;
+
+  const token = ScriptApp.getOAuthToken();
+  const concurrency = Math.min(Math.max(parseInt(concurrencyOpt, 10) || INFRA_DRIVE_FETCHALL_CONCURRENCY_, 1), 5);
+  const maxAttempts = 3;
+
+  for (let start = 0; start < items.length; start += concurrency) {
+    let pending = items.slice(start, start + concurrency);
+    for (let attempt = 0; attempt < maxAttempts && pending.length > 0; attempt++) {
+      if (attempt > 0) {
+        const baseDelay = attempt === 1 ? 500 : 1300;
+        const jitter = Math.floor(Math.random() * 250);
+        Utilities.sleep(baseDelay + jitter);
+      }
+
+      const requests = pending.map(item => {
+        const req = {
+          url: item.url,
+          method: item.method || 'get',
+          muteHttpExceptions: true,
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        };
+        if (item.payload !== undefined && item.payload !== null) {
+          req.contentType = 'application/json';
+          req.payload = typeof item.payload === 'string' ? item.payload : JSON.stringify(item.payload);
+        }
+        return req;
+      });
+
+      let responses = null;
+      try {
+        responses = UrlFetchApp.fetchAll(requests);
+      } catch (fetchErr) {
+        if (attempt + 1 < maxAttempts) {
+          continue;
+        }
+        pending.forEach(item => {
+          resultsMap[item.key] = {
+            key: item.key,
+            ok: false,
+            statusCode: 0,
+            json: null,
+            error: String(fetchErr?.message || fetchErr),
+            reason: 'networkError',
+            meta: item.meta || null,
+          };
+        });
+        pending = [];
+        break;
+      }
+
+      const nextPending = [];
+      for (let i = 0; i < pending.length; i++) {
+        const item = pending[i];
+        const resp = responses[i];
+        const statusCode = resp ? resp.getResponseCode() : 0;
+        const bodyText = resp ? resp.getContentText() : '';
+
+        if (statusCode >= 200 && statusCode < 300) {
+          let parsedJson = null;
+          if (bodyText) {
+            try {
+              parsedJson = JSON.parse(bodyText);
+            } catch (pErr) {
+              parsedJson = null;
+            }
+          }
+          resultsMap[item.key] = {
+            key: item.key,
+            ok: true,
+            statusCode,
+            json: parsedJson,
+            error: '',
+            reason: '',
+            meta: item.meta || null,
+          };
+        } else {
+          const errInfo = driveV3ParseError_(statusCode, bodyText);
+          if (attempt + 1 < maxAttempts && driveV3IsRetryable_(statusCode, errInfo.reason, bodyText)) {
+            nextPending.push(item);
+          } else {
+            resultsMap[item.key] = {
+              key: item.key,
+              ok: false,
+              statusCode,
+              json: null,
+              error: errInfo.message,
+              reason: errInfo.reason,
+              meta: item.meta || null,
+            };
+          }
+        }
+      }
+      pending = nextPending;
+    }
+  }
+
+  return resultsMap;
+}
+
+function driveV3VerifySingleFile_(fileId, expectedMime) {
+  const cleanId = String(fileId || '').trim();
+  if (!cleanId) return false;
+  try {
+    const resMap = driveV3FetchAllWithRetry_(
+      [
+        {
+          key: cleanId,
+          url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanId)}?fields=id,trashed,mimeType&supportsAllDrives=true`,
+          method: 'get',
+        },
+      ],
+      1,
+    );
+    const r = resMap[cleanId];
+    if (r?.ok && r.json?.id && !r.json.trashed) {
+      if (!expectedMime || r.json.mimeType === expectedMime) {
+        return true;
+      }
+      return false;
+    }
+    if (r && (r.statusCode === 404 || r.statusCode === 400)) {
+      return false;
+    }
+  } catch (e) {
+    /* fallback DriveApp di bawah */
+  }
+  try {
+    const f = DriveApp.getFileById(cleanId);
+    if (f.isTrashed?.()) return false;
+    if (expectedMime && f.getMimeType() !== expectedMime) return false;
+    return true;
+  } catch (fbErr) {
+    return false;
+  }
+}
+
+function driveV3VerifyIdsExistBatch_(entries) {
+  const validMap = {};
+  if (!Array.isArray(entries) || entries.length === 0) return validMap;
+
+  const dedup = {};
+  const tasks = [];
+  entries.forEach(entry => {
+    const cleanId = String(entry?.id || '').trim();
+    if (!cleanId || dedup[cleanId]) return;
+    dedup[cleanId] = true;
+    tasks.push({
+      key: cleanId,
+      url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanId)}?fields=id,trashed,mimeType&supportsAllDrives=true`,
+      method: 'get',
+      meta: { expectedMime: entry.expectedMime || '' },
+    });
+  });
+
+  const resMap = driveV3FetchAllWithRetry_(tasks, INFRA_DRIVE_FETCHALL_CONCURRENCY_);
+  tasks.forEach(t => {
+    const r = resMap[t.key];
+    if (r?.ok && r.json?.id && !r.json.trashed) {
+      if (!t.meta.expectedMime || r.json.mimeType === t.meta.expectedMime) {
+        validMap[t.key] = true;
+      }
+    }
+  });
+  return validMap;
+}
+
+function driveV3ListSubfoldersMap_(parentFolderId) {
+  const map = {};
+  const cleanParentId = String(parentFolderId || '').trim();
+  if (!cleanParentId) return map;
+
+  try {
+    const token = ScriptApp.getOAuthToken();
+    const q = `'${cleanParentId.replace(/'/g, "\\'")}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+    let pageToken = '';
+    for (let page = 0; page < 10; page++) {
+      let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true`;
+      if (pageToken) {
+        url += `&pageToken=${encodeURIComponent(pageToken)}`;
+      }
+      const resp = UrlFetchApp.fetch(url, {
+        method: 'get',
+        muteHttpExceptions: true,
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const code = resp.getResponseCode();
+      if (code < 200 || code >= 300) {
+        throw new Error(`HTTP ${code}`);
+      }
+      const parsed = JSON.parse(resp.getContentText() || '{}');
+      const files = Array.isArray(parsed.files) ? parsed.files : [];
+      files.forEach(f => {
+        const key = String(f.name || '')
+          .trim()
+          .toLowerCase();
+        if (key && f.id && !map[key]) {
+          map[key] = f.id;
+        }
+      });
+      if (!parsed.nextPageToken) break;
+      pageToken = parsed.nextPageToken;
+    }
+    return map;
+  } catch (restErr) {
+    Logger.log(`driveV3ListSubfoldersMap_ fallback DriveApp: ${restErr?.message || restErr}`);
+    try {
+      const iter = DriveApp.getFolderById(cleanParentId).getFolders();
+      while (iter.hasNext()) {
+        const sub = iter.next();
+        if (sub.isTrashed?.()) continue;
+        const key = String(sub.getName() || '')
+          .trim()
+          .toLowerCase();
+        if (key && !map[key]) {
+          map[key] = sub.getId();
+        }
+      }
+    } catch (fbErr) {
+      /* noop */
+    }
+    return map;
+  }
+}
+
+function driveV3ListSheetsInFoldersBatch_(folderItems, concurrencyOpt) {
+  const out = {};
+  if (!Array.isArray(folderItems) || folderItems.length === 0) return out;
+
+  const tasks = folderItems.map(item => {
+    const safeId = String(item.folderId || '').replace(/'/g, "\\'");
+    const q = `'${safeId}' in parents and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`;
+    return {
+      key: item.email,
+      url: `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=50&supportsAllDrives=true&includeItemsFromAllDrives=true`,
+      method: 'get',
+      meta: item,
+    };
+  });
+
+  const resMap = driveV3FetchAllWithRetry_(tasks, concurrencyOpt);
+  folderItems.forEach(item => {
+    const r = resMap[item.email];
+    if (r?.ok && Array.isArray(r.json?.files)) {
+      out[item.email] = r.json.files;
+    } else {
+      // Fallback DriveApp bagi folder tersebut sahaja
+      const fallbackFiles = [];
+      try {
+        const iter = DriveApp.getFolderById(item.folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
+        while (iter.hasNext()) {
+          const f = iter.next();
+          if (!f.isTrashed?.()) {
+            fallbackFiles.push({ id: f.getId(), name: f.getName() });
+          }
+        }
+      } catch (fbErr) {
+        /* noop */
+      }
+      out[item.email] = fallbackFiles;
+    }
+  });
+  return out;
+}
+
+function driveV3ShareEditorWithFallback_(shareTasks, concurrencyOpt) {
+  const warningsByEmail = {};
+  if (!Array.isArray(shareTasks) || shareTasks.length === 0) return warningsByEmail;
+
+  const restTasks = shareTasks.map(t => ({
+    key: t.key,
+    url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(t.targetId)}/permissions?sendNotificationEmail=false&fields=id&supportsAllDrives=true`,
+    method: 'post',
+    payload: {
+      role: 'writer',
+      type: 'user',
+      emailAddress: t.email,
+    },
+    meta: t,
+  }));
+
+  const resMap = driveV3FetchAllWithRetry_(restTasks, concurrencyOpt);
+  shareTasks.forEach(t => {
+    const r = resMap[t.key];
+    if (r?.ok) return;
+
+    const label = t.targetKind === 'folder' ? 'Folder' : 'Sheet';
+    // Jangan ulang DriveApp jika Drive v3 telah sahkan ralat kekal emel/polisi domain
+    if (driveV3IsPermanentShareError_(r)) {
+      if (!warningsByEmail[t.email]) warningsByEmail[t.email] = [];
+      warningsByEmail[t.email].push(`${label} gagal dikongsi: ${r?.error || 'Emel/keizinan ditolak Drive'}`);
+      return;
+    }
+
+    // Fallback DriveApp bagi ralat bukan-kekal (cth. ralat rangkaian REST)
+    try {
+      if (t.targetKind === 'folder') {
+        DriveApp.getFolderById(t.targetId).addEditor(t.email);
+      } else {
+        DriveApp.getFileById(t.targetId).addEditor(t.email);
+      }
+    } catch (fbErr) {
+      if (!warningsByEmail[t.email]) warningsByEmail[t.email] = [];
+      warningsByEmail[t.email].push(
+        `${label} gagal dikongsi: ${fbErr?.message || r?.error || 'Ralat perkongsian Drive'}`,
+      );
+    }
+  });
+
+  return warningsByEmail;
+}
+
+function ensurePersonalSheetTemplate_(forceRebuild) {
+  const expectedHash = computePersonalSheetTemplateHash_();
+  const props = PropertiesService.getScriptProperties();
+  let savedMeta = null;
+  try {
+    const raw = props.getProperty(PERSONAL_SHEET_TEMPLATE_PROP_KEY_);
+    if (raw) savedMeta = JSON.parse(raw);
+  } catch (e) {
+    savedMeta = null;
+  }
+
+  if (
+    !forceRebuild &&
+    savedMeta &&
+    savedMeta.id &&
+    savedMeta.schemaHash === expectedHash &&
+    driveV3VerifySingleFile_(savedMeta.id, 'application/vnd.google-apps.spreadsheet')
+  ) {
+    return { id: savedMeta.id, schemaHash: expectedHash, created: false };
+  }
+
+  // Buang fail templat lama ke Trash supaya tidak bertimbun
+  const oldId = savedMeta && savedMeta.id ? String(savedMeta.id).trim() : '';
+  if (oldId) {
+    try {
+      const oldFile = DriveApp.getFileById(oldId);
+      if (!oldFile.isTrashed?.()) oldFile.setTrashed(true);
+    } catch (e) {
+      /* noop */
+    }
+  }
+
+  const parentFolder = getSystemParentFolder_();
+  try {
+    const dupIter = parentFolder.getFilesByName(PERSONAL_SHEET_TEMPLATE_NAME_);
+    while (dupIter.hasNext()) {
+      const dupFile = dupIter.next();
+      if (!dupFile.isTrashed?.() && dupFile.getMimeType() === MimeType.GOOGLE_SHEETS) {
+        try {
+          dupFile.setTrashed(true);
+        } catch (trErr) {
+          /* noop */
+        }
+      }
+    }
+  } catch (scanErr) {
+    /* noop */
+  }
+
+  const templateFile = buildFreshPersonalSpreadsheet_(PERSONAL_SHEET_TEMPLATE_NAME_, parentFolder);
+  const newId = templateFile.getId();
+  props.setProperty(
+    PERSONAL_SHEET_TEMPLATE_PROP_KEY_,
+    JSON.stringify({
+      id: newId,
+      schemaHash: expectedHash,
+      updatedAt: new Date().toISOString(),
+    }),
+  );
+  return { id: newId, schemaHash: expectedHash, created: true };
+}
+
+function commitSenaraiGsGuruUpserts_(targetSesi, shGsGuru, gsMap, upsertsMap) {
+  const keys = Object.keys(upsertsMap || {});
+  if (keys.length === 0) return { writtenCount: 0, anyNewlyAdded: false };
+
+  ensureSheetMinColumns_(shGsGuru, 5);
+  const lastRow = shGsGuru.getLastRow();
+  const existingRows = lastRow > 1 ? shGsGuru.getRange(2, 1, lastRow - 1, 5).getValues() : [];
+  const rowIndexByEmail = {};
+  for (let i = 0; i < existingRows.length; i++) {
+    const em = String(existingRows[i][0] || '')
+      .trim()
+      .toLowerCase();
+    if (em && rowIndexByEmail[em] === undefined) {
+      rowIndexByEmail[em] = i;
+    }
+  }
+
+  let updatedExisting = false;
+  let anyNewlyAdded = false;
+  const newRows = [];
+
+  keys.forEach(em => {
+    const item = upsertsMap[em];
+    if (!item || !item.s || !item.f) return;
+    if (item.isNew) anyNewlyAdded = true;
+
+    const existingIdx = rowIndexByEmail[em];
+    let calId = String(item.c || '').trim();
+    let tTamat = String(item.t || '').trim();
+
+    if (existingIdx !== undefined) {
+      const currRow = existingRows[existingIdx];
+      if (!calId) calId = String(currRow[3] || '').trim();
+      if (!tTamat && typeof normalizeYmdValue_ === 'function') {
+        tTamat = normalizeYmdValue_(currRow[4]);
+      }
+      existingRows[existingIdx] = [em, item.s, item.f, calId, tTamat];
+      updatedExisting = true;
+    } else {
+      newRows.push([em, item.s, item.f, calId, tTamat]);
+    }
+
+    gsMap[em] = { s: item.s, f: item.f, c: calId, t: tTamat };
+  });
+
+  if (updatedExisting && existingRows.length > 0) {
+    shGsGuru.getRange(2, 1, existingRows.length, 5).setValues(existingRows);
+  }
+  if (newRows.length > 0) {
+    const startAppendRow = existingRows.length + 2;
+    const neededRows = startAppendRow + newRows.length - 1;
+    if (shGsGuru.getMaxRows() < neededRows) {
+      shGsGuru.insertRowsAfter(shGsGuru.getMaxRows(), neededRows - shGsGuru.getMaxRows());
+    }
+    shGsGuru.getRange(startAppendRow, 1, newRows.length, 5).setValues(newRows);
+  }
+
+  saveSessionGsGuruMap_(targetSesi, gsMap);
+  if (anyNewlyAdded && typeof invalidatePantauSessionCaches_ === 'function') {
+    try {
+      invalidatePantauSessionCaches_(targetSesi);
+    } catch (invErr) {
+      /* noop */
+    }
+  }
+
+  return { writtenCount: keys.length, anyNewlyAdded };
+}
 
 function ensureTeacherInfrastructure(email, name, sesi) {
   try {
     const cleanEmail = String(email || '')
       .trim()
       .toLowerCase();
+    const displayName = String(name || cleanEmail).trim() || cleanEmail;
     const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
     const mainFolder = ensureMainRphFolder(targetSesi);
     const ssSesi = getSessionSpreadsheet_(targetSesi);
@@ -2391,193 +3361,105 @@ function ensureTeacherInfrastructure(email, name, sesi) {
     const existingEntry = gsMap[cleanEmail] || {};
     let teacherFolderId = existingEntry.f || '';
     let teacherSheetId = existingEntry.s || '';
-    let calendarId = existingEntry.c || '';
-    let tarikhTamat = existingEntry.t || '';
+    const calendarId = existingEntry.c || '';
+    const tarikhTamat = existingEntry.t || '';
     const isNewlyAddedToSession = !teacherSheetId || !teacherFolderId;
 
     // A. Semak / Cipta Folder Guru
-    let teacherFolder = null;
-    if (teacherFolderId) {
-      try {
-        teacherFolder = DriveApp.getFolderById(teacherFolderId);
-        if (teacherFolder.isTrashed?.()) teacherFolder = null;
-      } catch (e) {
-        teacherFolder = null;
-      }
+    let isFreshFolder = false;
+    if (teacherFolderId && !driveV3VerifySingleFile_(teacherFolderId, 'application/vnd.google-apps.folder')) {
+      teacherFolderId = '';
     }
-    if (!teacherFolder) {
+    if (!teacherFolderId) {
       const existingSub = mainFolder.getFoldersByName(cleanEmail);
       while (existingSub.hasNext()) {
         const cand = existingSub.next();
         if (!cand.isTrashed?.()) {
-          teacherFolder = cand;
+          teacherFolderId = cand.getId();
           break;
         }
       }
     }
-    if (!teacherFolder) {
-      teacherFolder = mainFolder.createFolder(cleanEmail);
-      teacherFolder.setDescription(String(name || cleanEmail));
+    if (!teacherFolderId) {
+      const createdFolder = mainFolder.createFolder(cleanEmail);
+      createdFolder.setDescription(displayName);
+      teacherFolderId = createdFolder.getId();
+      isFreshFolder = true;
     }
-    try {
-      teacherFolder.addEditor(cleanEmail);
-    } catch (e) {
-      /* noop */
-    }
-    teacherFolderId = teacherFolder.getId();
 
-    // B. Semak / Cipta Sheet Peribadi Guru
-    let teacherSheetFile = null;
-    if (teacherSheetId) {
-      try {
-        teacherSheetFile = DriveApp.getFileById(teacherSheetId);
-        if (teacherSheetFile.isTrashed?.()) teacherSheetFile = null;
-      } catch (e) {
-        teacherSheetFile = null;
-      }
+    // B. Semak / Salin Templat Sheet Peribadi Guru
+    if (teacherSheetId && !driveV3VerifySingleFile_(teacherSheetId, 'application/vnd.google-apps.spreadsheet')) {
+      teacherSheetId = '';
     }
-    if (!teacherSheetFile) {
-      const existingSheets = teacherFolder.getFilesByType(MimeType.GOOGLE_SHEETS);
+    if (!teacherSheetId && !isFreshFolder) {
+      const existingSheets = DriveApp.getFolderById(teacherFolderId).getFilesByType(MimeType.GOOGLE_SHEETS);
       while (existingSheets.hasNext()) {
         const candSheet = existingSheets.next();
         if (!candSheet.isTrashed?.() && candSheet.getName().toLowerCase().startsWith(cleanEmail)) {
-          teacherSheetFile = candSheet;
+          teacherSheetId = candSheet.getId();
           break;
         }
       }
     }
-    if (!teacherSheetFile) {
-      const sheetName = `${cleanEmail},${name || cleanEmail}`;
-      const newSs = SpreadsheetApp.create(sheetName);
-      teacherSheetFile = DriveApp.getFileById(newSs.getId());
-      teacherSheetFile.moveTo(teacherFolder);
-
-      try {
-        teacherSheetFile.addEditor(cleanEmail);
-      } catch (e) {
-        /* noop */
-      }
-
-      const jadualHeaders = [
-        'id',
-        'emel_guru',
-        'nama_jadual',
-        'jadual_bermula',
-        'jadual_berakhir',
-        'hari',
-        'mata_pelajaran',
-        'kelas',
-        'masa',
-        'perkara_rph',
-        'id_set_waktu',
-      ];
-      const jSheet = newSs.insertSheet('JadualGuru');
-      jSheet.getRange(1, 1, 1, jadualHeaders.length).setValues([jadualHeaders]);
-      const defaultSheet = newSs.getSheetByName('Sheet1');
-      if (defaultSheet) newSs.deleteSheet(defaultSheet);
-
-      const rphHeaders = [
-        'id',
-        'id_jadual',
-        'emel_guru',
-        'tarikh',
-        'mata_pelajaran',
-        'kelas',
-        'masa',
-        'bahasa',
-        'rph',
-        'penangguhan',
-        'catatan',
-        'tarikh_hantar',
-        'tarikh_pengesahan',
-        'emel_pengesah',
-        'pbd',
-        'kehadiran',
-      ];
-      const rSheet = newSs.insertSheet('RPH');
-      rSheet.getRange(1, 1, 1, rphHeaders.length).setValues([rphHeaders]);
-
-      const pbdSheet = newSs.insertSheet('PBD');
-      pbdSheet.getRange(1, 1, 1, PBD_SHEET_HEADERS.length).setValues([PBD_SHEET_HEADERS]);
-
-      const kehadSheet = newSs.insertSheet('KehadiranMurid');
-      kehadSheet.getRange(1, 1, 1, KEHADIRAN_SHEET_HEADERS.length).setValues([KEHADIRAN_SHEET_HEADERS]);
-
-      if (typeof ensureGoogleClassroomSheet_ === 'function') {
-        ensureGoogleClassroomSheet_(newSs);
+    if (!teacherSheetId) {
+      const sheetName = `${cleanEmail},${displayName}`;
+      const templateMeta = ensurePersonalSheetTemplate_(false);
+      const copyResMap = driveV3FetchAllWithRetry_(
+        [
+          {
+            key: cleanEmail,
+            url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(templateMeta.id)}/copy?fields=id&supportsAllDrives=true`,
+            method: 'post',
+            payload: {
+              name: sheetName,
+              parents: [teacherFolderId],
+            },
+          },
+        ],
+        1,
+      );
+      const copyRes = copyResMap[cleanEmail];
+      if (copyRes?.ok && copyRes.json?.id) {
+        teacherSheetId = copyRes.json.id;
       } else {
-        const gcSheet = newSs.insertSheet('GoogleClassroom');
-        gcSheet
-          .getRange(1, 1, 1, 13)
-          .setValues([
-            [
-              'id_rekod',
-              'kunci_unik',
-              'sesi',
-              'emel_guru',
-              'mata_pelajaran',
-              'kelas',
-              'id_kursus_gc',
-              'kod_kelas',
-              'pautan_kursus',
-              'status_kursus',
-              'co_teachers',
-              'tarikh_cipta',
-              'tarikh_kemaskini',
-            ],
-          ]);
-      }
-      if (typeof formatSemuaLembaranSheetPeribadiSs_ === 'function') {
+        const targetFolderObj = DriveApp.getFolderById(teacherFolderId);
+        let sheetFile = null;
         try {
-          formatSemuaLembaranSheetPeribadiSs_(newSs);
-        } catch (fmtPerErr) {
-          Logger.log(
-            `generateInfrastructureBatchAsOwner_ amaran format Sheet Peribadi (${cleanEmail}): ${fmtPerErr?.message || fmtPerErr}`,
-          );
+          const tplId = copyRes?.statusCode === 404 ? ensurePersonalSheetTemplate_(true).id : templateMeta.id;
+          sheetFile = DriveApp.getFileById(tplId).makeCopy(sheetName, targetFolderObj);
+        } catch (mkErr) {
+          sheetFile = buildFreshPersonalSpreadsheet_(sheetName, targetFolderObj);
         }
+        teacherSheetId = sheetFile.getId();
       }
-    }
-    teacherSheetId = teacherSheetFile.getId();
-
-    // C. Upsert ke Lembaran SenaraiGSGuru & Cache (5 lajur A-E)
-    const gsValues = shGsGuru.getDataRange().getValues();
-    let targetRow = -1;
-    for (let i = 1; i < gsValues.length; i++) {
-      if (
-        String(gsValues[i][0] || '')
-          .trim()
-          .toLowerCase() === cleanEmail
-      ) {
-        targetRow = i + 1;
-        if (!calendarId) calendarId = String(gsValues[i][3] || '').trim();
-        if (!tarikhTamat && gsValues[i].length >= 5 && typeof normalizeYmdValue_ === 'function') {
-          tarikhTamat = normalizeYmdValue_(gsValues[i][4]);
-        }
-        break;
-      }
-    }
-    const rowData = [cleanEmail, teacherSheetId, teacherFolderId, calendarId, tarikhTamat];
-    if (targetRow !== -1) {
-      ensureSheetMinColumns_(shGsGuru, 5);
-      shGsGuru.getRange(targetRow, 1, 1, 5).setValues([rowData]);
-    } else {
-      appendRowExplicitSafe_(shGsGuru, rowData);
     }
 
-    gsMap[cleanEmail] = { s: teacherSheetId, f: teacherFolderId, c: calendarId, t: tarikhTamat };
-    saveSessionGsGuruMap_(targetSesi, gsMap);
-    if (isNewlyAddedToSession && typeof invalidatePantauSessionCaches_ === 'function') {
-      try {
-        invalidatePantauSessionCaches_(targetSesi);
-      } catch (invErr) {
-        /* noop */
-      }
-    }
+    // C. Kongsi Akses Editor tanpa spam emel notifikasi Drive
+    const shareWarningsMap = driveV3ShareEditorWithFallback_(
+      [
+        { key: `folder:${cleanEmail}`, email: cleanEmail, targetId: teacherFolderId, targetKind: 'folder' },
+        { key: `sheet:${cleanEmail}`, email: cleanEmail, targetId: teacherSheetId, targetKind: 'sheet' },
+      ],
+      2,
+    );
+    const shareWarnings = shareWarningsMap[cleanEmail] || [];
+
+    // D. Upsert ke Lembaran SenaraiGSGuru & Cache (5 lajur A-E)
+    const upserts = {};
+    upserts[cleanEmail] = {
+      s: teacherSheetId,
+      f: teacherFolderId,
+      c: calendarId,
+      t: tarikhTamat,
+      isNew: isNewlyAddedToSession,
+    };
+    commitSenaraiGsGuruUpserts_(targetSesi, shGsGuru, gsMap, upserts);
 
     return {
       folderId: teacherFolderId,
       sheetId: teacherSheetId,
       sesi: targetSesi,
+      shareWarnings,
     };
   } catch (e) {
     console.error(`Ralat dalam ensureTeacherInfrastructure: ${e.message}`);

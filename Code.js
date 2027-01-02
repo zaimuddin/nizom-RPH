@@ -1905,7 +1905,12 @@ function doGet(e) {
 
   const sysInfo = getSystemInfo_(false);
   const requestedSesi = e?.parameter?.sesi ? decodeRouteParam_(e.parameter.sesi) : '';
-  const activeSesi = isBootstrapOwner ? '' : getActiveSesiForUser_(requestedSesi);
+  const defaultSesi = resolveValidSesi_(sysInfo.sesi_semasa || getDefaultSesi_());
+  // Bagi halaman urusnizom, jika tiada parameter ?sesi= diberikan, sentiasa utamakan Sesi Semasa
+  // (elakkan memilih sesi lama yang tersimpan dalam UserCache).
+  const activeSesi = isBootstrapOwner
+    ? ''
+    : (page === 'urusnizom' && !requestedSesi ? defaultSesi : getActiveSesiForUser_(requestedSesi));
   if (!isBootstrapOwner && requestedSesi && requestedSesi === activeSesi) {
     try {
       CacheService.getUserCache().put(USER_ACTIVE_SESI_CACHE_KEY, activeSesi, CACHE_TTL_SECONDS);
@@ -2058,6 +2063,7 @@ function doGet(e) {
 
   template.routeParams = safeJsonForScript_({
     sesi: activeSesi,
+    hasExplicitSesi: Boolean(requestedSesi),
     week: rawWeek,
     classId: rawClassId,
     subject: rawSubject,
