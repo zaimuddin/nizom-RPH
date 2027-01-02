@@ -2882,8 +2882,29 @@ function formatLembaranMengikutSpec_(sheet, spec, options) {
       }
 
       // Format lajur khusus (hanya teks '@' untuk kolum teks tulen, 'yyyy-mm-dd' untuk kolum tarikh)
+      // Bagi jadual Key-Value (cth. TetapanSesi), tukar objek Date sedia ada kepada rentetan ISO YYYY-MM-DD
+      // sebelum setNumberFormat('@') agar Google Sheets tidak menukarnya ke format locale US (M/d/yyyy).
+      if (spec.isKeyValue && (spec.textCols || []).includes(2) && rowsToStyle > 0) {
+        const kvValsRange = sheet.getRange(startDataRow, 2, rowsToStyle, 1);
+        const kvVals = kvValsRange.getValues();
+        let hasDateConverted = false;
+        const normalizedVals = kvVals.map(r => {
+          const v = r[0];
+          if (v instanceof Date && !Number.isNaN(v.getTime())) {
+            hasDateConverted = true;
+            return [typeof formatDateYMD === 'function' ? formatDateYMD(v) : v.toISOString().slice(0, 10)];
+          }
+          return r;
+        });
+        kvValsRange.setNumberFormat('@');
+        if (hasDateConverted) {
+          kvValsRange.setValues(normalizedVals);
+        }
+      }
       (spec.textCols || []).forEach(c => {
-        if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('@');
+        if (c <= officialCols && !(spec.isKeyValue && c === 2)) {
+          sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('@');
+        }
       });
       (spec.dateCols || []).forEach(c => {
         if (c <= officialCols) sheet.getRange(startDataRow, c, rowsToStyle, 1).setNumberFormat('yyyy-mm-dd');

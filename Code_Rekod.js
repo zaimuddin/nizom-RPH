@@ -221,7 +221,17 @@ function buildHolidayDescriptionMapForWeeks_(weeks, sesi) {
     ) {
       const ymd = formatDateYMD(current);
       if (weekDateSet.has(ymd)) {
-        holidayMap[ymd] = desc;
+        if (holidayMap[ymd]) {
+          const existingParts = String(holidayMap[ymd])
+            .split(/\s*\|\s*/)
+            .map(x => x.trim().toLowerCase())
+            .filter(Boolean);
+          if (!existingParts.includes(desc.toLowerCase())) {
+            holidayMap[ymd] = `${holidayMap[ymd]} | ${desc}`;
+          }
+        } else {
+          holidayMap[ymd] = desc;
+        }
       }
     }
   });

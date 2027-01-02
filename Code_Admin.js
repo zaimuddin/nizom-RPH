@@ -4323,62 +4323,164 @@ function getTeacherListAsOwner_(payload) {
   return teachers;
 }
 
-function getCutiListAsOwner_(sesi) {
-  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
-  const sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
-  if (!sheet || sheet.getLastRow() <= 1) return [];
+function sortCutiSets_(list) {
+  return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+    const sCmp = String(a?.startDate || '').localeCompare(String(b?.startDate || ''));
+    if (sCmp !== 0) return sCmp;
+    const eCmp = String(a?.endDate || '').localeCompare(String(b?.endDate || ''));
+    if (eCmp !== 0) return eCmp;
+    return String(a?.desc || '').localeCompare(String(b?.desc || ''), 'ms');
+  });
+}
 
+function normalizeStoredCutiSets_(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  rawList.forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const sYmd =
+      typeof kalendarDateCellToYmd_ === 'function'
+        ? kalendarDateCellToYmd_(item.startDate)
+        : String(item.startDate || '').trim();
+    const eYmd =
+      (typeof kalendarDateCellToYmd_ === 'function'
+        ? kalendarDateCellToYmd_(item.endDate)
+        : String(item.endDate || '').trim()) || sYmd;
+    const desc = String(item.desc || '').trim();
+    const rYmd = item.repDate
+      ? typeof kalendarDateCellToYmd_ === 'function'
+        ? kalendarDateCellToYmd_(item.repDate)
+        : String(item.repDate || '').trim()
+      : '';
+    if (!sYmd || !desc) return;
+    out.push({
+      startDate: sYmd,
+      endDate: eYmd >= sYmd ? eYmd : sYmd,
+      desc,
+      repDate: eYmd === sYmd ? rYmd : '',
+    });
+  });
+  return sortCutiSets_(out);
+}
+
+function parseCutiSetsFromKalendarSheet_(sheet) {
+  if (!sheet || sheet.getLastRow() <= 1) return [];
   const data = sheet.getRange(2, 3, sheet.getLastRow() - 1, 3).getValues();
   const cutiSets = [];
-  let currentSet = null;
-  let currentEndDateObj = null;
+  const activeByDesc = {};
 
   for (let i = 0; i < data.length; i++) {
     const d =
       typeof parseKalendarDateCell_ === 'function' ? parseKalendarDateCell_(data[i][0])
       : data[i][0] instanceof Date ? data[i][0]
       : null;
-    const desc = String(data[i][1] || '').trim();
+    if (!d) continue;
+    const dYmd = formatDateYMD(d);
+    const rawDesc = String(data[i][1] || '').trim();
     const repDateObj =
       typeof parseKalendarDateCell_ === 'function' ? parseKalendarDateCell_(data[i][2])
       : data[i][2] instanceof Date ? data[i][2]
       : null;
     const repYmd = repDateObj ? formatDateYMD(repDateObj) : '';
 
-    if (d && desc) {
-      const dYmd = formatDateYMD(d);
-      const isConsecutiveSameDesc =
-        currentSet &&
-        currentEndDateObj &&
-        currentSet.desc === desc &&
-        !currentSet.repDate &&
-        !repYmd &&
-        Math.round((d.getTime() - currentEndDateObj.getTime()) / 86400000) === 1;
+    if (!rawDesc) {
+      Object.keys(activeByDesc).forEach(k => {
+        cutiSets.push(activeByDesc[k].set);
+        delete activeByDesc[k];
+      });
+      continue;
+    }
 
-      if (isConsecutiveSameDesc) {
-        currentSet.endDate = dYmd;
-        currentEndDateObj = d;
-      } else {
-        if (currentSet) cutiSets.push(currentSet);
-        currentSet = {
+    // Pecahkan pemisah " | " jika unjuran harian mengandungi cuti bertindih
+    const descParts = rawDesc
+      .split(/\s*\|\s*/)
+      .map(x => x.trim())
+      .filter(Boolean);
+    const seenToday = new Set();
+    const uniqueParts = descParts.filter(part => {
+      const key = part.toLowerCase();
+      if (seenToday.has(key)) return false;
+      seenToday.add(key);
+      return true;
+    });
+
+    // Tutup mana-mana julat aktif yang tidak hadir pada hari ini
+    Object.keys(activeByDesc).forEach(k => {
+      if (!seenToday.has(k)) {
+        cutiSets.push(activeByDesc[k].set);
+        delete activeByDesc[k];
+      }
+    });
+
+    if (repYmd) {
+      // Cuti 1 hari dengan Tarikh Ganti disimpan sebagai rekod berasingan
+      uniqueParts.forEach((part, idx) => {
+        const key = part.toLowerCase();
+        if (activeByDesc[key]) {
+          cutiSets.push(activeByDesc[key].set);
+          delete activeByDesc[key];
+        }
+        cutiSets.push({
           startDate: dYmd,
           endDate: dYmd,
-          desc: desc,
-          repDate: repYmd,
+          desc: part,
+          repDate: idx === 0 ? repYmd : '',
+        });
+      });
+      continue;
+    }
+
+    uniqueParts.forEach(part => {
+      const key = part.toLowerCase();
+      const prev = activeByDesc[key];
+      const isConsecutive =
+        prev &&
+        !prev.set.repDate &&
+        Math.round((d.getTime() - prev.lastDateObj.getTime()) / 86400000) === 1;
+      if (isConsecutive) {
+        prev.set.endDate = dYmd;
+        prev.lastDateObj = d;
+      } else {
+        if (prev) cutiSets.push(prev.set);
+        activeByDesc[key] = {
+          set: { startDate: dYmd, endDate: dYmd, desc: part, repDate: '' },
+          lastDateObj: d,
         };
-        currentEndDateObj = d;
       }
-    } else {
-      if (currentSet) {
-        cutiSets.push(currentSet);
-        currentSet = null;
-        currentEndDateObj = null;
+    });
+  }
+
+  Object.keys(activeByDesc).forEach(k => {
+    cutiSets.push(activeByDesc[k].set);
+  });
+
+  return sortCutiSets_(cutiSets);
+}
+
+function getCutiListAsOwner_(sesi) {
+  const targetSesi = resolveValidSesi_(sesi || getDefaultSesi_());
+
+  // Sumber utama: TetapanSesi.tetapan_tambahan.cuti_sets (mengekalkan julat asal cuti bertindih)
+  try {
+    const ss = getSessionSpreadsheet_(targetSesi);
+    const shTetapan = ss.getSheetByName('TetapanSesi');
+    if (shTetapan) {
+      const kv = readKeyValueSheet_(shTetapan).map || {};
+      const rawExtra = String(kv.tetapan_tambahan || '').trim();
+      if (rawExtra && rawExtra.charAt(0) === '{') {
+        const extraObj = JSON.parse(rawExtra);
+        if (extraObj && typeof extraObj === 'object' && Array.isArray(extraObj.cuti_sets)) {
+          return normalizeStoredCutiSets_(extraObj.cuti_sets);
+        }
       }
     }
+  } catch (extraErr) {
+    Logger.log(`getCutiListAsOwner_ amaran baca cuti_sets (${targetSesi}): ${extraErr?.message || extraErr}`);
   }
-  if (currentSet) cutiSets.push(currentSet);
 
-  return cutiSets;
+  // Fallback keserasian ke belakang: bina semula daripada unjuran harian tab KalendarCuti
+  const sheet = getSheetByNameSafe_('KalendarCuti', targetSesi);
+  return parseCutiSetsFromKalendarSheet_(sheet);
 }
 
 function getAISettingsAsOwner_() {

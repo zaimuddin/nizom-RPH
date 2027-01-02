@@ -1045,8 +1045,10 @@ function loadSessionInfoFromSheet_(sesi) {
     tahun_persekolahan: String(kv.tahun_persekolahan || targetSesi).trim(),
     status_sesi: statusVal,
     hari_cuti_minggu: String(kv.hari_cuti_minggu || '').trim(),
-    tarikh_mula_persekolahan: formatDateVal(kv.tarikh_mula_persekolahan),
-    tarikh_akhir_persekolahan: formatDateVal(kv.tarikh_akhir_persekolahan),
+    tarikh_mula_persekolahan:
+      kalendarDateCellToYmd_(kv.tarikh_mula_persekolahan) || formatDateVal(kv.tarikh_mula_persekolahan),
+    tarikh_akhir_persekolahan:
+      kalendarDateCellToYmd_(kv.tarikh_akhir_persekolahan) || formatDateVal(kv.tarikh_akhir_persekolahan),
     id_gsheet_sesi_rph: String(kv.id_gsheet_sesi_rph || ss.getId()).trim(),
     id_gsheet_sesi_murid: String(kv.id_gsheet_sesi_murid || '').trim(),
     id_gdrive_folder_sesi_rph: String(kv.id_gdrive_folder_sesi_rph || '').trim(),

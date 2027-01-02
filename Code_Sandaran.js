@@ -2307,6 +2307,73 @@ function backupRestoreTabsAsOwner_(payload) {
         if (typeof ensureKalendarDates === 'function') {
           ensureKalendarDates(targetSesi);
         }
+        // Selaraskan TetapanSesi.tetapan_tambahan.cuti_sets mengikut fail sandaran (atau bina semula daripada KalendarCuti hidup)
+        if (liveTetapanSh) {
+          const liveKv = readKeyValueSheet_(liveTetapanSh).map || {};
+          const rawLiveExtra = String(liveKv.tetapan_tambahan || '').trim();
+          let liveExtra = {};
+          let liveExtraValid = true;
+          if (rawLiveExtra) {
+            try {
+              const parsedLive = JSON.parse(rawLiveExtra);
+              if (parsedLive && typeof parsedLive === 'object' && !Array.isArray(parsedLive)) {
+                liveExtra = parsedLive;
+              } else {
+                liveExtraValid = false;
+              }
+            } catch (parseLiveErr) {
+              liveExtraValid = false;
+            }
+          }
+          if (!liveExtraValid) {
+            Logger.log(
+              `backupRestoreTabsAsOwner_ amaran: tetapan_tambahan (${targetSesi}) bukan JSON sah; penyelarasan cuti_sets dilangkau bagi mengelakkan kehilangan tetapan lain.`,
+            );
+          } else {
+            let syncedCutiSets = null;
+
+            if (backupTetapanSh) {
+              const backupKv = readKeyValueSheet_(backupTetapanSh).map || {};
+              const backupExtra = readTetapanTambahanObj_(backupKv.tetapan_tambahan);
+              if (Array.isArray(backupExtra.cuti_sets)) {
+                const liveStartYmd =
+                  typeof kalendarDateCellToYmd_ === 'function'
+                    ? kalendarDateCellToYmd_(liveKv.tarikh_mula_persekolahan)
+                    : '';
+                const liveEndYmd =
+                  typeof kalendarDateCellToYmd_ === 'function'
+                    ? kalendarDateCellToYmd_(liveKv.tarikh_akhir_persekolahan)
+                    : '';
+                syncedCutiSets =
+                  typeof clampCutiSetsToSessionRange_ === 'function'
+                    ? clampCutiSetsToSessionRange_(backupExtra.cuti_sets, liveStartYmd, liveEndYmd).sets
+                    : backupExtra.cuti_sets;
+              }
+            }
+
+            if (syncedCutiSets === null && typeof parseCutiSetsFromKalendarSheet_ === 'function') {
+              const liveKalSh = liveSs.getSheetByName('KalendarCuti');
+              if (liveKalSh) {
+                syncedCutiSets = parseCutiSetsFromKalendarSheet_(liveKalSh);
+              }
+            }
+
+            if (Array.isArray(syncedCutiSets)) {
+              liveExtra.cuti_sets = syncedCutiSets;
+              writeKeyValueSheet_(liveTetapanSh, { tetapan_tambahan: JSON.stringify(liveExtra) });
+              if (typeof projectCutiSetsToKalendarSheet_ === 'function') {
+                projectCutiSetsToKalendarSheet_(targetSesi, syncedCutiSets);
+              }
+              if (typeof loadSessionInfoFromSheet_ === 'function') {
+                robustCacheSet_(
+                  CACHE_KEY_SESI_INFO_PREFIX + targetSesi,
+                  loadSessionInfoFromSheet_(targetSesi),
+                  CACHE_TTL_SECONDS,
+                );
+              }
+            }
+          }
+        }
         const weeks = generateCalendarWeeks(true, targetSesi);
         if (typeof syncKalendarCutiWeekCodes_ === 'function') {
           syncKalendarCutiWeekCodes_(targetSesi, weeks);

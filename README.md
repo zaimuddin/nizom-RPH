@@ -200,7 +200,7 @@ Ringkasan aliran pemasangan baharu dan kemas kini sistem nizom RPH bagi pihak se
 
 ## Maklumat versi &amp; pautan rasmi
 
-- **Versi semasa**: `v2.6.5` (Tarikh kemas kini: `2027-01-02`)
+- **Versi semasa**: `v2.6.6` (Tarikh kemas kini: `2027-01-02`)
 - **Laman Web Dokumentasi**: [https://zaimuddin.github.io/nizom-RPH/](https://zaimuddin.github.io/nizom-RPH/)
 - **Muat Turun Pemasang Windows**: [`bestari_nizom_rph.exe`](https://github.com/zaimuddin/nizom-RPH/raw/main/pemasangan/bestari_nizom_rph.exe)
 - **Komuniti &amp; Sokongan Telegram**: [SolusiBestariGuru](https://t.me/solusibestariguru) · [Kumpulan Perbincangan](https://t.me/bincangsolusibestariguru)

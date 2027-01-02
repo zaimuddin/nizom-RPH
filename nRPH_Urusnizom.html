@@ -548,6 +548,50 @@
         }
       };
 
+      // Normalkan nilai tarikh (YYYY-MM-DD atau M/d/yyyy dari sel Google Sheet lama) kepada ISO YYYY-MM-DD
+      const normalizeDateToYmd = (val) => {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        const mIso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
+        if (mIso) {
+          const y = Number(mIso[1]);
+          const m = Number(mIso[2]);
+          const d = Number(mIso[3]);
+          const checkDt = new Date(y, m - 1, d, 12, 0, 0, 0);
+          if (
+            !Number.isNaN(checkDt.getTime()) &&
+            y >= 1900 &&
+            checkDt.getFullYear() === y &&
+            checkDt.getMonth() === m - 1 &&
+            checkDt.getDate() === d
+          ) {
+            return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          }
+          return '';
+        }
+        const mSlash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (mSlash) {
+          const mo = Number(mSlash[1]);
+          const dy = Number(mSlash[2]);
+          const yr = Number(mSlash[3]);
+          const parsed = new Date(yr, mo - 1, dy, 12, 0, 0, 0);
+          if (
+            !Number.isNaN(parsed.getTime()) &&
+            parsed.getFullYear() === yr &&
+            parsed.getMonth() === mo - 1 &&
+            parsed.getDate() === dy
+          ) {
+            return `${String(yr).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(dy).padStart(2, '0')}`;
+          }
+          return '';
+        }
+        const parsedAny = new Date(s);
+        if (!Number.isNaN(parsedAny.getTime())) {
+          return `${String(parsedAny.getFullYear()).padStart(4, '0')}-${String(parsedAny.getMonth() + 1).padStart(2, '0')}-${String(parsedAny.getDate()).padStart(2, '0')}`;
+        }
+        return '';
+      };
+
       const summarizeDiagnosticStepResult = (resObj) => {
         if (!resObj || typeof resObj !== 'object') return '';
         const directMsg = String(resObj.message || resObj.data?.message || '').trim();
@@ -1312,6 +1356,7 @@
         selectedAdminSesi = '',
         onSelectAdminSesi,
         onRefreshSessions,
+        onApplySessionsData,
         onCalendarUpdated,
         sessionSubTab,
         onSelectSessionSubTab,
@@ -1367,14 +1412,31 @@
             sesi: sess.sesi,
             status_sesi: sess.status_sesi === 'arkib' ? 'arkib' : 'aktif',
             weekends: wkList.length > 0 ? wkList : ['Jumaat', 'Sabtu'],
-            tarikh_mula_persekolahan: sess.tarikh_mula_persekolahan || '',
-            tarikh_akhir_persekolahan: sess.tarikh_akhir_persekolahan || '',
+            tarikh_mula_persekolahan: normalizeDateToYmd(sess.tarikh_mula_persekolahan),
+            tarikh_akhir_persekolahan: normalizeDateToYmd(sess.tarikh_akhir_persekolahan),
             id_gcalendar_rph: sess.id_gcalendar_rph || '',
             onTimeKaedah: otCfg.kaedah || 'sebelum_minggu_berikutnya',
             onTimeHariTambahan: Number(otCfg.hari_tambahan || 0),
           });
           setEditingSession(sess);
         };
+
+        // Jika modal Tetapan Sesi dibuka ketika sesi baru selesai dimuatkan, pastikan medan tarikh segera disegerakkan
+        useEffect(() => {
+          if (!editingSession || !currentSess || editingSession.sesi !== currentSess.sesi) return;
+          const nextMula = normalizeDateToYmd(currentSess.tarikh_mula_persekolahan);
+          const nextAkhir = normalizeDateToYmd(currentSess.tarikh_akhir_persekolahan);
+          setEditForm(prev => {
+            const needMula = !prev.tarikh_mula_persekolahan && nextMula;
+            const needAkhir = !prev.tarikh_akhir_persekolahan && nextAkhir;
+            if (!needMula && !needAkhir) return prev;
+            return {
+              ...prev,
+              tarikh_mula_persekolahan: needMula ? nextMula : prev.tarikh_mula_persekolahan,
+              tarikh_akhir_persekolahan: needAkhir ? nextAkhir : prev.tarikh_akhir_persekolahan,
+            };
+          });
+        }, [editingSession, currentSess]);
 
         const toggleWeekendIn = (setter, day) => {
           setter(prev => {
@@ -1403,8 +1465,14 @@
             const res = await callOwnerRelay('CREATE_SESI', payload);
             closeLoadingDialog();
             setShowCreateModal(false);
-            Toast.fire({ icon: 'success', title: (res && res.data && res.data.message) || `Sesi ${payload.tahun_persekolahan} berjaya diwujudkan.` });
-            if (onRefreshSessions) await onRefreshSessions(payload.tahun_persekolahan);
+            const d = (res && res.data) || {};
+            const createdSesiName = d.sesi || payload.tahun_persekolahan;
+            if (d.sesiListData && onApplySessionsData) {
+              onApplySessionsData(d.sesiListData, createdSesiName);
+            } else if (onRefreshSessions) {
+              await onRefreshSessions(createdSesiName);
+            }
+            Toast.fire({ icon: 'success', title: d.message || `Sesi ${createdSesiName} berjaya diwujudkan.` });
           } catch (err) {
             closeLoadingDialog();
             showErrorAlert('Gagal Mewujudkan Sesi', err.message || 'Ralat mewujudkan sesi baharu.');
@@ -1430,8 +1498,8 @@
               : String(strOrArr || '').split(',').map(x => x.trim()).filter(Boolean);
             return arr.map(x => x.toLowerCase()).sort().join(',');
           };
-          const origMula = (editingSession && editingSession.tarikh_mula_persekolahan) || '';
-          const origAkhir = (editingSession && editingSession.tarikh_akhir_persekolahan) || '';
+          const origMula = normalizeDateToYmd(editingSession && editingSession.tarikh_mula_persekolahan);
+          const origAkhir = normalizeDateToYmd(editingSession && editingSession.tarikh_akhir_persekolahan);
           const origWk = normWeekends(editingSession && editingSession.hari_cuti_minggu);
           const nextWk = normWeekends(editForm.weekends);
           const calendarChanged =
@@ -1479,28 +1547,62 @@
             closeLoadingDialog();
             const d = (res && res.data) || {};
             setEditingSession(null);
+            if (d.sesiListData && onApplySessionsData) {
+              onApplySessionsData(d.sesiListData, editForm.sesi);
+            } else if (onRefreshSessions) {
+              await onRefreshSessions(editForm.sesi);
+            }
             Toast.fire({ icon: 'success', title: d.message || `Tetapan sesi ${editForm.sesi} dikemaskini.` });
-            if (onRefreshSessions) await onRefreshSessions(editForm.sesi);
             if (calendarChanged && onCalendarUpdated) onCalendarUpdated();
-            if (Array.isArray(d.droppedHolidays) && d.droppedHolidays.length > 0 && SWAL_READY) {
+            if (
+              (
+                (Array.isArray(d.clampedHolidays) && d.clampedHolidays.length > 0) ||
+                (Array.isArray(d.removedHolidays) && d.removedHolidays.length > 0) ||
+                (Array.isArray(d.droppedHolidays) && d.droppedHolidays.length > 0)
+              ) && SWAL_READY
+            ) {
               const escHtml = (val) => String(val || '').replace(/[&<>"']/g, ch => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
               }[ch]));
-              const itemsHtml = d.droppedHolidays
-                .slice(0, 12)
-                .map(h => {
-                  const repTxt = h.repDate || h.replace || '';
-                  return `<li><code>${escHtml(h.date)}</code>${h.desc ? ` — ${escHtml(h.desc)}` : ''}${repTxt ? ` (Ganti: ${escHtml(repTxt)})` : ''}</li>`;
-                })
-                .join('');
-              const extraTxt = d.droppedHolidays.length > 12 ? `<li>... dan ${d.droppedHolidays.length - 12} tarikh lagi.</li>` : '';
+              const clampedList = Array.isArray(d.clampedHolidays) ? d.clampedHolidays : [];
+              const removedList = Array.isArray(d.removedHolidays) ? d.removedHolidays : [];
+              const legacyDropped = Array.isArray(d.droppedHolidays) ? d.droppedHolidays : [];
+              const rangeStartTxt = escHtml(normalizeDateToYmd(editForm.tarikh_mula_persekolahan) || editForm.tarikh_mula_persekolahan);
+              const rangeEndTxt = escHtml(normalizeDateToYmd(editForm.tarikh_akhir_persekolahan) || editForm.tarikh_akhir_persekolahan);
+
+              let bodyHtml = '';
+              if (clampedList.length > 0 || removedList.length > 0) {
+                if (clampedList.length > 0) {
+                  const clampItems = clampedList
+                    .slice(0, 10)
+                    .map(h => `<li><strong>${escHtml(h.desc)}</strong>: <code>${escHtml(h.oldStartDate)} → ${escHtml(h.oldEndDate)}</code> dipangkas kepada <code>${escHtml(h.startDate)} → ${escHtml(h.endDate)}</code>${h.repCleared ? ` (Tarikh Ganti <code>${escHtml(h.oldRepDate)}</code> dikosongkan)` : ''}</li>`)
+                    .join('');
+                  bodyHtml += `<p style="margin-bottom:4px;"><strong>${clampedList.length} rekod cuti dipangkas</strong> agar sepadan dengan julat sesi baharu (<code>${rangeStartTxt}</code> → <code>${rangeEndTxt}</code>):</p><ul style="margin:0 0 10px;padding-left:18px;list-style:disc;max-height:140px;overflow-y:auto;">${clampItems}</ul>`;
+                }
+                if (removedList.length > 0) {
+                  const remItems = removedList
+                    .slice(0, 10)
+                    .map(h => `<li><strong>${escHtml(h.desc)}</strong>: <code>${escHtml(h.startDate)} → ${escHtml(h.endDate)}</code>${h.repDate ? ` (Ganti: ${escHtml(h.repDate)})` : ''}</li>`)
+                    .join('');
+                  bodyHtml += `<p style="margin-bottom:4px;"><strong>${removedList.length} rekod cuti dikeluarkan</strong> kerana berada sepenuhnya di luar julat sesi baharu:</p><ul style="margin:0;padding-left:18px;list-style:disc;max-height:140px;overflow-y:auto;">${remItems}</ul>`;
+                }
+              } else {
+                const itemsHtml = legacyDropped
+                  .slice(0, 12)
+                  .map(h => {
+                    const repTxt = h.repDate || h.replace || '';
+                    return `<li><code>${escHtml(h.date)}</code>${h.desc ? ` — ${escHtml(h.desc)}` : ''}${repTxt ? ` (Ganti: ${escHtml(repTxt)})` : ''}</li>`;
+                  })
+                  .join('');
+                const extraTxt = legacyDropped.length > 12 ? `<li>... dan ${legacyDropped.length - 12} tarikh lagi.</li>` : '';
+                bodyHtml = `<p>Rekod cuti/hari ganti berikut berada di luar julat tarikh sesi baharu (<code>${rangeStartTxt}</code> → <code>${rangeEndTxt}</code>) dan telah dikeluarkan daripada <code>KalendarCuti</code>:</p>
+                  <ul style="margin-top:8px;padding-left:18px;list-style:disc;max-height:180px;overflow-y:auto;">${itemsHtml}${extraTxt}</ul>`;
+              }
+
               Swal.fire({
                 icon: 'info',
-                title: `${d.droppedHolidays.length} Rekod Cuti Terkeluar Julat`,
-                html: `<div style="text-align:left;font-size:13px;line-height:1.5;">
-                  <p>Rekod cuti/hari ganti berikut berada di luar julat tarikh sesi baharu (<code>${escapeHtmlSafe(editForm.tarikh_mula_persekolahan)}</code> → <code>${escapeHtmlSafe(editForm.tarikh_akhir_persekolahan)}</code>) dan telah dikeluarkan daripada <code>KalendarCuti</code>:</p>
-                  <ul style="margin-top:8px;padding-left:18px;list-style:disc;max-height:180px;overflow-y:auto;">${itemsHtml}${extraTxt}</ul>
-                </div>`,
+                title: 'Rekod Cuti Diselaraskan',
+                html: `<div style="text-align:left;font-size:13px;line-height:1.5;">${bodyHtml}</div>`,
                 confirmButtonText: 'Faham',
                 confirmButtonColor: '#0891b2',
                 didOpen: (modal) => { if (modal) modal.style.zIndex = '10001'; },
@@ -1839,7 +1941,7 @@
                     <span className="urusnizom-meta-icon"><${Icons.Calendar} /></span>
                     <span className="urusnizom-meta-text">
                       <span className="urusnizom-meta-label">Tempoh Persekolahan</span>
-                      <span className="urusnizom-meta-value font-mono text-[10px] md:text-xs">${currentSess.tarikh_mula_persekolahan || '-'} <span className="urusnizom-meta-arrow">→</span> ${currentSess.tarikh_akhir_persekolahan || '-'}</span>
+                      <span className="urusnizom-meta-value font-mono text-[10px] md:text-xs">${normalizeDateToYmd(currentSess.tarikh_mula_persekolahan) || '-'} <span className="urusnizom-meta-arrow">→</span> ${normalizeDateToYmd(currentSess.tarikh_akhir_persekolahan) || '-'}</span>
                     </span>
                   </div>
                   <div className="urusnizom-meta-chip urusnizom-meta-chip--amber">
@@ -2162,8 +2264,8 @@
         const [loading, setLoading] = useState(true);
         const [saving, setSaving] = useState(false);
 
-        const sessionStart = String((currentSessionObj && currentSessionObj.tarikh_mula_persekolahan) || '').trim();
-        const sessionEnd = String((currentSessionObj && currentSessionObj.tarikh_akhir_persekolahan) || '').trim();
+        const sessionStart = normalizeDateToYmd(currentSessionObj && currentSessionObj.tarikh_mula_persekolahan);
+        const sessionEnd = normalizeDateToYmd(currentSessionObj && currentSessionObj.tarikh_akhir_persekolahan);
         const sessionWeekendsRaw = String((currentSessionObj && currentSessionObj.hari_cuti_minggu) || '').trim();
         const sessionWeekendIndices = useMemo(() => {
           const dayMap = { ahad: 0, isnin: 1, selasa: 2, rabu: 3, khamis: 4, jumaat: 5, sabtu: 6 };
@@ -2199,8 +2301,15 @@
                 setLoading(false);
                 return;
               }
-              const holidayData = response?.data || [];
-              const mapped = holidayData.map((d, i) => ({ ...d, id: i + 1 }));
+              const holidayData = Array.isArray(response?.data) ? response.data : [];
+              const sortedHolidayData = holidayData.slice().sort((a, b) => {
+                const sCmp = String(a?.startDate || '').localeCompare(String(b?.startDate || ''));
+                if (sCmp !== 0) return sCmp;
+                const eCmp = String(a?.endDate || '').localeCompare(String(b?.endDate || ''));
+                if (eCmp !== 0) return eCmp;
+                return String(a?.desc || '').localeCompare(String(b?.desc || ''), 'ms');
+              });
+              const mapped = sortedHolidayData.map((d, i) => ({ ...d, id: i + 1 }));
               if (mapped.length === 0) {
                 mapped.push({ id: 1, startDate: '', endDate: '', desc: '', repDate: '' });
               }
@@ -2283,6 +2392,62 @@
           return check === m[0] ? d : null;
         };
 
+        // Kira jumlah hari cuti unik & petakan pertindihan julat antara baris secara masa nyata
+        const holidayStats = useMemo(() => {
+          const validRows = holidaySets
+            .map(s => {
+              const sYmd = String(s.startDate || '').trim();
+              const eYmd = String(s.endDate || '').trim() || sYmd;
+              const desc = String(s.desc || '').trim();
+              const sDt = parseLocalYmd(sYmd);
+              const eDt = parseLocalYmd(eYmd);
+              if (!sDt || !eDt || eDt < sDt) return null;
+              return { id: s.id, startDate: sYmd, endDate: eYmd, desc: desc || '(Tanpa tajuk)', sDt, eDt };
+            })
+            .filter(Boolean);
+
+          const dateCounts = {};
+          const uniqueDateSet = new Set();
+          validRows.forEach(r => {
+            const cur = new Date(r.sDt);
+            while (cur <= r.eDt) {
+              const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+              uniqueDateSet.add(ymd);
+              dateCounts[ymd] = (dateCounts[ymd] || 0) + 1;
+              cur.setDate(cur.getDate() + 1);
+            }
+          });
+
+          const overlapsById = {};
+          for (let i = 0; i < validRows.length; i++) {
+            for (let j = i + 1; j < validRows.length; j++) {
+              const a = validRows[i];
+              const b = validRows[j];
+              const oStart = a.startDate > b.startDate ? a.startDate : b.startDate;
+              const oEnd = a.endDate < b.endDate ? a.endDate : b.endDate;
+              if (oStart <= oEnd) {
+                const sd = parseLocalYmd(oStart);
+                const ed = parseLocalYmd(oEnd);
+                const days = sd && ed ? Math.round((ed.getTime() - sd.getTime()) / 86400000) + 1 : 0;
+                if (days > 0) {
+                  if (!overlapsById[a.id]) overlapsById[a.id] = [];
+                  if (!overlapsById[b.id]) overlapsById[b.id] = [];
+                  overlapsById[a.id].push({ desc: b.desc, days, startDate: oStart, endDate: oEnd });
+                  overlapsById[b.id].push({ desc: a.desc, days, startDate: oStart, endDate: oEnd });
+                }
+              }
+            }
+          }
+
+          const totalOverlapDays = Object.values(dateCounts).filter(c => c > 1).length;
+          return {
+            validCount: validRows.length,
+            uniqueDays: uniqueDateSet.size,
+            totalOverlapDays,
+            overlapsById,
+          };
+        }, [holidaySets]);
+
         const handleSave = () => {
           if (isArchived) return;
           const dayNamesMy = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
@@ -2313,6 +2478,8 @@
             }));
 
           const holidayDateOwners = {};
+          const holidayDateOwnerKeys = {};
+          const seenExactKeys = {};
           const seenRepDates = {};
 
           for (let i = 0; i < validSets.length; i++) {
@@ -2338,6 +2505,16 @@
               );
               return;
             }
+
+            const exactKey = `${item.startDate}|${item.endDate}|${item.desc.toLowerCase()}`;
+            if (seenExactKeys[exactKey]) {
+              showErrorAlert(
+                'Rekod Cuti Duplikat',
+                `${rowLabel}: Rekod dengan nama dan julat tarikh yang sama (${item.startDate} → ${item.endDate}) sudah wujud pada ${seenExactKeys[exactKey]}.`
+              );
+              return;
+            }
+            seenExactKeys[exactKey] = rowLabel;
 
             if (item.repDate) {
               if (item.endDate !== item.startDate) {
@@ -2384,32 +2561,60 @@
             }
 
             const curr = new Date(sDate);
+            const descLower = item.desc.toLowerCase();
             while (curr <= eDate) {
               const curYmd = `${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}-${String(curr.getDate()).padStart(2, '0')}`;
-              if (holidayDateOwners[curYmd]) {
-                showErrorAlert(
-                  'Tarikh Cuti Bertindih',
-                  `${rowLabel}: Tarikh ${curYmd} bertindih dengan cuti "${holidayDateOwners[curYmd]}".`
-                );
-                return;
+              if (!holidayDateOwners[curYmd]) {
+                holidayDateOwners[curYmd] = [];
+                holidayDateOwnerKeys[curYmd] = new Set();
               }
-              holidayDateOwners[curYmd] = item.desc;
+              if (!holidayDateOwnerKeys[curYmd].has(descLower)) {
+                holidayDateOwnerKeys[curYmd].add(descLower);
+                holidayDateOwners[curYmd].push(item.desc);
+              }
               curr.setDate(curr.getDate() + 1);
             }
           }
 
-          for (const [repYmd, repDesc] of Object.entries(seenRepDates)) {
-            if (holidayDateOwners[repYmd]) {
+          // Keputusan A3: Cuti 1 hari dengan Tarikh Ganti tidak dibenarkan bertindih di dalam julat cuti lain
+          for (let i = 0; i < validSets.length; i++) {
+            const item = validSets[i];
+            if (!item.repDate) continue;
+            const owners = holidayDateOwners[item.startDate] || [];
+            const otherOwners = owners.filter(name => name.toLowerCase() !== item.desc.toLowerCase());
+            if (otherOwners.length > 0) {
               showErrorAlert(
-                'Tarikh Ganti Bertindih Dengan Cuti',
-                `Tarikh Ganti (${repYmd}) bagi "${repDesc}" bertindih dengan tarikh cuti "${holidayDateOwners[repYmd]}".`
+                'Cuti Ganti Bertindih Dengan Cuti Lain',
+                `Baris #${i + 1} ("${item.desc}" pada ${item.startDate}) mempunyai Tarikh Ganti (${item.repDate}) dan tidak boleh bertindih dengan cuti "${otherOwners.join(' | ')}".`
               );
               return;
             }
           }
 
-          const setsPayload = validSets;
+          for (const [repYmd, repDesc] of Object.entries(seenRepDates)) {
+            if (holidayDateOwners[repYmd] && holidayDateOwners[repYmd].length > 0) {
+              showErrorAlert(
+                'Tarikh Ganti Bertindih Dengan Cuti',
+                `Tarikh Ganti (${repYmd}) bagi "${repDesc}" bertindih dengan tarikh cuti "${holidayDateOwners[repYmd].join(' | ')}".`
+              );
+              return;
+            }
+          }
+
+          // Susun menaik mengikut tarikh mula, kemudian tarikh akhir sebelum simpan
+          const setsPayload = validSets.slice().sort((a, b) => {
+            const sCmp = a.startDate.localeCompare(b.startDate);
+            if (sCmp !== 0) return sCmp;
+            const eCmp = a.endDate.localeCompare(b.endDate);
+            if (eCmp !== 0) return eCmp;
+            return a.desc.localeCompare(b.desc, 'ms');
+          });
           const isClearingAll = setsPayload.length === 0;
+          const overlapDays = Object.values(holidayDateOwners).filter(arr => arr.length > 1).length;
+          const uniqueDaysCount = Object.keys(holidayDateOwners).length;
+          const overlapNote = overlapDays > 0
+            ? ` Terdapat ${overlapDays} hari cuti bertindih yang akan digabung dengan pemisah " | " dalam KalendarCuti (jumlah sebenar: ${uniqueDaysCount} hari cuti unik).`
+            : ` Jumlah: ${uniqueDaysCount} hari cuti unik.`;
 
           confirmAndExecute({
             title: isClearingAll
@@ -2417,7 +2622,7 @@
               : `Simpan Takwim Cuti (Sesi ${selectedAdminSesi || '-'})?`,
             text: isClearingAll
               ? `Semua rekod cuti sedia ada bagi sesi ${selectedAdminSesi} akan dibersihkan dan minggu persekolahan akan dijana semula.`
-              : `Adakah anda pasti untuk menyimpan ${setsPayload.length} rekod cuti bagi sesi ${selectedAdminSesi} dan mengemaskini minggu persekolahan?`,
+              : `Adakah anda pasti untuk menyimpan ${setsPayload.length} rekod cuti bagi sesi ${selectedAdminSesi} dan mengemaskini minggu persekolahan?${overlapNote}`,
             icon: isClearingAll ? 'warning' : 'question',
             confirmButtonText: isClearingAll ? 'Ya, Kosongkan & Kemaskini' : 'Ya, Simpan & Kemaskini',
             actionFn: async () => {
@@ -2456,6 +2661,21 @@
                   Tetapkan tarikh cuti sekolah, cuti perayaan dan hari ganti persekolahan. Penjanaan minggu persekolahan dikira secara automatik (Ahad – Sabtu).
                   ${sessionStart && sessionEnd ? html`<span className="inline-block ml-1.5 font-semibold text-amber-700/90">Julat sesi: ${sessionStart} → ${sessionEnd}${sessionWeekendsRaw ? ` · Cuti mingguan: ${sessionWeekendsRaw}` : ''}</span>` : ''}
                 </p>
+                ${holidayStats.validCount > 0 && html`
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                      ${holidayStats.validCount} rekod
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      ${holidayStats.uniqueDays} hari cuti unik
+                    </span>
+                    ${holidayStats.totalOverlapDays > 0 && html`
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200" title="Tarikh bertindih dibenarkan dan tidak dikira dua kali dalam jumlah hari cuti unik.">
+                        ${holidayStats.totalOverlapDays} hari bertindih
+                      </span>
+                    `}
+                  </div>
+                `}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -2487,8 +2707,9 @@
             <div className="space-y-3 pl-2">
               ${holidaySets.map((set, idx) => {
           const isMultiDay = Boolean(set.startDate && set.endDate && set.endDate > set.startDate);
+          const rowOverlaps = holidayStats.overlapsById[set.id] || [];
           return html`
-                <div key=${set.id} className="urusnizom-holiday-row grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 pl-6 bg-slate-50/80 rounded-xl border border-slate-200 relative group transition-all hover:shadow-sm hover:border-amber-300">
+                <div key=${set.id} className=${`urusnizom-holiday-row grid grid-cols-1 md:grid-cols-12 gap-4 items-end p-4 pl-6 rounded-xl border relative group transition-all hover:shadow-sm ${rowOverlaps.length > 0 ? 'bg-sky-50/40 border-sky-300 hover:border-sky-400' : 'bg-slate-50/80 border-slate-200 hover:border-amber-300'}`}>
                   <div className="urusnizom-holiday-index absolute -left-3 top-1/2 -translate-y-1/2 bg-white border border-slate-300 text-xs font-bold text-slate-600 w-6 h-6 flex items-center justify-center rounded-full shadow-sm">
                     ${idx + 1}
                   </div>
@@ -2556,6 +2777,20 @@
                       <${Icons.Trash} />
                     </button>
                   </div>
+                  ${rowOverlaps.length > 0 && html`
+                    <div className="md:col-span-12 flex flex-wrap items-center gap-1.5 pt-1 border-t border-sky-200/70">
+                      ${rowOverlaps.map((ov, ovIdx) => html`
+                        <span
+                          key=${ovIdx}
+                          className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-full bg-sky-100/90 text-sky-900 border border-sky-200 text-[11px] font-semibold max-w-full break-words"
+                          title=${`Bertindih pada julat ${ov.startDate} → ${ov.endDate} (dibenarkan & digabung dalam KalendarCuti)`}
+                        >
+                          <span>Bertindih ${ov.days} hari dengan "${ov.desc}"</span>
+                          <span className="font-mono text-[10px] opacity-80">(${ov.startDate}${ov.endDate !== ov.startDate ? ` → ${ov.endDate}` : ''})</span>
+                        </span>
+                      `)}
+                    </div>
+                  `}
                 </div>
               `;
         })}
@@ -10098,6 +10333,20 @@
           [teachers]
         );
 
+        const applySessionsData = useCallback((d, preferSesi = '') => {
+          sessionsReqIdRef.current++;
+          const safe = d || {};
+          dispatch({
+            type: 'SET_SESSIONS_DATA',
+            payload: {
+              preferSesi,
+              sesiSemasa: safe.sesiSemasa,
+              senaraiSesi: safe.senaraiSesi,
+              sessions: safe.sessions || [],
+            },
+          });
+        }, []);
+
         const refreshSessions = useCallback(async (preferSesi = '', showToast = false) => {
           const reqId = ++sessionsReqIdRef.current;
           dispatch({ type: 'SET_SESSIONS_LOADING', payload: true });
@@ -10807,6 +11056,7 @@
                   selectedAdminSesi=${selectedAdminSesi}
                   onSelectAdminSesi=${s => dispatch({ type: 'SET_SELECTED_ADMIN_SESI', payload: s })}
                   onRefreshSessions=${refreshSessions}
+                  onApplySessionsData=${applySessionsData}
                   onCalendarUpdated=${() => setCalendarRefreshKey(k => k + 1)}
                   sessionSubTab=${sessionSubTab}
                   onSelectSessionSubTab=${tab => dispatch({ type: 'SET_SESSION_SUBTAB', payload: tab })}
